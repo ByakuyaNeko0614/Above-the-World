@@ -17,7 +17,7 @@ export function generate(cx, cz, s) {
     for (let x = 0; x < SIZE; x++) {
       const h = elevation(ox + x, oz + z, s), beach = h <= SEA + 1;
       for (let y = 0; y <= Math.max(h, SEA); y++)
-        blocks[index(x, y, z)] = y > h ? B.Water : y === 0 || y < h - 3 ? B.Stone : beach ? B.Sand : y === h ? B.Grass : B.Dirt;
+        blocks[index(x, y, z)] = y > h ? B.Water : y === 0 ? B.Bedrock : y < h - 3 ? B.Stone : beach ? B.Sand : y === h ? B.Grass : B.Dirt;
     }
   const set = (x, y, z, b) => {
     if (x >= 0 && x < SIZE && z >= 0 && z < SIZE && y < HEIGHT && y >= 0 && (blocks[index(x, y, z)] === B.Air || b === B.Wood))

@@ -1,9 +1,10 @@
 // 遊戲主迴圈、輸入、存檔、設定與 UI。
-import { SIZE, HEIGHT, SEA, B, NAMES, key, chunkCoord, index } from './constants.js';
+import { SIZE, HEIGHT, SEA, B, key, chunkCoord, index } from './constants.js';
+import { DEFAULT_HOTBAR, blockOf, blockName, blockTile } from './blocks.js';
 import { elevation, generate } from './worldgen.js';
 import { seedOf } from './noise.js';
 import { World } from './world.js';
-import { meshChunk } from './mesh.js';
+import { meshChunk, ATLAS_COLS } from './mesh.js';
 import { atlas } from './textures.js';
 import { Player, collides, overlaps, ray } from './physics.js';
 import { loadSettings, saveSettings } from './settings.js';
@@ -38,7 +39,8 @@ export function start(factory) {
     acc = 0, noticeUntil = 0, frames = 0, fps = 0, frameMs = 0, lastStat = performance.now(), last = lastStat,
     lastAutoSave = lastStat, lastJob = 0, maxJob = 0, preview = true,
     targets = world.target(0, 0, settings.radius), targetKey = '', lastHitName = '',
-    currentWorldId = null, currentWorldName = '', currentSeedText = seed.value, worldCreated = 0, worldTime = 0;
+    currentWorldId = null, currentWorldName = '', currentSeedText = seed.value, worldCreated = 0, worldTime = 0.22;
+  const hotbar = [...DEFAULT_HOTBAR];
 
   const keys = new Set();
   const show = (s) => {
@@ -89,7 +91,7 @@ export function start(factory) {
       player: { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, pitch: player.pitch },
       time: worldTime,
       world,
-      hotbar: [1, 2, 3, 4, 5, 6, 7],
+      hotbar: [...hotbar],
       inventory: null,
     };
     const json = serialize(data);
@@ -204,29 +206,36 @@ export function start(factory) {
     ready = targets.every(a => world.chunks.has(key(a.cx, a.cz))) && world.dirty.size === 0;
   }
 
-  const tiles = [0, 2, 3, 4, 5, 7, 8], a = atlas();
-  for (let i = 1; i <= 7; i++) {
-    const b = document.createElement('button');
-    b.className = 'slot';
-    b.title = NAMES[i];
-    b.setAttribute('aria-label', NAMES[i]);
-    const n = document.createElement('b');
-    n.textContent = String(i);
-    const c = document.createElement('canvas');
-    c.width = c.height = 16;
-    c.getContext('2d').drawImage(a, tiles[i - 1] * 16, 0, 16, 16, 0, 0, 16, 16);
-    b.append(n, c);
-    b.addEventListener('mousedown', e => e.stopPropagation());
-    b.onclick = () => choose(i);
-    $('hotbar').append(b);
+  const a = atlas();
+  function renderHotbar() {
+    const bar = $('hotbar');
+    bar.innerHTML = '';
+    for (let i = 1; i <= 9; i++) {
+      const b = document.createElement('button');
+      b.className = 'slot';
+      const blkId = hotbar[i - 1];
+      b.title = blockName(blkId);
+      b.setAttribute('aria-label', blockName(blkId));
+      const n = document.createElement('b');
+      n.textContent = String(i);
+      const c = document.createElement('canvas');
+      c.width = c.height = 16;
+      const tIdx = blockTile(blkId, 2);
+      c.getContext('2d').drawImage(a, (tIdx % ATLAS_COLS) * 16, Math.floor(tIdx / ATLAS_COLS) * 16, 16, 16, 0, 0, 16, 16);
+      b.append(n, c);
+      b.addEventListener('mousedown', e => e.stopPropagation());
+      b.onclick = () => choose(i);
+      bar.append(b);
+    }
+    choose(selected);
   }
 
   function choose(n) {
-    selected = ((n - 1 + 7) % 7) + 1;
+    selected = ((n - 1 + 9) % 9) + 1;
     Array.from($('hotbar').children).forEach((x, i) => x.classList.toggle('active', i + 1 === selected));
-    $('selected').textContent = `${NAMES[selected]} · ∞`;
+    $('selected').textContent = `${blockName(hotbar[selected - 1])} · ∞`;
   }
-  choose(1);
+  renderHotbar();
 
   function loadSavedWorld(id) {
     if (!storageOk) return;
@@ -252,6 +261,10 @@ export function start(factory) {
     currentSeedText = data.seedText;
     worldCreated = data.created;
     worldTime = data.time;
+    const savedBar = Array.isArray(data.hotbar) && data.hotbar.length === 9 && data.hotbar.every(id => blockOf(id).placeable)
+      ? data.hotbar : DEFAULT_HOTBAR;
+    hotbar.splice(0, 9, ...savedBar);
+    renderHotbar();
     seed.value = data.seedText || String(data.seed);
     worldname.value = data.name;
     seed.disabled = true;
@@ -426,7 +439,7 @@ export function start(factory) {
       currentWorldName = worldname.value.trim() || `世界 ${idx.length + 1}`;
       currentSeedText = seed.value;
       worldCreated = Date.now();
-      worldTime = 0;
+      worldTime = 0.22;
       started = true;
       writeCurrentWorld();
       renderWorlds();
@@ -490,7 +503,7 @@ export function start(factory) {
       e.preventDefault();
       keys.add(e.code);
     }
-    if (/^Digit[1-7]$/.test(e.code)) choose(Number(e.code.slice(-1)));
+    if (/^Digit[1-9]$/.test(e.code)) choose(Number(e.code.slice(-1)));
   });
   document.addEventListener('keyup', e => keys.delete(e.code));
   document.addEventListener('wheel', e => {
@@ -505,8 +518,8 @@ export function start(factory) {
     hit = ray(world, player.eye(), player.direction());
     if (!hit) return false;
     if (button === 0) {
-      if (hit.y === 0) {
-        show('基岩不可破壞');
+      if (!blockOf(hit.block).breakable) {
+        show(`${blockName(hit.block)}不可破壞`);
         return false;
       }
       const ok = world.set(hit.x, hit.y, hit.z, B.Air);
@@ -522,7 +535,7 @@ export function start(factory) {
       }
       const b = world.get(p.x, p.y, p.z);
       if (b !== B.Air && b !== B.Water) return false;
-      const ok = world.set(p.x, p.y, p.z, selected);
+      const ok = world.set(p.x, p.y, p.z, hotbar[selected - 1]);
       if (!ok) show('無法放置（世界邊界或修改上限）');
       else ready = false;
       return ok;
@@ -634,6 +647,7 @@ export function start(factory) {
     last = now;
     const dt = Math.min(.05, Math.max(0, raw));
     if (playing) {
+      worldTime = (worldTime + dt / 1200) % 1;
       acc += dt;
       while (acc >= 1 / 120) {
         player.step(world, 1 / 120, keys);
@@ -663,7 +677,7 @@ export function start(factory) {
       const l = Math.hypot(dir.x, dir.y, dir.z);
       dir = { x: dir.x / l, y: dir.y / l, z: dir.z / l };
     }
-    metrics = renderer.draw(eye, dir, hit, settings.radius, settings.fov);
+    metrics = renderer.draw(eye, dir, hit, settings.radius, settings.fov, worldTime);
     frames++;
     if (now - lastStat >= 500) {
       fps = frames * 1000 / (now - lastStat);
@@ -675,7 +689,7 @@ export function start(factory) {
       if (debugMode) debugpanel.textContent = JSON.stringify(diag());
     }
     if (playing) {
-      const name = hit ? NAMES[hit.block] : '';
+      const name = hit ? blockName(hit.block) : '';
       if (name !== lastHitName) {
         $('target').textContent = name;
         lastHitName = name;

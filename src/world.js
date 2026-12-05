@@ -1,5 +1,6 @@
 // World：區塊、修改紀錄、dirty 標記（純邏輯，不碰 DOM）。
 import { SIZE, HEIGHT, B, key, chunkCoord, index } from './constants.js';
+import { BLOCKS } from './blocks.js';
 import { generate } from './worldgen.js';
 
 export class World {
@@ -33,7 +34,7 @@ export class World {
   }
 
   get(x, y, z, missing = 0) {
-    if (y < 0) return B.Stone;
+    if (y < 0) return B.Bedrock;
     if (y >= HEIGHT) return B.Air;
     const cx = chunkCoord(x), cz = chunkCoord(z), c = this.chunks.get(key(cx, cz));
     return c ? c.blocks[index(x - cx * SIZE, y, z - cz * SIZE)] : missing;
@@ -63,7 +64,7 @@ export class World {
   }
 
   set(x, y, z, b) {
-    if (y <= 0 || y >= HEIGHT || b < 0 || b > 7) return false;
+    if (y <= 0 || y >= HEIGHT || b < 0 || b >= BLOCKS.length) return false;
     const cx = chunkCoord(x), cz = chunkCoord(z), k = key(cx, cz), c = this.chunks.get(k);
     if (!c) return false;
     const lx = x - cx * SIZE, lz = z - cz * SIZE, i = index(lx, y, lz);

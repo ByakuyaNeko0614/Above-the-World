@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadLegacy, legacyModules } from './legacy.js';
+import { SIZE, HEIGHT, B, index } from '../src/constants.js';
 import { seedOf, hash } from '../src/noise.js';
 import { elevation, generate } from '../src/worldgen.js';
 import { rng } from './util.js';
@@ -28,13 +29,21 @@ for (const text of ['horizon-08', 'abc']) {
       assert.equal(elevation(x, z, s), old.elevation(x, z, s));
     }
   });
-  test(`generate 區塊逐位元組一致（${text}）`, () => {
+  test(`generate 區塊 y>=1 與舊版一致，y=0 為基岩（${text}）`, () => {
     const s = seedOf(text);
     for (const [cx, cz] of [[0, 0], [5, -3], [-7, 12]]) {
       const a = generate(cx, cz, s), b = old.generate(cx, cz, s);
       assert.equal(a.cx, b.cx);
       assert.equal(a.cz, b.cz);
-      assert.ok(Buffer.from(a.blocks).equals(Buffer.from(b.blocks)), `區塊 ${cx},${cz} 不同`);
+      for (let z = 0; z < SIZE; z++) {
+        for (let x = 0; x < SIZE; x++) {
+          assert.equal(a.blocks[index(x, 0, z)], B.Bedrock);
+          for (let y = 1; y < HEIGHT; y++) {
+            const idx = index(x, y, z);
+            assert.equal(a.blocks[idx], b.blocks[idx], `區塊 ${cx},${cz} @ ${x},${y},${z}`);
+          }
+        }
+      }
     }
   });
 }

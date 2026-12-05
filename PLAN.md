@@ -100,16 +100,16 @@ tests/
 **驗收**：建立世界 → 放幾個方塊 → 重新整理 → 繼續 → 方塊與位置都還在；匯出後匯入成新世界，內容相同。
 
 ### Phase 3 — 方塊系統與渲染升級
-- [ ] 3.1 `blocks.js` 方塊登錄表（**ID 永久固定**）：
+- [x] 3.1 `blocks.js` 方塊登錄表（**ID 永久固定**）：
   `0 空氣 Air, 1 草地 Grass, 2 泥土 Dirt, 3 石頭 Stone, 4 沙子 Sand, 5 原木 Log, 6 樹葉 Leaves, 7 水 Water, 8 基岩 Bedrock, 9 鵝卵石 Cobblestone, 10 木板 Planks, 11 玻璃 Glass, 12 雪塊 Snow, 13 礫石 Gravel, 14 煤礦 CoalOre, 15 鐵礦 IronOre, 16 仙人掌 Cactus, 17 砂岩 Sandstone, 18 紅磚 Bricks, 19 冰 Ice, 20 雲杉原木 SpruceLog, 21 雲杉葉 SpruceLeaves`
   每筆：`{id, key, name, tiles:{top,side,bottom}, solid, render:'opaque'|'cutout'|'liquid'|'translucent', hardness(秒), drop, breakable, placeable}`。`SOLID`、`NAMES`、`tile()`、`World.set` 的 ID 上限都改成查表
-- [ ] 3.2 `textures.js` 為每種方塊畫 16×16 程式貼圖，atlas 改成 8 欄 × N 列網格（例如 128×64），mesh 的 UV 計算跟著改；cutout 貼圖（樹葉、玻璃）要有透明像素
-- [ ] 3.3 生成時 y=0 改用基岩（gen 版本仍是 1；legacy 回歸測試改成比對 y≥1）；基岩不可破壞的判斷改用 `breakable`
-- [ ] 3.4 meshChunk 輸出兩組 mesh：`opaque`（含 cutout，shader 在 alpha<0.5 時 discard）與 `water`（半透明）。渲染順序：先畫不透明，再開 blending、關 depth write 畫水；水面上方不是水時，頂面下降 0.1
-- [ ] 3.5 逐頂點環境光遮蔽（AO，經典 side1/side2/corner 公式，跨區塊鄰居用 `w.get`），四角 AO 不對稱時翻轉四邊形對角線
-- [ ] 3.6 日夜循環：`time ∈ [0,1)`，一天 20 分鐘，暫停時停止；天空色與霧色隨時間漸變（日出橘、白天 SKY、夜晚深藍）；shader 加 `daylight` uniform（最低 0.25）；用 billboard 畫太陽／月亮；time 存進存檔
-- [ ] 3.7 熱鍵列擴充為 9 格（1–9／滾輪），預設 草地、泥土、石頭、鵝卵石、木板、原木、玻璃、沙子、紅磚
-- [ ] 3.8 測試：登錄表 ID 唯一且連續；mesh 中水和不透明分開；單一方塊在空世界產生 6 面；AO 值範圍
+- [x] 3.2 `textures.js` 為每種方塊畫 16×16 程式貼圖，atlas 改成 8 欄 × N 列網格（例如 128×64），mesh 的 UV 計算跟著改；cutout 貼圖（樹葉、玻璃）要有透明像素
+- [x] 3.3 生成時 y=0 改用基岩（gen 版本仍是 1；legacy 回歸測試改成比對 y≥1）；基岩不可破壞的判斷改用 `breakable`
+- [x] 3.4 meshChunk 輸出兩組 mesh：`opaque`（含 cutout，shader 在 alpha<0.5 時 discard）與 `water`（半透明）。渲染順序：先畫不透明，再開 blending、關 depth write 畫水；水面上方不是水時，頂面下降 0.1
+- [x] 3.5 逐頂點環境光遮蔽（AO，經典 side1/side2/corner 公式，跨區塊鄰居用 `w.get`），四角 AO 不對稱時翻轉四邊形對角線
+- [x] 3.6 日夜循環：`time ∈ [0,1)`，一天 20 分鐘，暫停時停止；天空色與霧色隨時間漸變（日出橘、白天 SKY、夜晚深藍）；shader 加 `daylight` uniform（最低 0.25）；用 billboard 畫太陽／月亮；time 存進存檔
+- [x] 3.7 熱鍵列擴充為 9 格（1–9／滾輪），預設 草地、泥土、石頭、鵝卵石、木板、原木、玻璃、沙子、紅磚
+- [x] 3.8 測試：登錄表 ID 唯一且連續；mesh 中水和不透明分開；單一方塊在空世界產生 6 面；AO 值範圍
 
 ### Phase 4 — 地形生成 v2（gen: 2）
 - [ ] 4.1 `noise.js` 加入 `fbm2`（4 octaves）、`noise3`（3D 值雜訊）、`ridged2`
@@ -191,3 +191,4 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 | 2026-12-05 | Planner (Claude Opus) | 分析原始專案，撰寫 PLAN.md | 開始 Phase 1 |
 | 2026-12-05 | Executor (Phase 1) | 完成 Phase 1.1–1.9：legacy 備份、src/ 模組化還原、build.mjs / serve.mjs、package.json、19 項測試（含與 v0.1 逐位元組回歸）全過、README / CHANGELOG。瀏覽器煙霧測試：三個網址皆正常顯示選單與地形、無載入失敗，畫面與 legacy 一致；但自動化瀏覽器無法執行 `horizonDiagnostics()`（無法 evaluate），ready 未以程式驗證，建議使用者實機確認。 | 等待 planner 審查後開始 Phase 2（存檔與設定） |
 | 2026-12-05 | Executor (Phase 2) | 改名為 `index.html` 並初始化 git；完成 Phase 2.1–2.8：`settings.js`、`save.js`、我的世界清單（繼續/改名/匯出/匯入/刪除）、自動存檔、`World.fromSave`、`webglcontextrestored` 恢復、`scheduleChunkJob()`、`?debug` 與 `#debugpanel`；23 項測試全過；煙霧測試確認打包版與開發版皆 `ready:true` 且世界存檔可跨重整保留。 | 開始 Phase 3（方塊系統與渲染升級） |
+| 2026-12-05 | Executor (Phase 3) | 完成 Phase 3.1–3.8：`blocks.js`（22 種方塊登錄表，保留 `B.Wood` 別名）、8×4 貼圖圖集（含 cutout 透明像素）、y=0 基岩、雙 pass 網格與半透明水體（頂面降 0.1）、逐頂點 AO 與對角線翻轉、日夜循環與太陽月亮 billboard、9 格熱鍵列（含讀檔還原）。舊版 mesh 比對測試已改為結構／AO／水體測試，worldgen 比對改為 y≥1；25 項測試全過，打包版與開發版煙霧測試 `ready:true`、無錯誤。 | 開始 Phase 4（地形生成 v2） |

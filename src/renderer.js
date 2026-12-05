@@ -1,4 +1,4 @@
-// WebGL 2 渲染器（含 SKY 與方塊高亮框）。
+// WebGL 2 渲染器：支援不透明/cutout、半透明水體、日夜循環天空與太陽/月亮。
 import { atlas } from './textures.js';
 
 export const SKY = [.72, .83, .86];
@@ -8,6 +8,32 @@ export function highlight(h) {
     p = [a, a, a, b, a, a, b, b, a, a, b, a, a, a, b, b, a, b, b, b, b, a, b, b],
     edges = [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7];
   return new Float32Array(edges.flatMap(i => [p[3 * i] + h.x, p[3 * i + 1] + h.y, p[3 * i + 2] + h.z]));
+}
+
+export function skyState(time) {
+  const t = ((time % 1) + 1) % 1;
+  const stops = [
+    [0.00, [0.88, 0.56, 0.42], 0.55], // 日出
+    [0.12, [0.72, 0.83, 0.86], 0.92], // 早晨
+    [0.25, [0.72, 0.83, 0.86], 1.00], // 正午
+    [0.40, [0.72, 0.83, 0.86], 0.92], // 午後
+    [0.50, [0.84, 0.46, 0.38], 0.55], // 日落
+    [0.62, [0.08, 0.12, 0.22], 0.28], // 入夜
+    [0.75, [0.06, 0.10, 0.18], 0.25], // 午夜
+    [0.88, [0.08, 0.12, 0.22], 0.28], // 黎明前
+    [1.00, [0.88, 0.56, 0.42], 0.55],
+  ];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [t0, c0, l0] = stops[i], [t1, c1, l1] = stops[i + 1];
+    if (t >= t0 && t <= t1) {
+      const k = (t - t0) / (t1 - t0);
+      return {
+        sky: [c0[0] + (c1[0] - c0[0]) * k, c0[1] + (c1[1] - c0[1]) * k, c0[2] + (c1[2] - c0[2]) * k],
+        daylight: l0 + (l1 - l0) * k,
+      };
+    }
+  }
+  return { sky: SKY, daylight: 1 };
 }
 
 function matrix(eye, d, aspect, far, fov = 70) {
@@ -24,6 +50,64 @@ function matrix(eye, d, aspect, far, fov = 70) {
       for (let k = 0; k < 4; k++)
         o[c * 4 + r] += p[k * 4 + r] * v[c * 4 + k];
   return o;
+}
+
+function billboardQuad(eye, dir, dist, size) {
+  const cx = eye.x + dir.x * dist, cy = eye.y + dir.y * dist, cz = eye.z + dir.z * dist;
+  // 正交基底 (right, up)
+  const rl = Math.hypot(dir.z, dir.x) || 1;
+  const rx = -dir.z / rl, rz = dir.x / rl;
+  const ux = -dir.y * rz, uy = dir.z * rx - dir.x * rz, uz = dir.y * rx;
+  const ul = Math.hypot(ux, uy, uz) || 1;
+  const sx = rx * size, sz = rz * size;
+  const vx = (ux / ul) * size, vy = (uy / ul) * size, vz = (uz / ul) * size;
+  return new Float32Array([
+    cx - sx - vx, cy - vy, cz - sz - vz,
+    cx + sx - vx, cy - vy, cz + sz - vz,
+    cx + sx + vx, cy + vy, cz + sz + vz,
+    cx - sx - vx, cy - vy, cz - sz - vz,
+    cx + sx + vx, cy + vy, cz + sz + vz,
+    cx - sx + vx, cy + vy, cz - sz + vz,
+  ]);
+}
+
+function uploadBucket(g, m) {
+  if (!m || !m.indices.length) return { vao: null, buffers: [], count: 0, bounds: null, bytes: 0 };
+  const vao = g.createVertexArray(), buffers = [];
+  g.bindVertexArray(vao);
+  for (const [loc, arr, n] of [[0, m.positions, 3], [1, m.uv, 2], [2, m.colors, 3]]) {
+    const b = g.createBuffer();
+    buffers.push(b);
+    g.bindBuffer(g.ARRAY_BUFFER, b);
+    g.bufferData(g.ARRAY_BUFFER, arr, g.STATIC_DRAW);
+    g.enableVertexAttribArray(loc);
+    g.vertexAttribPointer(loc, n, g.FLOAT, false, 0, 0);
+  }
+  const b = g.createBuffer();
+  buffers.push(b);
+  g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, b);
+  g.bufferData(g.ELEMENT_ARRAY_BUFFER, m.indices, g.STATIC_DRAW);
+  g.bindVertexArray(null);
+  const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < m.positions.length; i += 3)
+    for (let j = 0; j < 3; j++) {
+      const v = m.positions[i + j];
+      bounds[j] = Math.min(bounds[j], v);
+      bounds[j + 3] = Math.max(bounds[j + 3], v);
+    }
+  return {
+    vao,
+    buffers,
+    count: m.indices.length,
+    bounds,
+    bytes: m.positions.byteLength + m.uv.byteLength + m.colors.byteLength + m.indices.byteLength,
+  };
+}
+
+function freeBucket(g, b) {
+  if (!b) return;
+  for (const buf of b.buffers) g.deleteBuffer(buf);
+  if (b.vao) g.deleteVertexArray(b.vao);
 }
 
 export class Renderer {
@@ -55,9 +139,23 @@ export class Renderer {
       return sh;
     };
     const vs = compile(g.VERTEX_SHADER, `#version 300 es
- layout(location=0) in vec3 p; layout(location=1) in vec2 uv; layout(location=2) in vec3 color; uniform mat4 vp; uniform vec3 eye; out vec2 vUV; out vec3 vColor; out float dist; void main(){gl_Position=vp*vec4(p,1.);vUV=uv;vColor=color;dist=length(p-eye);}`),
+ layout(location=0) in vec3 p; layout(location=1) in vec2 uv; layout(location=2) in vec3 color;
+ uniform mat4 vp; uniform vec3 eye;
+ out vec2 vUV; out vec3 vColor; out float dist;
+ void main(){ gl_Position=vp*vec4(p,1.); vUV=uv; vColor=color; dist=length(p-eye); }`),
       fs = compile(g.FRAGMENT_SHADER, `#version 300 es
- precision mediump float; in vec2 vUV;in vec3 vColor;in float dist;uniform sampler2D tex;uniform vec2 fog;uniform bool outline;out vec4 outColor;void main(){vec3 c=outline?vec3(.12,.19,.19):texture(tex,vUV).rgb*vColor;outColor=vec4(mix(c,vec3(.72,.83,.86),smoothstep(fog.x,fog.y,dist)),1.);}`);
+ precision mediump float;
+ in vec2 vUV; in vec3 vColor; in float dist;
+ uniform sampler2D tex; uniform vec2 fog; uniform int mode; uniform float daylight; uniform vec3 sky; uniform vec3 flatColor;
+ out vec4 outColor;
+ void main(){
+   if(mode==2){ outColor=vec4(flatColor,1.); return; }
+   if(mode==1){ outColor=vec4(mix(vec3(.12,.19,.19),sky,smoothstep(fog.x,fog.y,dist)),1.); return; }
+   vec4 t=texture(tex,vUV);
+   if(mode==0 && t.a<.5) discard;
+   vec3 c=t.rgb*vColor*daylight;
+   outColor=vec4(mix(c,sky,smoothstep(fog.x,fog.y,dist)),t.a);
+ }`);
     const p = g.createProgram();
     g.attachShader(p, vs);
     g.attachShader(p, fs);
@@ -67,7 +165,15 @@ export class Renderer {
     g.deleteShader(fs);
     this.program = p;
     g.useProgram(p);
-    this.loc = { matrix: g.getUniformLocation(p, 'vp'), eye: g.getUniformLocation(p, 'eye'), fog: g.getUniformLocation(p, 'fog'), outline: g.getUniformLocation(p, 'outline') };
+    this.loc = {
+      matrix: g.getUniformLocation(p, 'vp'),
+      eye: g.getUniformLocation(p, 'eye'),
+      fog: g.getUniformLocation(p, 'fog'),
+      mode: g.getUniformLocation(p, 'mode'),
+      daylight: g.getUniformLocation(p, 'daylight'),
+      sky: g.getUniformLocation(p, 'sky'),
+      flatColor: g.getUniformLocation(p, 'flatColor'),
+    };
     this.tex = g.createTexture();
     g.bindTexture(g.TEXTURE_2D, this.tex);
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, atlas());
@@ -100,44 +206,26 @@ export class Renderer {
 
   put(k, m) {
     this.remove(k);
-    const g = this.g, vao = g.createVertexArray(), buffers = [];
-    g.bindVertexArray(vao);
-    for (const [loc, arr, n] of [[0, m.positions, 3], [1, m.uv, 2], [2, m.colors, 3]]) {
-      const b = g.createBuffer();
-      buffers.push(b);
-      g.bindBuffer(g.ARRAY_BUFFER, b);
-      g.bufferData(g.ARRAY_BUFFER, arr, g.STATIC_DRAW);
-      g.enableVertexAttribArray(loc);
-      g.vertexAttribPointer(loc, n, g.FLOAT, false, 0, 0);
-    }
-    const b = g.createBuffer();
-    buffers.push(b);
-    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, b);
-    g.bufferData(g.ELEMENT_ARRAY_BUFFER, m.indices, g.STATIC_DRAW);
-    g.bindVertexArray(null);
-    const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < m.positions.length; i += 3)
-      for (let j = 0; j < 3; j++) {
-        const v = m.positions[i + j];
-        bounds[j] = Math.min(bounds[j], v);
-        bounds[j + 3] = Math.max(bounds[j + 3], v);
-      }
-    this.chunks.set(k, { vao, buffers, count: m.indices.length, bounds, bytes: m.positions.byteLength + m.uv.byteLength + m.colors.byteLength + m.indices.byteLength });
+    const opaque = uploadBucket(this.g, m.opaque);
+    const water = uploadBucket(this.g, m.water);
+    this.chunks.set(k, { opaque, water, bytes: opaque.bytes + water.bytes });
   }
 
   remove(k) {
     const c = this.chunks.get(k);
     if (!c) return;
-    for (const b of c.buffers) this.g.deleteBuffer(b);
-    this.g.deleteVertexArray(c.vao);
+    freeBucket(this.g, c.opaque);
+    freeBucket(this.g, c.water);
     this.chunks.delete(k);
   }
 
-  draw(eye, d, h, r, fov = 70) {
+  draw(eye, d, h, r, fov = 70, time = 0.25) {
     const g = this.g;
+    const { sky, daylight } = skyState(time);
+    g.clearColor(sky[0], sky[1], sky[2], 1);
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     g.useProgram(this.program);
-    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, 200, fov);
+    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, 220, fov);
     g.uniformMatrix4fv(this.loc.matrix, false, vp);
     const planes = [];
     for (let j = 0; j < 3; j++)
@@ -145,18 +233,69 @@ export class Renderer {
         planes.push([vp[3] + sign * vp[j], vp[7] + sign * vp[4 + j], vp[11] + sign * vp[8 + j], vp[15] + sign * vp[12 + j]]);
     g.uniform3f(this.loc.eye, eye.x, eye.y, eye.z);
     g.uniform2f(this.loc.fog, Math.max(10, r * 16 - 12), r * 16 + 3);
-    g.uniform1i(this.loc.outline, 0);
+    g.uniform1f(this.loc.daylight, daylight);
+    g.uniform3f(this.loc.sky, sky[0], sky[1], sky[2]);
+
     let calls = 0, triangles = 0, bytes = 0;
+
+    // 太陽與月亮 billboard（在地形前繪製且不寫入深度）
+    const theta = time * Math.PI * 2;
+    const sl = Math.hypot(Math.cos(theta), Math.sin(theta), 0.25);
+    const sunDir = { x: Math.cos(theta) / sl, y: Math.sin(theta) / sl, z: 0.25 / sl };
+    const moonDir = { x: -sunDir.x, y: -sunDir.y, z: -sunDir.z };
+    g.disable(g.DEPTH_TEST);
+    g.disable(g.CULL_FACE);
+    g.depthMask(false);
+    g.uniform1i(this.loc.mode, 2);
+    g.bindVertexArray(this.line);
+    g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
+    if (sunDir.y > -0.2) {
+      g.uniform3f(this.loc.flatColor, 1.0, 0.95, 0.76);
+      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, sunDir, 150, 9), g.DYNAMIC_DRAW);
+      g.drawArrays(g.TRIANGLES, 0, 6);
+      calls++;
+    }
+    if (moonDir.y > -0.2) {
+      g.uniform3f(this.loc.flatColor, 0.84, 0.90, 0.98);
+      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, moonDir, 150, 7), g.DYNAMIC_DRAW);
+      g.drawArrays(g.TRIANGLES, 0, 6);
+      calls++;
+    }
+    g.depthMask(true);
+    g.enable(g.CULL_FACE);
+    g.enable(g.DEPTH_TEST);
+
+    const visible = (b) => b.count > 0 && !planes.some(p =>
+      p[0] * b.bounds[p[0] >= 0 ? 3 : 0] + p[1] * b.bounds[p[1] >= 0 ? 4 : 1] + p[2] * b.bounds[p[2] >= 0 ? 5 : 2] + p[3] < 0);
+
+    // 1. 不透明 / cutout
+    g.uniform1i(this.loc.mode, 0);
     for (const c of this.chunks.values()) {
       bytes += c.bytes;
-      if (!c.count || planes.some(p => p[0] * c.bounds[p[0] >= 0 ? 3 : 0] + p[1] * c.bounds[p[1] >= 0 ? 4 : 1] + p[2] * c.bounds[p[2] >= 0 ? 5 : 2] + p[3] < 0)) continue;
-      g.bindVertexArray(c.vao);
-      g.drawElements(g.TRIANGLES, c.count, g.UNSIGNED_INT, 0);
+      if (!visible(c.opaque)) continue;
+      g.bindVertexArray(c.opaque.vao);
+      g.drawElements(g.TRIANGLES, c.opaque.count, g.UNSIGNED_INT, 0);
       calls++;
-      triangles += c.count / 3;
+      triangles += c.opaque.count / 3;
     }
+
+    // 2. 半透明水體與冰
+    g.uniform1i(this.loc.mode, 3);
+    g.enable(g.BLEND);
+    g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
+    g.depthMask(false);
+    for (const c of this.chunks.values()) {
+      if (!visible(c.water)) continue;
+      g.bindVertexArray(c.water.vao);
+      g.drawElements(g.TRIANGLES, c.water.count, g.UNSIGNED_INT, 0);
+      calls++;
+      triangles += c.water.count / 3;
+    }
+    g.depthMask(true);
+    g.disable(g.BLEND);
+
     if (h) {
-      g.uniform1i(this.loc.outline, 1);
+      g.uniform1i(this.loc.mode, 1);
       g.bindVertexArray(this.line);
       g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
       g.bufferData(g.ARRAY_BUFFER, highlight(h), g.DYNAMIC_DRAW);

@@ -1,5 +1,6 @@
 // 玩家物理、碰撞與射線檢測（純邏輯，不碰 DOM）。
-import { B, SOLID } from './constants.js';
+import { B } from './constants.js';
+import { isSolid } from './blocks.js';
 
 export const WIDTH = .30;
 export const BODY = 1.72;
@@ -14,7 +15,7 @@ export function collides(w, p) {
   for (let y = Math.floor(p.y + e); y <= Math.floor(p.y + BODY - e); y++)
     for (let z = Math.floor(p.z - WIDTH + e); z <= Math.floor(p.z + WIDTH - e); z++)
       for (let x = Math.floor(p.x - WIDTH + e); x <= Math.floor(p.x + WIDTH - e); x++)
-        if (SOLID(w.get(x, y, z, B.Stone))) return true;
+        if (isSolid(w.get(x, y, z, B.Stone))) return true;
   return false;
 }
 
@@ -85,7 +86,7 @@ export function ray(w, o, d, max = 6) {
   let prev = { x, y, z };
   for (let i = 0; i < 64 && t <= max; i++) {
     const b = w.get(x, y, z);
-    if (SOLID(b)) return { x, y, z, prev, block: b };
+    if (isSolid(b)) return { x, y, z, prev, block: b };
     prev = { x, y, z };
     if (tx <= ty && tx <= tz) {
       x += sx;

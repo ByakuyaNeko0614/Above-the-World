@@ -156,6 +156,20 @@ tests/
 - [x] 9.3 CHANGELOG 補齊；選單版本號改為 `v1.0`
 - [ ] 9.4 待使用者決定：授權條款（LICENSE）
 
+### Phase 10 — 海洋修正與探索體驗升級（v1.1）
+- [x] 10.1 地形水文修正（`worldgen.js`）：大陸高度對比拉伸形成深海（22%–50%）與狹窄沙灘（2 格寬），新增蜿蜒河流並優先於海岸／河畔選擇安全出生點
+- [x] 10.2 視覺與氛圍升級（`settings.js`、`renderer.js`）：預設區塊半徑調為 `4`、霧化距離三段設定（`far`／`normal`／`off`）、水下青藍視野與雙面水面、動態水面波光、夜空 64 顆繁星及動態幾何通道
+- [x] 10.3 小地圖與地標系統（`waypoints.js`、`minimap.js`、`save.js`）：128×128 俯視小地圖（高程／坡度／水深著色、方向箭頭與邊緣夾限地標）、`M` 鍵切換顯示、`B` 鍵管理地標（含自由創造傳送）與存檔持久化
+- [x] 10.4 生態與粒子特效（`wildlife.js`）：方塊破壞碎屑與濺水粒子（上限 180）、天空振翅鳥群（y=58..76）與水中游動魚群（限於 `B.Water`）
+- [x] 10.5 整合與發佈（v1.1.0）：更新 `constants.js`、`i18n.js`、UI／HUD、`game.js`、測試與文件；通過全部 48 項測試並完成 `index.html` 打包
+
+### Phase 11 — 世界深度／高度擴張與多元生態系（v1.2）
+- [x] 11.1 世界常數與 36 種方塊體系（`constants.js`、`blocks.js`、`textures.js`、`mesh.js`、`physics.js`、`inventory.js`、`audio.js`）：`HEIGHT=192`/`SEA=64`，新增 ID 22–35 共 14 種方塊、8×6（128×96）貼圖圖集、5 組合成配方與材質音效分類
+- [x] 11.2 地形生成 v3（`worldgen.js`）：14 種生態域（深海、海洋、沙灘、沼澤、針葉雪原、高山雪峰、惡地峽谷、沙漠、熱帶莽原、熱帶雨林、櫻花林、白樺林、橡樹森林、草原）、深板岩與大型拱形洞窟、金礦／鑽石礦／發光晶石與 7 種植披
+- [x] 11.3 渲染、小地圖與生態適配（`renderer.js`、`minimap.js`、`wildlife.js`）：8×6 壓縮 UV 映射、雲層抬升至 y=176 與 far plane 擴大、地底洞窟氛圍、`Minimap` 36 方塊色表與 24 格水深著色、鳥群（y=96..128）與深海魚群
+- [x] 11.4 HUD 生態顯示與修正（`game.js`、`i18n.js`、`index.html`、`style.css`）：`gen=3` 存檔升級、羅盤／效能面板／診斷 API 顯示雙語生態域名稱、修復重生時覆寫 `waypoints` 的錯誤、選單版本更新為 `v1.2`
+- [x] 11.5 測試與發佈（v1.2.0）：更新 `worldgen`/`minimap`/`wildlife`/`i18n`/`audio`/`world`/`save`/`settings`/`build` 測試（50 項全過）、文件更新與 `index.html` 打包
+
 ## 5. 標準指令與驗證流程
 ```powershell
 node --test tests/                 # 單元／回歸測試
@@ -198,3 +212,5 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 | 2026-12-05 | Executor (Phase 7) | 完成 Phase 7.1–7.4：`touch.js`（虛擬搖桿、右半邊拖曳環顧、動作按鈕，並重構 `enterPlay()` 支援無指標鎖定進入遊玩）、`i18n.js`（`zh-Hant` / `en` 全介面切換與方塊/配方翻譯）、無障礙對話框焦點還原與 `reducedMotion` 選項、`F1`/`F2`（draw 後立即擷取截圖下載）/`F3` 快捷鍵；33 項測試全過，煙霧測試（含 `?touch=1` 觸控模式與語言切換）全部通過、無錯誤。 | Commit v0.8，接續 Phase 8（效能優化） |
 | 2026-12-05 | Executor (Phase 8) | 完成 Phase 8.1–8.4：頂點壓縮（`Int16` 位置、`Uint8` UV/AO、`Uint16` 索引，GPU mesh 記憶體由 10.85 MB 降至 3.15 MB，減少 71%）、區塊半徑上限提高至 8（動態 far plane／霧化）、Web Worker 背景生成與網格化（打包器嵌入 `__BTH_WORKER_SRC__` 供 Blob URL 使用，開發模式載入 `worker.js` module）；35 項測試全過，煙霧測試（打包版與開發版）皆 `ready:true`、`workerActive:true`、`maxJob` 降為 `2.5 ms`（遠低於 8 ms 預算）、無錯誤。 | Commit v0.9，接續 Phase 9（文件、CI 與 v1.0 發佈） |
 | 2026-12-05 | Executor (Phase 9) | 完成 Phase 9.1–9.3：雙語 README、正式預覽截圖 `docs/preview.png`、`.github/workflows/ci.yml`、`CHANGELOG.md` 補齊與選單版本號 `v1.0`；35 項測試全過、build 成功（166.2 KiB）、v1.0 最終煙霧測試（無參數、打包 `?debug`、開發 `?debug`）全數通過、無錯誤，已推送至 `origin/main`。（9.4 LICENSE 依 §7 留待使用者決定） | 交還規劃者總結並回覆使用者 |
+| 2026-12-05 | Swarm Integrator (Phase 10) | 完成 Phase 10.1–10.5（v1.1.0）：`worldgen.js` 深海與蜿蜒河流、`settings.js`/`renderer.js` 半徑預設 4／霧化三段／水下視野／水面波光／夜空繁星、`waypoints.js`/`minimap.js`/`save.js` 128×128 小地圖與地標系統（`M`/`B` + 存檔相容）、`wildlife.js` 破壞與濺水粒子／鳥群／魚群，以及 `i18n.js`、`index.html`、`style.css`、`game.js` 整合；48 項測試全過、`node tools/build.mjs` 打包成功（222.3 KiB）。 | 等待協調者驗收與瀏覽器煙霧測試（待 commit/push） |
+| 2026-12-05 | Swarm (Phase 11 / Wave 1–3) | 完成 Phase 11.1–11.5（v1.2.0）：`HEIGHT=192`/`SEA=64`、`gen=3` 地形與 14 種生態域、深層洞窟與發光晶石／鑽石礦／金礦、36 種方塊（8×6 貼圖圖集）與 13 組配方、洞窟渲染氛圍與雲層抬升至 176、36 色小地圖與高空鳥群／深海魚群、HUD 雙語生態域標示與重生保留地標修正、`settings.js` 舊版預設半徑 2→4 升級；瀏覽器煙霧與視覺驗證（`/`、`?debug`、`?debug&touch=1`、`/src/index.html?debug` 及高空水域視角皆無 console 錯誤、`ready:true`、`workerActive:true`、`height:192`、`sea:64`，8×6 圖集貼圖、藍色河川海面與遠距霧效畫面確認無誤）；50 項測試全過、`node tools/build.mjs` 打包成功（248.8 KiB）。 | Commit v1.2.0 並推送至 origin/main |

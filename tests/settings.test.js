@@ -2,9 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { clampSettings, loadSettings, saveSettings, DEFAULT_SETTINGS } from '../src/settings.js';
 
-test('settings 範圍夾限正確', () => {
-  const s = clampSettings({ radius: 99, quality: 0.3, fov: 150, sensitivity: 0.01, volume: -2, invertY: 'yes', language: 'fr' });
+test('settings 預設值與範圍夾限正確', () => {
+  assert.equal(DEFAULT_SETTINGS.radius, 4);
+  assert.equal(DEFAULT_SETTINGS.fog, 'far');
+
+  const d = clampSettings({});
+  assert.equal(d.radius, 4);
+  assert.equal(d.fog, 'far');
+
+  const s = clampSettings({ radius: 99, fog: 'ultra', quality: 0.3, fov: 150, sensitivity: 0.01, volume: -2, invertY: 'yes', language: 'fr' });
   assert.equal(s.radius, 8);
+  assert.equal(s.fog, 'far');
   assert.equal(s.quality, DEFAULT_SETTINGS.quality);
   assert.equal(s.fov, 100);
   assert.equal(s.sensitivity, 0.2);
@@ -12,8 +20,9 @@ test('settings 範圍夾限正確', () => {
   assert.equal(s.invertY, false);
   assert.equal(s.language, 'zh-Hant');
 
-  const s2 = clampSettings({ radius: 0, quality: 0.5, fov: 10, sensitivity: 9, volume: 3, invertY: true, language: 'en' });
+  const s2 = clampSettings({ radius: 0, fog: 'normal', quality: 0.5, fov: 10, sensitivity: 9, volume: 3, invertY: true, language: 'en' });
   assert.equal(s2.radius, 1);
+  assert.equal(s2.fog, 'normal');
   assert.equal(s2.quality, 0.5);
   assert.equal(s2.fov, 50);
   assert.equal(s2.sensitivity, 3);
@@ -22,10 +31,24 @@ test('settings 範圍夾限正確', () => {
   assert.equal(s2.language, 'en');
   assert.equal(s2.reducedMotion, false);
   assert.equal(clampSettings({ reducedMotion: true }).reducedMotion, true);
+  assert.equal(clampSettings({ fog: 'off' }).fog, 'off');
 });
 
 test('settings 讀取壞掉或缺少的 storage 不會崩潰', () => {
   const broken = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('quota'); } };
   assert.deepEqual(loadSettings(broken), DEFAULT_SETTINGS);
   assert.equal(saveSettings({ fov: 85 }, broken), false);
+});
+
+test('settings 自動將 v1.0 舊版 radius=2 升級為預設 4，並保留新版設定', () => {
+  const legacyStorage = { getItem: () => JSON.stringify({ radius: 2, fov: 75 }) };
+  const upgraded = loadSettings(legacyStorage);
+  assert.equal(upgraded.radius, 4);
+  assert.equal(upgraded.fog, 'far');
+  assert.equal(upgraded.fov, 75);
+
+  const modernStorage = { getItem: () => JSON.stringify({ radius: 2, fog: 'far' }) };
+  const preserved = loadSettings(modernStorage);
+  assert.equal(preserved.radius, 2);
+  assert.equal(preserved.fog, 'far');
 });

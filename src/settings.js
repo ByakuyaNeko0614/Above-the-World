@@ -2,7 +2,8 @@
 export const SETTINGS_KEY = 'bth.settings.v1';
 
 export const DEFAULT_SETTINGS = Object.freeze({
-  radius: 2,
+  radius: 4,
+  fog: 'far',
   quality: 1,
   showStats: true,
   fov: 70,
@@ -23,6 +24,7 @@ export function clampSettings(raw) {
   const q = Number(s.quality);
   return {
     radius: Math.round(clamp(s.radius, 1, 8, DEFAULT_SETTINGS.radius)),
+    fog: s.fog === 'normal' || s.fog === 'far' || s.fog === 'off' ? s.fog : DEFAULT_SETTINGS.fog,
     quality: q === 0.5 || q === 0.75 || q === 1 ? q : DEFAULT_SETTINGS.quality,
     showStats: typeof s.showStats === 'boolean' ? s.showStats : DEFAULT_SETTINGS.showStats,
     fov: Math.round(clamp(s.fov, 50, 100, DEFAULT_SETTINGS.fov)),
@@ -38,7 +40,11 @@ export function loadSettings(storage = typeof localStorage !== 'undefined' ? loc
   try {
     const raw = storage?.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    return clampSettings(JSON.parse(raw));
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && parsed.fog === undefined && Number(parsed.radius) === 2) {
+      return clampSettings({ ...parsed, radius: DEFAULT_SETTINGS.radius });
+    }
+    return clampSettings(parsed);
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

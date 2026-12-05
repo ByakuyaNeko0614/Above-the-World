@@ -1,8 +1,8 @@
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-export const VERSION = '1.0.0';
+export const VERSION = '1.2.0';
 export const SIZE = 16;
-export const HEIGHT = 96;
-export const SEA = 32;
+export const HEIGHT = 192;
+export const SEA = 64;
 
 // 方塊 ID 一旦定義就永不更改，只能往後新增。
 export const B = Object.freeze({
@@ -29,6 +29,20 @@ export const B = Object.freeze({
   Ice: 19,
   SpruceLog: 20,
   SpruceLeaves: 21,
+  DeepSlate: 22,
+  GoldOre: 23,
+  DiamondOre: 24,
+  Terracotta: 25,
+  RedSand: 26,
+  JungleLog: 27,
+  JungleLeaves: 28,
+  BirchLog: 29,
+  BirchLeaves: 30,
+  CherryLog: 31,
+  CherryLeaves: 32,
+  Clay: 33,
+  SavannaGrass: 34,
+  GlowCrystal: 35,
 });
 
 export const key = (x, z) => `${x},${z}`;

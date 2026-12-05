@@ -5,7 +5,7 @@ import { blockOf, isOpaque, blockTile } from './blocks.js';
 
 export const TILE = 16;
 export const ATLAS_COLS = 8;
-export const ATLAS_ROWS = 4;
+export const ATLAS_ROWS = 6;
 
 const AO_CURVE = [0.48, 0.66, 0.83, 1.0];
 

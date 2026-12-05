@@ -51,7 +51,7 @@ footer{display:flex;justify-content:space-between;max-width:420px;margin:22px 0 
 .brand i{width:26px;height:26px;background:#cce2ab;clip-path:polygon(0 100%,38% 15%,54% 49%,70% 0,100% 100%,70% 68%,55% 85%,38% 52%)}
 .brand small{display:block;font-size:10px;color:#f0f3da;letter-spacing:1px;margin-top:4px;font-weight:400}
 #stats{position:fixed;left:22px;top:76px;padding:11px 14px;font:11px/1.65 ui-monospace,monospace;white-space:pre;pointer-events:none;color:#e5efd8}
-#compass{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:7px 19px;font-size:12px;letter-spacing:3px;pointer-events:none}
+#compass{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:7px 19px;font-size:12px;letter-spacing:3px;white-space:nowrap;pointer-events:none}
 #cross{position:fixed;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 1px 1px #1b302e)}
 #cross:before,#cross:after{content:"";position:absolute;background:#fffde9;border-radius:1px}
 #cross:before{width:2px;height:16px;left:8px;top:1px}
@@ -132,7 +132,7 @@ footer{margin:12px 0}
 .death-box h2{margin:0 0 8px;color:#ffb4a8}
 .death-box p{color:#d8c3c0;font-size:13px;margin:0 0 18px}
 @media(max-width:530px){.slot{width:34px;height:38px}.inv-grid{gap:3px}.inv-slot canvas{width:20px;height:20px}}
-#hud.hud-min .top,#hud.hud-min #stats,#hud.hud-min #compass,#hud.hud-min #bottom,#hud.hud-min #target,#hud.hud-min #touchUi{display:none!important}
+#hud.hud-min .top,#hud.hud-min #stats,#hud.hud-min #compass,#hud.hud-min #mapWrap,#hud.hud-min #bottom,#hud.hud-min #target,#hud.hud-min #touchUi{display:none!important}
 #touchUi{position:fixed;inset:0;pointer-events:none;z-index:5;touch-action:none}
 #touchLook{position:fixed;right:0;top:70px;bottom:110px;left:45%;pointer-events:auto}
 #touchStick{position:fixed;left:22px;bottom:112px;width:116px;height:116px;border-radius:50%;background:#152b2788;border:2px solid #d7e8d144;pointer-events:auto;display:flex;align-items:center;justify-content:center}
@@ -140,29 +140,49 @@ footer{margin:12px 0}
 .touch-acts{position:fixed;right:18px;bottom:112px;display:grid;grid-template-columns:repeat(2,62px);gap:8px;pointer-events:auto}
 .tbtn{padding:11px 6px;font-size:12px;font-weight:600;background:#152b27c7;border:1px solid #d7e8d155;border-radius:10px;user-select:none}
 .tbtn:active{background:#6e865baa}
+#mapWrap{position:fixed;right:22px;top:76px;padding:7px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:2}
+#minimap{display:block;width:128px;height:128px;border-radius:5px;border:1px solid #d7e8d138;background:#10211f}
+#mapHint{font:10px/1.2 ui-monospace,monospace;color:#c9dec4;letter-spacing:.4px}
+@media(max-width:530px){#mapWrap{right:12px;top:66px;padding:5px}#minimap{width:88px;height:88px}#mapHint{font-size:9px}}
+.wp-dialog{width:min(460px,calc(100% - 24px));max-height:85vh;overflow:auto}
+.wp-colors{display:flex;gap:8px;margin-bottom:4px}
+.wp-swatch{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #ffffff33;transition:transform .12s,border-color .12s}
+.wp-swatch:hover{transform:scale(1.08)}
+.wp-swatch.active{border-color:#fffdf0;box-shadow:0 0 0 2px #c8e6a4}
+.wp-hint{font-size:11px;color:#a6bdb4;margin:12px 0 8px}
+.wp-list{display:grid;gap:7px;max-height:220px;overflow:auto}
+.wp-item{display:flex;align-items:center;gap:9px;background:#0f201eb8;border:1px solid #ffffff1c;border-radius:8px;padding:8px 10px}
+.wp-dot{width:11px;height:11px;border-radius:50%;flex:none;border:1px solid #0b1615}
+.wp-meta{flex:1;min-width:0}
+.wp-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-coords{font:10px/1.4 ui-monospace,monospace;color:#9bb6a9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-btns{display:flex;gap:5px}
+.wp-btns button{font-size:11px;padding:4px 8px;border-radius:5px}
+.wp-empty{font-size:12px;color:#9bb6a9;margin:4px 0}
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div>
-<div id="hud" hidden><div class="top"><div class="brand"><i></i><span>BEYOND THE HORIZON<small id="hudMode">無盡之境 · 自由創造</small></span></div><button id="pause" class="glass" aria-label="暫停遊戲">Ⅱ 暫停</button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行">飛行</button><button id="tInv" class="tbtn" aria-label="開啟物品欄">背包</button><button id="tPause" class="tbtn" aria-label="暫停">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><div id="hearts" aria-label="生命值"></div><div id="oxygen" aria-label="氧氣"></div></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 SPACE 跳躍　 E 物品欄　 F 飛行(創造)　 左鍵破壞 / 右鍵放置</div></div></div>
-<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle" data-i18n="subtitle">無 盡 之 境</div><p id="heroDesc">越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span id="modeTag" class="tag">自由創造</span></div><div id="newFields"><label for="worldname"><span data-i18n="worldNameLabel">世界名稱</span> <small data-i18n="worldNameHint">留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="mode" data-i18n="modeLabel">遊戲模式</label><select id="mode"><option value="creative" selected data-i18n="modeCreativeOpt">自由創造（無限方塊與飛行）</option><option value="survival" data-i18n="modeSurvivalOpt">生存探索（採集、合成與生命）</option></select><label for="seed"><span data-i18n="seedLabel">世界種子</span> <small data-i18n="seedHint">相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子" aria-label="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden data-i18n="newWorldBtn">新世界</button><button id="settings" data-i18n="settingsBtn">設定</button><button id="help" data-i18n="helpBtn">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span data-i18n="myWorlds">我的世界</span><button id="importWorld" class="mini" data-i18n="importBtn">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v1.0</span></footer></div></main>
-<dialog id="settingsDialog"><h2 data-i18n="settingsTitle">遊戲與畫質設定</h2><p data-i18n="settingsDesc">為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius"><span data-i18n="radiusLabel">區塊半徑</span> <output id="radOut">2</output></label><input type="range" id="radius" min="1" max="8" step="1" value="2"><div class="scale"><span data-i18n="scaleMin">9 區塊</span><span data-i18n="scaleMax">289 區塊（高負載）</span></div><label for="quality" data-i18n="qualityLabel">渲染解析度</label><select id="quality"><option value="0.5" data-i18n="qLow">極低 · 50%</option><option value="0.75" data-i18n="qMed">低 · 75%</option><option value="1" selected data-i18n="qHigh">標準 · 100%</option></select><label for="fov"><span data-i18n="fovLabel">視野（FOV）</span> <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity"><span data-i18n="sensLabel">滑鼠靈敏度</span> <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label for="volume"><span data-i18n="volLabel">主音量</span> <output id="volOut">70%</output></label><input type="range" id="volume" min="0" max="100" step="5" value="70"><label for="language" data-i18n="langLabel">介面語言</label><select id="language"><option value="zh-Hant">繁體中文</option><option value="en">English</option></select><label class="toggle"><input type="checkbox" id="invertY"> <span data-i18n="invertYLabel">反轉滑鼠 Y 軸</span></label><label class="toggle"><input type="checkbox" id="showstats" checked> <span data-i18n="showStatsLabel">顯示效能資訊</span></label><label class="toggle"><input type="checkbox" id="reducedMotion"> <span data-i18n="reducedMotionLabel">減少動態效果（關閉預覽旋轉）</span></label><div class="fixed" data-i18n="fixedNote">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close" data-i18n="doneBtn">完成</button></dialog>
-<dialog id="helpDialog"><h2 data-i18n="helpTitle">探索指南</h2><div class="controls"><span><kbd>W A S D</kbd> 移動</span><span><kbd>滑鼠</kbd> 環顧</span><span><kbd>SPACE</kbd> 跳躍 / 游泳 / 飛行上升</span><span><kbd>SHIFT</kbd> 奔跑 / 加速飛行</span><span><kbd>F / C</kbd> 切換飛行 / 飛行下降（創造）</span><span><kbd>E</kbd> 方塊選擇 / 物品欄與合成</span><span><kbd>左鍵</kbd> 破壞方塊（生存需按住）</span><span><kbd>右鍵 / 中鍵</kbd> 放置 / 吸取方塊</span><span><kbd>1 – 9</kbd> / 滾輪 選方塊</span><span><kbd>F1 / F2 / F3</kbd> 隱藏 HUD / 截圖 / 效能面板</span><span><kbd>ESC</kbd> 暫停 / 解除滑鼠鎖定</span></div><p data-i18n="helpDesc">可選擇自由創造或生存探索模式；世界修改、物品欄與玩家狀態會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層基岩不可破壞。F1 隱藏 HUD、F2 截圖、F3 切換效能面板。</p><button class="primary close" data-i18n="understandBtn">了解</button></dialog>
+<div id="hud" hidden><div class="top"><div class="brand"><i></i><span>BEYOND THE HORIZON<small id="hudMode">無盡之境 · 自由創造</small></span></div><button id="pause" class="glass" aria-label="暫停遊戲">Ⅱ 暫停</button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 隱藏 · B 地標</div></div><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行">飛行</button><button id="tInv" class="tbtn" aria-label="開啟物品欄">背包</button><button id="tPause" class="tbtn" aria-label="暫停">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><div id="hearts" aria-label="生命值"></div><div id="oxygen" aria-label="氧氣"></div></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 SPACE 跳躍　 E 物品欄　 F 飛行(創造)　 左鍵破壞 / 右鍵放置</div></div></div>
+<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle" data-i18n="subtitle">無 盡 之 境</div><p id="heroDesc">越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span id="modeTag" class="tag">自由創造</span></div><div id="newFields"><label for="worldname"><span data-i18n="worldNameLabel">世界名稱</span> <small data-i18n="worldNameHint">留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="mode" data-i18n="modeLabel">遊戲模式</label><select id="mode"><option value="creative" selected data-i18n="modeCreativeOpt">自由創造（無限方塊與飛行）</option><option value="survival" data-i18n="modeSurvivalOpt">生存探索（採集、合成與生命）</option></select><label for="seed"><span data-i18n="seedLabel">世界種子</span> <small data-i18n="seedHint">相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子" aria-label="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden data-i18n="newWorldBtn">新世界</button><button id="settings" data-i18n="settingsBtn">設定</button><button id="help" data-i18n="helpBtn">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span data-i18n="myWorlds">我的世界</span><button id="importWorld" class="mini" data-i18n="importBtn">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v1.2</span></footer></div></main>
+<dialog id="settingsDialog"><h2 data-i18n="settingsTitle">遊戲與畫質設定</h2><p data-i18n="settingsDesc">為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius"><span data-i18n="radiusLabel">區塊半徑</span> <output id="radOut">4</output></label><input type="range" id="radius" min="1" max="8" step="1" value="4"><div class="scale"><span data-i18n="scaleMin">9 區塊</span><span data-i18n="scaleMax">289 區塊（高負載）</span></div><label for="fog" data-i18n="fogLabel">霧化距離</label><select id="fog"><option value="far" selected data-i18n="fogFar">遠距</option><option value="normal" data-i18n="fogNormal">標準</option><option value="off" data-i18n="fogOff">關閉</option></select><label for="quality" data-i18n="qualityLabel">渲染解析度</label><select id="quality"><option value="0.5" data-i18n="qLow">極低 · 50%</option><option value="0.75" data-i18n="qMed">低 · 75%</option><option value="1" selected data-i18n="qHigh">標準 · 100%</option></select><label for="fov"><span data-i18n="fovLabel">視野（FOV）</span> <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity"><span data-i18n="sensLabel">滑鼠靈敏度</span> <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label for="volume"><span data-i18n="volLabel">主音量</span> <output id="volOut">70%</output></label><input type="range" id="volume" min="0" max="100" step="5" value="70"><label for="language" data-i18n="langLabel">介面語言</label><select id="language"><option value="zh-Hant">繁體中文</option><option value="en">English</option></select><label class="toggle"><input type="checkbox" id="invertY"> <span data-i18n="invertYLabel">反轉滑鼠 Y 軸</span></label><label class="toggle"><input type="checkbox" id="showstats" checked> <span data-i18n="showStatsLabel">顯示效能資訊</span></label><label class="toggle"><input type="checkbox" id="reducedMotion"> <span data-i18n="reducedMotionLabel">減少動態效果（關閉預覽旋轉）</span></label><div class="fixed" data-i18n="fixedNote">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close" data-i18n="doneBtn">完成</button></dialog>
+<dialog id="helpDialog"><h2 data-i18n="helpTitle">探索指南</h2><div class="controls"><span><kbd>W A S D</kbd> 移動</span><span><kbd>滑鼠</kbd> 環顧</span><span><kbd>SPACE</kbd> 跳躍 / 游泳 / 飛行上升</span><span><kbd>SHIFT</kbd> 奔跑 / 加速飛行</span><span><kbd>F / C</kbd> 切換飛行 / 飛行下降（創造）</span><span><kbd>E</kbd> 方塊選擇 / 物品欄與合成</span><span><kbd>左鍵</kbd> 破壞方塊（生存需按住）</span><span><kbd>右鍵 / 中鍵</kbd> 放置 / 吸取方塊</span><span><kbd>1 – 9</kbd> / 滾輪 選方塊</span><span><kbd>M / B</kbd> <span data-i18n="helpMapDesc">顯示或隱藏小地圖 / 地標管理</span></span><span><kbd>F1 / F2 / F3</kbd> 隱藏 HUD / 截圖 / 效能面板</span><span><kbd>ESC</kbd> 暫停 / 解除滑鼠鎖定</span></div><p data-i18n="helpDesc">可選擇自由創造或生存探索模式；世界修改、地標、物品欄與玩家狀態會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層基岩不可破壞。M 切換小地圖、B 管理地標、F1 隱藏 HUD、F2 截圖、F3 切換效能面板。</p><button class="primary close" data-i18n="understandBtn">了解</button></dialog>
 <dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><button id="invClose" class="mini" data-i18n="invClose">完成 (E)</button></div><div id="invBody"></div></dialog>
+<dialog id="wpDialog" class="wp-dialog"><div class="inv-head"><h2 data-i18n="wpTitle">地標管理</h2><button id="wpClose" class="mini" data-i18n="wpCloseBtn">完成 (B)</button></div><label for="wpName" data-i18n="wpNameLabel">地標名稱</label><input id="wpName" class="field" maxlength="40" placeholder="例如：海岸基地（留空自動命名）" autocomplete="off"><label data-i18n="wpColorLabel">標記顏色</label><div id="wpColors" class="wp-colors" role="radiogroup"></div><button id="wpAdd" class="primary"><span data-i18n="wpAddBtn">新增目前位置標記</span> <span>+</span></button><p class="wp-hint" data-i18n="wpHint">地標會顯示於右上角小地圖（超出範圍以邊緣箭頭指示方向）；自由創造模式可點擊傳送。</p><div id="wpList" class="wp-list"></div></dialog>
 <div id="deathOverlay" class="overlay death" hidden><div class="death-box"><h2 data-i18n="deathTitle">你倒下了</h2><p id="deathReason">生命值歸零，物品欄已保留。</p><button id="respawn" class="primary"><span data-i18n="respawnBtn">在出生點重生</span> <span>→</span></button></div></div>
 <pre id="debugpanel" hidden></pre>
 <script>
-window.__BTH_WORKER_SRC__="(() => {\n\"use strict\";\n// ---- constants.js ----\nconst __m0 = (() => {\n\n// 共用常數與座標工具（純邏輯，不碰 DOM）。\nconst VERSION = '1.0.0';\nconst SIZE = 16;\nconst HEIGHT = 96;\nconst SEA = 32;\n\n// 方塊 ID 一旦定義就永不更改，只能往後新增。\nconst B = Object.freeze({\n  Air: 0,\n  Grass: 1,\n  Dirt: 2,\n  Stone: 3,\n  Sand: 4,\n  Log: 5,\n  Wood: 5, // 舊版別名，維持相容\n  Leaves: 6,\n  Water: 7,\n  Bedrock: 8,\n  Cobblestone: 9,\n  Planks: 10,\n  Glass: 11,\n  Snow: 12,\n  Gravel: 13,\n  CoalOre: 14,\n  IronOre: 15,\n  Cactus: 16,\n  Sandstone: 17,\n  Bricks: 18,\n  Ice: 19,\n  SpruceLog: 20,\n  SpruceLeaves: 21,\n});\n\nconst key = (x, z) => `${x},${z}`;\nconst chunkCoord = (x) => Math.floor(x / SIZE);\nconst index = (x, y, z) => x + SIZE * (z + SIZE * y);\n\nreturn { VERSION, SIZE, HEIGHT, SEA, B, key, chunkCoord, index };\n})();\n\n// ---- blocks.js ----\nconst __m1 = (() => {\nconst { B } = __m0;\n// 方塊登錄表（純邏輯，不碰 DOM）。ID 永久固定，不可變更。\n\n\nconst BLOCKS = Object.freeze([\n  Object.freeze({ id: 0,  key: 'Air',          name: '空氣',     tiles: { top: 0,  side: 0,  bottom: 0  }, solid: false, render: 'none',        hardness: 0,    drop: 0,            breakable: false, placeable: false }),\n  Object.freeze({ id: 1,  key: 'Grass',        name: '草地',     tiles: { top: 0,  side: 1,  bottom: 2  }, solid: true,  render: 'opaque',      hardness: 0.6,  drop: B.Dirt,       breakable: true,  placeable: true  }),\n  Object.freeze({ id: 2,  key: 'Dirt',         name: '泥土',     tiles: { top: 2,  side: 2,  bottom: 2  }, solid: true,  render: 'opaque',      hardness: 0.5,  drop: B.Dirt,       breakable: true,  placeable: true  }),\n  Object.freeze({ id: 3,  key: 'Stone',        name: '石頭',     tiles: { top: 3,  side: 3,  bottom: 3  }, solid: true,  render: 'opaque',      hardness: 1.5,  drop: B.Cobblestone,breakable: true,  placeable: true  }),\n  Object.freeze({ id: 4,  key: 'Sand',         name: '沙子',     tiles: { top: 4,  side: 4,  bottom: 4  }, solid: true,  render: 'opaque',      hardness: 0.5,  drop: B.Sand,       breakable: true,  placeable: true  }),\n  Object.freeze({ id: 5,  key: 'Log',          name: '原木',     tiles: { top: 6,  side: 5,  bottom: 6  }, solid: true,  render: 'opaque',      hardness: 1.2,  drop: B.Log,        breakable: true,  placeable: true  }),\n  Object.freeze({ id: 6,  key: 'Leaves',       name: '樹葉',     tiles: { top: 7,  side: 7,  bottom: 7  }, solid: true,  render: 'cutout',      hardness: 0.25, drop: B.Leaves,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 7,  key: 'Water',        name: '水',       tiles: { top: 8,  side: 8,  bottom: 8  }, solid: false, render: 'liquid',      hardness: 0,    drop: 0,            breakable: false, placeable: false }),\n  Object.freeze({ id: 8,  key: 'Bedrock',      name: '基岩',     tiles: { top: 9,  side: 9,  bottom: 9  }, solid: true,  render: 'opaque',      hardness: -1,   drop: 0,            breakable: false, placeable: false }),\n  Object.freeze({ id: 9,  key: 'Cobblestone',  name: '鵝卵石',   tiles: { top: 10, side: 10, bottom: 10 }, solid: true,  render: 'opaque',      hardness: 1.6,  drop: B.Cobblestone,breakable: true,  placeable: true  }),\n  Object.freeze({ id: 10, key: 'Planks',       name: '木板',     tiles: { top: 11, side: 11, bottom: 11 }, solid: true,  render: 'opaque',      hardness: 1.0,  drop: B.Planks,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 11, key: 'Glass',        name: '玻璃',     tiles: { top: 12, side: 12, bottom: 12 }, solid: true,  render: 'cutout',      hardness: 0.3,  drop: 0,            breakable: true,  placeable: true  }),\n  Object.freeze({ id: 12, key: 'Snow',         name: '雪塊',     tiles: { top: 13, side: 13, bottom: 13 }, solid: true,  render: 'opaque',      hardness: 0.4,  drop: B.Snow,       breakable: true,  placeable: true  }),\n  Object.freeze({ id: 13, key: 'Gravel',       name: '礫石',     tiles: { top: 14, side: 14, bottom: 14 }, solid: true,  render: 'opaque',      hardness: 0.6,  drop: B.Gravel,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 14, key: 'CoalOre',      name: '煤礦',     tiles: { top: 15, side: 15, bottom: 15 }, solid: true,  render: 'opaque',      hardness: 2.0,  drop: B.CoalOre,    breakable: true,  placeable: true  }),\n  Object.freeze({ id: 15, key: 'IronOre',      name: '鐵礦',     tiles: { top: 16, side: 16, bottom: 16 }, solid: true,  render: 'opaque',      hardness: 2.5,  drop: B.IronOre,    breakable: true,  placeable: true  }),\n  Object.freeze({ id: 16, key: 'Cactus',       name: '仙人掌',   tiles: { top: 18, side: 17, bottom: 18 }, solid: true,  render: 'opaque',      hardness: 0.4,  drop: B.Cactus,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 17, key: 'Sandstone',    name: '砂岩',     tiles: { top: 20, side: 19, bottom: 20 }, solid: true,  render: 'opaque',      hardness: 1.0,  drop: B.Sandstone,  breakable: true,  placeable: true  }),\n  Object.freeze({ id: 18, key: 'Bricks',       name: '紅磚',     tiles: { top: 21, side: 21, bottom: 21 }, solid: true,  render: 'opaque',      hardness: 1.8,  drop: B.Bricks,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 19, key: 'Ice',          name: '冰',       tiles: { top: 22, side: 22, bottom: 22 }, solid: true,  render: 'translucent', hardness: 0.5,  drop: 0,            breakable: true,  placeable: true  }),\n  Object.freeze({ id: 20, key: 'SpruceLog',    name: '雲杉原木', tiles: { top: 24, side: 23, bottom: 24 }, solid: true,  render: 'opaque',      hardness: 1.2,  drop: B.SpruceLog,  breakable: true,  placeable: true  }),\n  Object.freeze({ id: 21, key: 'SpruceLeaves', name: '雲杉葉',   tiles: { top: 25, side: 25, bottom: 25 }, solid: true,  render: 'cutout',      hardness: 0.25, drop: B.SpruceLeaves,breakable: true, placeable: true  }),\n]);\n\nconst DEFAULT_HOTBAR = [B.Grass, B.Dirt, B.Stone, B.Cobblestone, B.Planks, B.Log, B.Glass, B.Sand, B.Bricks];\n\nconst blockOf = (id) => BLOCKS[id] ?? BLOCKS[0];\nconst isSolid = (id) => blockOf(id).solid;\nconst isOpaque = (id) => blockOf(id).render === 'opaque';\nconst blockName = (id) => blockOf(id).name;\n\n// 面索引：0:+X, 1:-X, 2:+Y(top), 3:-Y(bottom), 4:+Z, 5:-Z\nfunction blockTile(id, face) {\n  const t = blockOf(id).tiles;\n  return face === 2 ? t.top : face === 3 ? t.bottom : t.side;\n}\n\nreturn { BLOCKS, DEFAULT_HOTBAR, blockOf, isSolid, isOpaque, blockName, blockTile };\n})();\n\n// ---- noise.js ----\nconst __m2 = (() => {\n\n// 種子化雜湊與 2D / 3D 值雜訊、FBM 與山脊雜訊（純邏輯，不碰 DOM）。\nfunction seedOf(s) {\n  let h = 2166136261;\n  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);\n  return h >>> 0;\n}\n\nfunction hash(x, z, seed) {\n  let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ seed;\n  h = Math.imul(h ^ (h >>> 13), 1274126177);\n  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;\n}\n\nfunction hash3(x, y, z, seed) {\n  let h = Math.imul(x, 374761393) ^ Math.imul(y, 1442695041) ^ Math.imul(z, 668265263) ^ seed;\n  h = Math.imul(h ^ (h >>> 13), 1274126177);\n  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;\n}\n\nfunction noise2(x, z, s, scale) {\n  x /= scale;\n  z /= scale;\n  const a = Math.floor(x), b = Math.floor(z);\n  let u = x - a, v = z - b;\n  u = u * u * (3 - 2 * u);\n  v = v * v * (3 - 2 * v);\n  const p = hash(a, b, s), q = hash(a + 1, b, s), r = hash(a, b + 1, s), t = hash(a + 1, b + 1, s);\n  return (p + (q - p) * u) * (1 - v) + (r + (t - r) * u) * v;\n}\n\nfunction noise3(x, y, z, s, scale) {\n  x /= scale;\n  y /= scale;\n  z /= scale;\n  const ax = Math.floor(x), ay = Math.floor(y), az = Math.floor(z);\n  let u = x - ax, v = y - ay, w = z - az;\n  u = u * u * (3 - 2 * u);\n  v = v * v * (3 - 2 * v);\n  w = w * w * (3 - 2 * w);\n  const c000 = hash3(ax, ay, az, s),     c100 = hash3(ax + 1, ay, az, s);\n  const c010 = hash3(ax, ay + 1, az, s), c110 = hash3(ax + 1, ay + 1, az, s);\n  const c001 = hash3(ax, ay, az + 1, s), c101 = hash3(ax + 1, ay, az + 1, s);\n  const c011 = hash3(ax, ay + 1, az + 1, s), c111 = hash3(ax + 1, ay + 1, az + 1, s);\n  const x00 = c000 + (c100 - c000) * u, x10 = c010 + (c110 - c010) * u;\n  const x01 = c001 + (c101 - c001) * u, x11 = c011 + (c111 - c011) * u;\n  const y0 = x00 + (x10 - x00) * v, y1 = x01 + (x11 - x01) * v;\n  return y0 + (y1 - y0) * w;\n}\n\nfunction fbm2(x, z, s, scale, octaves = 4) {\n  let sum = 0, amp = 1, norm = 0, freq = 1;\n  for (let i = 0; i < octaves; i++) {\n    sum += noise2(x * freq, z * freq, s ^ (i * 0x9e3779b9), scale) * amp;\n    norm += amp;\n    amp *= 0.5;\n    freq *= 2;\n  }\n  return sum / norm;\n}\n\nfunction ridged2(x, z, s, scale, octaves = 3) {\n  let sum = 0, amp = 1, norm = 0, freq = 1;\n  for (let i = 0; i < octaves; i++) {\n    const n = 1 - Math.abs(noise2(x * freq, z * freq, s ^ (i * 0x7f4a7c15), scale) * 2 - 1);\n    sum += n * n * amp;\n    norm += amp;\n    amp *= 0.5;\n    freq *= 2;\n  }\n  return sum / norm;\n}\n\nreturn { seedOf, hash, hash3, noise2, noise3, fbm2, ridged2 };\n})();\n\n// ---- worldgen.js ----\nconst __m3 = (() => {\nconst { SIZE, HEIGHT, SEA, B, chunkCoord, index } = __m0;\nconst { hash, fbm2, noise3, ridged2 } = __m2;\nconst { isSolid } = __m1;\n// 地形生成 v2（gen: 2）：生態域、山脈、義大利麵洞穴、礦物與多種樹木（純邏輯，不碰 DOM）。\n\n\n\n\nfunction sampleColumn(x, z, s) {\n  const cont = fbm2(x, z, s ^ 0x1357, 260, 3);\n  const temp = fbm2(x, z, s ^ 0x2468, 400, 3);\n  const moist = fbm2(x, z, s ^ 0x3579, 400, 3);\n  const ridge = ridged2(x, z, s ^ 0x468a, 140, 3);\n  const detail = fbm2(x, z, s ^ 0x579b, 48, 3);\n\n  let base = 16 + cont * 36 + detail * 8;\n  if (cont > 0.45 && ridge > 0.56) {\n    base += (ridge - 0.56) * 85 * Math.min(1, (cont - 0.45) * 4);\n  }\n  const h = Math.max(8, Math.min(HEIGHT - 10, Math.floor(base)));\n\n  let biome = 'plains';\n  if (h < SEA) biome = 'ocean';\n  else if (h <= SEA + 2 && temp >= 0.34) biome = 'beach';\n  else if (temp < 0.34) biome = 'taiga';\n  else if (h > 58 || (cont > 0.48 && ridge > 0.64)) biome = 'mountain';\n  else if (temp > 0.62 && moist < 0.48) biome = 'desert';\n  else if (moist > 0.52) biome = 'forest';\n\n  return { h, biome, temp, moist, cont, ridge };\n}\n\nfunction elevation(x, z, s) {\n  return sampleColumn(x, z, s).h;\n}\n\nfunction biomeAt(x, z, s) {\n  return sampleColumn(x, z, s).biome;\n}\n\nfunction treeChance(x, z, s, biome, h) {\n  if (h <= SEA + 1 || h >= HEIGHT - 9) return null;\n  const r = hash(x, z, s ^ 0x9e3779b9);\n  if (biome === 'forest' && r > 0.968) return 'oak';\n  if (biome === 'plains' && r > 0.992) return 'oak';\n  if (biome === 'taiga' && r > 0.976) return 'spruce';\n  if (biome === 'desert' && r > 0.991) return 'cactus';\n  return null;\n}\n\nfunction generate(cx, cz, s) {\n  const blocks = new Uint8Array(SIZE * SIZE * HEIGHT), ox = cx * SIZE, oz = cz * SIZE;\n  const cols = new Array(SIZE * SIZE);\n\n  for (let z = 0; z < SIZE; z++) {\n    for (let x = 0; x < SIZE; x++) {\n      const col = sampleColumn(ox + x, oz + z, s);\n      cols[z * SIZE + x] = col;\n      const { h, biome } = col;\n      const topY = Math.max(h, SEA);\n\n      for (let y = 0; y <= topY; y++) {\n        let b = B.Air;\n        if (y === 0) {\n          b = B.Bedrock;\n        } else if (y > h) {\n          b = (y === SEA && col.temp < 0.34) ? B.Ice : B.Water;\n        } else if (biome === 'desert') {\n          b = y >= h - 3 ? B.Sand : y >= h - 6 ? B.Sandstone : B.Stone;\n        } else if (biome === 'beach' || (biome === 'ocean' && y >= h - 2)) {\n          b = y >= h - 2 ? B.Sand : B.Stone;\n        } else if (biome === 'mountain') {\n          if (y === h && y > 70) b = B.Snow;\n          else if (y >= h - 1 && y <= 62 && hash(ox + x, oz + z, s ^ 0x777) > 0.65) b = B.Gravel;\n          else b = B.Stone;\n        } else if (biome === 'taiga') {\n          b = y === h ? B.Snow : y >= h - 3 ? B.Dirt : B.Stone;\n        } else {\n          b = y === h ? B.Grass : y >= h - 3 ? B.Dirt : B.Stone;\n        }\n\n        // 洞穴（不挖穿海底：海平面附近距地表 4 格內不開洞）\n        if (y >= 2 && y <= h - 1 && !(h <= SEA + 3 && y > h - 4)) {\n          const n1 = Math.abs(noise3(ox + x, y, oz + z, s ^ 0x51a7, 22) - 0.5);\n          const n2 = Math.abs(noise3(ox + x, y, oz + z, s ^ 0x9b31, 22) - 0.5);\n          if (n1 < 0.062 && n2 < 0.062) b = B.Air;\n        }\n\n        // 礦物與礫石（僅取代石頭）\n        if (b === B.Stone && y >= 2) {\n          if (y < 45 && noise3(ox + x, y, oz + z, s ^ 0x2222, 4.5) > 0.81) b = B.IronOre;\n          else if (y < 70 && noise3(ox + x, y, oz + z, s ^ 0x1111, 5.0) > 0.77) b = B.CoalOre;\n          else if (y < 52 && noise3(ox + x, y, oz + z, s ^ 0x3333, 8.5) > 0.79) b = B.Gravel;\n        }\n\n        blocks[index(x, y, z)] = b;\n      }\n    }\n  }\n\n  const set = (x, y, z, b) => {\n    if (x >= 0 && x < SIZE && z >= 0 && z < SIZE && y < HEIGHT && y >= 1 && (blocks[index(x, y, z)] === B.Air || b === B.Log || b === B.SpruceLog)) {\n      blocks[index(x, y, z)] = b;\n    }\n  };\n\n  for (let z = -2; z < SIZE + 2; z++) {\n    for (let x = -2; x < SIZE + 2; x++) {\n      const wx = ox + x, wz = oz + z;\n      const col = (x >= 0 && x < SIZE && z >= 0 && z < SIZE) ? cols[z * SIZE + x] : sampleColumn(wx, wz, s);\n      const kind = treeChance(wx, wz, s, col.biome, col.h);\n      if (!kind) continue;\n\n      if (kind === 'cactus') {\n        if (x >= 0 && x < SIZE && z >= 0 && z < SIZE && blocks[index(x, col.h, z)] === B.Sand) {\n          const ch = 2 + Math.floor(hash(wx, wz, s ^ 87) * 2);\n          for (let y = 1; y <= ch; y++) set(x, col.h + y, z, B.Cactus);\n        }\n        continue;\n      }\n\n      if (kind === 'spruce') {\n        const th = 5 + Math.floor(hash(wx, wz, s ^ 87) * 3);\n        for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.SpruceLog);\n        for (let dy = -3; dy <= 1; dy++) {\n          const r = dy === 1 ? 0 : dy === 0 ? 1 : dy === -1 ? 2 : dy === -2 ? 1 : 2;\n          for (let dz = -r; dz <= r; dz++)\n            for (let dx = -r; dx <= r; dx++)\n              if (Math.abs(dx) + Math.abs(dz) <= r + 1) set(x + dx, col.h + th + dy, z + dz, B.SpruceLeaves);\n        }\n        continue;\n      }\n\n      // 橡樹\n      const th = 4 + Math.floor(hash(wx, wz, s ^ 87) * 2);\n      for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.Log);\n      for (let dy = -2; dy <= 1; dy++) {\n        const r = dy === 1 ? 1 : 2;\n        for (let dz = -r; dz <= r; dz++)\n          for (let dx = -r; dx <= r; dx++)\n            if (Math.abs(dx) + Math.abs(dz) <= r + 1) set(x + dx, col.h + th + dy, z + dz, B.Leaves);\n      }\n    }\n  }\n  return { cx, cz, blocks };\n}\n\nfunction findSpawn(seed) {\n  const choices = [[0, 0]];\n  for (let r = 4; r <= 48; r += 4)\n    for (let dz = -r; dz <= r; dz += 4)\n      for (let dx = -r; dx <= r; dx += 4)\n        if (Math.max(Math.abs(dx), Math.abs(dz)) === r) choices.push([dx, dz]);\n  for (let r = 64; r <= 320; r += 32)\n    for (let dz = -r; dz <= r; dz += 32)\n      for (let dx = -r; dx <= r; dx += 32)\n        if (Math.max(Math.abs(dx), Math.abs(dz)) === r) choices.push([dx, dz]);\n\n  const cache = new Map();\n  for (const [x, z] of choices) {\n    const col = sampleColumn(x, z, seed);\n    if (col.h <= SEA + 1 || col.h > HEIGHT - 6 || col.biome === 'ocean') continue;\n    const cx = chunkCoord(x), cz = chunkCoord(z), k = `${cx},${cz}`;\n    let c = cache.get(k);\n    if (!c) {\n      c = generate(cx, cz, seed);\n      cache.set(k, c);\n    }\n    const lx = x - cx * SIZE, lz = z - cz * SIZE;\n    if (\n      isSolid(c.blocks[index(lx, col.h, lz)]) &&\n      c.blocks[index(lx, col.h + 1, lz)] === B.Air &&\n      c.blocks[index(lx, col.h + 2, lz)] === B.Air\n    ) {\n      return { x, y: col.h + 1, z };\n    }\n  }\n  return { x: 0, y: Math.max(SEA, elevation(0, 0, seed)) + 1, z: 0 };\n}\n\nreturn { sampleColumn, elevation, biomeAt, generate, findSpawn };\n})();\n\n// ---- world.js ----\nconst __m4 = (() => {\nconst { SIZE, HEIGHT, B, key, chunkCoord, index } = __m0;\nconst { BLOCKS } = __m1;\nconst { generate } = __m3;\n// World：區塊、修改紀錄、dirty 標記（純邏輯，不碰 DOM）。\n\n\n\n\nclass World {\n  seed;\n  chunks = new Map();\n  edits = new Map();\n  dirty = new Set();\n  editCount = 0;\n  changes = 0;\n  editLimit = 24000;\n\n  constructor(seed) {\n    this.seed = seed;\n  }\n\n  static fromSave(data) {\n    const w = new World(data.seed >>> 0);\n    let total = 0;\n    if (data.edits && typeof data.edits === 'object') {\n      for (const [ck, pairs] of Object.entries(data.edits)) {\n        const m = new Map();\n        for (const [i, b] of pairs) m.set(i, b);\n        if (m.size > 0) {\n          w.edits.set(ck, m);\n          total += m.size;\n        }\n      }\n    }\n    w.editCount = total;\n    return w;\n  }\n\n  get(x, y, z, missing = 0) {\n    if (y < 0) return B.Bedrock;\n    if (y >= HEIGHT) return B.Air;\n    const cx = chunkCoord(x), cz = chunkCoord(z), c = this.chunks.get(key(cx, cz));\n    return c ? c.blocks[index(x - cx * SIZE, y, z - cz * SIZE)] : missing;\n  }\n\n  load(cx, cz) {\n    const k = key(cx, cz);\n    if (this.chunks.has(k)) return;\n    const c = generate(cx, cz, this.seed);\n    this.edits.get(k)?.forEach((b, i) => c.blocks[i] = b);\n    this.chunks.set(k, c);\n    this.mark(cx, cz);\n  }\n\n  putChunk(cx, cz, blocks) {\n    const k = key(cx, cz);\n    this.edits.get(k)?.forEach((b, i) => blocks[i] = b);\n    this.chunks.set(k, { cx, cz, blocks });\n    this.dirty.delete(k);\n  }\n\n  unload(cx, cz) {\n    const k = key(cx, cz);\n    this.chunks.delete(k);\n    this.dirty.delete(k);\n    this.mark(cx, cz);\n  }\n\n  mark(cx, cz) {\n    for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {\n      const k = key(cx + dx, cz + dz);\n      if (this.chunks.has(k)) this.dirty.add(k);\n    }\n  }\n\n  set(x, y, z, b) {\n    if (y <= 0 || y >= HEIGHT || b < 0 || b >= BLOCKS.length) return false;\n    const cx = chunkCoord(x), cz = chunkCoord(z), k = key(cx, cz), c = this.chunks.get(k);\n    if (!c) return false;\n    const lx = x - cx * SIZE, lz = z - cz * SIZE, i = index(lx, y, lz);\n    if (c.blocks[i] === b) return false;\n    let e = this.edits.get(k);\n    if (!e?.has(i) && this.editCount >= this.editLimit) return false;\n    if (!e) {\n      e = new Map();\n      this.edits.set(k, e);\n    }\n    if (!e.has(i)) this.editCount++;\n    e.set(i, b);\n    this.changes++;\n    c.blocks[i] = b;\n    this.dirty.add(k);\n    for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {\n      const n = key(cx + dx, cz + dz);\n      if (yes && this.chunks.has(n)) this.dirty.add(n);\n    }\n    return true;\n  }\n\n  target(x, z, r) {\n    const cx = chunkCoord(x), cz = chunkCoord(z), out = [];\n    for (let dz = -r; dz <= r; dz++)\n      for (let dx = -r; dx <= r; dx++) out.push({ cx: cx + dx, cz: cz + dz, d: dx * dx + dz * dz });\n    return out.sort((a, b) => a.d - b.d);\n  }\n}\n\nreturn { World };\n})();\n\n// ---- mesh.js ----\nconst __m5 = (() => {\nconst { SIZE, HEIGHT, B, index } = __m0;\nconst { hash } = __m2;\nconst { blockOf, isOpaque, blockTile } = __m1;\n// 區塊網格化：壓縮頂點（Int16 位置、Uint8 UV/顏色、Uint16/32 索引）＋ AO（純邏輯，不碰 DOM）。\n\n\n\n\nconst TILE = 16;\nconst ATLAS_COLS = 8;\nconst ATLAS_ROWS = 4;\n\nconst AO_CURVE = [0.48, 0.66, 0.83, 1.0];\n\n// CCW as viewed from the exterior; four vertices per visible face.\nconst F = [\n  { d: [1, 0, 0],  a1: 1, a2: 2, v: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], light: .82 },\n  { d: [-1, 0, 0], a1: 1, a2: 2, v: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], light: .70 },\n  { d: [0, 1, 0],  a1: 0, a2: 2, v: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], light: 1.0 },\n  { d: [0, -1, 0], a1: 0, a2: 2, v: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], light: .56 },\n  { d: [0, 0, 1],  a1: 0, a2: 1, v: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], light: .88 },\n  { d: [0, 0, -1], a1: 0, a2: 1, v: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], light: .76 },\n];\n\nfunction makeBucket() {\n  return { p: [], uv: [], co: [], ind: [], n: 0 };\n}\n\nfunction finishBucket(b) {\n  return {\n    positions: new Int16Array(b.p),\n    uv: new Uint8Array(b.uv),\n    colors: new Uint8Array(b.co),\n    indices: b.n <= 65535 ? new Uint16Array(b.ind) : new Uint32Array(b.ind),\n  };\n}\n\nfunction meshChunk(w, c) {\n  const opq = makeBucket(), wat = makeBucket();\n  const ox = c.cx * SIZE, oz = c.cz * SIZE;\n\n  const at = (lx, ly, lz) => {\n    if (ly < 0) return B.Bedrock;\n    if (ly >= HEIGHT) return B.Air;\n    if (lx >= 0 && lx < SIZE && lz >= 0 && lz < SIZE) return c.blocks[index(lx, ly, lz)];\n    return w.get(ox + lx, ly, oz + lz);\n  };\n\n  let maxY = 0;\n  for (let i = c.blocks.length - 1; i >= 0; i--) {\n    if (c.blocks[i]) {\n      maxY = Math.min(HEIGHT, Math.floor(i / (SIZE * SIZE)) + 1);\n      break;\n    }\n  }\n\n  for (let y = 0; y < maxY; y++) {\n    for (let z = 0; z < SIZE; z++) {\n      for (let x = 0; x < SIZE; x++) {\n        const b = c.blocks[index(x, y, z)];\n        if (!b) continue;\n        const info = blockOf(b);\n        const isLiquid = info.render === 'liquid' || info.render === 'translucent';\n        const bucket = isLiquid ? wat : opq;\n        const lowerTop = b === B.Water && at(x, y + 1, z) !== B.Water;\n\n        for (let f = 0; f < 6; f++) {\n          const { d, a1, a2, v, light } = F[f];\n          const nx = x + d[0], ny = y + d[1], nz = z + d[2];\n          const adj = at(nx, ny, nz);\n\n          if (isLiquid) {\n            if (adj === b || isOpaque(adj)) continue;\n          } else if (info.render === 'cutout') {\n            if (isOpaque(adj) || (b === B.Glass && adj === B.Glass)) continue;\n          } else {\n            if (isOpaque(adj)) continue;\n          }\n\n          const t = blockTile(b, f);\n          const shade = light * (.92 + .08 * hash(ox + x, oz + z, w.seed ^ y));\n          const aoVals = [1, 1, 1, 1];\n\n          for (let j = 0; j < 4; j++) {\n            const q = v[j];\n            let ao = 1;\n            if (!isLiquid) {\n              const s1 = q[a1] === 1 ? 1 : -1;\n              const s2 = q[a2] === 1 ? 1 : -1;\n              const p1 = [nx, ny, nz]; p1[a1] += s1;\n              const p2 = [nx, ny, nz]; p2[a2] += s2;\n              const pc = [nx, ny, nz]; pc[a1] += s1; pc[a2] += s2;\n              const o1 = isOpaque(at(p1[0], p1[1], p1[2])) ? 1 : 0;\n              const o2 = isOpaque(at(p2[0], p2[1], p2[2])) ? 1 : 0;\n              const oc = isOpaque(at(pc[0], pc[1], pc[2])) ? 1 : 0;\n              const lvl = o1 && o2 ? 0 : 3 - (o1 + o2 + oc);\n              ao = AO_CURVE[lvl];\n            }\n            aoVals[j] = ao;\n\n            const qy10 = lowerTop && q[1] === 1 ? 9 : q[1] * 10;\n            bucket.p.push((x + q[0]) * 10, y * 10 + qy10, (z + q[2]) * 10);\n            const u = j === 1 || j === 2 ? 1 : 0, vv = j >= 2 ? 1 : 0;\n            bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0));\n            const cByte = Math.max(0, Math.min(255, Math.round(shade * ao * 255)));\n            bucket.co.push(cByte, cByte, cByte);\n          }\n\n          const n = bucket.n;\n          if (aoVals[0] + aoVals[2] >= aoVals[1] + aoVals[3]) {\n            bucket.ind.push(n, n + 1, n + 2, n, n + 2, n + 3);\n          } else {\n            bucket.ind.push(n + 1, n + 2, n + 3, n + 1, n + 3, n);\n          }\n          bucket.n += 4;\n        }\n      }\n    }\n  }\n  return { cx: c.cx, cz: c.cz, opaque: finishBucket(opq), water: finishBucket(wat) };\n}\n\nreturn { TILE, ATLAS_COLS, ATLAS_ROWS, meshChunk };\n})();\n\n// ---- worker.js ----\nconst __m6 = (() => {\nconst { key, chunkCoord } = __m0;\nconst { World } = __m4;\nconst { meshChunk } = __m5;\n// 背景執行緒：負責地形生成與網格化，透過 Transferable 傳回主執行緒（純邏輯，不碰 DOM）。\n\n\n\n\nlet world = new World(0);\n\nself.onmessage = (e) => {\n  const msg = e.data;\n  if (!msg) return;\n  if (msg.type === 'reset') {\n    world = World.fromSave({ seed: msg.seed, edits: msg.edits || {} });\n    return;\n  }\n  if (msg.type === 'edit') {\n    world.load(chunkCoord(msg.x), chunkCoord(msg.z));\n    world.set(msg.x, msg.y, msg.z, msg.b);\n    return;\n  }\n  if (msg.type === 'unload') {\n    world.unload(msg.cx, msg.cz);\n    return;\n  }\n  if (msg.type === 'build') {\n    const { genId, cx, cz } = msg;\n    // 先確保自身與四鄰區塊都載入，跨區塊 AO 與面剔除才會完整\n    for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {\n      world.load(cx + dx, cz + dz);\n    }\n    const c = world.chunks.get(key(cx, cz));\n    const mesh = meshChunk(world, c);\n    const blocks = new Uint8Array(c.blocks);\n    const transfers = [\n      blocks.buffer,\n      mesh.opaque.positions.buffer,\n      mesh.opaque.uv.buffer,\n      mesh.opaque.colors.buffer,\n      mesh.opaque.indices.buffer,\n      mesh.water.positions.buffer,\n      mesh.water.uv.buffer,\n      mesh.water.colors.buffer,\n      mesh.water.indices.buffer,\n    ];\n    self.postMessage({ type: 'built', genId, cx, cz, blocks, opaque: mesh.opaque, water: mesh.water }, transfers);\n  }\n};\n\nreturn {  };\n})();\n})();\n";
+window.__BTH_WORKER_SRC__="(() => {\n\"use strict\";\n// ---- constants.js ----\nconst __m0 = (() => {\n\n// 共用常數與座標工具（純邏輯，不碰 DOM）。\nconst VERSION = '1.2.0';\nconst SIZE = 16;\nconst HEIGHT = 192;\nconst SEA = 64;\n\n// 方塊 ID 一旦定義就永不更改，只能往後新增。\nconst B = Object.freeze({\n  Air: 0,\n  Grass: 1,\n  Dirt: 2,\n  Stone: 3,\n  Sand: 4,\n  Log: 5,\n  Wood: 5, // 舊版別名，維持相容\n  Leaves: 6,\n  Water: 7,\n  Bedrock: 8,\n  Cobblestone: 9,\n  Planks: 10,\n  Glass: 11,\n  Snow: 12,\n  Gravel: 13,\n  CoalOre: 14,\n  IronOre: 15,\n  Cactus: 16,\n  Sandstone: 17,\n  Bricks: 18,\n  Ice: 19,\n  SpruceLog: 20,\n  SpruceLeaves: 21,\n  DeepSlate: 22,\n  GoldOre: 23,\n  DiamondOre: 24,\n  Terracotta: 25,\n  RedSand: 26,\n  JungleLog: 27,\n  JungleLeaves: 28,\n  BirchLog: 29,\n  BirchLeaves: 30,\n  CherryLog: 31,\n  CherryLeaves: 32,\n  Clay: 33,\n  SavannaGrass: 34,\n  GlowCrystal: 35,\n});\n\nconst key = (x, z) => `${x},${z}`;\nconst chunkCoord = (x) => Math.floor(x / SIZE);\nconst index = (x, y, z) => x + SIZE * (z + SIZE * y);\n\nreturn { VERSION, SIZE, HEIGHT, SEA, B, key, chunkCoord, index };\n})();\n\n// ---- blocks.js ----\nconst __m1 = (() => {\nconst { B } = __m0;\n// 方塊登錄表（純邏輯，不碰 DOM）。ID 永久固定，不可變更。\n\n\nconst BLOCKS = Object.freeze([\n  Object.freeze({ id: 0,  key: 'Air',          name: '空氣',     tiles: { top: 0,  side: 0,  bottom: 0  }, solid: false, render: 'none',        hardness: 0,    drop: 0,            breakable: false, placeable: false }),\n  Object.freeze({ id: 1,  key: 'Grass',        name: '草地',     tiles: { top: 0,  side: 1,  bottom: 2  }, solid: true,  render: 'opaque',      hardness: 0.6,  drop: B.Dirt,       breakable: true,  placeable: true  }),\n  Object.freeze({ id: 2,  key: 'Dirt',         name: '泥土',     tiles: { top: 2,  side: 2,  bottom: 2  }, solid: true,  render: 'opaque',      hardness: 0.5,  drop: B.Dirt,       breakable: true,  placeable: true  }),\n  Object.freeze({ id: 3,  key: 'Stone',        name: '石頭',     tiles: { top: 3,  side: 3,  bottom: 3  }, solid: true,  render: 'opaque',      hardness: 1.5,  drop: B.Cobblestone,breakable: true,  placeable: true  }),\n  Object.freeze({ id: 4,  key: 'Sand',         name: '沙子',     tiles: { top: 4,  side: 4,  bottom: 4  }, solid: true,  render: 'opaque',      hardness: 0.5,  drop: B.Sand,       breakable: true,  placeable: true  }),\n  Object.freeze({ id: 5,  key: 'Log',          name: '原木',     tiles: { top: 6,  side: 5,  bottom: 6  }, solid: true,  render: 'opaque',      hardness: 1.2,  drop: B.Log,        breakable: true,  placeable: true  }),\n  Object.freeze({ id: 6,  key: 'Leaves',       name: '樹葉',     tiles: { top: 7,  side: 7,  bottom: 7  }, solid: true,  render: 'cutout',      hardness: 0.25, drop: B.Leaves,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 7,  key: 'Water',        name: '水',       tiles: { top: 8,  side: 8,  bottom: 8  }, solid: false, render: 'liquid',      hardness: 0,    drop: 0,            breakable: false, placeable: false }),\n  Object.freeze({ id: 8,  key: 'Bedrock',      name: '基岩',     tiles: { top: 9,  side: 9,  bottom: 9  }, solid: true,  render: 'opaque',      hardness: -1,   drop: 0,            breakable: false, placeable: false }),\n  Object.freeze({ id: 9,  key: 'Cobblestone',  name: '鵝卵石',   tiles: { top: 10, side: 10, bottom: 10 }, solid: true,  render: 'opaque',      hardness: 1.6,  drop: B.Cobblestone,breakable: true,  placeable: true  }),\n  Object.freeze({ id: 10, key: 'Planks',       name: '木板',     tiles: { top: 11, side: 11, bottom: 11 }, solid: true,  render: 'opaque',      hardness: 1.0,  drop: B.Planks,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 11, key: 'Glass',        name: '玻璃',     tiles: { top: 12, side: 12, bottom: 12 }, solid: true,  render: 'cutout',      hardness: 0.3,  drop: 0,            breakable: true,  placeable: true  }),\n  Object.freeze({ id: 12, key: 'Snow',         name: '雪塊',     tiles: { top: 13, side: 13, bottom: 13 }, solid: true,  render: 'opaque',      hardness: 0.4,  drop: B.Snow,       breakable: true,  placeable: true  }),\n  Object.freeze({ id: 13, key: 'Gravel',       name: '礫石',     tiles: { top: 14, side: 14, bottom: 14 }, solid: true,  render: 'opaque',      hardness: 0.6,  drop: B.Gravel,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 14, key: 'CoalOre',      name: '煤礦',     tiles: { top: 15, side: 15, bottom: 15 }, solid: true,  render: 'opaque',      hardness: 2.0,  drop: B.CoalOre,    breakable: true,  placeable: true  }),\n  Object.freeze({ id: 15, key: 'IronOre',      name: '鐵礦',     tiles: { top: 16, side: 16, bottom: 16 }, solid: true,  render: 'opaque',      hardness: 2.5,  drop: B.IronOre,    breakable: true,  placeable: true  }),\n  Object.freeze({ id: 16, key: 'Cactus',       name: '仙人掌',   tiles: { top: 18, side: 17, bottom: 18 }, solid: true,  render: 'opaque',      hardness: 0.4,  drop: B.Cactus,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 17, key: 'Sandstone',    name: '砂岩',     tiles: { top: 20, side: 19, bottom: 20 }, solid: true,  render: 'opaque',      hardness: 1.0,  drop: B.Sandstone,  breakable: true,  placeable: true  }),\n  Object.freeze({ id: 18, key: 'Bricks',       name: '紅磚',     tiles: { top: 21, side: 21, bottom: 21 }, solid: true,  render: 'opaque',      hardness: 1.8,  drop: B.Bricks,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 19, key: 'Ice',          name: '冰',       tiles: { top: 22, side: 22, bottom: 22 }, solid: true,  render: 'translucent', hardness: 0.5,  drop: 0,            breakable: true,  placeable: true  }),\n  Object.freeze({ id: 20, key: 'SpruceLog',    name: '雲杉原木', tiles: { top: 24, side: 23, bottom: 24 }, solid: true,  render: 'opaque',      hardness: 1.2,  drop: B.SpruceLog,  breakable: true,  placeable: true  }),\n  Object.freeze({ id: 21, key: 'SpruceLeaves', name: '雲杉葉',   tiles: { top: 25, side: 25, bottom: 25 }, solid: true,  render: 'cutout',      hardness: 0.25, drop: B.SpruceLeaves,breakable: true, placeable: true  }),\n  Object.freeze({ id: 22, key: 'DeepSlate',    name: '深板岩',   tiles: { top: 26, side: 26, bottom: 26 }, solid: true,  render: 'opaque',      hardness: 2.4,  drop: B.DeepSlate,   breakable: true,  placeable: true  }),\n  Object.freeze({ id: 23, key: 'GoldOre',      name: '金礦',     tiles: { top: 27, side: 27, bottom: 27 }, solid: true,  render: 'opaque',      hardness: 2.6,  drop: B.GoldOre,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 24, key: 'DiamondOre',   name: '鑽石礦',   tiles: { top: 28, side: 28, bottom: 28 }, solid: true,  render: 'opaque',      hardness: 3.2,  drop: B.DiamondOre,  breakable: true,  placeable: true  }),\n  Object.freeze({ id: 25, key: 'Terracotta',   name: '陶瓦',     tiles: { top: 29, side: 29, bottom: 29 }, solid: true,  render: 'opaque',      hardness: 1.3,  drop: B.Terracotta,  breakable: true,  placeable: true  }),\n  Object.freeze({ id: 26, key: 'RedSand',      name: '紅沙',     tiles: { top: 30, side: 30, bottom: 30 }, solid: true,  render: 'opaque',      hardness: 0.5,  drop: B.RedSand,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 27, key: 'JungleLog',    name: '叢林原木', tiles: { top: 32, side: 31, bottom: 32 }, solid: true,  render: 'opaque',      hardness: 1.2,  drop: B.JungleLog,   breakable: true,  placeable: true  }),\n  Object.freeze({ id: 28, key: 'JungleLeaves', name: '叢林葉',   tiles: { top: 33, side: 33, bottom: 33 }, solid: true,  render: 'cutout',      hardness: 0.25, drop: B.JungleLeaves,breakable: true,  placeable: true  }),\n  Object.freeze({ id: 29, key: 'BirchLog',     name: '樺木原木', tiles: { top: 35, side: 34, bottom: 35 }, solid: true,  render: 'opaque',      hardness: 1.2,  drop: B.BirchLog,    breakable: true,  placeable: true  }),\n  Object.freeze({ id: 30, key: 'BirchLeaves',  name: '樺木葉',   tiles: { top: 36, side: 36, bottom: 36 }, solid: true,  render: 'cutout',      hardness: 0.25, drop: B.BirchLeaves, breakable: true,  placeable: true  }),\n  Object.freeze({ id: 31, key: 'CherryLog',    name: '櫻花原木', tiles: { top: 38, side: 37, bottom: 38 }, solid: true,  render: 'opaque',      hardness: 1.2,  drop: B.CherryLog,   breakable: true,  placeable: true  }),\n  Object.freeze({ id: 32, key: 'CherryLeaves', name: '櫻花葉',   tiles: { top: 39, side: 39, bottom: 39 }, solid: true,  render: 'cutout',      hardness: 0.25, drop: B.CherryLeaves,breakable: true,  placeable: true  }),\n  Object.freeze({ id: 33, key: 'Clay',         name: '黏土',     tiles: { top: 40, side: 40, bottom: 40 }, solid: true,  render: 'opaque',      hardness: 0.6,  drop: B.Clay,        breakable: true,  placeable: true  }),\n  Object.freeze({ id: 34, key: 'SavannaGrass', name: '莽原草地', tiles: { top: 41, side: 42, bottom: 2  }, solid: true,  render: 'opaque',      hardness: 0.6,  drop: B.Dirt,        breakable: true,  placeable: true  }),\n  Object.freeze({ id: 35, key: 'GlowCrystal',  name: '發光晶石', tiles: { top: 43, side: 43, bottom: 43 }, solid: true,  render: 'opaque',      hardness: 0.9,  drop: B.GlowCrystal, breakable: true,  placeable: true  }),\n]);\n\nconst DEFAULT_HOTBAR = [B.Grass, B.Dirt, B.Stone, B.Cobblestone, B.Planks, B.Log, B.Glass, B.Sand, B.Bricks];\n\nconst blockOf = (id) => BLOCKS[id] ?? BLOCKS[0];\nconst isSolid = (id) => blockOf(id).solid;\nconst isOpaque = (id) => blockOf(id).render === 'opaque';\nconst blockName = (id) => blockOf(id).name;\n\n// 面索引：0:+X, 1:-X, 2:+Y(top), 3:-Y(bottom), 4:+Z, 5:-Z\nfunction blockTile(id, face) {\n  const t = blockOf(id).tiles;\n  return face === 2 ? t.top : face === 3 ? t.bottom : t.side;\n}\n\nreturn { BLOCKS, DEFAULT_HOTBAR, blockOf, isSolid, isOpaque, blockName, blockTile };\n})();\n\n// ---- noise.js ----\nconst __m2 = (() => {\n\n// 種子化雜湊與 2D / 3D 值雜訊、FBM 與山脊雜訊（純邏輯，不碰 DOM）。\nfunction seedOf(s) {\n  let h = 2166136261;\n  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);\n  return h >>> 0;\n}\n\nfunction hash(x, z, seed) {\n  let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ seed;\n  h = Math.imul(h ^ (h >>> 13), 1274126177);\n  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;\n}\n\nfunction hash3(x, y, z, seed) {\n  let h = Math.imul(x, 374761393) ^ Math.imul(y, 1442695041) ^ Math.imul(z, 668265263) ^ seed;\n  h = Math.imul(h ^ (h >>> 13), 1274126177);\n  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;\n}\n\nfunction noise2(x, z, s, scale) {\n  x /= scale;\n  z /= scale;\n  const a = Math.floor(x), b = Math.floor(z);\n  let u = x - a, v = z - b;\n  u = u * u * (3 - 2 * u);\n  v = v * v * (3 - 2 * v);\n  const p = hash(a, b, s), q = hash(a + 1, b, s), r = hash(a, b + 1, s), t = hash(a + 1, b + 1, s);\n  return (p + (q - p) * u) * (1 - v) + (r + (t - r) * u) * v;\n}\n\nfunction noise3(x, y, z, s, scale) {\n  x /= scale;\n  y /= scale;\n  z /= scale;\n  const ax = Math.floor(x), ay = Math.floor(y), az = Math.floor(z);\n  let u = x - ax, v = y - ay, w = z - az;\n  u = u * u * (3 - 2 * u);\n  v = v * v * (3 - 2 * v);\n  w = w * w * (3 - 2 * w);\n  const c000 = hash3(ax, ay, az, s),     c100 = hash3(ax + 1, ay, az, s);\n  const c010 = hash3(ax, ay + 1, az, s), c110 = hash3(ax + 1, ay + 1, az, s);\n  const c001 = hash3(ax, ay, az + 1, s), c101 = hash3(ax + 1, ay, az + 1, s);\n  const c011 = hash3(ax, ay + 1, az + 1, s), c111 = hash3(ax + 1, ay + 1, az + 1, s);\n  const x00 = c000 + (c100 - c000) * u, x10 = c010 + (c110 - c010) * u;\n  const x01 = c001 + (c101 - c001) * u, x11 = c011 + (c111 - c011) * u;\n  const y0 = x00 + (x10 - x00) * v, y1 = x01 + (x11 - x01) * v;\n  return y0 + (y1 - y0) * w;\n}\n\nfunction fbm2(x, z, s, scale, octaves = 4) {\n  let sum = 0, amp = 1, norm = 0, freq = 1;\n  for (let i = 0; i < octaves; i++) {\n    sum += noise2(x * freq, z * freq, s ^ (i * 0x9e3779b9), scale) * amp;\n    norm += amp;\n    amp *= 0.5;\n    freq *= 2;\n  }\n  return sum / norm;\n}\n\nfunction ridged2(x, z, s, scale, octaves = 3) {\n  let sum = 0, amp = 1, norm = 0, freq = 1;\n  for (let i = 0; i < octaves; i++) {\n    const n = 1 - Math.abs(noise2(x * freq, z * freq, s ^ (i * 0x7f4a7c15), scale) * 2 - 1);\n    sum += n * n * amp;\n    norm += amp;\n    amp *= 0.5;\n    freq *= 2;\n  }\n  return sum / norm;\n}\n\nreturn { seedOf, hash, hash3, noise2, noise3, fbm2, ridged2 };\n})();\n\n// ---- worldgen.js ----\nconst __m3 = (() => {\nconst { SIZE, HEIGHT, SEA, B, chunkCoord, index } = __m0;\nconst { hash, fbm2, noise3, ridged2 } = __m2;\nconst { isSolid } = __m1;\n// 地形生成 v3（gen: 3）：14 種生態域、高山峽谷、深層洞穴、豐富礦脈與多樣植披（純邏輯，不碰 DOM）。\n\n\n\n\nconst LOG_BLOCKS = new Set([B.Log, B.SpruceLog, B.JungleLog, B.BirchLog, B.CherryLog]);\n\nfunction smoothstep(edge0, edge1, x) {\n  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));\n  return t * t * (3 - 2 * t);\n}\n\nfunction sampleColumn(x, z, s) {\n  const temp = smoothstep(0.22, 0.78, fbm2(x, z, s ^ 0x2468, 420, 3));\n  const moist = smoothstep(0.22, 0.78, fbm2(x, z, s ^ 0x3579, 420, 3));\n  const weird = smoothstep(0.22, 0.78, fbm2(x, z, s ^ 0x7bc3, 360, 3));\n\n  const cont = fbm2(x, z, s ^ 0x1357, 280, 3);\n  const ridge = ridged2(x, z, s ^ 0x468a, 160, 3);\n  const detail = fbm2(x, z, s ^ 0x579b, 48, 3);\n  const riverDist = Math.abs(fbm2(x, z, s ^ 0x6a09, 240, 3) - 0.5);\n\n  // 對比拉伸大陸噪聲：深海 30..48、陡峭海岸架、內陸緩坡\n  const shelf = smoothstep(0.35, 0.49, cont);\n  const oceanFloor = 30 + Math.min(1, cont / 0.35) * 18;\n  const landBase = 66 + Math.max(0, cont - 0.48) * 62;\n  let base = oceanFloor + (landBase - oceanFloor) * shelf + detail * (3.5 + 4.5 * shelf);\n\n  if (cont > 0.44 && ridge > 0.54) {\n    base += (ridge - 0.54) * 180 * Math.min(1, (cont - 0.44) * 4);\n  }\n\n  // 惡地階梯高台（內陸炎熱乾燥區平滑抬升至 95..116 階地）\n  if (temp > 0.64 && moist < 0.34 && base > SEA + 3) {\n    const mesaMask = smoothstep(0.64, 0.72, temp) * smoothstep(0.34, 0.24, moist) * smoothstep(SEA + 3, SEA + 9, base);\n    const mesaRaw = 74 + ridge * 38 + detail * 6;\n    const stepH = 4;\n    const terraced = Math.floor(mesaRaw / stepH) * stepH + smoothstep(0.7, 1.0, (mesaRaw % stepH) / stepH) * stepH;\n    base += (Math.max(base, terraced) - base) * mesaMask;\n  }\n\n  // 沼澤濕地（低窪高濕溫帶柔化至 SEA - 1 .. SEA + 4 形成淺水窪）\n  if (moist > 0.64 && temp >= 0.32 && temp <= 0.68 && cont < 0.58 && base < SEA + 14 && base >= SEA - 4) {\n    const swampMask = (\n      smoothstep(0.64, 0.72, moist) *\n      smoothstep(0.32, 0.38, temp) *\n      smoothstep(0.68, 0.62, temp) *\n      smoothstep(0.58, 0.50, cont) *\n      smoothstep(SEA + 14, SEA + 8, base)\n    );\n    const marshTarget = (SEA - 1.5) + fbm2(x, z, s ^ 0x89ab, 24, 2) * 5.5;\n    base += (marshTarget - base) * swampMask;\n  }\n\n  // 蜿蜒河流：平緩侵蝕至海平面以下 y = 59..62\n  if (riverDist < 0.025 && base < SEA + 26) {\n    const riverProfile = smoothstep(0.025, 0.012, riverDist);\n    const landFade = smoothstep(SEA + 26, SEA + 18, base);\n    const riverBed = (SEA - 5) + detail * 3.5;\n    const carve = riverProfile * landFade;\n    if (base > riverBed) base += (riverBed - base) * carve;\n  }\n\n  const h = Math.max(12, Math.min(HEIGHT - 16, Math.floor(base)));\n\n  let biome = 'plains';\n  if (h <= SEA - 14) biome = 'deep_ocean';\n  else if (h < SEA) biome = 'ocean';\n  else if (h <= SEA + 5 && moist > 0.64 && temp >= 0.32 && temp <= 0.68 && cont < 0.58) biome = 'swamp';\n  else if (h <= SEA + 2 && temp >= 0.28 && !(temp > 0.64 && moist < 0.34)) biome = 'beach';\n  else if (temp < 0.28) biome = 'taiga';\n  else if (temp > 0.64 && moist < 0.34 && h <= 118) biome = 'badlands';\n  else if (h > 104 || (cont > 0.48 && ridge > 0.62)) biome = 'mountain';\n  else if (temp > 0.58 && moist < 0.46) biome = 'desert';\n  else if (temp > 0.54 && moist < 0.62) biome = 'savanna';\n  else if (temp > 0.52 && moist >= 0.62) biome = 'jungle';\n  else if (temp >= 0.34 && temp <= 0.56 && moist >= 0.38 && moist <= 0.64 && weird > 0.58) biome = 'cherry_grove';\n  else if (moist > 0.52 && weird <= 0.52) biome = 'birch_forest';\n  else if (moist > 0.46) biome = 'forest';\n\n  return { h, biome, temp, moist, cont, ridge, weird, detail };\n}\n\nfunction elevation(x, z, s) {\n  return sampleColumn(x, z, s).h;\n}\n\nfunction biomeAt(x, z, s) {\n  return sampleColumn(x, z, s).biome;\n}\n\nfunction treeChance(x, z, s, biome, h) {\n  if (h <= SEA + 1 || h >= HEIGHT - 16) return null;\n  const r = hash(x, z, s ^ 0x9e3779b9);\n  if (biome === 'jungle' && r > 0.962) return 'jungle';\n  if (biome === 'forest' && r > 0.968) return 'oak';\n  if (biome === 'birch_forest' && r > 0.970) return 'birch';\n  if (biome === 'cherry_grove' && r > 0.974) return 'cherry';\n  if (biome === 'taiga' && r > 0.976) return 'spruce';\n  if (biome === 'swamp' && r > 0.985) return 'oak';\n  if (biome === 'savanna' && r > 0.990) return 'acacia';\n  if (biome === 'desert' && r > 0.991) return 'cactus';\n  if (biome === 'plains' && r > 0.993) return 'oak';\n  if (biome === 'badlands' && r > 0.994) return 'cactus';\n  return null;\n}\n\nfunction surfaceBlock(col, wx, y, wz, s) {\n  const { h, biome } = col;\n  if (biome === 'badlands') {\n    if (y >= h - 1 && y <= 76) return B.RedSand;\n    if (y >= h - 22) {\n      const band = (y + Math.floor(col.detail * 2)) % 7;\n      return band === 1 || band === 4 ? B.Sandstone : band === 3 ? B.RedSand : B.Terracotta;\n    }\n    return B.Stone;\n  }\n  if (biome === 'desert') return y >= h - 3 ? B.Sand : y >= h - 7 ? B.Sandstone : B.Stone;\n  if (biome === 'beach') return y >= h - 2 ? B.Sand : B.Stone;\n  if (biome === 'deep_ocean') return y >= h - 2 ? B.Gravel : B.Stone;\n  if (biome === 'ocean') {\n    if (y >= h - 1 && h >= SEA - 6 && hash(wx, wz, s ^ 0x33cc) > 0.62) return B.Clay;\n    return y >= h - 2 ? B.Sand : B.Stone;\n  }\n  if (biome === 'swamp') {\n    if (y >= h - 1 && h <= SEA + 1 && hash(wx, wz, s ^ 0x33cc) > 0.45) return B.Clay;\n    return y === h ? B.Grass : y >= h - 3 ? B.Dirt : B.Stone;\n  }\n  if (biome === 'savanna') return y === h ? B.SavannaGrass : y >= h - 3 ? B.Dirt : B.Stone;\n  if (biome === 'mountain') {\n    if (y === h && y > 118) return B.Snow;\n    if (y >= h - 1 && y <= 98 && hash(wx, wz, s ^ 0x777) > 0.65) return B.Gravel;\n    return B.Stone;\n  }\n  if (biome === 'taiga') return y === h ? B.Snow : y >= h - 3 ? B.Dirt : B.Stone;\n  return y === h ? B.Grass : y >= h - 3 ? B.Dirt : B.Stone;\n}\n\nfunction generate(cx, cz, s) {\n  const blocks = new Uint8Array(SIZE * SIZE * HEIGHT), ox = cx * SIZE, oz = cz * SIZE;\n  const cols = new Array(SIZE * SIZE);\n\n  for (let z = 0; z < SIZE; z++) {\n    for (let x = 0; x < SIZE; x++) {\n      const wx = ox + x, wz = oz + z;\n      const col = sampleColumn(wx, wz, s);\n      cols[z * SIZE + x] = col;\n      const { h } = col;\n      const topY = Math.max(h, SEA);\n      const slateTop = 26 + Math.floor(hash(wx, wz, s ^ 0x55aa) * 4);\n      const seabedSafe = h <= SEA + 3;\n      const cavLimit = seabedSafe ? h - 4 : h - 1;\n      let nextSpagY = 3, nextCavY = 5;\n\n      for (let y = 0; y <= topY; y++) {\n        let b = B.Air;\n        if (y === 0) {\n          b = B.Bedrock;\n        } else if (y > h) {\n          b = (y === SEA && col.temp < 0.28) ? B.Ice : B.Water;\n        } else {\n          b = surfaceBlock(col, wx, y, wz, s);\n          if (b === B.Stone && y <= slateTop) b = B.DeepSlate;\n        }\n\n        // 洞穴（不挖穿海底：海平面附近距地表 4 格內不開洞；利用噪聲梯度上界跳過安全區段）\n        if (y >= 3 && y <= cavLimit) {\n          if (y >= nextSpagY) {\n            const n1 = Math.abs(noise3(wx, y, wz, s ^ 0x51a7, 22) - 0.5);\n            if (n1 < 0.064) {\n              const n2 = Math.abs(noise3(wx, y, wz, s ^ 0x9b31, 22) - 0.5);\n              if (n2 < 0.064) b = B.Air;\n            } else {\n              nextSpagY = y + 1 + Math.floor((n1 - 0.064) / 0.07);\n            }\n          }\n          // 深層拱形洞窟（y = 5..30，邊緣漸變收斂）\n          if (b !== B.Air && y >= nextCavY && y <= 30) {\n            const edge = Math.min((y - 5) / 4, (30 - y) / 4, 1);\n            const cav = noise3(wx, y * 1.4, wz, s ^ 0x7c31, 28);\n            if (cav > 0.72 + (1 - edge) * 0.14) b = B.Air;\n            else if (cav < 0.72) nextCavY = y + 1 + Math.floor((0.72 - cav) / 0.076);\n          }\n        }\n\n        // 依高度分帶生成礦脈與礫石\n        if ((b === B.Stone || b === B.DeepSlate) && y >= 2) {\n          if (y >= 5 && y <= 30 && noise3(wx, y, wz, s ^ 0x6666, 6.5) > 0.855) b = B.GlowCrystal;\n          else if (y <= 20 && noise3(wx, y, wz, s ^ 0x5555, 4.2) > 0.845) b = B.DiamondOre;\n          else if (y >= 4 && y <= 36 && noise3(wx, y, wz, s ^ 0x4444, 4.6) > 0.83) b = B.GoldOre;\n          else if (y >= 6 && y <= 60 && noise3(wx, y, wz, s ^ 0x2222, 4.8) > 0.815) b = B.IronOre;\n          else if (y >= 10 && y <= 105 && noise3(wx, y, wz, s ^ 0x1111, 5.2) > 0.78) b = B.CoalOre;\n          else if (b === B.Stone && y >= 20 && y <= 76 && noise3(wx, y, wz, s ^ 0x3333, 8.5) > 0.80) b = B.Gravel;\n        }\n\n        blocks[index(x, y, z)] = b;\n      }\n    }\n  }\n\n  const set = (x, y, z, b) => {\n    if (x >= 0 && x < SIZE && z >= 0 && z < SIZE && y < HEIGHT && y >= 1 && (blocks[index(x, y, z)] === B.Air || LOG_BLOCKS.has(b))) {\n      blocks[index(x, y, z)] = b;\n    }\n  };\n\n  const placeCanopy = (cx0, cy0, cz0, layers, leafBlock) => {\n    for (const [dy, r] of layers) {\n      for (let dz = -r; dz <= r; dz++) {\n        for (let dx = -r; dx <= r; dx++) {\n          if (Math.abs(dx) + Math.abs(dz) <= r + 1) set(cx0 + dx, cy0 + dy, cz0 + dz, leafBlock);\n        }\n      }\n    }\n  };\n\n  for (let z = -3; z < SIZE + 3; z++) {\n    for (let x = -3; x < SIZE + 3; x++) {\n      const wx = ox + x, wz = oz + z;\n      const inChunk = x >= 0 && x < SIZE && z >= 0 && z < SIZE;\n      if (!inChunk && hash(wx, wz, s ^ 0x9e3779b9) <= 0.962) continue;\n      const col = inChunk ? cols[z * SIZE + x] : sampleColumn(wx, wz, s);\n      const kind = treeChance(wx, wz, s, col.biome, col.h);\n      if (!kind) continue;\n\n      const r1 = hash(wx, wz, s ^ 87);\n      if (kind === 'cactus') {\n        if (x >= 0 && x < SIZE && z >= 0 && z < SIZE) {\n          const ground = blocks[index(x, col.h, z)];\n          if (ground === B.Sand || ground === B.RedSand) {\n            const ch = 2 + Math.floor(r1 * 2);\n            for (let y = 1; y <= ch; y++) set(x, col.h + y, z, B.Cactus);\n          }\n        }\n        continue;\n      }\n\n      if (kind === 'spruce') {\n        const th = 5 + Math.floor(r1 * 3);\n        for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.SpruceLog);\n        placeCanopy(x, col.h + th, z, [[1, 0], [0, 1], [-1, 2], [-2, 1], [-3, 2]], B.SpruceLeaves);\n        continue;\n      }\n\n      if (kind === 'jungle') {\n        const th = 8 + Math.floor(r1 * 6);\n        for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.JungleLog);\n        placeCanopy(x, col.h + th, z, [[1, 1], [0, 3], [-1, 3], [-2, 2], [-4, 2], [-5, 2]], B.JungleLeaves);\n        continue;\n      }\n\n      if (kind === 'birch') {\n        const th = 5 + Math.floor(r1 * 3);\n        for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.BirchLog);\n        placeCanopy(x, col.h + th, z, [[1, 1], [0, 2], [-1, 2], [-2, 2]], B.BirchLeaves);\n        continue;\n      }\n\n      if (kind === 'cherry') {\n        const th = 4 + Math.floor(r1 * 3);\n        const dir = Math.floor(hash(wx, wz, s ^ 0x314) * 4);\n        const lx = dir === 0 ? 1 : dir === 1 ? -1 : 0;\n        const lz = dir === 2 ? 1 : dir === 3 ? -1 : 0;\n        for (let y = 1; y < th; y++) set(x, col.h + y, z, B.CherryLog);\n        set(x + lx, col.h + th - 1, z + lz, B.CherryLog);\n        set(x + lx, col.h + th, z + lz, B.CherryLog);\n        set(x - lx, col.h + th - 1, z - lz, B.CherryLog);\n        placeCanopy(x + lx, col.h + th, z + lz, [[1, 2], [0, 3], [-1, 2]], B.CherryLeaves);\n        continue;\n      }\n\n      if (kind === 'acacia') {\n        const th = 4 + Math.floor(r1 * 2);\n        const dir = Math.floor(hash(wx, wz, s ^ 0x517) * 4);\n        const lx = dir === 0 ? 1 : dir === 1 ? -1 : 0;\n        const lz = dir === 2 ? 1 : dir === 3 ? -1 : 0;\n        for (let y = 1; y <= th - 2; y++) set(x, col.h + y, z, B.Log);\n        set(x + lx, col.h + th - 1, z + lz, B.Log);\n        set(x + lx, col.h + th, z + lz, B.Log);\n        placeCanopy(x + lx, col.h + th, z + lz, [[1, 2], [0, 3]], B.Leaves);\n        continue;\n      }\n\n      // 橡樹\n      const th = 4 + Math.floor(r1 * 2);\n      for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.Log);\n      placeCanopy(x, col.h + th, z, [[1, 1], [0, 2], [-1, 2], [-2, 2]], B.Leaves);\n    }\n  }\n  return { cx, cz, blocks };\n}\n\nfunction hasWaterNear(x, z, seed, radii) {\n  for (const r of radii) {\n    for (let i = 0; i < 8; i++) {\n      const a = i * Math.PI / 4;\n      if (sampleColumn(x + Math.round(r * Math.cos(a)), z + Math.round(r * Math.sin(a)), seed).h < SEA) {\n        return true;\n      }\n    }\n  }\n  return false;\n}\n\nfunction findSpawn(seed) {\n  const choices = [[0, 0]];\n  for (const [start, end, step] of [[4, 48, 4], [56, 240, 8], [256, 320, 32]]) {\n    for (let r = start; r <= end; r += step) {\n      for (let dz = -r; dz <= r; dz += step) {\n        for (let dx = -r; dx <= r; dx += step) {\n          if (Math.max(Math.abs(dx), Math.abs(dz)) === r) choices.push([dx, dz]);\n        }\n      }\n    }\n  }\n\n  const cache = new Map();\n  const isSafe = (x, z, col) => {\n    const cx = chunkCoord(x), cz = chunkCoord(z), k = `${cx},${cz}`;\n    let c = cache.get(k);\n    if (!c) {\n      c = generate(cx, cz, seed);\n      cache.set(k, c);\n    }\n    const lx = x - cx * SIZE, lz = z - cz * SIZE;\n    return (\n      isSolid(c.blocks[index(lx, col.h, lz)]) &&\n      c.blocks[index(lx, col.h + 1, lz)] === B.Air &&\n      c.blocks[index(lx, col.h + 2, lz)] === B.Air\n    );\n  };\n\n  // 優先挑選臨近海岸或河流的開闊景觀出生點，找不到再退回一般安全陸地\n  for (const [maxH, radii] of [[SEA + 18, [14, 24]], [HEIGHT - 6, [32, 48]], [HEIGHT - 6, null]]) {\n    for (const [x, z] of choices) {\n      const col = sampleColumn(x, z, seed);\n      if (col.h <= SEA + 1 || col.h > maxH || col.biome === 'ocean' || col.biome === 'deep_ocean') continue;\n      if (radii && !hasWaterNear(x, z, seed, radii)) continue;\n      if (isSafe(x, z, col)) return { x, y: col.h + 1, z };\n    }\n  }\n  return { x: 0, y: Math.max(SEA, elevation(0, 0, seed)) + 1, z: 0 };\n}\n\nreturn { sampleColumn, elevation, biomeAt, generate, findSpawn };\n})();\n\n// ---- world.js ----\nconst __m4 = (() => {\nconst { SIZE, HEIGHT, B, key, chunkCoord, index } = __m0;\nconst { BLOCKS } = __m1;\nconst { generate } = __m3;\n// World：區塊、修改紀錄、dirty 標記（純邏輯，不碰 DOM）。\n\n\n\n\nclass World {\n  seed;\n  chunks = new Map();\n  edits = new Map();\n  dirty = new Set();\n  editCount = 0;\n  changes = 0;\n  editLimit = 24000;\n\n  constructor(seed) {\n    this.seed = seed;\n  }\n\n  static fromSave(data) {\n    const w = new World(data.seed >>> 0);\n    let total = 0;\n    if (data.edits && typeof data.edits === 'object') {\n      for (const [ck, pairs] of Object.entries(data.edits)) {\n        const m = new Map();\n        for (const [i, b] of pairs) m.set(i, b);\n        if (m.size > 0) {\n          w.edits.set(ck, m);\n          total += m.size;\n        }\n      }\n    }\n    w.editCount = total;\n    return w;\n  }\n\n  get(x, y, z, missing = 0) {\n    if (y < 0) return B.Bedrock;\n    if (y >= HEIGHT) return B.Air;\n    const cx = chunkCoord(x), cz = chunkCoord(z), c = this.chunks.get(key(cx, cz));\n    return c ? c.blocks[index(x - cx * SIZE, y, z - cz * SIZE)] : missing;\n  }\n\n  load(cx, cz) {\n    const k = key(cx, cz);\n    if (this.chunks.has(k)) return;\n    const c = generate(cx, cz, this.seed);\n    this.edits.get(k)?.forEach((b, i) => c.blocks[i] = b);\n    this.chunks.set(k, c);\n    this.mark(cx, cz);\n  }\n\n  putChunk(cx, cz, blocks) {\n    const k = key(cx, cz);\n    this.edits.get(k)?.forEach((b, i) => blocks[i] = b);\n    this.chunks.set(k, { cx, cz, blocks });\n    this.dirty.delete(k);\n  }\n\n  unload(cx, cz) {\n    const k = key(cx, cz);\n    this.chunks.delete(k);\n    this.dirty.delete(k);\n    this.mark(cx, cz);\n  }\n\n  mark(cx, cz) {\n    for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {\n      const k = key(cx + dx, cz + dz);\n      if (this.chunks.has(k)) this.dirty.add(k);\n    }\n  }\n\n  set(x, y, z, b) {\n    if (y <= 0 || y >= HEIGHT || b < 0 || b >= BLOCKS.length) return false;\n    const cx = chunkCoord(x), cz = chunkCoord(z), k = key(cx, cz), c = this.chunks.get(k);\n    if (!c) return false;\n    const lx = x - cx * SIZE, lz = z - cz * SIZE, i = index(lx, y, lz);\n    if (c.blocks[i] === b) return false;\n    let e = this.edits.get(k);\n    if (!e?.has(i) && this.editCount >= this.editLimit) return false;\n    if (!e) {\n      e = new Map();\n      this.edits.set(k, e);\n    }\n    if (!e.has(i)) this.editCount++;\n    e.set(i, b);\n    this.changes++;\n    c.blocks[i] = b;\n    this.dirty.add(k);\n    for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {\n      const n = key(cx + dx, cz + dz);\n      if (yes && this.chunks.has(n)) this.dirty.add(n);\n    }\n    return true;\n  }\n\n  target(x, z, r) {\n    const cx = chunkCoord(x), cz = chunkCoord(z), out = [];\n    for (let dz = -r; dz <= r; dz++)\n      for (let dx = -r; dx <= r; dx++) out.push({ cx: cx + dx, cz: cz + dz, d: dx * dx + dz * dz });\n    return out.sort((a, b) => a.d - b.d);\n  }\n}\n\nreturn { World };\n})();\n\n// ---- mesh.js ----\nconst __m5 = (() => {\nconst { SIZE, HEIGHT, B, index } = __m0;\nconst { hash } = __m2;\nconst { blockOf, isOpaque, blockTile } = __m1;\n// 區塊網格化：壓縮頂點（Int16 位置、Uint8 UV/顏色、Uint16/32 索引）＋ AO（純邏輯，不碰 DOM）。\n\n\n\n\nconst TILE = 16;\nconst ATLAS_COLS = 8;\nconst ATLAS_ROWS = 6;\n\nconst AO_CURVE = [0.48, 0.66, 0.83, 1.0];\n\n// CCW as viewed from the exterior; four vertices per visible face.\nconst F = [\n  { d: [1, 0, 0],  a1: 1, a2: 2, v: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], light: .82 },\n  { d: [-1, 0, 0], a1: 1, a2: 2, v: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], light: .70 },\n  { d: [0, 1, 0],  a1: 0, a2: 2, v: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], light: 1.0 },\n  { d: [0, -1, 0], a1: 0, a2: 2, v: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], light: .56 },\n  { d: [0, 0, 1],  a1: 0, a2: 1, v: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], light: .88 },\n  { d: [0, 0, -1], a1: 0, a2: 1, v: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], light: .76 },\n];\n\nfunction makeBucket() {\n  return { p: [], uv: [], co: [], ind: [], n: 0 };\n}\n\nfunction finishBucket(b) {\n  return {\n    positions: new Int16Array(b.p),\n    uv: new Uint8Array(b.uv),\n    colors: new Uint8Array(b.co),\n    indices: b.n <= 65535 ? new Uint16Array(b.ind) : new Uint32Array(b.ind),\n  };\n}\n\nfunction meshChunk(w, c) {\n  const opq = makeBucket(), wat = makeBucket();\n  const ox = c.cx * SIZE, oz = c.cz * SIZE;\n\n  const at = (lx, ly, lz) => {\n    if (ly < 0) return B.Bedrock;\n    if (ly >= HEIGHT) return B.Air;\n    if (lx >= 0 && lx < SIZE && lz >= 0 && lz < SIZE) return c.blocks[index(lx, ly, lz)];\n    return w.get(ox + lx, ly, oz + lz);\n  };\n\n  let maxY = 0;\n  for (let i = c.blocks.length - 1; i >= 0; i--) {\n    if (c.blocks[i]) {\n      maxY = Math.min(HEIGHT, Math.floor(i / (SIZE * SIZE)) + 1);\n      break;\n    }\n  }\n\n  for (let y = 0; y < maxY; y++) {\n    for (let z = 0; z < SIZE; z++) {\n      for (let x = 0; x < SIZE; x++) {\n        const b = c.blocks[index(x, y, z)];\n        if (!b) continue;\n        const info = blockOf(b);\n        const isLiquid = info.render === 'liquid' || info.render === 'translucent';\n        const bucket = isLiquid ? wat : opq;\n        const lowerTop = b === B.Water && at(x, y + 1, z) !== B.Water;\n\n        for (let f = 0; f < 6; f++) {\n          const { d, a1, a2, v, light } = F[f];\n          const nx = x + d[0], ny = y + d[1], nz = z + d[2];\n          const adj = at(nx, ny, nz);\n\n          if (isLiquid) {\n            if (adj === b || isOpaque(adj)) continue;\n          } else if (info.render === 'cutout') {\n            if (isOpaque(adj) || (b === B.Glass && adj === B.Glass)) continue;\n          } else {\n            if (isOpaque(adj)) continue;\n          }\n\n          const t = blockTile(b, f);\n          const shade = light * (.92 + .08 * hash(ox + x, oz + z, w.seed ^ y));\n          const aoVals = [1, 1, 1, 1];\n\n          for (let j = 0; j < 4; j++) {\n            const q = v[j];\n            let ao = 1;\n            if (!isLiquid) {\n              const s1 = q[a1] === 1 ? 1 : -1;\n              const s2 = q[a2] === 1 ? 1 : -1;\n              const p1 = [nx, ny, nz]; p1[a1] += s1;\n              const p2 = [nx, ny, nz]; p2[a2] += s2;\n              const pc = [nx, ny, nz]; pc[a1] += s1; pc[a2] += s2;\n              const o1 = isOpaque(at(p1[0], p1[1], p1[2])) ? 1 : 0;\n              const o2 = isOpaque(at(p2[0], p2[1], p2[2])) ? 1 : 0;\n              const oc = isOpaque(at(pc[0], pc[1], pc[2])) ? 1 : 0;\n              const lvl = o1 && o2 ? 0 : 3 - (o1 + o2 + oc);\n              ao = AO_CURVE[lvl];\n            }\n            aoVals[j] = ao;\n\n            const qy10 = lowerTop && q[1] === 1 ? 9 : q[1] * 10;\n            bucket.p.push((x + q[0]) * 10, y * 10 + qy10, (z + q[2]) * 10);\n            const u = j === 1 || j === 2 ? 1 : 0, vv = j >= 2 ? 1 : 0;\n            bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0));\n            const cByte = Math.max(0, Math.min(255, Math.round(shade * ao * 255)));\n            bucket.co.push(cByte, cByte, cByte);\n          }\n\n          const n = bucket.n;\n          if (aoVals[0] + aoVals[2] >= aoVals[1] + aoVals[3]) {\n            bucket.ind.push(n, n + 1, n + 2, n, n + 2, n + 3);\n          } else {\n            bucket.ind.push(n + 1, n + 2, n + 3, n + 1, n + 3, n);\n          }\n          bucket.n += 4;\n        }\n      }\n    }\n  }\n  return { cx: c.cx, cz: c.cz, opaque: finishBucket(opq), water: finishBucket(wat) };\n}\n\nreturn { TILE, ATLAS_COLS, ATLAS_ROWS, meshChunk };\n})();\n\n// ---- worker.js ----\nconst __m6 = (() => {\nconst { key, chunkCoord } = __m0;\nconst { World } = __m4;\nconst { meshChunk } = __m5;\n// 背景執行緒：負責地形生成與網格化，透過 Transferable 傳回主執行緒（純邏輯，不碰 DOM）。\n\n\n\n\nlet world = new World(0);\n\nself.onmessage = (e) => {\n  const msg = e.data;\n  if (!msg) return;\n  if (msg.type === 'reset') {\n    world = World.fromSave({ seed: msg.seed, edits: msg.edits || {} });\n    return;\n  }\n  if (msg.type === 'edit') {\n    world.load(chunkCoord(msg.x), chunkCoord(msg.z));\n    world.set(msg.x, msg.y, msg.z, msg.b);\n    return;\n  }\n  if (msg.type === 'unload') {\n    world.unload(msg.cx, msg.cz);\n    return;\n  }\n  if (msg.type === 'build') {\n    const { genId, cx, cz } = msg;\n    // 先確保自身與四鄰區塊都載入，跨區塊 AO 與面剔除才會完整\n    for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {\n      world.load(cx + dx, cz + dz);\n    }\n    const c = world.chunks.get(key(cx, cz));\n    const mesh = meshChunk(world, c);\n    const blocks = new Uint8Array(c.blocks);\n    const transfers = [\n      blocks.buffer,\n      mesh.opaque.positions.buffer,\n      mesh.opaque.uv.buffer,\n      mesh.opaque.colors.buffer,\n      mesh.opaque.indices.buffer,\n      mesh.water.positions.buffer,\n      mesh.water.uv.buffer,\n      mesh.water.colors.buffer,\n      mesh.water.indices.buffer,\n    ];\n    self.postMessage({ type: 'built', genId, cx, cz, blocks, opaque: mesh.opaque, water: mesh.water }, transfers);\n  }\n};\n\nreturn {  };\n})();\n})();\n";
 (() => {
 "use strict";
 // ---- constants.js ----
 const __m0 = (() => {
 
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-const VERSION = '1.0.0';
+const VERSION = '1.2.0';
 const SIZE = 16;
-const HEIGHT = 96;
-const SEA = 32;
+const HEIGHT = 192;
+const SEA = 64;
 
 // 方塊 ID 一旦定義就永不更改，只能往後新增。
 const B = Object.freeze({
@@ -189,6 +209,20 @@ const B = Object.freeze({
   Ice: 19,
   SpruceLog: 20,
   SpruceLeaves: 21,
+  DeepSlate: 22,
+  GoldOre: 23,
+  DiamondOre: 24,
+  Terracotta: 25,
+  RedSand: 26,
+  JungleLog: 27,
+  JungleLeaves: 28,
+  BirchLog: 29,
+  BirchLeaves: 30,
+  CherryLog: 31,
+  CherryLeaves: 32,
+  Clay: 33,
+  SavannaGrass: 34,
+  GlowCrystal: 35,
 });
 
 const key = (x, z) => `${x},${z}`;
@@ -227,6 +261,20 @@ const BLOCKS = Object.freeze([
   Object.freeze({ id: 19, key: 'Ice',          name: '冰',       tiles: { top: 22, side: 22, bottom: 22 }, solid: true,  render: 'translucent', hardness: 0.5,  drop: 0,            breakable: true,  placeable: true  }),
   Object.freeze({ id: 20, key: 'SpruceLog',    name: '雲杉原木', tiles: { top: 24, side: 23, bottom: 24 }, solid: true,  render: 'opaque',      hardness: 1.2,  drop: B.SpruceLog,  breakable: true,  placeable: true  }),
   Object.freeze({ id: 21, key: 'SpruceLeaves', name: '雲杉葉',   tiles: { top: 25, side: 25, bottom: 25 }, solid: true,  render: 'cutout',      hardness: 0.25, drop: B.SpruceLeaves,breakable: true, placeable: true  }),
+  Object.freeze({ id: 22, key: 'DeepSlate',    name: '深板岩',   tiles: { top: 26, side: 26, bottom: 26 }, solid: true,  render: 'opaque',      hardness: 2.4,  drop: B.DeepSlate,   breakable: true,  placeable: true  }),
+  Object.freeze({ id: 23, key: 'GoldOre',      name: '金礦',     tiles: { top: 27, side: 27, bottom: 27 }, solid: true,  render: 'opaque',      hardness: 2.6,  drop: B.GoldOre,     breakable: true,  placeable: true  }),
+  Object.freeze({ id: 24, key: 'DiamondOre',   name: '鑽石礦',   tiles: { top: 28, side: 28, bottom: 28 }, solid: true,  render: 'opaque',      hardness: 3.2,  drop: B.DiamondOre,  breakable: true,  placeable: true  }),
+  Object.freeze({ id: 25, key: 'Terracotta',   name: '陶瓦',     tiles: { top: 29, side: 29, bottom: 29 }, solid: true,  render: 'opaque',      hardness: 1.3,  drop: B.Terracotta,  breakable: true,  placeable: true  }),
+  Object.freeze({ id: 26, key: 'RedSand',      name: '紅沙',     tiles: { top: 30, side: 30, bottom: 30 }, solid: true,  render: 'opaque',      hardness: 0.5,  drop: B.RedSand,     breakable: true,  placeable: true  }),
+  Object.freeze({ id: 27, key: 'JungleLog',    name: '叢林原木', tiles: { top: 32, side: 31, bottom: 32 }, solid: true,  render: 'opaque',      hardness: 1.2,  drop: B.JungleLog,   breakable: true,  placeable: true  }),
+  Object.freeze({ id: 28, key: 'JungleLeaves', name: '叢林葉',   tiles: { top: 33, side: 33, bottom: 33 }, solid: true,  render: 'cutout',      hardness: 0.25, drop: B.JungleLeaves,breakable: true,  placeable: true  }),
+  Object.freeze({ id: 29, key: 'BirchLog',     name: '樺木原木', tiles: { top: 35, side: 34, bottom: 35 }, solid: true,  render: 'opaque',      hardness: 1.2,  drop: B.BirchLog,    breakable: true,  placeable: true  }),
+  Object.freeze({ id: 30, key: 'BirchLeaves',  name: '樺木葉',   tiles: { top: 36, side: 36, bottom: 36 }, solid: true,  render: 'cutout',      hardness: 0.25, drop: B.BirchLeaves, breakable: true,  placeable: true  }),
+  Object.freeze({ id: 31, key: 'CherryLog',    name: '櫻花原木', tiles: { top: 38, side: 37, bottom: 38 }, solid: true,  render: 'opaque',      hardness: 1.2,  drop: B.CherryLog,   breakable: true,  placeable: true  }),
+  Object.freeze({ id: 32, key: 'CherryLeaves', name: '櫻花葉',   tiles: { top: 39, side: 39, bottom: 39 }, solid: true,  render: 'cutout',      hardness: 0.25, drop: B.CherryLeaves,breakable: true,  placeable: true  }),
+  Object.freeze({ id: 33, key: 'Clay',         name: '黏土',     tiles: { top: 40, side: 40, bottom: 40 }, solid: true,  render: 'opaque',      hardness: 0.6,  drop: B.Clay,        breakable: true,  placeable: true  }),
+  Object.freeze({ id: 34, key: 'SavannaGrass', name: '莽原草地', tiles: { top: 41, side: 42, bottom: 2  }, solid: true,  render: 'opaque',      hardness: 0.6,  drop: B.Dirt,        breakable: true,  placeable: true  }),
+  Object.freeze({ id: 35, key: 'GlowCrystal',  name: '發光晶石', tiles: { top: 43, side: 43, bottom: 43 }, solid: true,  render: 'opaque',      hardness: 0.9,  drop: B.GlowCrystal, breakable: true,  placeable: true  }),
 ]);
 
 const DEFAULT_HOTBAR = [B.Grass, B.Dirt, B.Stone, B.Cobblestone, B.Planks, B.Log, B.Glass, B.Sand, B.Bricks];
@@ -328,33 +376,87 @@ const __m3 = (() => {
 const { SIZE, HEIGHT, SEA, B, chunkCoord, index } = __m0;
 const { hash, fbm2, noise3, ridged2 } = __m2;
 const { isSolid } = __m1;
-// 地形生成 v2（gen: 2）：生態域、山脈、義大利麵洞穴、礦物與多種樹木（純邏輯，不碰 DOM）。
+// 地形生成 v3（gen: 3）：14 種生態域、高山峽谷、深層洞穴、豐富礦脈與多樣植披（純邏輯，不碰 DOM）。
 
 
 
+
+const LOG_BLOCKS = new Set([B.Log, B.SpruceLog, B.JungleLog, B.BirchLog, B.CherryLog]);
+
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
 
 function sampleColumn(x, z, s) {
-  const cont = fbm2(x, z, s ^ 0x1357, 260, 3);
-  const temp = fbm2(x, z, s ^ 0x2468, 400, 3);
-  const moist = fbm2(x, z, s ^ 0x3579, 400, 3);
-  const ridge = ridged2(x, z, s ^ 0x468a, 140, 3);
-  const detail = fbm2(x, z, s ^ 0x579b, 48, 3);
+  const temp = smoothstep(0.22, 0.78, fbm2(x, z, s ^ 0x2468, 420, 3));
+  const moist = smoothstep(0.22, 0.78, fbm2(x, z, s ^ 0x3579, 420, 3));
+  const weird = smoothstep(0.22, 0.78, fbm2(x, z, s ^ 0x7bc3, 360, 3));
 
-  let base = 16 + cont * 36 + detail * 8;
-  if (cont > 0.45 && ridge > 0.56) {
-    base += (ridge - 0.56) * 85 * Math.min(1, (cont - 0.45) * 4);
+  const cont = fbm2(x, z, s ^ 0x1357, 280, 3);
+  const ridge = ridged2(x, z, s ^ 0x468a, 160, 3);
+  const detail = fbm2(x, z, s ^ 0x579b, 48, 3);
+  const riverDist = Math.abs(fbm2(x, z, s ^ 0x6a09, 240, 3) - 0.5);
+
+  // 對比拉伸大陸噪聲：深海 30..48、陡峭海岸架、內陸緩坡
+  const shelf = smoothstep(0.35, 0.49, cont);
+  const oceanFloor = 30 + Math.min(1, cont / 0.35) * 18;
+  const landBase = 66 + Math.max(0, cont - 0.48) * 62;
+  let base = oceanFloor + (landBase - oceanFloor) * shelf + detail * (3.5 + 4.5 * shelf);
+
+  if (cont > 0.44 && ridge > 0.54) {
+    base += (ridge - 0.54) * 180 * Math.min(1, (cont - 0.44) * 4);
   }
-  const h = Math.max(8, Math.min(HEIGHT - 10, Math.floor(base)));
+
+  // 惡地階梯高台（內陸炎熱乾燥區平滑抬升至 95..116 階地）
+  if (temp > 0.64 && moist < 0.34 && base > SEA + 3) {
+    const mesaMask = smoothstep(0.64, 0.72, temp) * smoothstep(0.34, 0.24, moist) * smoothstep(SEA + 3, SEA + 9, base);
+    const mesaRaw = 74 + ridge * 38 + detail * 6;
+    const stepH = 4;
+    const terraced = Math.floor(mesaRaw / stepH) * stepH + smoothstep(0.7, 1.0, (mesaRaw % stepH) / stepH) * stepH;
+    base += (Math.max(base, terraced) - base) * mesaMask;
+  }
+
+  // 沼澤濕地（低窪高濕溫帶柔化至 SEA - 1 .. SEA + 4 形成淺水窪）
+  if (moist > 0.64 && temp >= 0.32 && temp <= 0.68 && cont < 0.58 && base < SEA + 14 && base >= SEA - 4) {
+    const swampMask = (
+      smoothstep(0.64, 0.72, moist) *
+      smoothstep(0.32, 0.38, temp) *
+      smoothstep(0.68, 0.62, temp) *
+      smoothstep(0.58, 0.50, cont) *
+      smoothstep(SEA + 14, SEA + 8, base)
+    );
+    const marshTarget = (SEA - 1.5) + fbm2(x, z, s ^ 0x89ab, 24, 2) * 5.5;
+    base += (marshTarget - base) * swampMask;
+  }
+
+  // 蜿蜒河流：平緩侵蝕至海平面以下 y = 59..62
+  if (riverDist < 0.025 && base < SEA + 26) {
+    const riverProfile = smoothstep(0.025, 0.012, riverDist);
+    const landFade = smoothstep(SEA + 26, SEA + 18, base);
+    const riverBed = (SEA - 5) + detail * 3.5;
+    const carve = riverProfile * landFade;
+    if (base > riverBed) base += (riverBed - base) * carve;
+  }
+
+  const h = Math.max(12, Math.min(HEIGHT - 16, Math.floor(base)));
 
   let biome = 'plains';
-  if (h < SEA) biome = 'ocean';
-  else if (h <= SEA + 2 && temp >= 0.34) biome = 'beach';
-  else if (temp < 0.34) biome = 'taiga';
-  else if (h > 58 || (cont > 0.48 && ridge > 0.64)) biome = 'mountain';
-  else if (temp > 0.62 && moist < 0.48) biome = 'desert';
-  else if (moist > 0.52) biome = 'forest';
+  if (h <= SEA - 14) biome = 'deep_ocean';
+  else if (h < SEA) biome = 'ocean';
+  else if (h <= SEA + 5 && moist > 0.64 && temp >= 0.32 && temp <= 0.68 && cont < 0.58) biome = 'swamp';
+  else if (h <= SEA + 2 && temp >= 0.28 && !(temp > 0.64 && moist < 0.34)) biome = 'beach';
+  else if (temp < 0.28) biome = 'taiga';
+  else if (temp > 0.64 && moist < 0.34 && h <= 118) biome = 'badlands';
+  else if (h > 104 || (cont > 0.48 && ridge > 0.62)) biome = 'mountain';
+  else if (temp > 0.58 && moist < 0.46) biome = 'desert';
+  else if (temp > 0.54 && moist < 0.62) biome = 'savanna';
+  else if (temp > 0.52 && moist >= 0.62) biome = 'jungle';
+  else if (temp >= 0.34 && temp <= 0.56 && moist >= 0.38 && moist <= 0.64 && weird > 0.58) biome = 'cherry_grove';
+  else if (moist > 0.52 && weird <= 0.52) biome = 'birch_forest';
+  else if (moist > 0.46) biome = 'forest';
 
-  return { h, biome, temp, moist, cont, ridge };
+  return { h, biome, temp, moist, cont, ridge, weird, detail };
 }
 
 function elevation(x, z, s) {
@@ -366,13 +468,50 @@ function biomeAt(x, z, s) {
 }
 
 function treeChance(x, z, s, biome, h) {
-  if (h <= SEA + 1 || h >= HEIGHT - 9) return null;
+  if (h <= SEA + 1 || h >= HEIGHT - 16) return null;
   const r = hash(x, z, s ^ 0x9e3779b9);
+  if (biome === 'jungle' && r > 0.962) return 'jungle';
   if (biome === 'forest' && r > 0.968) return 'oak';
-  if (biome === 'plains' && r > 0.992) return 'oak';
+  if (biome === 'birch_forest' && r > 0.970) return 'birch';
+  if (biome === 'cherry_grove' && r > 0.974) return 'cherry';
   if (biome === 'taiga' && r > 0.976) return 'spruce';
+  if (biome === 'swamp' && r > 0.985) return 'oak';
+  if (biome === 'savanna' && r > 0.990) return 'acacia';
   if (biome === 'desert' && r > 0.991) return 'cactus';
+  if (biome === 'plains' && r > 0.993) return 'oak';
+  if (biome === 'badlands' && r > 0.994) return 'cactus';
   return null;
+}
+
+function surfaceBlock(col, wx, y, wz, s) {
+  const { h, biome } = col;
+  if (biome === 'badlands') {
+    if (y >= h - 1 && y <= 76) return B.RedSand;
+    if (y >= h - 22) {
+      const band = (y + Math.floor(col.detail * 2)) % 7;
+      return band === 1 || band === 4 ? B.Sandstone : band === 3 ? B.RedSand : B.Terracotta;
+    }
+    return B.Stone;
+  }
+  if (biome === 'desert') return y >= h - 3 ? B.Sand : y >= h - 7 ? B.Sandstone : B.Stone;
+  if (biome === 'beach') return y >= h - 2 ? B.Sand : B.Stone;
+  if (biome === 'deep_ocean') return y >= h - 2 ? B.Gravel : B.Stone;
+  if (biome === 'ocean') {
+    if (y >= h - 1 && h >= SEA - 6 && hash(wx, wz, s ^ 0x33cc) > 0.62) return B.Clay;
+    return y >= h - 2 ? B.Sand : B.Stone;
+  }
+  if (biome === 'swamp') {
+    if (y >= h - 1 && h <= SEA + 1 && hash(wx, wz, s ^ 0x33cc) > 0.45) return B.Clay;
+    return y === h ? B.Grass : y >= h - 3 ? B.Dirt : B.Stone;
+  }
+  if (biome === 'savanna') return y === h ? B.SavannaGrass : y >= h - 3 ? B.Dirt : B.Stone;
+  if (biome === 'mountain') {
+    if (y === h && y > 118) return B.Snow;
+    if (y >= h - 1 && y <= 98 && hash(wx, wz, s ^ 0x777) > 0.65) return B.Gravel;
+    return B.Stone;
+  }
+  if (biome === 'taiga') return y === h ? B.Snow : y >= h - 3 ? B.Dirt : B.Stone;
+  return y === h ? B.Grass : y >= h - 3 ? B.Dirt : B.Stone;
 }
 
 function generate(cx, cz, s) {
@@ -381,43 +520,55 @@ function generate(cx, cz, s) {
 
   for (let z = 0; z < SIZE; z++) {
     for (let x = 0; x < SIZE; x++) {
-      const col = sampleColumn(ox + x, oz + z, s);
+      const wx = ox + x, wz = oz + z;
+      const col = sampleColumn(wx, wz, s);
       cols[z * SIZE + x] = col;
-      const { h, biome } = col;
+      const { h } = col;
       const topY = Math.max(h, SEA);
+      const slateTop = 26 + Math.floor(hash(wx, wz, s ^ 0x55aa) * 4);
+      const seabedSafe = h <= SEA + 3;
+      const cavLimit = seabedSafe ? h - 4 : h - 1;
+      let nextSpagY = 3, nextCavY = 5;
 
       for (let y = 0; y <= topY; y++) {
         let b = B.Air;
         if (y === 0) {
           b = B.Bedrock;
         } else if (y > h) {
-          b = (y === SEA && col.temp < 0.34) ? B.Ice : B.Water;
-        } else if (biome === 'desert') {
-          b = y >= h - 3 ? B.Sand : y >= h - 6 ? B.Sandstone : B.Stone;
-        } else if (biome === 'beach' || (biome === 'ocean' && y >= h - 2)) {
-          b = y >= h - 2 ? B.Sand : B.Stone;
-        } else if (biome === 'mountain') {
-          if (y === h && y > 70) b = B.Snow;
-          else if (y >= h - 1 && y <= 62 && hash(ox + x, oz + z, s ^ 0x777) > 0.65) b = B.Gravel;
-          else b = B.Stone;
-        } else if (biome === 'taiga') {
-          b = y === h ? B.Snow : y >= h - 3 ? B.Dirt : B.Stone;
+          b = (y === SEA && col.temp < 0.28) ? B.Ice : B.Water;
         } else {
-          b = y === h ? B.Grass : y >= h - 3 ? B.Dirt : B.Stone;
+          b = surfaceBlock(col, wx, y, wz, s);
+          if (b === B.Stone && y <= slateTop) b = B.DeepSlate;
         }
 
-        // 洞穴（不挖穿海底：海平面附近距地表 4 格內不開洞）
-        if (y >= 2 && y <= h - 1 && !(h <= SEA + 3 && y > h - 4)) {
-          const n1 = Math.abs(noise3(ox + x, y, oz + z, s ^ 0x51a7, 22) - 0.5);
-          const n2 = Math.abs(noise3(ox + x, y, oz + z, s ^ 0x9b31, 22) - 0.5);
-          if (n1 < 0.062 && n2 < 0.062) b = B.Air;
+        // 洞穴（不挖穿海底：海平面附近距地表 4 格內不開洞；利用噪聲梯度上界跳過安全區段）
+        if (y >= 3 && y <= cavLimit) {
+          if (y >= nextSpagY) {
+            const n1 = Math.abs(noise3(wx, y, wz, s ^ 0x51a7, 22) - 0.5);
+            if (n1 < 0.064) {
+              const n2 = Math.abs(noise3(wx, y, wz, s ^ 0x9b31, 22) - 0.5);
+              if (n2 < 0.064) b = B.Air;
+            } else {
+              nextSpagY = y + 1 + Math.floor((n1 - 0.064) / 0.07);
+            }
+          }
+          // 深層拱形洞窟（y = 5..30，邊緣漸變收斂）
+          if (b !== B.Air && y >= nextCavY && y <= 30) {
+            const edge = Math.min((y - 5) / 4, (30 - y) / 4, 1);
+            const cav = noise3(wx, y * 1.4, wz, s ^ 0x7c31, 28);
+            if (cav > 0.72 + (1 - edge) * 0.14) b = B.Air;
+            else if (cav < 0.72) nextCavY = y + 1 + Math.floor((0.72 - cav) / 0.076);
+          }
         }
 
-        // 礦物與礫石（僅取代石頭）
-        if (b === B.Stone && y >= 2) {
-          if (y < 45 && noise3(ox + x, y, oz + z, s ^ 0x2222, 4.5) > 0.81) b = B.IronOre;
-          else if (y < 70 && noise3(ox + x, y, oz + z, s ^ 0x1111, 5.0) > 0.77) b = B.CoalOre;
-          else if (y < 52 && noise3(ox + x, y, oz + z, s ^ 0x3333, 8.5) > 0.79) b = B.Gravel;
+        // 依高度分帶生成礦脈與礫石
+        if ((b === B.Stone || b === B.DeepSlate) && y >= 2) {
+          if (y >= 5 && y <= 30 && noise3(wx, y, wz, s ^ 0x6666, 6.5) > 0.855) b = B.GlowCrystal;
+          else if (y <= 20 && noise3(wx, y, wz, s ^ 0x5555, 4.2) > 0.845) b = B.DiamondOre;
+          else if (y >= 4 && y <= 36 && noise3(wx, y, wz, s ^ 0x4444, 4.6) > 0.83) b = B.GoldOre;
+          else if (y >= 6 && y <= 60 && noise3(wx, y, wz, s ^ 0x2222, 4.8) > 0.815) b = B.IronOre;
+          else if (y >= 10 && y <= 105 && noise3(wx, y, wz, s ^ 0x1111, 5.2) > 0.78) b = B.CoalOre;
+          else if (b === B.Stone && y >= 20 && y <= 76 && noise3(wx, y, wz, s ^ 0x3333, 8.5) > 0.80) b = B.Gravel;
         }
 
         blocks[index(x, y, z)] = b;
@@ -426,67 +577,123 @@ function generate(cx, cz, s) {
   }
 
   const set = (x, y, z, b) => {
-    if (x >= 0 && x < SIZE && z >= 0 && z < SIZE && y < HEIGHT && y >= 1 && (blocks[index(x, y, z)] === B.Air || b === B.Log || b === B.SpruceLog)) {
+    if (x >= 0 && x < SIZE && z >= 0 && z < SIZE && y < HEIGHT && y >= 1 && (blocks[index(x, y, z)] === B.Air || LOG_BLOCKS.has(b))) {
       blocks[index(x, y, z)] = b;
     }
   };
 
-  for (let z = -2; z < SIZE + 2; z++) {
-    for (let x = -2; x < SIZE + 2; x++) {
+  const placeCanopy = (cx0, cy0, cz0, layers, leafBlock) => {
+    for (const [dy, r] of layers) {
+      for (let dz = -r; dz <= r; dz++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.abs(dx) + Math.abs(dz) <= r + 1) set(cx0 + dx, cy0 + dy, cz0 + dz, leafBlock);
+        }
+      }
+    }
+  };
+
+  for (let z = -3; z < SIZE + 3; z++) {
+    for (let x = -3; x < SIZE + 3; x++) {
       const wx = ox + x, wz = oz + z;
-      const col = (x >= 0 && x < SIZE && z >= 0 && z < SIZE) ? cols[z * SIZE + x] : sampleColumn(wx, wz, s);
+      const inChunk = x >= 0 && x < SIZE && z >= 0 && z < SIZE;
+      if (!inChunk && hash(wx, wz, s ^ 0x9e3779b9) <= 0.962) continue;
+      const col = inChunk ? cols[z * SIZE + x] : sampleColumn(wx, wz, s);
       const kind = treeChance(wx, wz, s, col.biome, col.h);
       if (!kind) continue;
 
+      const r1 = hash(wx, wz, s ^ 87);
       if (kind === 'cactus') {
-        if (x >= 0 && x < SIZE && z >= 0 && z < SIZE && blocks[index(x, col.h, z)] === B.Sand) {
-          const ch = 2 + Math.floor(hash(wx, wz, s ^ 87) * 2);
-          for (let y = 1; y <= ch; y++) set(x, col.h + y, z, B.Cactus);
+        if (x >= 0 && x < SIZE && z >= 0 && z < SIZE) {
+          const ground = blocks[index(x, col.h, z)];
+          if (ground === B.Sand || ground === B.RedSand) {
+            const ch = 2 + Math.floor(r1 * 2);
+            for (let y = 1; y <= ch; y++) set(x, col.h + y, z, B.Cactus);
+          }
         }
         continue;
       }
 
       if (kind === 'spruce') {
-        const th = 5 + Math.floor(hash(wx, wz, s ^ 87) * 3);
+        const th = 5 + Math.floor(r1 * 3);
         for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.SpruceLog);
-        for (let dy = -3; dy <= 1; dy++) {
-          const r = dy === 1 ? 0 : dy === 0 ? 1 : dy === -1 ? 2 : dy === -2 ? 1 : 2;
-          for (let dz = -r; dz <= r; dz++)
-            for (let dx = -r; dx <= r; dx++)
-              if (Math.abs(dx) + Math.abs(dz) <= r + 1) set(x + dx, col.h + th + dy, z + dz, B.SpruceLeaves);
-        }
+        placeCanopy(x, col.h + th, z, [[1, 0], [0, 1], [-1, 2], [-2, 1], [-3, 2]], B.SpruceLeaves);
+        continue;
+      }
+
+      if (kind === 'jungle') {
+        const th = 8 + Math.floor(r1 * 6);
+        for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.JungleLog);
+        placeCanopy(x, col.h + th, z, [[1, 1], [0, 3], [-1, 3], [-2, 2], [-4, 2], [-5, 2]], B.JungleLeaves);
+        continue;
+      }
+
+      if (kind === 'birch') {
+        const th = 5 + Math.floor(r1 * 3);
+        for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.BirchLog);
+        placeCanopy(x, col.h + th, z, [[1, 1], [0, 2], [-1, 2], [-2, 2]], B.BirchLeaves);
+        continue;
+      }
+
+      if (kind === 'cherry') {
+        const th = 4 + Math.floor(r1 * 3);
+        const dir = Math.floor(hash(wx, wz, s ^ 0x314) * 4);
+        const lx = dir === 0 ? 1 : dir === 1 ? -1 : 0;
+        const lz = dir === 2 ? 1 : dir === 3 ? -1 : 0;
+        for (let y = 1; y < th; y++) set(x, col.h + y, z, B.CherryLog);
+        set(x + lx, col.h + th - 1, z + lz, B.CherryLog);
+        set(x + lx, col.h + th, z + lz, B.CherryLog);
+        set(x - lx, col.h + th - 1, z - lz, B.CherryLog);
+        placeCanopy(x + lx, col.h + th, z + lz, [[1, 2], [0, 3], [-1, 2]], B.CherryLeaves);
+        continue;
+      }
+
+      if (kind === 'acacia') {
+        const th = 4 + Math.floor(r1 * 2);
+        const dir = Math.floor(hash(wx, wz, s ^ 0x517) * 4);
+        const lx = dir === 0 ? 1 : dir === 1 ? -1 : 0;
+        const lz = dir === 2 ? 1 : dir === 3 ? -1 : 0;
+        for (let y = 1; y <= th - 2; y++) set(x, col.h + y, z, B.Log);
+        set(x + lx, col.h + th - 1, z + lz, B.Log);
+        set(x + lx, col.h + th, z + lz, B.Log);
+        placeCanopy(x + lx, col.h + th, z + lz, [[1, 2], [0, 3]], B.Leaves);
         continue;
       }
 
       // 橡樹
-      const th = 4 + Math.floor(hash(wx, wz, s ^ 87) * 2);
+      const th = 4 + Math.floor(r1 * 2);
       for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.Log);
-      for (let dy = -2; dy <= 1; dy++) {
-        const r = dy === 1 ? 1 : 2;
-        for (let dz = -r; dz <= r; dz++)
-          for (let dx = -r; dx <= r; dx++)
-            if (Math.abs(dx) + Math.abs(dz) <= r + 1) set(x + dx, col.h + th + dy, z + dz, B.Leaves);
-      }
+      placeCanopy(x, col.h + th, z, [[1, 1], [0, 2], [-1, 2], [-2, 2]], B.Leaves);
     }
   }
   return { cx, cz, blocks };
 }
 
+function hasWaterNear(x, z, seed, radii) {
+  for (const r of radii) {
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      if (sampleColumn(x + Math.round(r * Math.cos(a)), z + Math.round(r * Math.sin(a)), seed).h < SEA) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function findSpawn(seed) {
   const choices = [[0, 0]];
-  for (let r = 4; r <= 48; r += 4)
-    for (let dz = -r; dz <= r; dz += 4)
-      for (let dx = -r; dx <= r; dx += 4)
-        if (Math.max(Math.abs(dx), Math.abs(dz)) === r) choices.push([dx, dz]);
-  for (let r = 64; r <= 320; r += 32)
-    for (let dz = -r; dz <= r; dz += 32)
-      for (let dx = -r; dx <= r; dx += 32)
-        if (Math.max(Math.abs(dx), Math.abs(dz)) === r) choices.push([dx, dz]);
+  for (const [start, end, step] of [[4, 48, 4], [56, 240, 8], [256, 320, 32]]) {
+    for (let r = start; r <= end; r += step) {
+      for (let dz = -r; dz <= r; dz += step) {
+        for (let dx = -r; dx <= r; dx += step) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) === r) choices.push([dx, dz]);
+        }
+      }
+    }
+  }
 
   const cache = new Map();
-  for (const [x, z] of choices) {
-    const col = sampleColumn(x, z, seed);
-    if (col.h <= SEA + 1 || col.h > HEIGHT - 6 || col.biome === 'ocean') continue;
+  const isSafe = (x, z, col) => {
     const cx = chunkCoord(x), cz = chunkCoord(z), k = `${cx},${cz}`;
     let c = cache.get(k);
     if (!c) {
@@ -494,12 +701,20 @@ function findSpawn(seed) {
       cache.set(k, c);
     }
     const lx = x - cx * SIZE, lz = z - cz * SIZE;
-    if (
+    return (
       isSolid(c.blocks[index(lx, col.h, lz)]) &&
       c.blocks[index(lx, col.h + 1, lz)] === B.Air &&
       c.blocks[index(lx, col.h + 2, lz)] === B.Air
-    ) {
-      return { x, y: col.h + 1, z };
+    );
+  };
+
+  // 優先挑選臨近海岸或河流的開闊景觀出生點，找不到再退回一般安全陸地
+  for (const [maxH, radii] of [[SEA + 18, [14, 24]], [HEIGHT - 6, [32, 48]], [HEIGHT - 6, null]]) {
+    for (const [x, z] of choices) {
+      const col = sampleColumn(x, z, seed);
+      if (col.h <= SEA + 1 || col.h > maxH || col.biome === 'ocean' || col.biome === 'deep_ocean') continue;
+      if (radii && !hasWaterNear(x, z, seed, radii)) continue;
+      if (isSafe(x, z, col)) return { x, y: col.h + 1, z };
     }
   }
   return { x: 0, y: Math.max(SEA, elevation(0, 0, seed)) + 1, z: 0 };
@@ -632,7 +847,7 @@ const { blockOf, isOpaque, blockTile } = __m1;
 
 const TILE = 16;
 const ATLAS_COLS = 8;
-const ATLAS_ROWS = 4;
+const ATLAS_ROWS = 6;
 
 const AO_CURVE = [0.48, 0.66, 0.83, 1.0];
 
@@ -751,7 +966,7 @@ return { TILE, ATLAS_COLS, ATLAS_ROWS, meshChunk };
 const __m6 = (() => {
 const { hash } = __m2;
 const { TILE, ATLAS_COLS, ATLAS_ROWS } = __m5;
-// 程式繪製貼圖圖集（8×4 網格，128×64，含透明像素；需要 DOM canvas）。
+// 程式繪製貼圖圖集（8×6 網格，128×96，含透明像素；需要 DOM canvas）。
 
 
 
@@ -782,6 +997,24 @@ const BASE = [
   [78, 54, 36],    // 23 雲杉原木側
   [134, 98, 62],   // 24 雲杉原木頂
   [48, 88, 62],    // 25 雲杉葉 (cutout)
+  [66, 70, 78],    // 26 深板岩
+  [74, 78, 86],    // 27 金礦
+  [66, 70, 78],    // 28 鑽石礦
+  [182, 104, 70],  // 29 陶瓦
+  [204, 112, 64],  // 30 紅沙
+  [102, 78, 48],   // 31 叢林原木側
+  [146, 112, 66],  // 32 叢林原木頂
+  [48, 126, 54],   // 33 叢林葉 (cutout)
+  [226, 224, 214], // 34 樺木原木側
+  [198, 182, 142], // 35 樺木原木頂
+  [118, 168, 72],  // 36 樺木葉 (cutout)
+  [66, 46, 54],    // 37 櫻花原木側
+  [196, 134, 142], // 38 櫻花原木頂
+  [240, 164, 188], // 39 櫻花葉 (cutout)
+  [156, 164, 178], // 40 黏土
+  [166, 162, 74],  // 41 莽原草頂
+  [137, 99, 67],   // 42 莽原草側
+  [120, 232, 218], // 43 發光晶石
 ];
 
 const clamp = (v) => Math.max(0, Math.min(255, v));
@@ -806,11 +1039,11 @@ function atlas() {
         }
         if (t === 3 && r > .86) delta -= 17;
         if (t === 5 || t === 23) delta += x % 5 === 0 ? -21 : 7;
-        if (t === 6 || t === 24) {
+        if (t === 6 || t === 24 || t === 32 || t === 35 || t === 38) {
           const ring = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
           delta += Math.floor(ring) % 3 === 0 ? -23 : 4;
         }
-        if (t === 7 || t === 25) {
+        if (t === 7 || t === 25 || t === 36) {
           if (r < 0.24) alpha = 0;
           else delta += r > .75 ? 18 : -6;
         }
@@ -855,6 +1088,70 @@ function atlas() {
           delta += (x + y) % 7 === 0 ? 28 : -4;
           alpha = 0.78;
         }
+        if (t === 26) {
+          delta += y % 4 === 0 ? -18 : (y % 4 === 2 ? 10 : 0);
+        }
+        if (t === 27 && ((x - 4) ** 2 + (y - 5) ** 2 < 6 || (x - 11) ** 2 + (y - 10) ** 2 < 7 || (x - 7) ** 2 + (y - 12) ** 2 < 4)) {
+          rgb = [235, 196, 62];
+          delta = Math.floor((r - .5) * 18);
+        }
+        if (t === 28 && ((x - 5) ** 2 + (y - 4) ** 2 < 5 || (x - 10) ** 2 + (y - 9) ** 2 < 6 || (x - 4) ** 2 + (y - 12) ** 2 < 4)) {
+          rgb = [92, 232, 238];
+          delta = Math.floor((r - .5) * 20);
+        }
+        if (t === 29) {
+          delta = Math.floor((r - .5) * 14) + ((y >> 1) % 3 === 0 ? -10 : 6);
+        }
+        if (t === 30) {
+          delta = Math.floor((r - .5) * 32);
+        }
+        if (t === 31) {
+          delta += x % 4 === 0 ? -18 : 6;
+          if (r > 0.84) {
+            rgb = [72, 118, 56];
+            delta = Math.floor((r - .5) * 16);
+          }
+        }
+        if (t === 33) {
+          if (r < 0.22) alpha = 0;
+          else delta += r > .75 ? 18 : -6;
+        }
+        if (t === 34) {
+          const mark = (y % 5 === 1 && ((x >= 2 && x <= 5) || (x >= 10 && x <= 13))) || (y % 7 === 4 && x >= 6 && x <= 9);
+          if (mark) {
+            rgb = [56, 56, 58];
+            delta = Math.floor((r - .5) * 12);
+          } else {
+            delta = Math.floor((r - .5) * 12);
+          }
+        }
+        if (t === 37) {
+          delta += x % 5 === 0 ? -16 : (x % 3 === 1 ? 8 : 0);
+        }
+        if (t === 39) {
+          if (r < 0.24) alpha = 0;
+          else if (r > 0.72) {
+            rgb = [252, 206, 220];
+            delta = Math.floor((r - .5) * 16);
+          }
+        }
+        if (t === 40) {
+          delta = Math.floor((r - .5) * 12);
+        }
+        if (t === 42 && y < 4 + Math.floor(hash(x, 0, 55) * 3)) {
+          rgb = BASE[41];
+          delta += 5;
+        }
+        if (t === 43) {
+          const border = x === 0 || x === 15 || y === 0 || y === 15;
+          const facet = (x + y) % 5 === 0 || (x - y + 16) % 7 === 0 || r > 0.78;
+          if (border || facet) {
+            rgb = [215, 255, 248];
+            delta = border ? 15 : Math.floor((r - .5) * 14);
+          } else {
+            delta = Math.floor((r - .5) * 20);
+          }
+        }
 
         if (alpha === 0) continue;
         ctx.fillStyle = `rgba(${rgb.map(a => clamp(a + delta)).join(',')},${alpha})`;
@@ -898,7 +1195,7 @@ function collides(w, p) {
 }
 
 class Player {
-  pos = { x: .5, y: 60, z: .5 };
+  pos = { x: .5, y: 90, z: .5 };
   vy = 0;
   grounded = false;
   flying = false;
@@ -1031,7 +1328,8 @@ const __m8 = (() => {
 const SETTINGS_KEY = 'bth.settings.v1';
 
 const DEFAULT_SETTINGS = Object.freeze({
-  radius: 2,
+  radius: 4,
+  fog: 'far',
   quality: 1,
   showStats: true,
   fov: 70,
@@ -1052,6 +1350,7 @@ function clampSettings(raw) {
   const q = Number(s.quality);
   return {
     radius: Math.round(clamp(s.radius, 1, 8, DEFAULT_SETTINGS.radius)),
+    fog: s.fog === 'normal' || s.fog === 'far' || s.fog === 'off' ? s.fog : DEFAULT_SETTINGS.fog,
     quality: q === 0.5 || q === 0.75 || q === 1 ? q : DEFAULT_SETTINGS.quality,
     showStats: typeof s.showStats === 'boolean' ? s.showStats : DEFAULT_SETTINGS.showStats,
     fov: Math.round(clamp(s.fov, 50, 100, DEFAULT_SETTINGS.fov)),
@@ -1067,7 +1366,11 @@ function loadSettings(storage = typeof localStorage !== 'undefined' ? localStora
   try {
     const raw = storage?.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    return clampSettings(JSON.parse(raw));
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && parsed.fog === undefined && Number(parsed.radius) === 2) {
+      return clampSettings({ ...parsed, radius: DEFAULT_SETTINGS.radius });
+    }
+    return clampSettings(parsed);
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -1086,10 +1389,114 @@ function saveSettings(settings, storage = typeof localStorage !== 'undefined' ? 
 return { SETTINGS_KEY, DEFAULT_SETTINGS, clampSettings, loadSettings, saveSettings };
 })();
 
-// ---- save.js ----
+// ---- waypoints.js ----
 const __m9 = (() => {
 
+// 路標（Waypoint）資料正規化、增刪與方位計算（純邏輯，不碰 DOM）。
+
+const MAX_WAYPOINTS = 32;
+
+const WAYPOINT_COLORS = Object.freeze(['#e6bd80', '#8ad8ff', '#ff8f8f', '#c8e6a4', '#d8b4ff']);
+
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+let nextSeq = 1;
+
+function validColor(color, index) {
+  if (typeof color === 'string') {
+    const trimmed = color.trim();
+    if (HEX_COLOR_RE.test(trimmed)) return trimmed;
+  }
+  return WAYPOINT_COLORS[index % WAYPOINT_COLORS.length];
+}
+
+function makeUniqueId(preferred, seen) {
+  if (typeof preferred === 'string') {
+    const trimmed = preferred.trim().slice(0, 64);
+    if (trimmed && !seen.has(trimmed)) return trimmed;
+  }
+  let candidate;
+  do {
+    candidate = `wp_${Date.now().toString(36)}_${(nextSeq++).toString(36)}`;
+  } while (seen.has(candidate));
+  return candidate;
+}
+
+function normalizeOne(raw, index, seen) {
+  if (!raw || typeof raw !== 'object') return null;
+  if (typeof raw.x !== 'number' || !Number.isFinite(raw.x)) return null;
+  if (typeof raw.z !== 'number' || !Number.isFinite(raw.z)) return null;
+  const y = typeof raw.y === 'number' && Number.isFinite(raw.y) ? raw.y : 0;
+  const id = makeUniqueId(raw.id, seen);
+  seen.add(id);
+  const nameRaw = typeof raw.name === 'string' ? raw.name.trim() : '';
+  const name = nameRaw ? nameRaw.slice(0, 40) : `路標 ${index + 1}`;
+  const color = validColor(raw.color, index);
+  return { id, name, x: raw.x, y, z: raw.z, color };
+}
+
+/**
+ * 將任意來源的路標陣列正規化為合法且數量不超過 MAX_WAYPOINTS 的陣列。
+ */
+function normalizeWaypoints(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seen = new Set();
+  for (let i = 0; i < raw.length && out.length < MAX_WAYPOINTS; i++) {
+    const wp = normalizeOne(raw[i], out.length, seen);
+    if (wp) out.push(wp);
+  }
+  return out;
+}
+
+/**
+ * 回傳新增路標後的新陣列（不修改原陣列；已達 MAX_WAYPOINTS 或座標無效時原樣回傳正規化複本）。
+ */
+function addWaypoint(list, entry) {
+  const base = normalizeWaypoints(list);
+  if (base.length >= MAX_WAYPOINTS) return base;
+  const seen = new Set(base.map(w => w.id));
+  const wp = normalizeOne(entry, base.length, seen);
+  if (!wp) return base;
+  return [...base, wp];
+}
+
+/**
+ * 依 id 移除路標並回傳新陣列（不修改原陣列）。
+ */
+function removeWaypoint(list, id) {
+  if (!Array.isArray(list)) return [];
+  return list.filter(w => w && w.id !== id);
+}
+
+/**
+ * 計算從 (fromX, fromZ) 面朝 yaw（前向為 (-sin(yaw), -cos(yaw))）時，目標路標的水平距離與相對方位角（弧度，0 為正前方，正值為右側，範圍 [-π, π]）。
+ */
+function waypointBearing(fromX, fromZ, yaw, wp) {
+  if (!wp || !Number.isFinite(fromX) || !Number.isFinite(fromZ) || !Number.isFinite(wp.x) || !Number.isFinite(wp.z)) {
+    return { dist: 0, relAngle: 0 };
+  }
+  const dx = wp.x - fromX;
+  const dz = wp.z - fromZ;
+  const dist = Math.hypot(dx, dz);
+  if (dist === 0) return { dist: 0, relAngle: 0 };
+  const y = Number.isFinite(yaw) ? yaw : 0;
+  const fwd = dx * (-Math.sin(y)) + dz * (-Math.cos(y));
+  const rgt = dx * Math.cos(y) + dz * (-Math.sin(y));
+  return {
+    dist,
+    relAngle: Math.atan2(rgt || 0, fwd || 0),
+  };
+}
+
+return { MAX_WAYPOINTS, WAYPOINT_COLORS, normalizeWaypoints, addWaypoint, removeWaypoint, waypointBearing };
+})();
+
+// ---- save.js ----
+const __m10 = (() => {
+const { normalizeWaypoints } = __m9;
 // 世界存檔序列化與驗證（純邏輯，不碰 DOM 與 localStorage）。
+
 const SAVE_FORMAT = 'beyond-the-horizon-save';
 const SAVE_VERSION = 1;
 const WORLDS_KEY = 'bth.worlds.v1';
@@ -1136,6 +1543,7 @@ function serialize(state) {
     edits,
     hotbar: Array.isArray(state.hotbar) ? state.hotbar.slice(0, 9) : [1, 2, 3, 4, 5, 6, 7],
     inventory: state.inventory ?? null,
+    waypoints: normalizeWaypoints(state.waypoints),
   });
 }
 
@@ -1201,6 +1609,7 @@ function deserialize(json) {
       edits: data.edits,
       hotbar: Array.isArray(data.hotbar) ? data.hotbar : [1, 2, 3, 4, 5, 6, 7],
       inventory: data.inventory ?? null,
+      waypoints: normalizeWaypoints(data.waypoints),
     },
   };
 }
@@ -1219,7 +1628,7 @@ return { SAVE_FORMAT, SAVE_VERSION, WORLDS_KEY, worldKey, serialize, validate, d
 })();
 
 // ---- inventory.js ----
-const __m10 = (() => {
+const __m11 = (() => {
 const { B } = __m0;
 const { blockOf } = __m1;
 // 物品欄與合成系統（純邏輯，不碰 DOM）。
@@ -1230,12 +1639,17 @@ const INV_SIZE = 36;
 const MAX_STACK = 64;
 
 const RECIPES = Object.freeze([
-  Object.freeze({ id: 'planks_oak',    name: '木板 ×4（原木）',     out: [B.Planks, 4],    cost: [[B.Log, 1]] }),
-  Object.freeze({ id: 'planks_spruce', name: '木板 ×4（雲杉原木）', out: [B.Planks, 4],    cost: [[B.SpruceLog, 1]] }),
-  Object.freeze({ id: 'sandstone',     name: '砂岩 ×1',             out: [B.Sandstone, 1], cost: [[B.Sand, 4]] }),
-  Object.freeze({ id: 'glass',         name: '玻璃 ×1',             out: [B.Glass, 1],     cost: [[B.Sand, 1], [B.CoalOre, 1]] }),
-  Object.freeze({ id: 'bricks',        name: '紅磚 ×1',             out: [B.Bricks, 1],    cost: [[B.Dirt, 2], [B.CoalOre, 1]] }),
-  Object.freeze({ id: 'stone',         name: '石頭 ×2',             out: [B.Stone, 2],     cost: [[B.Cobblestone, 4]] }),
+  Object.freeze({ id: 'planks_oak',     name: '木板 ×4（原木）',     out: [B.Planks, 4],     cost: [[B.Log, 1]] }),
+  Object.freeze({ id: 'planks_spruce',  name: '木板 ×4（雲杉原木）', out: [B.Planks, 4],     cost: [[B.SpruceLog, 1]] }),
+  Object.freeze({ id: 'planks_jungle',  name: '木板 ×4（叢林原木）', out: [B.Planks, 4],     cost: [[B.JungleLog, 1]] }),
+  Object.freeze({ id: 'planks_birch',   name: '木板 ×4（樺木原木）', out: [B.Planks, 4],     cost: [[B.BirchLog, 1]] }),
+  Object.freeze({ id: 'planks_cherry',  name: '木板 ×4（櫻花原木）', out: [B.Planks, 4],     cost: [[B.CherryLog, 1]] }),
+  Object.freeze({ id: 'sandstone',      name: '砂岩 ×1',             out: [B.Sandstone, 1],  cost: [[B.Sand, 4]] }),
+  Object.freeze({ id: 'glass',          name: '玻璃 ×1',             out: [B.Glass, 1],      cost: [[B.Sand, 1], [B.CoalOre, 1]] }),
+  Object.freeze({ id: 'bricks',         name: '紅磚 ×1',             out: [B.Bricks, 1],     cost: [[B.Dirt, 2], [B.CoalOre, 1]] }),
+  Object.freeze({ id: 'bricks_clay',    name: '紅磚 ×2（黏土）',     out: [B.Bricks, 2],     cost: [[B.Clay, 2], [B.CoalOre, 1]] }),
+  Object.freeze({ id: 'terracotta_clay',name: '陶瓦 ×4',             out: [B.Terracotta, 4], cost: [[B.Clay, 2], [B.RedSand, 2]] }),
+  Object.freeze({ id: 'stone',          name: '石頭 ×2',             out: [B.Stone, 2],      cost: [[B.Cobblestone, 4]] }),
   Object.freeze({ id: 'sand_gravel',   name: '沙子 ×1',             out: [B.Sand, 1],      cost: [[B.Gravel, 2]] }),
   Object.freeze({ id: 'ice_snow',      name: '冰 ×1',               out: [B.Ice, 1],       cost: [[B.Snow, 4]] }),
 ]);
@@ -1331,7 +1745,7 @@ return { INV_SIZE, MAX_STACK, RECIPES, createInventory, normalizeInventory, addI
 })();
 
 // ---- audio.js ----
-const __m11 = (() => {
+const __m12 = (() => {
 const { B } = __m0;
 // WebAudio 程序化音效與環境音合成（不需外部音檔；無 AudioContext 時安全降級）。
 
@@ -1340,20 +1754,30 @@ function materialOf(blockId) {
   switch (blockId) {
     case B.Grass:
     case B.Dirt:
+    case B.Clay:
+    case B.SavannaGrass:
       return 'dirt';
     case B.Log:
     case B.Planks:
     case B.SpruceLog:
+    case B.JungleLog:
+    case B.BirchLog:
+    case B.CherryLog:
       return 'wood';
     case B.Sand:
     case B.Gravel:
+    case B.RedSand:
       return 'sand';
     case B.Glass:
     case B.Ice:
+    case B.GlowCrystal:
       return 'glass';
     case B.Leaves:
     case B.SpruceLeaves:
     case B.Cactus:
+    case B.JungleLeaves:
+    case B.BirchLeaves:
+    case B.CherryLeaves:
       return 'leaves';
     case B.Snow:
       return 'snow';
@@ -1528,10 +1952,12 @@ return { materialOf, AudioEngine };
 })();
 
 // ---- renderer.js ----
-const __m12 = (() => {
-const { SIZE } = __m0;
+const __m13 = (() => {
+const { SIZE, HEIGHT } = __m0;
+const { TILE, ATLAS_COLS, ATLAS_ROWS } = __m5;
 const { atlas } = __m6;
-// WebGL 2 渲染器：支援壓縮頂點、不透明/cutout、半透明水體、日夜循環、太陽/月亮與飄動雲層。
+// WebGL 2 渲染器：支援壓縮頂點、不透明/cutout、半透明水體波光、日夜循環/星空、水下/深層洞穴霧效與動態幾何。
+
 
 
 
@@ -1642,6 +2068,47 @@ function cloudQuad(cx, cz, y, half, uOff, vOff) {
   ]);
 }
 
+function starGeometry(count = 64) {
+  const data = [];
+  let s = 0x517cc1b7;
+  const rnd = () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = 0; i < count; i++) {
+    const phi = rnd() * Math.PI * 2;
+    const dy = 0.06 + rnd() * 0.92;
+    const h = Math.sqrt(Math.max(0, 1 - dy * dy));
+    const dx = Math.cos(phi) * h, dz = Math.sin(phi) * h;
+    const rx = -Math.sin(phi), rz = Math.cos(phi);
+    const ux = -dy * rz, uy = h, uz = dy * rx;
+    const sz = 0.0026 + rnd() * 0.0022;
+    const b = 0.68 + rnd() * 0.32;
+    const tint = rnd();
+    const cr = tint < 0.2 ? b * 0.85 : b;
+    const cg = tint < 0.2 ? b * 0.92 : tint > 0.8 ? b * 0.93 : b;
+    const cb = tint > 0.8 ? b * 0.80 : b;
+    const pushV = (sx, su) => {
+      data.push(
+        dx + rx * sx + ux * su, dy + uy * su, dz + rz * sx + uz * su,
+        cr, cg, cb,
+      );
+    };
+    pushV(-sz, -sz); pushV(sz, -sz); pushV(sz, sz);
+    pushV(-sz, -sz); pushV(sz, sz);  pushV(-sz, sz);
+  }
+  return new Float32Array(data);
+}
+
+function computeFog(r, fogMode, underwater) {
+  if (underwater === true) return [2, 24];
+  if (fogMode === 'off') return [9999, 10000];
+  if (fogMode === 'normal') return [Math.max(16, r * 16 * 0.65), r * 16 + 8];
+  return [Math.max(24, r * 16 * 0.88), r * 16 + 22];
+}
+
 function uploadBucket(g, m, ox, oz) {
   if (!m || !m.indices.length) return { vao: null, buffers: [], count: 0, bounds: null, bytes: 0, indexType: g.UNSIGNED_SHORT };
   const vao = g.createVertexArray(), buffers = [];
@@ -1703,6 +2170,12 @@ class Renderer {
   lineBuffer;
   cloudVao;
   cloudBuffer;
+  starVao;
+  starBuffer;
+  starVertCount = 0;
+  extraVao;
+  extraPosBuf;
+  extraColBuf;
   loc;
 
   constructor(canvas) {
@@ -1725,16 +2198,17 @@ class Renderer {
     const vs = compile(g.VERTEX_SHADER, `#version 300 es
  layout(location=0) in vec3 p; layout(location=1) in vec2 uv; layout(location=2) in vec3 color;
  uniform mat4 vp; uniform vec3 eye; uniform vec3 uOrigin; uniform float uPosScale; uniform int uPackUV;
- out vec2 vUV; out vec3 vColor; out float dist;
+ out vec2 vUV; out vec3 vColor; out float dist; out vec3 vWorldPos;
  void main(){
    vec3 wp=p*uPosScale+uOrigin;
+   vWorldPos=wp;
    gl_Position=vp*vec4(wp,1.);
    if(uPackUV==1){
-     float col=mod(uv.x,8.0);
-     float row=floor(uv.x/8.0);
+     float col=mod(uv.x,${ATLAS_COLS}.0);
+     float row=floor(uv.x/${ATLAS_COLS}.0);
      float u=mod(uv.y,2.0);
      float vv=floor(uv.y/2.0);
-     vUV=vec2((col*16.0+0.5+u*15.0)/128.0,(row*16.0+0.5+(1.0-vv)*15.0)/64.0);
+     vUV=vec2((col*${TILE}.0+0.5+u*${TILE - 1}.0)/${ATLAS_COLS * TILE}.0,(row*${TILE}.0+0.5+(1.0-vv)*${TILE - 1}.0)/${ATLAS_ROWS * TILE}.0);
    }else{
      vUV=uv;
    }
@@ -1743,12 +2217,22 @@ class Renderer {
  }`),
       fs = compile(g.FRAGMENT_SHADER, `#version 300 es
  precision mediump float;
- in vec2 vUV; in vec3 vColor; in float dist;
- uniform sampler2D tex; uniform vec2 fog; uniform int mode; uniform float daylight; uniform vec3 sky; uniform vec3 flatColor;
+ in vec2 vUV; in vec3 vColor; in float dist; in highp vec3 vWorldPos;
+ uniform sampler2D tex; uniform vec2 fog; uniform int mode; uniform float daylight; uniform vec3 sky; uniform vec3 flatColor; uniform highp float uTime;
  out vec4 outColor;
  void main(){
    if(mode==2){ outColor=vec4(flatColor,1.); return; }
+   if(mode==6){
+     float starAlpha=clamp((0.45-daylight)*3.0,0.0,1.0);
+     outColor=vec4(mix(sky,vColor,starAlpha),1.0);
+     return;
+   }
    if(mode==1){ outColor=vec4(mix(vec3(.12,.19,.19),sky,smoothstep(fog.x,fog.y,dist)),1.); return; }
+   if(mode==5){
+     vec3 c=vColor*daylight;
+     outColor=vec4(mix(c,sky,smoothstep(fog.x,fog.y,dist)),1.0);
+     return;
+   }
    vec4 t=texture(tex,vUV);
    if(mode==4){
      vec3 c=t.rgb*(daylight*0.85+0.15);
@@ -1756,7 +2240,12 @@ class Renderer {
      return;
    }
    if(mode==0 && t.a<.5) discard;
-   vec3 c=t.rgb*vColor*daylight;
+   vec3 lit=vColor*daylight;
+   if(mode==3){
+     float shimmer=sin(vWorldPos.x*1.4+uTime*2.1)*cos(vWorldPos.z*1.3-uTime*1.7)*0.06;
+     lit=clamp(lit+shimmer,0.0,1.2);
+   }
+   vec3 c=min(vec3(1.0),t.rgb*lit);
    outColor=vec4(mix(c,sky,smoothstep(fog.x,fog.y,dist)),t.a);
  }`);
     const p = g.createProgram();
@@ -1779,6 +2268,7 @@ class Renderer {
       daylight: g.getUniformLocation(p, 'daylight'),
       sky: g.getUniformLocation(p, 'sky'),
       flatColor: g.getUniformLocation(p, 'flatColor'),
+      time: g.getUniformLocation(p, 'uTime'),
     };
     this.tex = g.createTexture();
     g.bindTexture(g.TEXTURE_2D, this.tex);
@@ -1814,6 +2304,29 @@ class Renderer {
     g.vertexAttribPointer(0, 3, g.FLOAT, false, 20, 0);
     g.enableVertexAttribArray(1);
     g.vertexAttribPointer(1, 2, g.FLOAT, false, 20, 12);
+
+    const stars = starGeometry(64);
+    this.starVertCount = stars.length / 6;
+    this.starVao = g.createVertexArray();
+    this.starBuffer = g.createBuffer();
+    g.bindVertexArray(this.starVao);
+    g.bindBuffer(g.ARRAY_BUFFER, this.starBuffer);
+    g.bufferData(g.ARRAY_BUFFER, stars, g.STATIC_DRAW);
+    g.enableVertexAttribArray(0);
+    g.vertexAttribPointer(0, 3, g.FLOAT, false, 24, 0);
+    g.enableVertexAttribArray(2);
+    g.vertexAttribPointer(2, 3, g.FLOAT, false, 24, 12);
+
+    this.extraVao = g.createVertexArray();
+    this.extraPosBuf = g.createBuffer();
+    this.extraColBuf = g.createBuffer();
+    g.bindVertexArray(this.extraVao);
+    g.bindBuffer(g.ARRAY_BUFFER, this.extraPosBuf);
+    g.enableVertexAttribArray(0);
+    g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0);
+    g.bindBuffer(g.ARRAY_BUFFER, this.extraColBuf);
+    g.enableVertexAttribArray(2);
+    g.vertexAttribPointer(2, 3, g.FLOAT, false, 0, 0);
     g.bindVertexArray(null);
   }
 
@@ -1845,30 +2358,50 @@ class Renderer {
     this.chunks.delete(k);
   }
 
-  draw(eye, d, h, r, fov = 70, time = 0.25, cloudSec = 0) {
+  draw(eye, d, h, r, fov = 70, time = 0.25, cloudSec = 0, fogMode = 'far', underwater = false, extraGeom = null) {
     const g = this.g;
-    const { sky, daylight } = skyState(time);
+    const { sky: baseSky, daylight: baseDaylight } = skyState(time);
+    let sky = underwater === true ? [0.09, 0.32, 0.42] : baseSky;
+    let daylight = baseDaylight;
+    let fogRange = computeFog(r, fogMode, underwater);
+    if (underwater !== true && eye.y < 34) {
+      const caveBlend = Math.max(0, Math.min(1, (34 - eye.y) / 14));
+      const caveSky = [0.04, 0.05, 0.08];
+      sky = [
+        sky[0] + (caveSky[0] - sky[0]) * caveBlend,
+        sky[1] + (caveSky[1] - sky[1]) * caveBlend,
+        sky[2] + (caveSky[2] - sky[2]) * caveBlend,
+      ];
+      daylight = baseDaylight + (0.28 - baseDaylight) * caveBlend;
+      if (fogMode !== 'off') {
+        fogRange = [
+          fogRange[0] + (14 - fogRange[0]) * caveBlend,
+          fogRange[1] + (54 - fogRange[1]) * caveBlend,
+        ];
+      }
+    }
     g.clearColor(sky[0], sky[1], sky[2], 1);
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     g.useProgram(this.program);
-    const far = Math.max(260, r * 16 + 96);
+    const far = Math.max(340, r * 16 + 144);
     const vp = matrix(eye, d, this.canvas.width / this.canvas.height, far, fov);
     g.uniformMatrix4fv(this.loc.matrix, false, vp);
     const planes = [];
     for (let j = 0; j < 3; j++)
       for (const sign of [-1, 1])
         planes.push([vp[3] + sign * vp[j], vp[7] + sign * vp[4 + j], vp[11] + sign * vp[8 + j], vp[15] + sign * vp[12 + j]]);
+    const period = 20 * Math.PI;
+    const tWrap = Number.isFinite(cloudSec) ? ((cloudSec % period) + period) % period : 0;
     g.uniform3f(this.loc.eye, eye.x, eye.y, eye.z);
-    g.uniform2f(this.loc.fog, Math.max(10, r * 16 - 16), r * 16 + 4);
+    g.uniform2f(this.loc.fog, fogRange[0], fogRange[1]);
     g.uniform1f(this.loc.daylight, daylight);
     g.uniform3f(this.loc.sky, sky[0], sky[1], sky[2]);
+    g.uniform1f(this.loc.time, tWrap);
 
     let calls = 0, triangles = 0, bytes = 0;
 
-    // 太陽與月亮 billboard
-    g.uniform3f(this.loc.origin, 0, 0, 0);
-    g.uniform1f(this.loc.posScale, 1);
-    g.uniform1i(this.loc.packUV, 0);
+    // 星空、太陽與月亮 billboard
+    const skyDist = Math.min(far * 0.72, 260);
     const theta = time * Math.PI * 2;
     const sl = Math.hypot(Math.cos(theta), Math.sin(theta), 0.25);
     const sunDir = { x: Math.cos(theta) / sl, y: Math.sin(theta) / sl, z: 0.25 / sl };
@@ -1876,18 +2409,31 @@ class Renderer {
     g.disable(g.DEPTH_TEST);
     g.disable(g.CULL_FACE);
     g.depthMask(false);
+    if (!underwater && baseDaylight < 0.45 && this.starVertCount > 0) {
+      g.uniform3f(this.loc.origin, eye.x, eye.y, eye.z);
+      g.uniform1f(this.loc.posScale, skyDist);
+      g.uniform1i(this.loc.packUV, 0);
+      g.uniform1i(this.loc.mode, 6);
+      g.bindVertexArray(this.starVao);
+      g.drawArrays(g.TRIANGLES, 0, this.starVertCount);
+      calls++;
+      triangles += this.starVertCount / 3;
+    }
+    g.uniform3f(this.loc.origin, 0, 0, 0);
+    g.uniform1f(this.loc.posScale, 1);
+    g.uniform1i(this.loc.packUV, 0);
     g.uniform1i(this.loc.mode, 2);
     g.bindVertexArray(this.line);
     g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
     if (sunDir.y > -0.2) {
       g.uniform3f(this.loc.flatColor, 1.0, 0.95, 0.76);
-      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, sunDir, Math.min(far * 0.7, 180), 9), g.DYNAMIC_DRAW);
+      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, sunDir, skyDist, 9 * skyDist / 180), g.DYNAMIC_DRAW);
       g.drawArrays(g.TRIANGLES, 0, 6);
       calls++;
     }
     if (moonDir.y > -0.2) {
       g.uniform3f(this.loc.flatColor, 0.84, 0.90, 0.98);
-      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, moonDir, Math.min(far * 0.7, 180), 7), g.DYNAMIC_DRAW);
+      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, moonDir, skyDist, 7 * skyDist / 180), g.DYNAMIC_DRAW);
       g.drawArrays(g.TRIANGLES, 0, 6);
       calls++;
     }
@@ -1913,6 +2459,29 @@ class Renderer {
       triangles += c.opaque.count / 3;
     }
 
+    // 1b. 額外動態幾何（生態生物與粒子，世界座標非貼圖三角形）
+    if (extraGeom && extraGeom.positions && extraGeom.colors) {
+      const pos = extraGeom.positions instanceof Float32Array ? extraGeom.positions : new Float32Array(extraGeom.positions);
+      const col = extraGeom.colors instanceof Float32Array ? extraGeom.colors : new Float32Array(extraGeom.colors);
+      const vertCount = Math.floor(Math.min(pos.length, col.length) / 9) * 3;
+      if (vertCount > 0) {
+        g.uniform3f(this.loc.origin, 0, 0, 0);
+        g.uniform1f(this.loc.posScale, 1);
+        g.uniform1i(this.loc.packUV, 0);
+        g.uniform1i(this.loc.mode, 5);
+        g.bindVertexArray(this.extraVao);
+        g.bindBuffer(g.ARRAY_BUFFER, this.extraPosBuf);
+        g.bufferData(g.ARRAY_BUFFER, pos, g.DYNAMIC_DRAW);
+        g.bindBuffer(g.ARRAY_BUFFER, this.extraColBuf);
+        g.bufferData(g.ARRAY_BUFFER, col, g.DYNAMIC_DRAW);
+        g.disable(g.CULL_FACE);
+        g.drawArrays(g.TRIANGLES, 0, vertCount);
+        g.enable(g.CULL_FACE);
+        calls++;
+        triangles += vertCount / 3;
+      }
+    }
+
     // 2. 高空雲層
     g.uniform3f(this.loc.origin, 0, 0, 0);
     g.uniform1f(this.loc.posScale, 1);
@@ -1925,17 +2494,18 @@ class Renderer {
     g.disable(g.CULL_FACE);
     g.bindVertexArray(this.cloudVao);
     g.bindBuffer(g.ARRAY_BUFFER, this.cloudBuffer);
-    g.bufferData(g.ARRAY_BUFFER, cloudQuad(eye.x, eye.z, 86, Math.max(200, r * 18), cloudSec * 0.005 + eye.x / 200, cloudSec * 0.002 + eye.z / 200), g.DYNAMIC_DRAW);
+    g.bufferData(g.ARRAY_BUFFER, cloudQuad(eye.x, eye.z, HEIGHT - 16, Math.max(260, r * 24), cloudSec * 0.005 + eye.x / 200, cloudSec * 0.002 + eye.z / 200), g.DYNAMIC_DRAW);
     g.drawArrays(g.TRIANGLES, 0, 6);
     calls++;
     triangles += 2;
     g.enable(g.CULL_FACE);
 
-    // 3. 半透明水體與冰（壓縮頂點）
+    // 3. 半透明水體與冰（壓縮頂點，雙面繪製以支援水下仰視水面）
     g.bindTexture(g.TEXTURE_2D, this.tex);
     g.uniform1i(this.loc.mode, 3);
     g.uniform1f(this.loc.posScale, 0.1);
     g.uniform1i(this.loc.packUV, 1);
+    g.disable(g.CULL_FACE);
     for (const c of this.chunks.values()) {
       if (!visible(c.water)) continue;
       g.uniform3f(this.loc.origin, c.ox, 0, c.oz);
@@ -1944,6 +2514,7 @@ class Renderer {
       calls++;
       triangles += c.water.count / 3;
     }
+    g.enable(g.CULL_FACE);
     g.depthMask(true);
     g.disable(g.BLEND);
 
@@ -1965,6 +2536,11 @@ class Renderer {
   dispose() {
     for (const k of this.chunks.keys()) this.remove(k);
     const g = this.g;
+    g.deleteBuffer(this.extraPosBuf);
+    g.deleteBuffer(this.extraColBuf);
+    g.deleteVertexArray(this.extraVao);
+    g.deleteBuffer(this.starBuffer);
+    g.deleteVertexArray(this.starVao);
     g.deleteBuffer(this.lineBuffer);
     g.deleteVertexArray(this.line);
     g.deleteBuffer(this.cloudBuffer);
@@ -1979,7 +2555,7 @@ return { SKY, highlight, skyState, Renderer };
 })();
 
 // ---- i18n.js ----
-const __m13 = (() => {
+const __m14 = (() => {
 const { blockOf } = __m1;
 // 多語系字串表與翻譯工具（純邏輯，不碰 DOM）。
 
@@ -2007,18 +2583,72 @@ const EN_BLOCKS = {
   Ice: 'Ice',
   SpruceLog: 'Spruce Log',
   SpruceLeaves: 'Spruce Leaves',
+  DeepSlate: 'Deepslate',
+  GoldOre: 'Gold Ore',
+  DiamondOre: 'Diamond Ore',
+  Terracotta: 'Terracotta',
+  RedSand: 'Red Sand',
+  JungleLog: 'Jungle Log',
+  JungleLeaves: 'Jungle Leaves',
+  BirchLog: 'Birch Log',
+  BirchLeaves: 'Birch Leaves',
+  CherryLog: 'Cherry Log',
+  CherryLeaves: 'Cherry Leaves',
+  Clay: 'Clay',
+  SavannaGrass: 'Savanna Grass',
+  GlowCrystal: 'Glow Crystal',
 };
 
 const EN_RECIPES = {
   planks_oak: 'Planks ×4 (Oak Log)',
   planks_spruce: 'Planks ×4 (Spruce Log)',
+  planks_jungle: 'Planks ×4 (Jungle Log)',
+  planks_birch: 'Planks ×4 (Birch Log)',
+  planks_cherry: 'Planks ×4 (Cherry Log)',
   sandstone: 'Sandstone ×1',
   glass: 'Glass ×1',
   bricks: 'Bricks ×1',
+  bricks_clay: 'Bricks ×2 (Clay)',
+  terracotta_clay: 'Terracotta ×4',
   stone: 'Stone ×2',
   sand_gravel: 'Sand ×1',
   ice_snow: 'Ice ×1',
 };
+
+const BIOMES = Object.freeze({
+  'zh-Hant': Object.freeze({
+    deep_ocean: '深海',
+    ocean: '海洋',
+    beach: '沙灘',
+    swamp: '沼澤',
+    taiga: '針葉雪原',
+    mountain: '高山雪峰',
+    badlands: '惡地峽谷',
+    desert: '沙漠',
+    savanna: '熱帶莽原',
+    jungle: '熱帶雨林',
+    cherry_grove: '櫻花林',
+    birch_forest: '白樺林',
+    forest: '橡樹森林',
+    plains: '草原',
+  }),
+  en: Object.freeze({
+    deep_ocean: 'Deep Ocean',
+    ocean: 'Ocean',
+    beach: 'Beach',
+    swamp: 'Swamp',
+    taiga: 'Snowy Taiga',
+    mountain: 'Alpine Peaks',
+    badlands: 'Badlands',
+    desert: 'Desert',
+    savanna: 'Savanna',
+    jungle: 'Jungle',
+    cherry_grove: 'Cherry Grove',
+    birch_forest: 'Birch Forest',
+    forest: 'Oak Forest',
+    plains: 'Plains',
+  }),
+});
 
 const COMPASS = Object.freeze({
   'zh-Hant': ['N · 北', 'NE · 東北', 'E · 東', 'SE · 東南', 'S · 南', 'SW · 西南', 'W · 西', 'NW · 西北'],
@@ -2052,12 +2682,16 @@ const STRINGS = Object.freeze({
     pauseBtn: 'Ⅱ 暫停',
     hudCreative: '無盡之境 · 自由創造',
     hudSurvival: '無盡之境 · 生存探索',
-    hudHints: 'WASD 移動　 SPACE 跳躍　 E 物品欄　 F 飛行(創造)　 左鍵破壞 / 右鍵放置',
+    hudHints: 'WASD 移動　 SPACE 跳躍　 E 物品欄　 M 小地圖　 B 地標　 F 飛行(創造)　 左鍵破壞 / 右鍵放置',
     settingsTitle: '遊戲與畫質設定',
     settingsDesc: '為低階硬體提供輕量渲染。調整後即時生效並自動儲存。',
     radiusLabel: '區塊半徑',
     scaleMin: '9 區塊',
     scaleMax: '289 區塊（高負載）',
+    fogLabel: '霧化距離',
+    fogFar: '遠距',
+    fogNormal: '標準',
+    fogOff: '關閉',
     qualityLabel: '渲染解析度',
     qLow: '極低 · 50%',
     qMed: '低 · 75%',
@@ -2072,7 +2706,28 @@ const STRINGS = Object.freeze({
     fixedNote: '即時陰影、抗鋸齒及後處理：關閉',
     doneBtn: '完成',
     helpTitle: '探索指南',
-    helpDesc: '可選擇自由創造或生存探索模式；世界修改、物品欄與玩家狀態會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層基岩不可破壞。F1 隱藏 HUD、F2 截圖、F3 切換效能面板。',
+    helpDesc: '可選擇自由創造或生存探索模式；世界修改、地標、物品欄與玩家狀態會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層基岩不可破壞。M 切換小地圖、B 管理地標、F1 隱藏 HUD、F2 截圖、F3 切換效能面板。',
+    helpMapDesc: '顯示或隱藏小地圖 / 地標管理',
+    mapAria: '小地圖',
+    mapHint: 'M 隱藏 · B 地標',
+    mapShown: '已顯示小地圖',
+    mapHidden: '已隱藏小地圖',
+    wpTitle: '地標管理',
+    wpNameLabel: '地標名稱',
+    wpNamePlaceholder: '例如：海岸基地（留空自動命名）',
+    wpColorLabel: '標記顏色',
+    wpAddBtn: '新增目前位置標記',
+    wpHint: '地標會顯示於右上角小地圖（超出範圍以邊緣箭頭指示方向）；自由創造模式可點擊傳送。',
+    wpEmpty: '尚無已儲存的地標',
+    wpTpBtn: '傳送',
+    wpTpCreativeOnly: '僅自由創造模式支援傳送',
+    wpDelBtn: '刪除',
+    wpCloseBtn: '完成 (B)',
+    wpAdded: '已新增地標「{name}」',
+    wpRemoved: '已刪除地標「{name}」',
+    wpTeleported: '已傳送至「{name}」',
+    wpFull: '已達地標上限（{max} 個）',
+    wpDefaultName: '地標 {n}',
     understandBtn: '了解',
     invClose: '完成 (E)',
     blockPickerTitle: '方塊選擇器',
@@ -2135,12 +2790,16 @@ const STRINGS = Object.freeze({
     pauseBtn: 'Ⅱ Pause',
     hudCreative: 'BEYOND THE HORIZON · Creative',
     hudSurvival: 'BEYOND THE HORIZON · Survival',
-    hudHints: 'WASD Move   SPACE Jump   E Inventory   F Fly   LMB Break / RMB Place',
+    hudHints: 'WASD Move   SPACE Jump   E Inventory   M Map   B Waypoints   F Fly   LMB Break / RMB Place',
     settingsTitle: 'Game & Graphics Settings',
     settingsDesc: 'Lightweight rendering for low-end hardware. Changes apply and save automatically.',
     radiusLabel: 'Chunk Radius',
     scaleMin: '9 chunks',
     scaleMax: '289 chunks (High load)',
+    fogLabel: 'Fog Distance',
+    fogFar: 'Far',
+    fogNormal: 'Normal',
+    fogOff: 'Off',
     qualityLabel: 'Render Scale',
     qLow: 'Very Low · 50%',
     qMed: 'Low · 75%',
@@ -2155,7 +2814,28 @@ const STRINGS = Object.freeze({
     fixedNote: 'Real-time shadows, AA, and post-processing: Off',
     doneBtn: 'Done',
     helpTitle: 'Explorer Guide',
-    helpDesc: 'Play in Creative or Survival mode. World edits, inventory, and position auto-save locally and can be exported/imported. Bedrock is unbreakable. F1 hides HUD, F2 takes screenshot, F3 toggles stats.',
+    helpDesc: 'Play in Creative or Survival mode. World edits, waypoints, inventory, and position auto-save locally and can be exported/imported. Bedrock is unbreakable. M toggles minimap, B opens waypoints, F1 hides HUD, F2 takes screenshot, F3 toggles stats.',
+    helpMapDesc: 'Toggle minimap / Manage waypoints',
+    mapAria: 'Minimap',
+    mapHint: 'M Hide · B Pins',
+    mapShown: 'Minimap shown',
+    mapHidden: 'Minimap hidden',
+    wpTitle: 'Waypoints',
+    wpNameLabel: 'Waypoint Name',
+    wpNamePlaceholder: 'e.g. Coastal Base (auto if blank)',
+    wpColorLabel: 'Pin Color',
+    wpAddBtn: 'Add Current Location',
+    wpHint: 'Waypoints appear on the minimap (edge arrows when distant). Creative mode supports teleport.',
+    wpEmpty: 'No waypoints saved yet',
+    wpTpBtn: 'Teleport',
+    wpTpCreativeOnly: 'Teleport is Creative-only',
+    wpDelBtn: 'Delete',
+    wpCloseBtn: 'Done (B)',
+    wpAdded: 'Added waypoint "{name}"',
+    wpRemoved: 'Deleted waypoint "{name}"',
+    wpTeleported: 'Teleported to "{name}"',
+    wpFull: 'Waypoint limit reached ({max})',
+    wpDefaultName: 'Waypoint {n}',
     understandBtn: 'Got it',
     invClose: 'Done (E)',
     blockPickerTitle: 'Block Picker',
@@ -2216,11 +2896,16 @@ function localizedRecipeName(recipe, lang = 'zh-Hant') {
   return recipe.name;
 }
 
-return { COMPASS, STRINGS, t, localizedBlockName, localizedRecipeName };
+function localizedBiomeName(biome, lang = 'zh-Hant') {
+  const dict = BIOMES[lang] ?? BIOMES['zh-Hant'];
+  return dict[biome] ?? BIOMES['zh-Hant'][biome] ?? String(biome ?? '');
+}
+
+return { BIOMES, COMPASS, STRINGS, t, localizedBlockName, localizedRecipeName, localizedBiomeName };
 })();
 
 // ---- touch.js ----
-const __m14 = (() => {
+const __m15 = (() => {
 
 // 觸控虛擬搖桿、觸控視角與行動裝置按鈕（需要 DOM）。
 function initTouch(handlers) {
@@ -2327,24 +3012,1117 @@ function initTouch(handlers) {
 return { initTouch };
 })();
 
+// ---- minimap.js ----
+const __m16 = (() => {
+const { SIZE, HEIGHT, SEA, B, chunkCoord, key, index } = __m0;
+const { BLOCKS } = __m1;
+const { waypointBearing } = __m9;
+// 2D 俯視小地圖與路標標記繪製（純 Canvas 2D，支援 node 無 DOM 匯入與 null canvas 防護）。
+
+
+
+
+const DEFAULT_MAP_SIZE = 128;
+const SCAN_BLOCKS = 64;
+const HALF_SCAN = SCAN_BLOCKS / 2;
+const DEFAULT_THROTTLE_MS = 200;
+
+const BLOCK_MAP_RGB = Object.freeze([
+  Object.freeze([22, 30, 36]),    // 0 Air
+  Object.freeze([106, 168, 79]),  // 1 Grass（鮮明草綠）
+  Object.freeze([138, 98, 66]),   // 2 Dirt
+  Object.freeze([128, 136, 140]), // 3 Stone
+  Object.freeze([226, 200, 134]), // 4 Sand（沙灘暖黃）
+  Object.freeze([128, 90, 54]),   // 5 Log
+  Object.freeze([66, 132, 64]),   // 6 Leaves（深森林綠）
+  Object.freeze([42, 132, 222]),  // 7 Water（鮮明海洋藍）
+  Object.freeze([52, 56, 62]),    // 8 Bedrock
+  Object.freeze([112, 118, 122]), // 9 Cobblestone
+  Object.freeze([182, 140, 88]),  // 10 Planks
+  Object.freeze([192, 230, 242]), // 11 Glass
+  Object.freeze([242, 247, 252]), // 12 Snow（雪白）
+  Object.freeze([146, 140, 134]), // 13 Gravel
+  Object.freeze([84, 92, 98]),    // 14 CoalOre
+  Object.freeze([152, 138, 128]), // 15 IronOre
+  Object.freeze([66, 148, 72]),   // 16 Cactus
+  Object.freeze([214, 188, 136]), // 17 Sandstone
+  Object.freeze([172, 86, 68]),   // 18 Bricks
+  Object.freeze([164, 228, 245]), // 19 Ice（淺冰藍）
+  Object.freeze([82, 56, 38]),    // 20 SpruceLog
+  Object.freeze([46, 94, 64]),    // 21 SpruceLeaves
+  Object.freeze([64, 68, 76]),    // 22 DeepSlate
+  Object.freeze([212, 178, 68]),  // 23 GoldOre
+  Object.freeze([92, 218, 224]),  // 24 DiamondOre
+  Object.freeze([188, 108, 74]),  // 25 Terracotta
+  Object.freeze([212, 118, 68]),  // 26 RedSand
+  Object.freeze([106, 80, 48]),   // 27 JungleLog
+  Object.freeze([42, 128, 56]),   // 28 JungleLeaves
+  Object.freeze([224, 222, 212]), // 29 BirchLog
+  Object.freeze([124, 178, 76]),  // 30 BirchLeaves
+  Object.freeze([72, 50, 58]),    // 31 CherryLog
+  Object.freeze([242, 168, 194]), // 32 CherryLeaves（櫻花粉）
+  Object.freeze([156, 166, 180]), // 33 Clay
+  Object.freeze([170, 164, 74]),  // 34 SavannaGrass
+  Object.freeze([122, 232, 218]), // 35 GlowCrystal
+]);
+
+const clampByte = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
+
+/**
+ * 依方塊 ID 回傳俯視小地圖顏色 `[r, g, b]`（0..255）。
+ */
+function blockMapColor(blockId) {
+  const id = Number.isInteger(blockId) && blockId >= 0 && blockId < BLOCKS.length ? blockId : 0;
+  const rgb = BLOCK_MAP_RGB[id] ?? BLOCK_MAP_RGB[0];
+  return [rgb[0], rgb[1], rgb[2]];
+}
+
+function nowMs() {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+}
+
+function sampleColumn(world, wx, wz, chunkCache) {
+  const cx = chunkCoord(wx);
+  const cz = chunkCoord(wz);
+  const ck = key(cx, cz);
+
+  if (world && world.chunks && typeof world.chunks.get === 'function') {
+    let chunk = chunkCache.get(ck);
+    if (chunk === undefined) {
+      chunk = world.chunks.get(ck) ?? null;
+      chunkCache.set(ck, chunk);
+    }
+    if (!chunk || !chunk.blocks) return null;
+    const lx = wx - cx * SIZE;
+    const lz = wz - cz * SIZE;
+    const blocks = chunk.blocks;
+    for (let y = HEIGHT - 1; y >= 0; y--) {
+      const b = blocks[index(lx, y, lz)];
+      if (b !== B.Air) {
+        let waterDepth = 0;
+        if (b === B.Water) {
+          for (let wy = y - 1; wy >= 0 && waterDepth < 24; wy--) {
+            if (blocks[index(lx, wy, lz)] !== B.Water) break;
+            waterDepth++;
+          }
+        }
+        return { block: b, y, waterDepth };
+      }
+    }
+    return { block: B.Air, y: 0, waterDepth: 0 };
+  }
+
+  if (world && typeof world.get === 'function') {
+    for (let y = HEIGHT - 1; y >= 0; y--) {
+      const b = world.get(wx, y, wz);
+      if (b !== B.Air) {
+        let waterDepth = 0;
+        if (b === B.Water) {
+          for (let wy = y - 1; wy >= 0 && waterDepth < 24; wy--) {
+            if (world.get(wx, wy, wz) !== B.Water) break;
+            waterDepth++;
+          }
+        }
+        return { block: b, y, waterDepth };
+      }
+    }
+    return { block: B.Air, y: 0, waterDepth: 0 };
+  }
+
+  return null;
+}
+
+/**
+ * 128×128 俯視小地圖渲染器（含 200 ms 節流、高程明暗、路標邊緣夾限與玩家方向箭頭）。
+ */
+class Minimap {
+  constructor(canvas, throttleMs = DEFAULT_THROTTLE_MS) {
+    this.canvas = canvas ?? null;
+    this.ctx = this.canvas && typeof this.canvas.getContext === 'function'
+      ? this.canvas.getContext('2d')
+      : null;
+    this.throttleMs = Number.isFinite(throttleMs) && throttleMs >= 0 ? throttleMs : DEFAULT_THROTTLE_MS;
+    this._lastRender = -Infinity;
+    this._img = null;
+    this._heights = new Int16Array(SCAN_BLOCKS * SCAN_BLOCKS);
+  }
+
+  reset() {
+    this._lastRender = -Infinity;
+  }
+
+  render(world, player, waypoints = [], force = false) {
+    if (!this.canvas || !this.ctx) return false;
+    const now = nowMs();
+    if (!force && now - this._lastRender < this.throttleMs) return false;
+    this._lastRender = now;
+
+    const ctx = this.ctx;
+    const w = Math.max(16, Number(this.canvas.width) || DEFAULT_MAP_SIZE);
+    const h = Math.max(16, Number(this.canvas.height) || DEFAULT_MAP_SIZE);
+    const pos = player?.pos ?? player;
+    const px = Number.isFinite(pos?.x) ? pos.x : 0;
+    const pz = Number.isFinite(pos?.z) ? pos.z : 0;
+    const yaw = Number.isFinite(player?.yaw) ? player.yaw : 0;
+
+    this._drawTerrain(ctx, w, h, world, px, pz);
+    this._drawNorthBadge(ctx, w);
+    this._drawWaypoints(ctx, w, h, px, pz, yaw, waypoints);
+    this._drawPlayerArrow(ctx, w / 2, h / 2, yaw);
+    return true;
+  }
+
+  _drawTerrain(ctx, w, h, world, px, pz) {
+    const canImageData = typeof ctx.createImageData === 'function' && typeof ctx.putImageData === 'function';
+    if (!canImageData) {
+      if (typeof ctx.fillRect === 'function') {
+        ctx.fillStyle = '#152b27';
+        ctx.fillRect(0, 0, w, h);
+      }
+      return;
+    }
+
+    if (!this._img || this._img.width !== w || this._img.height !== h) {
+      this._img = ctx.createImageData(w, h);
+    }
+    const data = this._img.data;
+    const baseX = Math.floor(px) - HALF_SCAN;
+    const baseZ = Math.floor(pz) - HALF_SCAN;
+    const chunkCache = new Map();
+    const heights = this._heights;
+    const scaleX = w / SCAN_BLOCKS;
+    const scaleY = h / SCAN_BLOCKS;
+
+    for (let gz = 0; gz < SCAN_BLOCKS; gz++) {
+      const wz = baseZ + gz;
+      const py0 = Math.floor(gz * scaleY);
+      const py1 = Math.floor((gz + 1) * scaleY);
+      for (let gx = 0; gx < SCAN_BLOCKS; gx++) {
+        const wx = baseX + gx;
+        const cellIdx = gz * SCAN_BLOCKS + gx;
+        const sample = sampleColumn(world, wx, wz, chunkCache);
+        let r, g, b;
+        if (!sample) {
+          heights[cellIdx] = -1;
+          const checker = (gx + gz) & 1 ? 26 : 20;
+          r = checker;
+          g = checker + 8;
+          b = checker + 10;
+        } else {
+          heights[cellIdx] = sample.y;
+          const base = BLOCK_MAP_RGB[sample.block] ?? BLOCK_MAP_RGB[0];
+          let shade = 1;
+          if (sample.block === B.Water) {
+            // 水深著色：淺灘偏亮藍、深海較沉穩（以 SEA=64 周邊 24 格水深對比）
+            shade = 1.14 - Math.min(24, sample.waterDepth) * 0.015;
+          } else {
+            const elev = Math.max(-0.20, Math.min(0.24, (sample.y - (SEA + 4)) * 0.0042));
+            let slope = 0;
+            if (gx > 0 && gz > 0) {
+              const nh = heights[cellIdx - 1];
+              const wh = heights[cellIdx - SCAN_BLOCKS];
+              if (nh >= 0 && wh >= 0) {
+                const diff = (sample.y - nh) + (sample.y - wh);
+                slope = Math.max(-0.14, Math.min(0.14, diff * 0.032));
+              }
+            }
+            shade = 1 + elev + slope;
+          }
+          r = clampByte(base[0] * shade);
+          g = clampByte(base[1] * shade);
+          b = clampByte(base[2] * shade);
+        }
+
+        const px0 = Math.floor(gx * scaleX);
+        const px1 = Math.floor((gx + 1) * scaleX);
+        for (let py = py0; py < py1; py++) {
+          let row = (py * w + px0) * 4;
+          for (let pxPix = px0; pxPix < px1; pxPix++) {
+            data[row] = r;
+            data[row + 1] = g;
+            data[row + 2] = b;
+            data[row + 3] = 255;
+            row += 4;
+          }
+        }
+      }
+    }
+
+    ctx.putImageData(this._img, 0, 0);
+  }
+
+  _drawNorthBadge(ctx, w) {
+    if (typeof ctx.fillText !== 'function') return;
+    ctx.save?.();
+    ctx.font = '700 9px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#0d1a18cc';
+    ctx.fillText('N', w / 2 + 1, 4);
+    ctx.fillStyle = '#e6bd80';
+    ctx.fillText('N', w / 2, 3);
+    ctx.restore?.();
+  }
+
+  _drawWaypoints(ctx, w, h, px, pz, yaw, waypoints) {
+    if (!Array.isArray(waypoints) || waypoints.length === 0) return;
+    const halfX = w / 2;
+    const halfY = h / 2;
+    const scale = Math.min(w, h) / SCAN_BLOCKS;
+    const rim = Math.min(halfX, halfY) - 7;
+
+    for (let i = 0; i < waypoints.length; i++) {
+      const wp = waypoints[i];
+      if (!wp || !Number.isFinite(wp.x) || !Number.isFinite(wp.z)) continue;
+      const { dist, relAngle } = waypointBearing(px, pz, yaw, wp);
+      const worldAngle = relAngle - yaw;
+      const rawR = dist * scale;
+      const clamped = rawR > rim;
+      const r = clamped ? rim : rawR;
+      const x = halfX + Math.sin(worldAngle) * r;
+      const y = halfY - Math.cos(worldAngle) * r;
+      const color = typeof wp.color === 'string' && wp.color ? wp.color : '#e6bd80';
+
+      ctx.save?.();
+      ctx.translate?.(x, y);
+      if (clamped) {
+        // 邊緣路標以朝外箭尖菱形提示方向
+        ctx.rotate?.(worldAngle);
+        ctx.beginPath?.();
+        ctx.moveTo?.(0, -5);
+        ctx.lineTo?.(4, 3);
+        ctx.lineTo?.(0, 1.5);
+        ctx.lineTo?.(-4, 3);
+        ctx.closePath?.();
+      } else {
+        ctx.beginPath?.();
+        ctx.arc?.(0, 0, 4, 0, Math.PI * 2);
+      }
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#0e1d1b';
+      ctx.lineWidth = 1.6;
+      ctx.fill?.();
+      ctx.stroke?.();
+      ctx.restore?.();
+    }
+  }
+
+  _drawPlayerArrow(ctx, cx, cy, yaw) {
+    ctx.save?.();
+    ctx.translate?.(cx, cy);
+    ctx.rotate?.(-yaw);
+    ctx.beginPath?.();
+    ctx.moveTo?.(0, -7);
+    ctx.lineTo?.(5, 5);
+    ctx.lineTo?.(0, 2.5);
+    ctx.lineTo?.(-5, 5);
+    ctx.closePath?.();
+    ctx.fillStyle = '#fffdf0';
+    ctx.strokeStyle = '#0e1d1b';
+    ctx.lineWidth = 1.6;
+    ctx.fill?.();
+    ctx.stroke?.();
+    ctx.restore?.();
+  }
+}
+
+return { blockMapColor, Minimap };
+})();
+
+// ---- wildlife.js ----
+const __m17 = (() => {
+const { B, SEA, HEIGHT } = __m0;
+const { blockOf } = __m1;
+// 環境生態與粒子特效（純邏輯，不碰 DOM）：方塊破壞/濺水粒子、天空鳥群與海洋魚群。
+
+
+
+const MAX_PARTICLES = 180;
+const MAX_CREATURES = 12;
+const MAX_BIRDS = 6;
+const MAX_FISH = 6;
+
+const BIRD_MIN_Y = SEA + 32;
+const BIRD_MAX_Y = Math.min(HEIGHT - 28, SEA + 64);
+
+const PARTICLE_COLORS = Object.freeze({
+  [B.Air]: [0.70, 0.70, 0.70],
+  [B.Grass]: [0.47, 0.60, 0.30],
+  [B.Dirt]: [0.54, 0.39, 0.26],
+  [B.Stone]: [0.49, 0.55, 0.56],
+  [B.Sand]: [0.87, 0.76, 0.51],
+  [B.Log]: [0.49, 0.35, 0.21],
+  [B.Leaves]: [0.30, 0.49, 0.29],
+  [B.Water]: [0.25, 0.54, 0.69],
+  [B.Bedrock]: [0.25, 0.27, 0.28],
+  [B.Cobblestone]: [0.47, 0.50, 0.51],
+  [B.Planks]: [0.70, 0.54, 0.34],
+  [B.Glass]: [0.77, 0.91, 0.94],
+  [B.Snow]: [0.93, 0.96, 0.97],
+  [B.Gravel]: [0.54, 0.53, 0.51],
+  [B.CoalOre]: [0.36, 0.39, 0.41],
+  [B.IronOre]: [0.63, 0.57, 0.52],
+  [B.Cactus]: [0.28, 0.54, 0.29],
+  [B.Sandstone]: [0.84, 0.72, 0.49],
+  [B.Bricks]: [0.66, 0.34, 0.27],
+  [B.Ice]: [0.62, 0.82, 0.91],
+  [B.SpruceLog]: [0.31, 0.21, 0.14],
+  [B.SpruceLeaves]: [0.19, 0.35, 0.24],
+  [B.DeepSlate]: [0.26, 0.27, 0.31],
+  [B.GoldOre]: [0.65, 0.56, 0.29],
+  [B.DiamondOre]: [0.32, 0.62, 0.66],
+  [B.Terracotta]: [0.71, 0.41, 0.27],
+  [B.RedSand]: [0.80, 0.44, 0.25],
+  [B.JungleLog]: [0.40, 0.31, 0.19],
+  [B.JungleLeaves]: [0.19, 0.49, 0.21],
+  [B.BirchLog]: [0.89, 0.88, 0.84],
+  [B.BirchLeaves]: [0.46, 0.66, 0.28],
+  [B.CherryLog]: [0.26, 0.18, 0.21],
+  [B.CherryLeaves]: [0.94, 0.64, 0.74],
+  [B.Clay]: [0.61, 0.64, 0.70],
+  [B.SavannaGrass]: [0.65, 0.64, 0.29],
+  [B.GlowCrystal]: [0.58, 0.94, 0.89],
+});
+
+const BIRD_PALETTES = Object.freeze([
+  Object.freeze({ body: [0.92, 0.93, 0.95], wing: [0.76, 0.80, 0.85], beak: [0.95, 0.74, 0.22] }),
+  Object.freeze({ body: [0.54, 0.42, 0.32], wing: [0.40, 0.30, 0.23], beak: [0.88, 0.68, 0.24] }),
+  Object.freeze({ body: [0.36, 0.54, 0.78], wing: [0.25, 0.40, 0.64], beak: [0.92, 0.78, 0.30] }),
+]);
+
+const FISH_PALETTES = Object.freeze([
+  Object.freeze({ body: [0.95, 0.46, 0.18], fin: [0.98, 0.94, 0.88] }),
+  Object.freeze({ body: [0.22, 0.62, 0.88], fin: [0.95, 0.84, 0.24] }),
+  Object.freeze({ body: [0.58, 0.78, 0.82], fin: [0.38, 0.56, 0.64] }),
+  Object.freeze({ body: [0.92, 0.72, 0.24], fin: [0.96, 0.45, 0.26] }),
+]);
+
+// Cube face descriptors in local coordinates: 4 CCW corners + directional shade.
+const BOX_FACES = Object.freeze([
+  { shade: 0.82, c: [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]] },     // +X
+  { shade: 0.70, c: [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]] }, // -X
+  { shade: 1.00, c: [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]] },     // +Y
+  { shade: 0.58, c: [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]] }, // -Y
+  { shade: 0.88, c: [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]] },     // +Z
+  { shade: 0.76, c: [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]] }, // -Z
+]);
+
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+function makeRng(seed = 0x51a7b1ad) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s ^= s << 13;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    return (s >>> 0) / 4294967296;
+  };
+}
+
+function pushBox(posArr, colArr, cx, cy, cz, rx, ry, rz, ux, uy, uz, bx, by, bz, hx, hy, hz, rgb) {
+  const r0 = rgb[0], g0 = rgb[1], b0 = rgb[2];
+  for (let f = 0; f < 6; f++) {
+    const face = BOX_FACES[f];
+    const c = face.c;
+    const s = face.shade;
+    const r = r0 * s, g = g0 * s, b = b0 * s;
+
+    const lx0 = c[0][0] * hx, ly0 = c[0][1] * hy, lz0 = c[0][2] * hz;
+    const lx1 = c[1][0] * hx, ly1 = c[1][1] * hy, lz1 = c[1][2] * hz;
+    const lx2 = c[2][0] * hx, ly2 = c[2][1] * hy, lz2 = c[2][2] * hz;
+    const lx3 = c[3][0] * hx, ly3 = c[3][1] * hy, lz3 = c[3][2] * hz;
+
+    const x0 = cx + rx * lx0 + ux * ly0 + bx * lz0;
+    const y0 = cy + ry * lx0 + uy * ly0 + by * lz0;
+    const z0 = cz + rz * lx0 + uz * ly0 + bz * lz0;
+
+    const x1 = cx + rx * lx1 + ux * ly1 + bx * lz1;
+    const y1 = cy + ry * lx1 + uy * ly1 + by * lz1;
+    const z1 = cz + rz * lx1 + uz * ly1 + bz * lz1;
+
+    const x2 = cx + rx * lx2 + ux * ly2 + bx * lz2;
+    const y2 = cy + ry * lx2 + uy * ly2 + by * lz2;
+    const z2 = cz + rz * lx2 + uz * ly2 + bz * lz2;
+
+    const x3 = cx + rx * lx3 + ux * ly3 + bx * lz3;
+    const y3 = cy + ry * lx3 + uy * ly3 + by * lz3;
+    const z3 = cz + rz * lx3 + uz * ly3 + bz * lz3;
+
+    posArr.push(
+      x0, y0, z0, x1, y1, z1, x2, y2, z2,
+      x0, y0, z0, x2, y2, z2, x3, y3, z3,
+    );
+    colArr.push(
+      r, g, b, r, g, b, r, g, b,
+      r, g, b, r, g, b, r, g, b,
+    );
+  }
+}
+
+// Compute right-handed basis (R, U, B) where -B points along forward (dx, dy, dz).
+function basisFromForward(dx, dy, dz) {
+  const len = Math.hypot(dx, dy, dz);
+  const fx = len > 1e-6 ? dx / len : 0;
+  const fy = len > 1e-6 ? dy / len : 0;
+  const fz = len > 1e-6 ? dz / len : -1;
+
+  // R = normalize(F x Up_world)
+  let rx = -fz;
+  let rz = fx;
+  const rLen = Math.hypot(rx, rz);
+  if (rLen > 1e-6) {
+    rx /= rLen;
+    rz /= rLen;
+  } else {
+    rx = 1;
+    rz = 0;
+  }
+  const ry = 0;
+
+  // U = R x F
+  const ux = ry * fz - rz * fy;
+  const uy = rz * fx - rx * fz;
+  const uz = rx * fy - ry * fx;
+
+  return { rx, ry, rz, ux, uy, uz, bx: -fx, by: -fy, bz: -fz };
+}
+
+function blockParticleColor(blockId) {
+  const blk = blockOf(blockId);
+  const base = PARTICLE_COLORS[blk.id] ?? PARTICLE_COLORS[B.Air];
+  return [clamp01(base[0]), clamp01(base[1]), clamp01(base[2])];
+}
+
+class ParticleSystem {
+  particles = [];
+  maxParticles = MAX_PARTICLES;
+  #rand;
+
+  constructor(seed = 9001) {
+    this.#rand = makeRng(seed);
+  }
+
+  get count() {
+    return this.particles.length;
+  }
+
+  clear() {
+    this.particles.length = 0;
+  }
+
+  #pushParticle(p) {
+    this.particles.push(p);
+    if (this.particles.length > this.maxParticles) {
+      this.particles.splice(0, this.particles.length - this.maxParticles);
+    }
+  }
+
+  spawnBreak(x, y, z, blockId) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    if (!blockId || blockId === B.Air) return;
+
+    const base = blockParticleColor(blockId);
+    const n = 10 + Math.floor(this.#rand() * 5); // 10..14 particles
+    for (let i = 0; i < n; i++) {
+      const ox = (this.#rand() - 0.5) * 0.72;
+      const oy = (this.#rand() - 0.5) * 0.72;
+      const oz = (this.#rand() - 0.5) * 0.72;
+      const tone = 0.84 + this.#rand() * 0.24;
+      this.#pushParticle({
+        x: x + 0.5 + ox,
+        y: y + 0.5 + oy,
+        z: z + 0.5 + oz,
+        vx: ox * 3.2 + (this.#rand() - 0.5) * 2.2,
+        vy: 1.4 + this.#rand() * 2.6,
+        vz: oz * 3.2 + (this.#rand() - 0.5) * 2.2,
+        gravity: 16,
+        size: 0.055 + this.#rand() * 0.035,
+        age: 0,
+        maxLife: 0.40 + this.#rand() * 0.35,
+        color: [clamp01(base[0] * tone), clamp01(base[1] * tone), clamp01(base[2] * tone)],
+      });
+    }
+  }
+
+  spawnSplash(x, y, z) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    const n = 10 + Math.floor(this.#rand() * 3); // 10..12 water droplets
+    for (let i = 0; i < n; i++) {
+      const angle = this.#rand() * Math.PI * 2;
+      const speed = 0.9 + this.#rand() * 1.9;
+      const foam = this.#rand();
+      const r = 0.36 + foam * 0.52;
+      const g = 0.70 + foam * 0.26;
+      const b = 0.90 + foam * 0.10;
+      this.#pushParticle({
+        x: x + (this.#rand() - 0.5) * 0.55,
+        y: y + this.#rand() * 0.20,
+        z: z + (this.#rand() - 0.5) * 0.55,
+        vx: Math.cos(angle) * speed,
+        vy: 2.0 + this.#rand() * 2.6,
+        vz: Math.sin(angle) * speed,
+        gravity: 15,
+        size: 0.045 + this.#rand() * 0.03,
+        age: 0,
+        maxLife: 0.32 + this.#rand() * 0.30,
+        color: [clamp01(r), clamp01(g), clamp01(b)],
+      });
+    }
+  }
+
+  step(dt) {
+    if (!Number.isFinite(dt) || dt <= 0) return;
+    const drag = Math.max(0, 1 - 1.4 * dt);
+    let write = 0;
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      p.age += dt;
+      if (p.age >= p.maxLife) continue;
+      p.vy -= p.gravity * dt;
+      p.vx *= drag;
+      p.vz *= drag;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      this.particles[write++] = p;
+    }
+    this.particles.length = write;
+  }
+
+  appendGeometry(posArr, colArr) {
+    const limit = Math.min(this.particles.length, this.maxParticles);
+    for (let i = 0; i < limit; i++) {
+      const p = this.particles[i];
+      const frac = p.age / p.maxLife;
+      const shrink = frac > 0.7 ? Math.max(0.18, (1 - frac) / 0.3) : 1;
+      const h = p.size * shrink;
+      pushBox(posArr, colArr, p.x, p.y, p.z, 1, 0, 0, 0, 1, 0, 0, 0, 1, h, h, h, p.color);
+    }
+  }
+}
+
+function isWaterCell(world, x, y, z) {
+  return y < SEA && world.get(Math.floor(x), Math.floor(y), Math.floor(z)) === B.Water;
+}
+
+class WildlifeManager {
+  creatures = [];
+  maxCreatures = MAX_CREATURES;
+  #rand;
+
+  constructor(seed = 2026) {
+    this.#rand = makeRng(seed);
+  }
+
+  reset() {
+    this.creatures.length = 0;
+  }
+
+  #countByType(type) {
+    let n = 0;
+    for (let i = 0; i < this.creatures.length; i++) {
+      if (this.creatures[i].type === type) n++;
+    }
+    return n;
+  }
+
+  #spawnBirds(world, px, pz) {
+    let birds = this.#countByType('bird');
+    if (birds >= MAX_BIRDS || this.creatures.length >= this.maxCreatures) return;
+
+    const targetAdd = Math.min(2, MAX_BIRDS - birds, this.maxCreatures - this.creatures.length);
+    let added = 0;
+    for (let a = 0; a < 8 && added < targetAdd; a++) {
+      // Flock near an existing bird half the time so birds naturally travel in groups.
+      let cx = px, cz = pz, minR = 14, maxR = 40;
+      if (birds > 0 && this.#rand() < 0.65) {
+        const anchor = this.creatures.find((c) => c.type === 'bird');
+        if (anchor) {
+          cx = anchor.x;
+          cz = anchor.z;
+          minR = 2;
+          maxR = 6;
+        }
+      }
+      const ang = this.#rand() * Math.PI * 2;
+      const dist = minR + this.#rand() * (maxR - minR);
+      const bx = cx + Math.cos(ang) * dist;
+      const bz = cz + Math.sin(ang) * dist;
+      const by = BIRD_MIN_Y + 1 + this.#rand() * (BIRD_MAX_Y - BIRD_MIN_Y - 2);
+
+      if (world && typeof world.get === 'function') {
+        if (world.get(Math.floor(bx), Math.floor(by), Math.floor(bz)) !== B.Air) continue;
+      }
+
+      const heading = ang + Math.PI * 0.5 + (this.#rand() - 0.5) * 0.7;
+      const speed = 4.6 + this.#rand() * 2.2;
+      this.creatures.push({
+        type: 'bird',
+        x: bx,
+        y: by,
+        z: bz,
+        vx: Math.cos(heading) * speed,
+        vy: (this.#rand() - 0.5) * 0.4,
+        vz: Math.sin(heading) * speed,
+        speed,
+        targetY: BIRD_MIN_Y + 2 + this.#rand() * (BIRD_MAX_Y - BIRD_MIN_Y - 4),
+        wingPhase: this.#rand() * Math.PI * 2,
+        flapRate: 9 + this.#rand() * 4,
+        scale: 0.88 + this.#rand() * 0.24,
+        palette: BIRD_PALETTES[Math.floor(this.#rand() * BIRD_PALETTES.length)],
+      });
+      birds++;
+      added++;
+    }
+  }
+
+  #spawnFish(world, px, py, pz) {
+    if (!world || typeof world.get !== 'function') return;
+    let fish = this.#countByType('fish');
+    if (fish >= MAX_FISH || this.creatures.length >= this.maxCreatures) return;
+
+    const minY = Math.max(4, SEA - 26);
+    const maxY = SEA - 0.45;
+    if (maxY <= minY) return;
+
+    const probes = 20;
+    for (let i = 0; i < probes && fish < MAX_FISH && this.creatures.length < this.maxCreatures; i++) {
+      const ang = this.#rand() * Math.PI * 2;
+      const dist = i < 10 ? 2 + this.#rand() * 14 : 6 + this.#rand() * 24;
+      const fx = px + Math.cos(ang) * dist;
+      const fz = pz + Math.sin(ang) * dist;
+
+      // Bias vertical search near player underwater depth when submerged, else near upper ocean.
+      const baseDepth = py < SEA - 1 ? py : SEA - 6;
+      const fy = i < 10
+        ? Math.max(minY, Math.min(maxY, baseDepth + (this.#rand() - 0.5) * 10))
+        : minY + this.#rand() * (maxY - minY);
+
+      if (!isWaterCell(world, fx, fy, fz)) continue;
+
+      const heading = this.#rand() * Math.PI * 2;
+      const speed = 1.4 + this.#rand() * 1.4;
+      this.creatures.push({
+        type: 'fish',
+        x: fx,
+        y: fy,
+        z: fz,
+        vx: Math.cos(heading) * speed,
+        vy: (this.#rand() - 0.5) * 0.3,
+        vz: Math.sin(heading) * speed,
+        speed,
+        targetY: Math.max(minY, Math.min(maxY, fy)),
+        tailPhase: this.#rand() * Math.PI * 2,
+        scale: 0.85 + this.#rand() * 0.30,
+        palette: FISH_PALETTES[Math.floor(this.#rand() * FISH_PALETTES.length)],
+      });
+      fish++;
+    }
+  }
+
+  #stepBird(b, world, dt, px, pz, time) {
+    b.wingPhase += dt * b.flapRate;
+
+    let ax = 0, ay = 0, az = 0;
+    let sepX = 0, sepZ = 0, aliX = 0, aliZ = 0, cohX = 0, cohZ = 0, neighbors = 0;
+
+    for (let i = 0; i < this.creatures.length; i++) {
+      const other = this.creatures[i];
+      if (other === b || other.type !== 'bird') continue;
+      const dx = other.x - b.x;
+      const dz = other.z - b.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < 12.25 && d2 > 1e-6) {
+        const inv = 1 / Math.sqrt(d2);
+        sepX -= dx * inv;
+        sepZ -= dz * inv;
+      }
+      if (d2 < 196) {
+        aliX += other.vx;
+        aliZ += other.vz;
+        cohX += dx;
+        cohZ += dz;
+        neighbors++;
+      }
+    }
+
+    ax += sepX * 3.5;
+    az += sepZ * 3.5;
+    if (neighbors > 0) {
+      ax += (aliX / neighbors) * 0.45 + (cohX / neighbors) * 0.35;
+      az += (aliZ / neighbors) * 0.45 + (cohZ / neighbors) * 0.35;
+    }
+
+    // Orbit gently around playerPos so birds stay in view.
+    const toPx = px - b.x;
+    const toPz = pz - b.z;
+    const dist = Math.hypot(toPx, toPz);
+    if (dist > 36) {
+      const pull = (dist - 36) * 0.25;
+      ax += (toPx / dist) * pull;
+      az += (toPz / dist) * pull;
+    } else if (dist < 10 && dist > 1e-4) {
+      ax -= (toPx / dist) * 1.5;
+      az -= (toPz / dist) * 1.5;
+    }
+
+    // Gentle altitude oscillation strictly within [58, 76].
+    const waveY = b.targetY + Math.sin(time * 3.0 + b.wingPhase * 0.08) * 1.4;
+    const clampedTargetY = Math.max(BIRD_MIN_Y + 0.8, Math.min(BIRD_MAX_Y - 0.8, waveY));
+    ay += (clampedTargetY - b.y) * 1.8;
+
+    b.vx += ax * dt;
+    b.vy += ay * dt;
+    b.vz += az * dt;
+
+    const hSpeed = Math.hypot(b.vx, b.vz) || 1;
+    b.vx = (b.vx / hSpeed) * b.speed;
+    b.vz = (b.vz / hSpeed) * b.speed;
+    b.vy = Math.max(-2.2, Math.min(2.2, b.vy));
+
+    const nx = b.x + b.vx * dt;
+    let ny = b.y + b.vy * dt;
+    const nz = b.z + b.vz * dt;
+
+    if (ny < BIRD_MIN_Y) {
+      ny = BIRD_MIN_Y;
+      b.vy = Math.abs(b.vy);
+    } else if (ny > BIRD_MAX_Y) {
+      ny = BIRD_MAX_Y;
+      b.vy = -Math.abs(b.vy);
+    }
+
+    if (world && typeof world.get === 'function' && world.get(Math.floor(nx), Math.floor(ny), Math.floor(nz)) !== B.Air) {
+      b.vx = -b.vx;
+      b.vz = -b.vz;
+      return;
+    }
+
+    b.x = nx;
+    b.y = ny;
+    b.z = nz;
+  }
+
+  #stepFish(f, world, dt, px, pz) {
+    f.tailPhase += dt * (4.5 + f.speed * 2.2);
+
+    // Gentle wandering & depth keeping below SEA.
+    const turn = (this.#rand() - 0.5) * 2.4 * dt;
+    const c = Math.cos(turn), s = Math.sin(turn);
+    const nvx = f.vx * c - f.vz * s;
+    const nvz = f.vx * s + f.vz * c;
+    f.vx = nvx;
+    f.vz = nvz;
+
+    // Gentle attraction back toward player's horizontal neighborhood if drifting far.
+    const toPx = px - f.x;
+    const toPz = pz - f.z;
+    const pDist = Math.hypot(toPx, toPz);
+    if (pDist > 26) {
+      f.vx += (toPx / pDist) * 1.6 * dt;
+      f.vz += (toPz / pDist) * 1.6 * dt;
+    }
+
+    // Look ahead and steer away from non-water blocks before hitting them.
+    const hLen = Math.hypot(f.vx, f.vz) || 1;
+    const lookX = f.x + (f.vx / hLen) * 1.3;
+    const lookZ = f.z + (f.vz / hLen) * 1.3;
+    if (!isWaterCell(world, lookX, f.y, lookZ)) {
+      const alt = Math.PI * 0.45;
+      const ac = Math.cos(alt), as = Math.sin(alt);
+      const rx = f.vx * ac - f.vz * as;
+      const rz = f.vx * as + f.vz * ac;
+      f.vx = rx;
+      f.vz = rz;
+    }
+
+    f.vy += (f.targetY - f.y) * 1.2 * dt;
+    const nLen = Math.hypot(f.vx, f.vz) || 1;
+    f.vx = (f.vx / nLen) * f.speed;
+    f.vz = (f.vz / nLen) * f.speed;
+    f.vy = Math.max(-0.9, Math.min(0.9, f.vy));
+
+    const maxFishY = SEA - 0.15;
+    let nx = f.x + f.vx * dt;
+    let ny = Math.min(maxFishY, f.y + f.vy * dt);
+    let nz = f.z + f.vz * dt;
+
+    if (ny >= maxFishY) {
+      ny = maxFishY;
+      f.vy = -Math.abs(f.vy) - 0.15;
+      f.targetY = Math.max(4, SEA - 3 - this.#rand() * 14);
+    }
+
+    if (isWaterCell(world, nx, ny, nz)) {
+      f.x = nx;
+      f.y = ny;
+      f.z = nz;
+      return;
+    }
+
+    // Axis-separated fallback so fish rebound cleanly off shorelines/seabed without leaving B.Water.
+    let cx = f.x, cy = f.y, cz = f.z;
+    if (isWaterCell(world, nx, cy, cz)) {
+      cx = nx;
+    } else {
+      f.vx = -f.vx;
+    }
+    if (isWaterCell(world, cx, cy, nz)) {
+      cz = nz;
+    } else {
+      f.vz = -f.vz;
+    }
+    if (ny < maxFishY && isWaterCell(world, cx, ny, cz)) {
+      cy = ny;
+    } else {
+      f.vy = -f.vy;
+      f.targetY = Math.max(4, Math.min(maxFishY - 0.5, cy + (f.vy >= 0 ? 1.5 : -1.5)));
+    }
+
+    if (isWaterCell(world, cx, cy, cz)) {
+      f.x = cx;
+      f.y = cy;
+      f.z = cz;
+    } else {
+      // Enclosed cell: pick a fresh random direction in place.
+      const ang = this.#rand() * Math.PI * 2;
+      f.vx = Math.cos(ang) * f.speed;
+      f.vz = Math.sin(ang) * f.speed;
+    }
+  }
+
+  step(world, dt, playerPos, time = 0.25) {
+    if (!Number.isFinite(dt) || dt < 0) return;
+
+    const px = Number.isFinite(playerPos?.x) ? playerPos.x : 0;
+    const py = Number.isFinite(playerPos?.y) ? playerPos.y : SEA + 8;
+    const pz = Number.isFinite(playerPos?.z) ? playerPos.z : 0;
+    const t = Number.isFinite(time) ? time : 0.25;
+
+    // Cull creatures that wandered too far or fish whose water cell was displaced.
+    let write = 0;
+    for (let i = 0; i < this.creatures.length; i++) {
+      const c = this.creatures[i];
+      const dist = Math.hypot(c.x - px, c.z - pz);
+      if (c.type === 'bird') {
+        if (dist > 64) continue;
+      } else {
+        if (dist > 44 || !world || typeof world.get !== 'function' || !isWaterCell(world, c.x, c.y, c.z)) {
+          continue;
+        }
+      }
+      this.creatures[write++] = c;
+    }
+    this.creatures.length = write;
+
+    // Populate ambient birds & ocean fish up to the 12-creature cap.
+    this.#spawnBirds(world, px, pz);
+    this.#spawnFish(world, px, py, pz);
+
+    if (dt === 0) return;
+    const subSteps = Math.max(1, Math.min(16, Math.ceil(dt / 0.1)));
+    const sdt = dt / subSteps;
+
+    for (let s = 0; s < subSteps; s++) {
+      for (let i = 0; i < this.creatures.length; i++) {
+        const c = this.creatures[i];
+        if (c.type === 'bird') {
+          this.#stepBird(c, world, sdt, px, pz, t);
+        } else if (world && typeof world.get === 'function') {
+          this.#stepFish(c, world, sdt, px, pz);
+        }
+      }
+    }
+  }
+
+  #appendBirdGeometry(posArr, colArr, b) {
+    const sc = b.scale;
+    const basis = basisFromForward(b.vx, b.vy * 0.35, b.vz);
+    const { rx, ry, rz, ux, uy, uz, bx, by, bz } = basis;
+    const pal = b.palette;
+
+    // Body
+    pushBox(
+      posArr, colArr,
+      b.x, b.y, b.z,
+      rx, ry, rz, ux, uy, uz, bx, by, bz,
+      0.13 * sc, 0.11 * sc, 0.30 * sc,
+      pal.body,
+    );
+
+    // Head (forward is -B)
+    const hx = b.x - bx * 0.34 * sc + ux * 0.06 * sc;
+    const hy = b.y - by * 0.34 * sc + uy * 0.06 * sc;
+    const hz = b.z - bz * 0.34 * sc + uz * 0.06 * sc;
+    pushBox(
+      posArr, colArr,
+      hx, hy, hz,
+      rx, ry, rz, ux, uy, uz, bx, by, bz,
+      0.10 * sc, 0.10 * sc, 0.12 * sc,
+      pal.body,
+    );
+
+    // Beak
+    pushBox(
+      posArr, colArr,
+      hx - bx * 0.15 * sc - ux * 0.02 * sc,
+      hy - by * 0.15 * sc - uy * 0.02 * sc,
+      hz - bz * 0.15 * sc - uz * 0.02 * sc,
+      rx, ry, rz, ux, uy, uz, bx, by, bz,
+      0.04 * sc, 0.03 * sc, 0.07 * sc,
+      pal.beak,
+    );
+
+    // Tail (backward is +B)
+    pushBox(
+      posArr, colArr,
+      b.x + bx * 0.34 * sc + ux * 0.02 * sc,
+      b.y + by * 0.34 * sc + uy * 0.02 * sc,
+      b.z + bz * 0.34 * sc + uz * 0.02 * sc,
+      rx, ry, rz, ux, uy, uz, bx, by, bz,
+      0.11 * sc, 0.03 * sc, 0.14 * sc,
+      pal.wing,
+    );
+
+    // Flapping wings: rotate (R, U) around B so right-handed determinant stays +1.
+    const flap = Math.sin(b.wingPhase) * 0.65;
+    const cf = Math.cos(flap), sf = Math.sin(flap);
+    const wingLen = 0.27 * sc;
+    const shoulderX = 0.12 * sc;
+    const shoulderY = 0.04 * sc;
+
+    // Right wing (+R rotated by +flap)
+    const rrx = rx * cf + ux * sf, rry = ry * cf + uy * sf, rrz = rz * cf + uz * sf;
+    const rux = -rx * sf + ux * cf, ruy = -ry * sf + uy * cf, ruz = -rz * sf + uz * cf;
+    pushBox(
+      posArr, colArr,
+      b.x + rx * shoulderX + ux * shoulderY + rrx * wingLen,
+      b.y + ry * shoulderX + uy * shoulderY + rry * wingLen,
+      b.z + rz * shoulderX + uz * shoulderY + rrz * wingLen,
+      rrx, rry, rrz, rux, ruy, ruz, bx, by, bz,
+      wingLen, 0.025 * sc, 0.15 * sc,
+      pal.wing,
+    );
+
+    // Left wing (-R rotated by -flap)
+    const lrx = rx * cf - ux * sf, lry = ry * cf - uy * sf, lrz = rz * cf - uz * sf;
+    const lux = rx * sf + ux * cf, luy = ry * sf + uy * cf, luz = rz * sf + uz * cf;
+    pushBox(
+      posArr, colArr,
+      b.x - rx * shoulderX + ux * shoulderY - lrx * wingLen,
+      b.y - ry * shoulderX + uy * shoulderY - lry * wingLen,
+      b.z - rz * shoulderX + uz * shoulderY - lrz * wingLen,
+      lrx, lry, lrz, lux, luy, luz, bx, by, bz,
+      wingLen, 0.025 * sc, 0.15 * sc,
+      pal.wing,
+    );
+  }
+
+  #appendFishGeometry(posArr, colArr, f) {
+    const sc = f.scale;
+    const basis = basisFromForward(f.vx, f.vy * 0.4, f.vz);
+    const { rx, ry, rz, ux, uy, uz, bx, by, bz } = basis;
+    const pal = f.palette;
+
+    // Body
+    pushBox(
+      posArr, colArr,
+      f.x, f.y, f.z,
+      rx, ry, rz, ux, uy, uz, bx, by, bz,
+      0.08 * sc, 0.11 * sc, 0.22 * sc,
+      pal.body,
+    );
+
+    // Head
+    pushBox(
+      posArr, colArr,
+      f.x - bx * 0.24 * sc, f.y - by * 0.24 * sc, f.z - bz * 0.24 * sc,
+      rx, ry, rz, ux, uy, uz, bx, by, bz,
+      0.065 * sc, 0.085 * sc, 0.08 * sc,
+      pal.body,
+    );
+
+    // Dorsal fin
+    pushBox(
+      posArr, colArr,
+      f.x + ux * 0.13 * sc + bx * 0.02 * sc,
+      f.y + uy * 0.13 * sc + by * 0.02 * sc,
+      f.z + uz * 0.13 * sc + bz * 0.02 * sc,
+      rx, ry, rz, ux, uy, uz, bx, by, bz,
+      0.018 * sc, 0.055 * sc, 0.10 * sc,
+      pal.fin,
+    );
+
+    // Animated tail fin rotated around U.
+    const wag = Math.sin(f.tailPhase) * 0.45;
+    const cw = Math.cos(wag), sw = Math.sin(wag);
+    const trx = rx * cw - bx * sw, try_ = ry * cw - by * sw, trz = rz * cw - bz * sw;
+    const tbx = rx * sw + bx * cw, tby = ry * sw + by * cw, tbz = rz * sw + bz * cw;
+    const tailHalfZ = 0.11 * sc;
+    pushBox(
+      posArr, colArr,
+      f.x + bx * 0.21 * sc + tbx * tailHalfZ,
+      f.y + by * 0.21 * sc + tby * tailHalfZ,
+      f.z + bz * 0.21 * sc + tbz * tailHalfZ,
+      trx, try_, trz, ux, uy, uz, tbx, tby, tbz,
+      0.018 * sc, 0.10 * sc, tailHalfZ,
+      pal.fin,
+    );
+  }
+
+  buildGeometry(particles = null) {
+    const pos = [];
+    const col = [];
+
+    for (let i = 0; i < this.creatures.length; i++) {
+      const c = this.creatures[i];
+      if (c.type === 'bird') {
+        this.#appendBirdGeometry(pos, col, c);
+      } else {
+        this.#appendFishGeometry(pos, col, c);
+      }
+    }
+
+    if (particles && typeof particles.appendGeometry === 'function') {
+      particles.appendGeometry(pos, col);
+    }
+
+    return {
+      positions: new Float32Array(pos),
+      colors: new Float32Array(col),
+    };
+  }
+}
+
+return { BIRD_MIN_Y, BIRD_MAX_Y, blockParticleColor, ParticleSystem, WildlifeManager };
+})();
+
 // ---- game.js ----
-const __m15 = (() => {
-const { HEIGHT, B, key, chunkCoord } = __m0;
+const __m18 = (() => {
+const { HEIGHT, SEA, B, key, chunkCoord } = __m0;
 const { BLOCKS, DEFAULT_HOTBAR, blockOf, blockTile } = __m1;
-const { elevation, findSpawn } = __m3;
+const { elevation, findSpawn, biomeAt } = __m3;
 const { seedOf } = __m2;
 const { World } = __m4;
 const { meshChunk, ATLAS_COLS } = __m5;
 const { atlas } = __m6;
 const { Player, collides, overlaps, ray, fallDamage } = __m7;
 const { loadSettings, saveSettings } = __m8;
-const { WORLDS_KEY, worldKey, serialize, deserialize, summaryOf } = __m9;
-const { createInventory, normalizeInventory, addItem, removeItem, countItem, canCraft, craft, RECIPES, MAX_STACK } = __m10;
-const { AudioEngine } = __m11;
-const { skyState } = __m12;
-const { t, COMPASS, localizedBlockName, localizedRecipeName } = __m13;
-const { initTouch } = __m14;
+const { WORLDS_KEY, worldKey, serialize, deserialize, summaryOf } = __m10;
+const { createInventory, normalizeInventory, addItem, removeItem, countItem, canCraft, craft, RECIPES, MAX_STACK } = __m11;
+const { AudioEngine } = __m12;
+const { skyState } = __m13;
+const { t, COMPASS, localizedBlockName, localizedRecipeName, localizedBiomeName } = __m14;
+const { initTouch } = __m15;
+const { Minimap } = __m16;
+const { MAX_WAYPOINTS, WAYPOINT_COLORS, normalizeWaypoints, addWaypoint, removeWaypoint, waypointBearing } = __m9;
+const { ParticleSystem, WildlifeManager } = __m17;
 // 遊戲主迴圈、輸入、存檔、設定、創造／生存玩法與 UI。
+
+
+
 
 
 
@@ -2390,17 +4168,22 @@ function start(factory) {
     playing = false, started = false, ready = false, hit = null, metrics = { calls: 0, triangles: 0, bytes: 0 },
     acc = 0, noticeUntil = 0, frames = 0, fps = 0, frameMs = 0, lastStat = performance.now(), last = lastStat,
     lastAutoSave = lastStat, lastJob = 0, maxJob = 0, preview = true,
-    targets = world.target(0, 0, settings.radius), targetKey = '', lastHitName = '',
+    targets = world.target(0, 0, settings.radius), targetKey = '', lastHitName = '', lastCompassText = '',
     currentWorldId = null, currentWorldName = '', currentSeedText = seed.value, worldCreated = 0, worldTime = 0.22,
     mode = modeSelect.value === 'survival' ? 'survival' : 'creative',
     inventory = createInventory(), health = 20, oxygen = 10, lastDamageAgo = 99, drownAcc = 0, regenAcc = 0,
-    spawn = { x: 0.5, y: 44, z: 0.5 }, dead = false, modalMode = null,
+    spawn = { x: 0.5, y: SEA + 12, z: 0.5 }, dead = false, modalMode = null,
     mouseHeld = false, mineTarget = '', mineProgress = 0, invSwapIdx = -1;
 
   const hotbar = [...DEFAULT_HOTBAR];
   const keys = new Set();
   const a = atlas();
   const audio = new AudioEngine(settings.volume);
+  const minimap = new Minimap($('minimap'));
+  const particles = new ParticleSystem();
+  const wildlife = new WildlifeManager();
+  let waypoints = [];
+  let wpColor = WAYPOINT_COLORS[0];
   let stepDist = 0, wasInWater = false, wantScreenshot = false, lastDialogFocus = null;
   let worldGenId = 0;
   const inFlight = new Set(), streamed = new Set();
@@ -2506,12 +4289,16 @@ function start(factory) {
     }
     $('heroDesc').innerHTML = tr('heroDesc');
     worldname.placeholder = tr('worldNamePlaceholder');
+    $('wpName').placeholder = tr('wpNamePlaceholder');
+    $('minimap').setAttribute('aria-label', tr('mapAria'));
     $('pause').textContent = tr('pauseBtn');
     $('menu-label').textContent = started ? (currentWorldName || tr('pausedTitle')) : tr('startTitle');
     play.innerHTML = `${started ? tr('resumeBtn') : tr('startBtn')} <span>→</span>`;
     syncModeUI();
     renderHotbar();
     renderWorlds();
+    lastCompassText = '';
+    if ($('wpDialog').open) renderWpModal();
   }
   modeSelect.onchange = () => {
     if (!started) {
@@ -2551,7 +4338,7 @@ function start(factory) {
       seedText: currentSeedText,
       seed: world.seed,
       mode,
-      gen: 2,
+      gen: 3,
       created: worldCreated || now,
       updated: now,
       player: { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, pitch: player.pitch },
@@ -2561,6 +4348,7 @@ function start(factory) {
       world,
       hotbar: [...hotbar],
       inventory: mode === 'survival' ? inventory : null,
+      waypoints: normalizeWaypoints(waypoints),
     };
     const json = serialize(data);
     try {
@@ -2609,6 +4397,7 @@ function start(factory) {
       }
     }
     targetKey = '';
+    lastCompassText = '';
     ready = false;
     acc = 0;
     hit = null;
@@ -2620,6 +4409,11 @@ function start(factory) {
     lastDamageAgo = 99;
     drownAcc = 0;
     regenAcc = 0;
+    wasInWater = false;
+    waypoints = [];
+    particles.clear();
+    wildlife.reset();
+    minimap.reset();
     inventory = createInventory();
     resetMining();
     syncWorkerReset();
@@ -2928,6 +4722,143 @@ function start(factory) {
     closeInventory(true);
   });
 
+  function renderWpColors() {
+    const box = $('wpColors');
+    box.innerHTML = '';
+    for (const hex of WAYPOINT_COLORS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'wp-swatch' + (wpColor === hex ? ' active' : '');
+      btn.style.backgroundColor = hex;
+      btn.title = hex;
+      btn.setAttribute('aria-label', hex);
+      btn.setAttribute('aria-checked', String(wpColor === hex));
+      btn.setAttribute('role', 'radio');
+      btn.onclick = () => {
+        wpColor = hex;
+        renderWpColors();
+      };
+      box.append(btn);
+    }
+  }
+
+  function renderWpModal() {
+    renderWpColors();
+    const list = $('wpList');
+    list.innerHTML = '';
+    if (!waypoints.length) {
+      const empty = document.createElement('div');
+      empty.className = 'wp-empty';
+      empty.textContent = tr('wpEmpty');
+      list.append(empty);
+      return;
+    }
+    for (const wp of waypoints) {
+      const row = document.createElement('div');
+      row.className = 'wp-item';
+      const dot = document.createElement('span');
+      dot.className = 'wp-dot';
+      dot.style.backgroundColor = wp.color;
+      const meta = document.createElement('div');
+      meta.className = 'wp-meta';
+      const name = document.createElement('div');
+      name.className = 'wp-name';
+      name.textContent = wp.name;
+      const { dist } = waypointBearing(player.pos.x, player.pos.z, player.yaw, wp);
+      const coords = document.createElement('div');
+      coords.className = 'wp-coords';
+      coords.textContent = `X ${Math.round(wp.x)} · Y ${Math.round(wp.y)} · Z ${Math.round(wp.z)} · ${Math.round(dist)}m`;
+      meta.append(name, coords);
+
+      const btns = document.createElement('div');
+      btns.className = 'wp-btns';
+
+      const tp = document.createElement('button');
+      tp.type = 'button';
+      tp.textContent = tr('wpTpBtn');
+      if (mode !== 'creative') {
+        tp.disabled = true;
+        tp.title = tr('wpTpCreativeOnly');
+      }
+      tp.onclick = () => {
+        if (mode !== 'creative') return;
+        player.pos = { x: wp.x, y: wp.y, z: wp.z };
+        player.vy = 0;
+        player.fallStartY = null;
+        updateTargets();
+        minimap.reset();
+        closeWpDialog(true);
+        show(tr('wpTeleported', { name: wp.name }));
+      };
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = tr('wpDelBtn');
+      del.onclick = () => {
+        waypoints = removeWaypoint(waypoints, wp.id);
+        minimap.reset();
+        autosave(false);
+        renderWpModal();
+        show(tr('wpRemoved', { name: wp.name }));
+      };
+
+      btns.append(tp, del);
+      row.append(dot, meta, btns);
+      list.append(row);
+    }
+  }
+
+  function openWpDialog() {
+    if (!playing || dead) return;
+    modalMode = 'waypoints';
+    playing = false;
+    keys.clear();
+    mouseHeld = false;
+    resetMining();
+    $('wpName').value = '';
+    renderWpModal();
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    openDialog($('wpDialog'));
+  }
+
+  function closeWpDialog(resume = true) {
+    modalMode = null;
+    if ($('wpDialog').open) $('wpDialog').close();
+    if (resume && started && !dead) enterPlay(true);
+  }
+
+  $('wpClose').onclick = () => closeWpDialog(true);
+  $('wpDialog').addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeWpDialog(true);
+  });
+  $('wpAdd').onclick = () => {
+    if (waypoints.length >= MAX_WAYPOINTS) {
+      show(tr('wpFull', { max: MAX_WAYPOINTS }));
+      return;
+    }
+    const rawName = $('wpName').value.trim();
+    const wpName = rawName || tr('wpDefaultName', { n: waypoints.length + 1 });
+    waypoints = addWaypoint(waypoints, {
+      name: wpName,
+      x: Math.round(player.pos.x * 10) / 10,
+      y: Math.round(player.pos.y * 10) / 10,
+      z: Math.round(player.pos.z * 10) / 10,
+      color: wpColor,
+    });
+    $('wpName').value = '';
+    minimap.reset();
+    autosave(false);
+    renderWpModal();
+    show(tr('wpAdded', { name: wpName }));
+  };
+  $('wpName').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      $('wpAdd').click();
+    }
+  });
+
   function applyDamage(amount, reason) {
     if (mode !== 'survival' || dead || amount <= 0) return;
     health = Math.max(0, health - amount);
@@ -2956,8 +4887,12 @@ function start(factory) {
     lastDamageAgo = 99;
     drownAcc = 0;
     regenAcc = 0;
+    wasInWater = false;
     dead = false;
     modalMode = null;
+    particles.clear();
+    wildlife.reset();
+    minimap.reset();
     $('deathOverlay').hidden = true;
     player.pos = { ...spawn };
     player.vy = 0;
@@ -2981,7 +4916,7 @@ function start(factory) {
       return;
     }
     const data = res.data;
-    if ((data.gen ?? 1) < 2 && !confirm(tr('oldGenConfirm'))) return;
+    if ((data.gen ?? 1) < 3 && !confirm(tr('oldGenConfirm'))) return;
     for (const k of world.chunks.keys()) renderer.remove(k);
     world = World.fromSave(data);
     player = new Player();
@@ -3001,8 +4936,13 @@ function start(factory) {
     lastDamageAgo = 99;
     drownAcc = 0;
     regenAcc = 0;
+    wasInWater = false;
     dead = false;
     modalMode = null;
+    waypoints = normalizeWaypoints(data.waypoints);
+    particles.clear();
+    wildlife.reset();
+    minimap.reset();
     $('deathOverlay').hidden = true;
     spawn = data.spawn ?? { x: data.player.x, y: data.player.y, z: data.player.z };
     const savedBar = Array.isArray(data.hotbar) && data.hotbar.length === 9 && data.hotbar.every(bid => blockOf(bid).placeable)
@@ -3019,6 +4959,7 @@ function start(factory) {
     $('menu-label').textContent = data.name;
     play.innerHTML = `${tr('resumeBtn')} <span>→</span>`;
     targetKey = '';
+    lastCompassText = '';
     ready = false;
     acc = 0;
     hit = null;
@@ -3193,6 +5134,7 @@ function start(factory) {
   function enterPlay(fallbackPause = false) {
     if (touch.enabled) {
       if ($('invDialog').open) $('invDialog').close();
+      if ($('wpDialog').open) $('wpDialog').close();
       if (!dead) $('deathOverlay').hidden = true;
       modalMode = null;
       playing = true;
@@ -3220,6 +5162,7 @@ function start(factory) {
       worldTime = 0.22;
       health = 20;
       oxygen = 10;
+      waypoints = [];
       inventory = createInventory();
       started = true;
       syncModeUI();
@@ -3262,6 +5205,7 @@ function start(factory) {
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === canvas) {
       if ($('invDialog').open) $('invDialog').close();
+      if ($('wpDialog').open) $('wpDialog').close();
       if (!dead) $('deathOverlay').hidden = true;
       modalMode = null;
       playing = true;
@@ -3312,13 +5256,23 @@ function start(factory) {
       }
       return;
     }
+    if ($('wpDialog').open) {
+      if (e.code === 'KeyB' && document.activeElement !== $('wpName')) {
+        e.preventDefault();
+        closeWpDialog(true);
+      }
+      return;
+    }
     const el = document.activeElement;
     const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
     if (typing || document.querySelector('dialog[open]') || dead) return;
 
     if (e.code === 'F1') {
       e.preventDefault();
-      if (playing) hud.classList.toggle('hud-min');
+      if (playing) {
+        hud.classList.toggle('hud-min');
+        if (!hud.classList.contains('hud-min')) minimap.reset();
+      }
       return;
     }
     if (e.code === 'F2') {
@@ -3343,6 +5297,19 @@ function start(factory) {
     if (e.code === 'KeyE') {
       e.preventDefault();
       openInventory();
+      return;
+    }
+    if (e.code === 'KeyM') {
+      e.preventDefault();
+      const wrap = $('mapWrap');
+      wrap.hidden = !wrap.hidden;
+      if (!wrap.hidden) minimap.reset();
+      show(tr(wrap.hidden ? 'mapHidden' : 'mapShown'));
+      return;
+    }
+    if (e.code === 'KeyB') {
+      e.preventDefault();
+      openWpDialog();
       return;
     }
     if (e.code === 'KeyF' && mode === 'creative') {
@@ -3375,6 +5342,8 @@ function start(factory) {
     ready = false;
     worker?.postMessage({ type: 'edit', x: h.x, y: h.y, z: h.z, b: B.Air });
     audio.playBreak(h.block);
+    particles.spawnBreak(h.x, h.y, h.z, h.block);
+    minimap.reset();
     if (mode === 'survival' && drop > 0) {
       addItem(inventory, drop, 1);
       renderHotbar();
@@ -3405,6 +5374,8 @@ function start(factory) {
     ready = false;
     worker?.postMessage({ type: 'edit', x: p.x, y: p.y, z: p.z, b: blkId });
     audio.playPlace(blkId);
+    if (b === B.Water || blkId === B.Water) particles.spawnSplash(p.x + 0.5, p.y + 0.9, p.z + 0.5);
+    minimap.reset();
     if (mode === 'survival') {
       removeItem(inventory, selected - 1, 1);
       renderHotbar();
@@ -3456,6 +5427,7 @@ function start(factory) {
 
   input('radius').value = String(settings.radius);
   $('radOut').textContent = String(settings.radius);
+  $('fog').value = settings.fog;
   $('quality').value = String(settings.quality);
   input('showstats').checked = settings.showStats;
   $('stats').hidden = !settings.showStats;
@@ -3479,6 +5451,11 @@ function start(factory) {
     settings.quality = Number($('quality').value);
     saveSettings(settings);
     resize();
+  };
+  $('fog').onchange = () => {
+    const v = $('fog').value;
+    settings.fog = v === 'normal' || v === 'off' ? v : 'far';
+    saveSettings(settings);
   };
   input('fov').oninput = () => {
     settings.fov = Number(input('fov').value);
@@ -3523,10 +5500,11 @@ function start(factory) {
 
   const diag = () => ({
     fps, frameMs, playing, ready, mode, health, seed: world.seed, position: { ...player.pos }, grounded: player.grounded,
+    biome: biomeAt(Math.floor(player.pos.x), Math.floor(player.pos.z), world.seed), height: HEIGHT, sea: SEA,
     loaded: world.chunks.size, dirty: world.dirty.size, workerQueue: inFlight.size, workerActive: Boolean(worker),
     edits: world.editCount, changes: world.changes,
     center: [chunkCoord(player.pos.x), chunkCoord(player.pos.z)], metrics: { ...metrics }, maxJob,
-    renderer: renderer.name, selected, hit: hit ? { ...hit } : null,
+    renderer: renderer.name, selected, fog: settings.fog, waypoints: waypoints.length, hit: hit ? { ...hit } : null,
   });
 
   Object.defineProperty(window, 'horizonDiagnostics', { value: diag, configurable: false });
@@ -3582,7 +5560,10 @@ function start(factory) {
         acc -= 1 / 120;
       }
       const inWater = world.get(Math.floor(player.pos.x), Math.floor(player.pos.y + 0.6), Math.floor(player.pos.z)) === B.Water;
-      if (inWater && !wasInWater) audio.playSplash();
+      if (inWater && !wasInWater) {
+        audio.playSplash();
+        particles.spawnSplash(player.pos.x, Math.floor(player.pos.y + 0.6) + 0.9, player.pos.z);
+      }
       wasInWater = inWater;
       if (player.grounded && !player.flying) {
         stepDist += Math.hypot(player.pos.x - pxBefore, player.pos.z - pzBefore);
@@ -3647,9 +5628,12 @@ function start(factory) {
         lastAutoSave = now;
         autosave(true);
       }
+      wildlife.step(world, dt, player.pos, worldTime);
+      particles.step(dt);
     } else {
       acc = 0;
       hit = null;
+      if (preview && !settings.reducedMotion) wildlife.step(world, dt * 0.7, player.pos, worldTime);
     }
 
     if (!ready || world.dirty.size || (worker && inFlight.size < 4 && targets.some(a => !streamed.has(key(a.cx, a.cz)) && !inFlight.has(key(a.cx, a.cz))))) {
@@ -3667,7 +5651,9 @@ function start(factory) {
     }
     const { daylight } = skyState(worldTime);
     audio.updateAmbient(dt, playing && !dead, daylight);
-    metrics = renderer.draw(eye, dir, hit, settings.radius, settings.fov, worldTime, now / 1000);
+    const underwater = !preview && player.submerged(world);
+    const extraGeom = wildlife.buildGeometry(particles);
+    metrics = renderer.draw(eye, dir, hit, settings.radius, settings.fov, worldTime, now / 1000, settings.fog, underwater, extraGeom);
     if (wantScreenshot) {
       wantScreenshot = false;
       canvas.toBlob((blob) => {
@@ -3688,7 +5674,8 @@ function start(factory) {
       frames = 0;
       lastStat = now;
       const pos = player.pos;
-      $('stats').textContent = `${fps.toFixed(0)} FPS  ·  ${frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)}\n區塊  ${world.chunks.size}/${targets.length}  ·  待更新 ${world.dirty.size}${worker ? ` (W:${inFlight.size})` : ''}\nDraw  ${metrics.calls}  ·  Tri ${metrics.triangles.toLocaleString()}\nMesh  ${(metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${lastJob.toFixed(1)} / peak ${maxJob.toFixed(1)} ms\n${renderer.name}`;
+      const statBiome = localizedBiomeName(biomeAt(Math.floor(pos.x), Math.floor(pos.z), world.seed), settings.language);
+      $('stats').textContent = `${fps.toFixed(0)} FPS  ·  ${frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)} · ${statBiome}\n區塊  ${world.chunks.size}/${targets.length}  ·  待更新 ${world.dirty.size}${worker ? ` (W:${inFlight.size})` : ''}\nDraw  ${metrics.calls}  ·  Tri ${metrics.triangles.toLocaleString()}\nMesh  ${(metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${lastJob.toFixed(1)} / peak ${maxJob.toFixed(1)} ms\n${renderer.name}`;
       if (debugMode) debugpanel.textContent = JSON.stringify(diag());
     }
     if (playing) {
@@ -3697,9 +5684,15 @@ function start(factory) {
         $('target').textContent = name;
         lastHitName = name;
       }
+      const curBiome = biomeAt(Math.floor(player.pos.x), Math.floor(player.pos.z), world.seed);
       const deg = (((-player.yaw * 180 / Math.PI) % 360) + 360) % 360;
       const dirs = COMPASS[settings.language] ?? COMPASS['zh-Hant'];
-      $('compass').textContent = dirs[Math.round(deg / 45) % 8];
+      const compassText = `${dirs[Math.round(deg / 45) % 8]} · ${localizedBiomeName(curBiome, settings.language)}`;
+      if (compassText !== lastCompassText) {
+        $('compass').textContent = compassText;
+        lastCompassText = compassText;
+      }
+      if (!$('mapWrap').hidden && !hud.classList.contains('hud-min')) minimap.render(world, player, waypoints);
     }
     if (noticeUntil && now > noticeUntil) {
       $('notice').classList.remove('on');
@@ -3730,9 +5723,9 @@ return { start };
 })();
 
 // ---- main.js ----
-const __m16 = (() => {
-const { start } = __m15;
-const { Renderer } = __m12;
+const __m19 = (() => {
+const { start } = __m18;
+const { Renderer } = __m13;
 
 
 

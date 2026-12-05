@@ -31,11 +31,11 @@ test('seedOf / hash 與舊版一致', () => {
   }
 });
 
-test('地形 v2 FNV-1a 快照測試與決定性', () => {
+test('地形 v3 FNV-1a 快照測試與決定性', () => {
   const cases = [
-    ['horizon-08', 0, 0, 'f6958eef'],
-    ['horizon-08', 5, -3, 'eb73d252'],
-    ['abc', 0, 0, '1247c27b'],
+    ['horizon-08', 0, 0, 'bcfdec71'],
+    ['horizon-08', 5, -3, '22e284aa'],
+    ['abc', 0, 0, '677f9228'],
   ];
   for (const [text, cx, cz, expected] of cases) {
     const s = seedOf(text);
@@ -46,17 +46,52 @@ test('地形 v2 FNV-1a 快照測試與決定性', () => {
   }
 });
 
-test('地形 v2 包含所有生態域、寒帶結冰與地下礦物', () => {
+test('海洋覆蓋率、深海與水域生成', () => {
+  for (const text of ['horizon-08', 'abc', 'snow', 'desert']) {
+    const s = seedOf(text);
+    let total = 0, ocean = 0, deep = 0;
+    for (let z = -1800; z <= 1800; z += 25) {
+      for (let x = -1800; x <= 1800; x += 25) {
+        const col = sampleColumn(x, z, s);
+        total++;
+        if (col.h < SEA) ocean++;
+        if (col.biome === 'deep_ocean' && col.h <= SEA - 14) deep++;
+        if (col.biome === 'beach') {
+          assert.ok(col.h >= SEA && col.h <= SEA + 2, `${text} 沙灘高度應限制在 ${SEA}..${SEA + 2}：${col.h}`);
+        }
+      }
+    }
+    const ratio = ocean / total;
+    assert.ok(ratio >= 0.22 && ratio <= 0.50, `${text} 海洋比例超出 22%–50%：${(ratio * 100).toFixed(1)}%`);
+    assert.ok(deep > 0, `${text} 應存在深海（deep_ocean，h <= ${SEA - 14}）`);
+  }
+
+  const riverChunk = generate(5, 5, seedOf('horizon-08'));
+  let water = 0;
+  for (let i = 0; i < riverChunk.blocks.length; i++) {
+    if (riverChunk.blocks[i] === B.Water) water++;
+  }
+  assert.ok(water > 0, 'horizon-08 出生點旁水域應實際生成 B.Water 方塊');
+});
+
+test('地形 v3 包含 14 種生態域、高山雪峰、寒帶結冰與深層礦脈', () => {
   const s = seedOf('horizon-08');
   const seen = new Set();
-  for (let z = -1200; z <= 1200; z += 25) {
-    for (let x = -1200; x <= 1200; x += 25) {
-      seen.add(sampleColumn(x, z, s).biome);
+  let maxH = 0;
+  for (let z = -1800; z <= 1800; z += 25) {
+    for (let x = -1800; x <= 1800; x += 25) {
+      const col = sampleColumn(x, z, s);
+      seen.add(col.biome);
+      if (col.h > maxH) maxH = col.h;
     }
   }
-  for (const b of ['ocean', 'beach', 'plains', 'forest', 'desert', 'taiga', 'mountain']) {
+  for (const b of [
+    'deep_ocean', 'ocean', 'beach', 'swamp', 'taiga', 'mountain', 'badlands',
+    'desert', 'savanna', 'jungle', 'cherry_grove', 'birch_forest', 'forest', 'plains',
+  ]) {
     assert.ok(seen.has(b), `缺少生態域：${b}`);
   }
+  assert.ok(maxH > 110, `應存在超過 110 格的高山高峰：${maxH}`);
 
   // 寒帶結冰
   const iceChunk = generate(8, -20, s);
@@ -68,25 +103,30 @@ test('地形 v2 包含所有生態域、寒帶結冰與地下礦物', () => {
   }
   assert.ok(ice > 0, '寒帶水域水面應結冰');
 
-  // 基岩、煤礦、鐵礦
+  // 基岩、深板岩與分帶礦脈
   const c0 = generate(0, 0, s);
-  let coal = 0, iron = 0;
+  let deepSlate = 0, coal = 0, iron = 0, gold = 0, diamond = 0, glow = 0;
   for (let z = 0; z < SIZE; z++) {
     for (let x = 0; x < SIZE; x++) {
       assert.equal(c0.blocks[index(x, 0, z)], B.Bedrock);
       for (let y = 1; y < HEIGHT; y++) {
         const blk = c0.blocks[index(x, y, z)];
-        if (blk === B.CoalOre) coal++;
-        if (blk === B.IronOre) iron++;
+        if (blk === B.DeepSlate) deepSlate++;
+        else if (blk === B.CoalOre) coal++;
+        else if (blk === B.IronOre) iron++;
+        else if (blk === B.GoldOre) gold++;
+        else if (blk === B.DiamondOre) diamond++;
+        else if (blk === B.GlowCrystal) glow++;
       }
     }
   }
-  assert.ok(coal > 0 && iron > 0, '應生成煤礦與鐵礦');
+  assert.ok(deepSlate > 0, '應生成深板岩');
+  assert.ok(coal > 0 && iron > 0 && gold > 0 && diamond > 0 && glow > 0, '應生成煤、鐵、金、鑽石與發光晶石');
 });
 
 test('洞穴不會挖穿海底', () => {
   const s = seedOf('horizon-08');
-  for (const [cx, cz] of [[0, 0], [3, 4], [-5, 2], [8, -20]]) {
+  for (const [cx, cz] of [[0, 0], [3, 4], [5, 5], [-5, 2], [8, -20]]) {
     const c = generate(cx, cz, s);
     for (let z = 0; z < SIZE; z++) {
       for (let x = 0; x < SIZE; x++) {
@@ -101,7 +141,7 @@ test('洞穴不會挖穿海底', () => {
   }
 });
 
-test('findSpawn 腳下為實心且頭上兩格為空氣', () => {
+test('findSpawn 腳下為實心且頭上兩格為空氣，horizon-08 附近可見水域', () => {
   for (const text of ['horizon-08', 'abc', 'snow', 'desert']) {
     const s = seedOf(text);
     const sp = findSpawn(s);
@@ -112,5 +152,17 @@ test('findSpawn 腳下為實心且頭上兩格為空氣', () => {
     assert.ok(isSolid(c.blocks[index(lx, sp.y - 1, lz)]), `${text} 出生點腳下不是實心`);
     assert.equal(c.blocks[index(lx, sp.y, lz)], B.Air, `${text} 出生點腳部不是空氣`);
     assert.equal(c.blocks[index(lx, sp.y + 1, lz)], B.Air, `${text} 出生點頭部不是空氣`);
+
+    if (text === 'horizon-08') {
+      let nearWater = false;
+      for (let dz = -64; dz <= 64 && !nearWater; dz += 2) {
+        for (let dx = -64; dx <= 64 && !nearWater; dx += 2) {
+          if (dx * dx + dz * dz <= 64 * 64 && sampleColumn(sp.x + dx, sp.z + dz, s).h < SEA) {
+            nearWater = true;
+          }
+        }
+      }
+      assert.ok(nearWater, 'horizon-08 出生點 64 格內應可見水域或河流');
+    }
   }
 });

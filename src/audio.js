@@ -5,20 +5,30 @@ export function materialOf(blockId) {
   switch (blockId) {
     case B.Grass:
     case B.Dirt:
+    case B.Clay:
+    case B.SavannaGrass:
       return 'dirt';
     case B.Log:
     case B.Planks:
     case B.SpruceLog:
+    case B.JungleLog:
+    case B.BirchLog:
+    case B.CherryLog:
       return 'wood';
     case B.Sand:
     case B.Gravel:
+    case B.RedSand:
       return 'sand';
     case B.Glass:
     case B.Ice:
+    case B.GlowCrystal:
       return 'glass';
     case B.Leaves:
     case B.SpruceLeaves:
     case B.Cactus:
+    case B.JungleLeaves:
+    case B.BirchLeaves:
+    case B.CherryLeaves:
       return 'leaves';
     case B.Snow:
       return 'snow';

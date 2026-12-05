@@ -16,6 +16,10 @@ test('materialOf 涵蓋所有方塊且分類正確', () => {
   assert.equal(materialOf(B.Leaves), 'leaves');
   assert.equal(materialOf(B.Snow), 'snow');
   assert.equal(materialOf(B.Cobblestone), 'stone');
+  assert.equal(materialOf(B.GlowCrystal), 'glass');
+  assert.equal(materialOf(B.BirchLog), 'wood');
+  assert.equal(materialOf(B.CherryLeaves), 'leaves');
+  assert.equal(materialOf(B.DeepSlate), 'stone');
 });
 
 test('AudioEngine 在無 AudioContext 的 Node 環境可安全呼叫不拋錯', () => {

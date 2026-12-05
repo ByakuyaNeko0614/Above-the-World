@@ -1,7 +1,7 @@
 // 遊戲主迴圈、輸入、存檔、設定、創造／生存玩法與 UI。
-import { HEIGHT, B, key, chunkCoord } from './constants.js';
+import { HEIGHT, SEA, B, key, chunkCoord } from './constants.js';
 import { BLOCKS, DEFAULT_HOTBAR, blockOf, blockTile } from './blocks.js';
-import { elevation, findSpawn } from './worldgen.js';
+import { elevation, findSpawn, biomeAt } from './worldgen.js';
 import { seedOf } from './noise.js';
 import { World } from './world.js';
 import { meshChunk, ATLAS_COLS } from './mesh.js';
@@ -12,8 +12,11 @@ import { WORLDS_KEY, worldKey, serialize, deserialize, summaryOf } from './save.
 import { createInventory, normalizeInventory, addItem, removeItem, countItem, canCraft, craft, RECIPES, MAX_STACK } from './inventory.js';
 import { AudioEngine } from './audio.js';
 import { skyState } from './renderer.js';
-import { t, COMPASS, localizedBlockName, localizedRecipeName } from './i18n.js';
+import { t, COMPASS, localizedBlockName, localizedRecipeName, localizedBiomeName } from './i18n.js';
 import { initTouch } from './touch.js';
+import { Minimap } from './minimap.js';
+import { MAX_WAYPOINTS, WAYPOINT_COLORS, normalizeWaypoints, addWaypoint, removeWaypoint, waypointBearing } from './waypoints.js';
+import { ParticleSystem, WildlifeManager } from './wildlife.js';
 
 const $ = (id) => document.getElementById(id);
 const input = (id) => $(id);
@@ -44,17 +47,22 @@ export function start(factory) {
     playing = false, started = false, ready = false, hit = null, metrics = { calls: 0, triangles: 0, bytes: 0 },
     acc = 0, noticeUntil = 0, frames = 0, fps = 0, frameMs = 0, lastStat = performance.now(), last = lastStat,
     lastAutoSave = lastStat, lastJob = 0, maxJob = 0, preview = true,
-    targets = world.target(0, 0, settings.radius), targetKey = '', lastHitName = '',
+    targets = world.target(0, 0, settings.radius), targetKey = '', lastHitName = '', lastCompassText = '',
     currentWorldId = null, currentWorldName = '', currentSeedText = seed.value, worldCreated = 0, worldTime = 0.22,
     mode = modeSelect.value === 'survival' ? 'survival' : 'creative',
     inventory = createInventory(), health = 20, oxygen = 10, lastDamageAgo = 99, drownAcc = 0, regenAcc = 0,
-    spawn = { x: 0.5, y: 44, z: 0.5 }, dead = false, modalMode = null,
+    spawn = { x: 0.5, y: SEA + 12, z: 0.5 }, dead = false, modalMode = null,
     mouseHeld = false, mineTarget = '', mineProgress = 0, invSwapIdx = -1;
 
   const hotbar = [...DEFAULT_HOTBAR];
   const keys = new Set();
   const a = atlas();
   const audio = new AudioEngine(settings.volume);
+  const minimap = new Minimap($('minimap'));
+  const particles = new ParticleSystem();
+  const wildlife = new WildlifeManager();
+  let waypoints = [];
+  let wpColor = WAYPOINT_COLORS[0];
   let stepDist = 0, wasInWater = false, wantScreenshot = false, lastDialogFocus = null;
   let worldGenId = 0;
   const inFlight = new Set(), streamed = new Set();
@@ -160,12 +168,16 @@ export function start(factory) {
     }
     $('heroDesc').innerHTML = tr('heroDesc');
     worldname.placeholder = tr('worldNamePlaceholder');
+    $('wpName').placeholder = tr('wpNamePlaceholder');
+    $('minimap').setAttribute('aria-label', tr('mapAria'));
     $('pause').textContent = tr('pauseBtn');
     $('menu-label').textContent = started ? (currentWorldName || tr('pausedTitle')) : tr('startTitle');
     play.innerHTML = `${started ? tr('resumeBtn') : tr('startBtn')} <span>→</span>`;
     syncModeUI();
     renderHotbar();
     renderWorlds();
+    lastCompassText = '';
+    if ($('wpDialog').open) renderWpModal();
   }
   modeSelect.onchange = () => {
     if (!started) {
@@ -205,7 +217,7 @@ export function start(factory) {
       seedText: currentSeedText,
       seed: world.seed,
       mode,
-      gen: 2,
+      gen: 3,
       created: worldCreated || now,
       updated: now,
       player: { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, pitch: player.pitch },
@@ -215,6 +227,7 @@ export function start(factory) {
       world,
       hotbar: [...hotbar],
       inventory: mode === 'survival' ? inventory : null,
+      waypoints: normalizeWaypoints(waypoints),
     };
     const json = serialize(data);
     try {
@@ -263,6 +276,7 @@ export function start(factory) {
       }
     }
     targetKey = '';
+    lastCompassText = '';
     ready = false;
     acc = 0;
     hit = null;
@@ -274,6 +288,11 @@ export function start(factory) {
     lastDamageAgo = 99;
     drownAcc = 0;
     regenAcc = 0;
+    wasInWater = false;
+    waypoints = [];
+    particles.clear();
+    wildlife.reset();
+    minimap.reset();
     inventory = createInventory();
     resetMining();
     syncWorkerReset();
@@ -582,6 +601,143 @@ export function start(factory) {
     closeInventory(true);
   });
 
+  function renderWpColors() {
+    const box = $('wpColors');
+    box.innerHTML = '';
+    for (const hex of WAYPOINT_COLORS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'wp-swatch' + (wpColor === hex ? ' active' : '');
+      btn.style.backgroundColor = hex;
+      btn.title = hex;
+      btn.setAttribute('aria-label', hex);
+      btn.setAttribute('aria-checked', String(wpColor === hex));
+      btn.setAttribute('role', 'radio');
+      btn.onclick = () => {
+        wpColor = hex;
+        renderWpColors();
+      };
+      box.append(btn);
+    }
+  }
+
+  function renderWpModal() {
+    renderWpColors();
+    const list = $('wpList');
+    list.innerHTML = '';
+    if (!waypoints.length) {
+      const empty = document.createElement('div');
+      empty.className = 'wp-empty';
+      empty.textContent = tr('wpEmpty');
+      list.append(empty);
+      return;
+    }
+    for (const wp of waypoints) {
+      const row = document.createElement('div');
+      row.className = 'wp-item';
+      const dot = document.createElement('span');
+      dot.className = 'wp-dot';
+      dot.style.backgroundColor = wp.color;
+      const meta = document.createElement('div');
+      meta.className = 'wp-meta';
+      const name = document.createElement('div');
+      name.className = 'wp-name';
+      name.textContent = wp.name;
+      const { dist } = waypointBearing(player.pos.x, player.pos.z, player.yaw, wp);
+      const coords = document.createElement('div');
+      coords.className = 'wp-coords';
+      coords.textContent = `X ${Math.round(wp.x)} · Y ${Math.round(wp.y)} · Z ${Math.round(wp.z)} · ${Math.round(dist)}m`;
+      meta.append(name, coords);
+
+      const btns = document.createElement('div');
+      btns.className = 'wp-btns';
+
+      const tp = document.createElement('button');
+      tp.type = 'button';
+      tp.textContent = tr('wpTpBtn');
+      if (mode !== 'creative') {
+        tp.disabled = true;
+        tp.title = tr('wpTpCreativeOnly');
+      }
+      tp.onclick = () => {
+        if (mode !== 'creative') return;
+        player.pos = { x: wp.x, y: wp.y, z: wp.z };
+        player.vy = 0;
+        player.fallStartY = null;
+        updateTargets();
+        minimap.reset();
+        closeWpDialog(true);
+        show(tr('wpTeleported', { name: wp.name }));
+      };
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = tr('wpDelBtn');
+      del.onclick = () => {
+        waypoints = removeWaypoint(waypoints, wp.id);
+        minimap.reset();
+        autosave(false);
+        renderWpModal();
+        show(tr('wpRemoved', { name: wp.name }));
+      };
+
+      btns.append(tp, del);
+      row.append(dot, meta, btns);
+      list.append(row);
+    }
+  }
+
+  function openWpDialog() {
+    if (!playing || dead) return;
+    modalMode = 'waypoints';
+    playing = false;
+    keys.clear();
+    mouseHeld = false;
+    resetMining();
+    $('wpName').value = '';
+    renderWpModal();
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    openDialog($('wpDialog'));
+  }
+
+  function closeWpDialog(resume = true) {
+    modalMode = null;
+    if ($('wpDialog').open) $('wpDialog').close();
+    if (resume && started && !dead) enterPlay(true);
+  }
+
+  $('wpClose').onclick = () => closeWpDialog(true);
+  $('wpDialog').addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeWpDialog(true);
+  });
+  $('wpAdd').onclick = () => {
+    if (waypoints.length >= MAX_WAYPOINTS) {
+      show(tr('wpFull', { max: MAX_WAYPOINTS }));
+      return;
+    }
+    const rawName = $('wpName').value.trim();
+    const wpName = rawName || tr('wpDefaultName', { n: waypoints.length + 1 });
+    waypoints = addWaypoint(waypoints, {
+      name: wpName,
+      x: Math.round(player.pos.x * 10) / 10,
+      y: Math.round(player.pos.y * 10) / 10,
+      z: Math.round(player.pos.z * 10) / 10,
+      color: wpColor,
+    });
+    $('wpName').value = '';
+    minimap.reset();
+    autosave(false);
+    renderWpModal();
+    show(tr('wpAdded', { name: wpName }));
+  };
+  $('wpName').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      $('wpAdd').click();
+    }
+  });
+
   function applyDamage(amount, reason) {
     if (mode !== 'survival' || dead || amount <= 0) return;
     health = Math.max(0, health - amount);
@@ -610,8 +766,12 @@ export function start(factory) {
     lastDamageAgo = 99;
     drownAcc = 0;
     regenAcc = 0;
+    wasInWater = false;
     dead = false;
     modalMode = null;
+    particles.clear();
+    wildlife.reset();
+    minimap.reset();
     $('deathOverlay').hidden = true;
     player.pos = { ...spawn };
     player.vy = 0;
@@ -635,7 +795,7 @@ export function start(factory) {
       return;
     }
     const data = res.data;
-    if ((data.gen ?? 1) < 2 && !confirm(tr('oldGenConfirm'))) return;
+    if ((data.gen ?? 1) < 3 && !confirm(tr('oldGenConfirm'))) return;
     for (const k of world.chunks.keys()) renderer.remove(k);
     world = World.fromSave(data);
     player = new Player();
@@ -655,8 +815,13 @@ export function start(factory) {
     lastDamageAgo = 99;
     drownAcc = 0;
     regenAcc = 0;
+    wasInWater = false;
     dead = false;
     modalMode = null;
+    waypoints = normalizeWaypoints(data.waypoints);
+    particles.clear();
+    wildlife.reset();
+    minimap.reset();
     $('deathOverlay').hidden = true;
     spawn = data.spawn ?? { x: data.player.x, y: data.player.y, z: data.player.z };
     const savedBar = Array.isArray(data.hotbar) && data.hotbar.length === 9 && data.hotbar.every(bid => blockOf(bid).placeable)
@@ -673,6 +838,7 @@ export function start(factory) {
     $('menu-label').textContent = data.name;
     play.innerHTML = `${tr('resumeBtn')} <span>→</span>`;
     targetKey = '';
+    lastCompassText = '';
     ready = false;
     acc = 0;
     hit = null;
@@ -847,6 +1013,7 @@ export function start(factory) {
   function enterPlay(fallbackPause = false) {
     if (touch.enabled) {
       if ($('invDialog').open) $('invDialog').close();
+      if ($('wpDialog').open) $('wpDialog').close();
       if (!dead) $('deathOverlay').hidden = true;
       modalMode = null;
       playing = true;
@@ -874,6 +1041,7 @@ export function start(factory) {
       worldTime = 0.22;
       health = 20;
       oxygen = 10;
+      waypoints = [];
       inventory = createInventory();
       started = true;
       syncModeUI();
@@ -916,6 +1084,7 @@ export function start(factory) {
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === canvas) {
       if ($('invDialog').open) $('invDialog').close();
+      if ($('wpDialog').open) $('wpDialog').close();
       if (!dead) $('deathOverlay').hidden = true;
       modalMode = null;
       playing = true;
@@ -966,13 +1135,23 @@ export function start(factory) {
       }
       return;
     }
+    if ($('wpDialog').open) {
+      if (e.code === 'KeyB' && document.activeElement !== $('wpName')) {
+        e.preventDefault();
+        closeWpDialog(true);
+      }
+      return;
+    }
     const el = document.activeElement;
     const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
     if (typing || document.querySelector('dialog[open]') || dead) return;
 
     if (e.code === 'F1') {
       e.preventDefault();
-      if (playing) hud.classList.toggle('hud-min');
+      if (playing) {
+        hud.classList.toggle('hud-min');
+        if (!hud.classList.contains('hud-min')) minimap.reset();
+      }
       return;
     }
     if (e.code === 'F2') {
@@ -997,6 +1176,19 @@ export function start(factory) {
     if (e.code === 'KeyE') {
       e.preventDefault();
       openInventory();
+      return;
+    }
+    if (e.code === 'KeyM') {
+      e.preventDefault();
+      const wrap = $('mapWrap');
+      wrap.hidden = !wrap.hidden;
+      if (!wrap.hidden) minimap.reset();
+      show(tr(wrap.hidden ? 'mapHidden' : 'mapShown'));
+      return;
+    }
+    if (e.code === 'KeyB') {
+      e.preventDefault();
+      openWpDialog();
       return;
     }
     if (e.code === 'KeyF' && mode === 'creative') {
@@ -1029,6 +1221,8 @@ export function start(factory) {
     ready = false;
     worker?.postMessage({ type: 'edit', x: h.x, y: h.y, z: h.z, b: B.Air });
     audio.playBreak(h.block);
+    particles.spawnBreak(h.x, h.y, h.z, h.block);
+    minimap.reset();
     if (mode === 'survival' && drop > 0) {
       addItem(inventory, drop, 1);
       renderHotbar();
@@ -1059,6 +1253,8 @@ export function start(factory) {
     ready = false;
     worker?.postMessage({ type: 'edit', x: p.x, y: p.y, z: p.z, b: blkId });
     audio.playPlace(blkId);
+    if (b === B.Water || blkId === B.Water) particles.spawnSplash(p.x + 0.5, p.y + 0.9, p.z + 0.5);
+    minimap.reset();
     if (mode === 'survival') {
       removeItem(inventory, selected - 1, 1);
       renderHotbar();
@@ -1110,6 +1306,7 @@ export function start(factory) {
 
   input('radius').value = String(settings.radius);
   $('radOut').textContent = String(settings.radius);
+  $('fog').value = settings.fog;
   $('quality').value = String(settings.quality);
   input('showstats').checked = settings.showStats;
   $('stats').hidden = !settings.showStats;
@@ -1133,6 +1330,11 @@ export function start(factory) {
     settings.quality = Number($('quality').value);
     saveSettings(settings);
     resize();
+  };
+  $('fog').onchange = () => {
+    const v = $('fog').value;
+    settings.fog = v === 'normal' || v === 'off' ? v : 'far';
+    saveSettings(settings);
   };
   input('fov').oninput = () => {
     settings.fov = Number(input('fov').value);
@@ -1177,10 +1379,11 @@ export function start(factory) {
 
   const diag = () => ({
     fps, frameMs, playing, ready, mode, health, seed: world.seed, position: { ...player.pos }, grounded: player.grounded,
+    biome: biomeAt(Math.floor(player.pos.x), Math.floor(player.pos.z), world.seed), height: HEIGHT, sea: SEA,
     loaded: world.chunks.size, dirty: world.dirty.size, workerQueue: inFlight.size, workerActive: Boolean(worker),
     edits: world.editCount, changes: world.changes,
     center: [chunkCoord(player.pos.x), chunkCoord(player.pos.z)], metrics: { ...metrics }, maxJob,
-    renderer: renderer.name, selected, hit: hit ? { ...hit } : null,
+    renderer: renderer.name, selected, fog: settings.fog, waypoints: waypoints.length, hit: hit ? { ...hit } : null,
   });
 
   Object.defineProperty(window, 'horizonDiagnostics', { value: diag, configurable: false });
@@ -1236,7 +1439,10 @@ export function start(factory) {
         acc -= 1 / 120;
       }
       const inWater = world.get(Math.floor(player.pos.x), Math.floor(player.pos.y + 0.6), Math.floor(player.pos.z)) === B.Water;
-      if (inWater && !wasInWater) audio.playSplash();
+      if (inWater && !wasInWater) {
+        audio.playSplash();
+        particles.spawnSplash(player.pos.x, Math.floor(player.pos.y + 0.6) + 0.9, player.pos.z);
+      }
       wasInWater = inWater;
       if (player.grounded && !player.flying) {
         stepDist += Math.hypot(player.pos.x - pxBefore, player.pos.z - pzBefore);
@@ -1301,9 +1507,12 @@ export function start(factory) {
         lastAutoSave = now;
         autosave(true);
       }
+      wildlife.step(world, dt, player.pos, worldTime);
+      particles.step(dt);
     } else {
       acc = 0;
       hit = null;
+      if (preview && !settings.reducedMotion) wildlife.step(world, dt * 0.7, player.pos, worldTime);
     }
 
     if (!ready || world.dirty.size || (worker && inFlight.size < 4 && targets.some(a => !streamed.has(key(a.cx, a.cz)) && !inFlight.has(key(a.cx, a.cz))))) {
@@ -1321,7 +1530,9 @@ export function start(factory) {
     }
     const { daylight } = skyState(worldTime);
     audio.updateAmbient(dt, playing && !dead, daylight);
-    metrics = renderer.draw(eye, dir, hit, settings.radius, settings.fov, worldTime, now / 1000);
+    const underwater = !preview && player.submerged(world);
+    const extraGeom = wildlife.buildGeometry(particles);
+    metrics = renderer.draw(eye, dir, hit, settings.radius, settings.fov, worldTime, now / 1000, settings.fog, underwater, extraGeom);
     if (wantScreenshot) {
       wantScreenshot = false;
       canvas.toBlob((blob) => {
@@ -1342,7 +1553,8 @@ export function start(factory) {
       frames = 0;
       lastStat = now;
       const pos = player.pos;
-      $('stats').textContent = `${fps.toFixed(0)} FPS  ·  ${frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)}\n區塊  ${world.chunks.size}/${targets.length}  ·  待更新 ${world.dirty.size}${worker ? ` (W:${inFlight.size})` : ''}\nDraw  ${metrics.calls}  ·  Tri ${metrics.triangles.toLocaleString()}\nMesh  ${(metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${lastJob.toFixed(1)} / peak ${maxJob.toFixed(1)} ms\n${renderer.name}`;
+      const statBiome = localizedBiomeName(biomeAt(Math.floor(pos.x), Math.floor(pos.z), world.seed), settings.language);
+      $('stats').textContent = `${fps.toFixed(0)} FPS  ·  ${frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)} · ${statBiome}\n區塊  ${world.chunks.size}/${targets.length}  ·  待更新 ${world.dirty.size}${worker ? ` (W:${inFlight.size})` : ''}\nDraw  ${metrics.calls}  ·  Tri ${metrics.triangles.toLocaleString()}\nMesh  ${(metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${lastJob.toFixed(1)} / peak ${maxJob.toFixed(1)} ms\n${renderer.name}`;
       if (debugMode) debugpanel.textContent = JSON.stringify(diag());
     }
     if (playing) {
@@ -1351,9 +1563,15 @@ export function start(factory) {
         $('target').textContent = name;
         lastHitName = name;
       }
+      const curBiome = biomeAt(Math.floor(player.pos.x), Math.floor(player.pos.z), world.seed);
       const deg = (((-player.yaw * 180 / Math.PI) % 360) + 360) % 360;
       const dirs = COMPASS[settings.language] ?? COMPASS['zh-Hant'];
-      $('compass').textContent = dirs[Math.round(deg / 45) % 8];
+      const compassText = `${dirs[Math.round(deg / 45) % 8]} · ${localizedBiomeName(curBiome, settings.language)}`;
+      if (compassText !== lastCompassText) {
+        $('compass').textContent = compassText;
+        lastCompassText = compassText;
+      }
+      if (!$('mapWrap').hidden && !hud.classList.contains('hud-min')) minimap.render(world, player, waypoints);
     }
     if (noticeUntil && now > noticeUntil) {
       $('notice').classList.remove('on');

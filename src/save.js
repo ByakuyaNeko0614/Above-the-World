@@ -1,4 +1,5 @@
 // 世界存檔序列化與驗證（純邏輯，不碰 DOM 與 localStorage）。
+import { normalizeWaypoints } from './waypoints.js';
 export const SAVE_FORMAT = 'beyond-the-horizon-save';
 export const SAVE_VERSION = 1;
 export const WORLDS_KEY = 'bth.worlds.v1';
@@ -45,6 +46,7 @@ export function serialize(state) {
     edits,
     hotbar: Array.isArray(state.hotbar) ? state.hotbar.slice(0, 9) : [1, 2, 3, 4, 5, 6, 7],
     inventory: state.inventory ?? null,
+    waypoints: normalizeWaypoints(state.waypoints),
   });
 }
 
@@ -110,6 +112,7 @@ export function deserialize(json) {
       edits: data.edits,
       hotbar: Array.isArray(data.hotbar) ? data.hotbar : [1, 2, 3, 4, 5, 6, 7],
       inventory: data.inventory ?? null,
+      waypoints: normalizeWaypoints(data.waypoints),
     },
   };
 }

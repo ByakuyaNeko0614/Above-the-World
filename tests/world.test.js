@@ -13,45 +13,49 @@ const make = () => {
 
 test('set / get', () => {
   const w = make();
-  assert.equal(w.set(3, 60, 3, B.Stone), true);
-  assert.equal(w.get(3, 60, 3), B.Stone);
-  assert.equal(w.set(3, 60, 3, B.Stone), false, '相同方塊不算修改');
+  const y = HEIGHT - 10;
+  assert.equal(w.set(3, y, 3, B.Stone), true);
+  assert.equal(w.get(3, y, 3), B.Stone);
+  assert.equal(w.set(3, y, 3, B.Stone), false, '相同方塊不算修改');
   assert.equal(w.editCount, 1);
   assert.equal(w.set(3, 0, 3, B.Air), false, '最底層不可修改');
   assert.equal(w.set(3, HEIGHT, 3, B.Stone), false, '超過高度');
-  assert.equal(w.set(3, 60, 3, 99), false, '未知方塊');
-  assert.equal(w.set(500, 60, 3, B.Stone), false, '未載入區塊');
+  assert.equal(w.set(3, y, 3, 99), false, '未知方塊');
+  assert.equal(w.set(500, y, 3, B.Stone), false, '未載入區塊');
 });
 
 test('editLimit', () => {
   const w = make();
+  const y = HEIGHT - 10;
   w.editLimit = 2;
-  assert.equal(w.set(1, 60, 1, B.Stone), true);
-  assert.equal(w.set(2, 60, 1, B.Stone), true);
-  assert.equal(w.set(3, 60, 1, B.Stone), false);
-  assert.equal(w.set(1, 60, 1, B.Dirt), true, '已修改過的格子可再修改');
+  assert.equal(w.set(1, y, 1, B.Stone), true);
+  assert.equal(w.set(2, y, 1, B.Stone), true);
+  assert.equal(w.set(3, y, 1, B.Stone), false);
+  assert.equal(w.set(1, y, 1, B.Dirt), true, '已修改過的格子可再修改');
 });
 
 test('區塊邊界修改會標記鄰區塊 dirty', () => {
   const w = make();
-  w.set(0, 60, 5, B.Stone);
+  const y = HEIGHT - 10;
+  w.set(0, y, 5, B.Stone);
   assert.ok(w.dirty.has('0,0') && w.dirty.has('-1,0'));
   assert.ok(!w.dirty.has('1,0'));
   w.dirty.clear();
-  w.set(15, 60, 15, B.Stone);
+  w.set(15, y, 15, B.Stone);
   assert.ok(w.dirty.has('0,0') && w.dirty.has('1,0') && w.dirty.has('0,1'));
   w.dirty.clear();
-  w.set(5, 60, 5, B.Stone);
+  w.set(5, y, 5, B.Stone);
   assert.deepEqual([...w.dirty], ['0,0']);
 });
 
 test('unload 後 reload 保留修改', () => {
   const w = make();
-  w.set(4, 60, 4, B.Wood);
+  const y = HEIGHT - 10;
+  w.set(4, y, 4, B.Wood);
   w.unload(0, 0);
-  assert.equal(w.get(4, 60, 4, -1), -1);
+  assert.equal(w.get(4, y, 4, -1), -1);
   w.load(0, 0);
-  assert.equal(w.get(4, 60, 4), B.Wood);
+  assert.equal(w.get(4, y, 4), B.Wood);
 });
 
 test('target 依距離排序且包含中心', () => {

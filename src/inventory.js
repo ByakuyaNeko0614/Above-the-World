@@ -6,12 +6,17 @@ export const INV_SIZE = 36;
 export const MAX_STACK = 64;
 
 export const RECIPES = Object.freeze([
-  Object.freeze({ id: 'planks_oak',    name: '木板 ×4（原木）',     out: [B.Planks, 4],    cost: [[B.Log, 1]] }),
-  Object.freeze({ id: 'planks_spruce', name: '木板 ×4（雲杉原木）', out: [B.Planks, 4],    cost: [[B.SpruceLog, 1]] }),
-  Object.freeze({ id: 'sandstone',     name: '砂岩 ×1',             out: [B.Sandstone, 1], cost: [[B.Sand, 4]] }),
-  Object.freeze({ id: 'glass',         name: '玻璃 ×1',             out: [B.Glass, 1],     cost: [[B.Sand, 1], [B.CoalOre, 1]] }),
-  Object.freeze({ id: 'bricks',        name: '紅磚 ×1',             out: [B.Bricks, 1],    cost: [[B.Dirt, 2], [B.CoalOre, 1]] }),
-  Object.freeze({ id: 'stone',         name: '石頭 ×2',             out: [B.Stone, 2],     cost: [[B.Cobblestone, 4]] }),
+  Object.freeze({ id: 'planks_oak',     name: '木板 ×4（原木）',     out: [B.Planks, 4],     cost: [[B.Log, 1]] }),
+  Object.freeze({ id: 'planks_spruce',  name: '木板 ×4（雲杉原木）', out: [B.Planks, 4],     cost: [[B.SpruceLog, 1]] }),
+  Object.freeze({ id: 'planks_jungle',  name: '木板 ×4（叢林原木）', out: [B.Planks, 4],     cost: [[B.JungleLog, 1]] }),
+  Object.freeze({ id: 'planks_birch',   name: '木板 ×4（樺木原木）', out: [B.Planks, 4],     cost: [[B.BirchLog, 1]] }),
+  Object.freeze({ id: 'planks_cherry',  name: '木板 ×4（櫻花原木）', out: [B.Planks, 4],     cost: [[B.CherryLog, 1]] }),
+  Object.freeze({ id: 'sandstone',      name: '砂岩 ×1',             out: [B.Sandstone, 1],  cost: [[B.Sand, 4]] }),
+  Object.freeze({ id: 'glass',          name: '玻璃 ×1',             out: [B.Glass, 1],      cost: [[B.Sand, 1], [B.CoalOre, 1]] }),
+  Object.freeze({ id: 'bricks',         name: '紅磚 ×1',             out: [B.Bricks, 1],     cost: [[B.Dirt, 2], [B.CoalOre, 1]] }),
+  Object.freeze({ id: 'bricks_clay',    name: '紅磚 ×2（黏土）',     out: [B.Bricks, 2],     cost: [[B.Clay, 2], [B.CoalOre, 1]] }),
+  Object.freeze({ id: 'terracotta_clay',name: '陶瓦 ×4',             out: [B.Terracotta, 4], cost: [[B.Clay, 2], [B.RedSand, 2]] }),
+  Object.freeze({ id: 'stone',          name: '石頭 ×2',             out: [B.Stone, 2],      cost: [[B.Cobblestone, 4]] }),
   Object.freeze({ id: 'sand_gravel',   name: '沙子 ×1',             out: [B.Sand, 1],      cost: [[B.Gravel, 2]] }),
   Object.freeze({ id: 'ice_snow',      name: '冰 ×1',               out: [B.Ice, 1],       cost: [[B.Snow, 4]] }),
 ]);

@@ -24,5 +24,5 @@ test('buildHtml 產出完整單檔且不含 type="module"', () => {
   assert.ok(html.includes('horizonDiagnostics'));
   assert.ok(!html.includes('href="style.css"') && !html.includes('src="main.js"'));
   assert.ok(!html.includes('type="module"'));
-  assert.ok(html.includes('<span>v1.0</span>'));
+  assert.ok(html.includes('<span>v1.2</span>'));
 });

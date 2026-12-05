@@ -124,3 +124,11 @@ footer{margin:12px 0}
 .death-box h2{margin:0 0 8px;color:#ffb4a8}
 .death-box p{color:#d8c3c0;font-size:13px;margin:0 0 18px}
 @media(max-width:530px){.slot{width:34px;height:38px}.inv-grid{gap:3px}.inv-slot canvas{width:20px;height:20px}}
+#hud.hud-min .top,#hud.hud-min #stats,#hud.hud-min #compass,#hud.hud-min #bottom,#hud.hud-min #target,#hud.hud-min #touchUi{display:none!important}
+#touchUi{position:fixed;inset:0;pointer-events:none;z-index:5;touch-action:none}
+#touchLook{position:fixed;right:0;top:70px;bottom:110px;left:45%;pointer-events:auto}
+#touchStick{position:fixed;left:22px;bottom:112px;width:116px;height:116px;border-radius:50%;background:#152b2788;border:2px solid #d7e8d144;pointer-events:auto;display:flex;align-items:center;justify-content:center}
+#touchKnob{width:46px;height:46px;border-radius:50%;background:#d5e8a3bb;box-shadow:0 2px 8px #0006}
+.touch-acts{position:fixed;right:18px;bottom:112px;display:grid;grid-template-columns:repeat(2,62px);gap:8px;pointer-events:auto}
+.tbtn{padding:11px 6px;font-size:12px;font-weight:600;background:#152b27c7;border:1px solid #d7e8d155;border-radius:10px;user-select:none}
+.tbtn:active{background:#6e865baa}

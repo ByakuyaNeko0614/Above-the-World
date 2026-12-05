@@ -20,6 +20,8 @@ test('settings 範圍夾限正確', () => {
   assert.equal(s2.volume, 1);
   assert.equal(s2.invertY, true);
   assert.equal(s2.language, 'en');
+  assert.equal(s2.reducedMotion, false);
+  assert.equal(clampSettings({ reducedMotion: true }).reducedMotion, true);
 });
 
 test('settings 讀取壞掉或缺少的 storage 不會崩潰', () => {

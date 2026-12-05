@@ -139,10 +139,10 @@ tests/
 - [x] 6.5 （可選）簡易雲層：高空一層半透明平面，貼圖用雜訊並緩慢移動
 
 ### Phase 7 — 觸控／手機、無障礙、多語系
-- [ ] 7.1 `touch.js`：`(pointer: coarse)` 時啟用；左半邊虛擬搖桿、右半邊拖曳環顧；按鈕包括 跳躍、破壞、放置、飛行（創造）、暫停、物品欄。不使用指標鎖定時，也要能進入 playing 狀態（重構 game.js 的狀態機，不要只靠 `pointerlockchange`）
-- [ ] 7.2 `i18n.js`：字串表 `zh-Hant`／`en`，所有 UI 文案改成查表；設定可切換，並存入 settings
-- [ ] 7.3 無障礙：對話框焦點管理、按鈕 aria-label、提供降低動態選項（關閉選單預覽旋轉）
-- [ ] 7.4 F1 隱藏 HUD、F2 截圖（canvas.toBlob 下載，需要 `preserveDrawingBuffer` 或在 draw 後立即擷取）、F3 切換效能面板
+- [x] 7.1 `touch.js`：`(pointer: coarse)` 時啟用；左半邊虛擬搖桿、右半邊拖曳環顧；按鈕包括 跳躍、破壞、放置、飛行（創造）、暫停、物品欄。不使用指標鎖定時，也要能進入 playing 狀態（重構 game.js 的狀態機，不要只靠 `pointerlockchange`）
+- [x] 7.2 `i18n.js`：字串表 `zh-Hant`／`en`，所有 UI 文案改成查表；設定可切換，並存入 settings
+- [x] 7.3 無障礙：對話框焦點管理、按鈕 aria-label、提供降低動態選項（關閉選單預覽旋轉）
+- [x] 7.4 F1 隱藏 HUD、F2 截圖（canvas.toBlob 下載，需要 `preserveDrawingBuffer` 或在 draw 後立即擷取）、F3 切換效能面板
 
 ### Phase 8 — 效能
 - [ ] 8.1 Web Worker 產生區塊與 mesh（打包器第二進入點，Blob URL；開發模式用 `new Worker('worker.js',{type:'module'})`）；主執行緒只負責上傳 GPU。worker 需要 edits 與鄰區塊資料，用 transferable 傳 `Uint8Array`
@@ -195,3 +195,4 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 | 2026-12-05 | Executor (Phase 4) | 完成 Phase 4.1–4.8：`noise.js` 加入 `hash3/noise3/fbm2/ridged2`、`HEIGHT=96`/`SEA=32`、7 種生態域（含寒帶結冰與沙漠仙人掌）、義大利麵洞穴與海底保護、煤礦/鐵礦/礫石、`gen=2` 與舊版 gen=1 警告、`findSpawn`、`meshChunk` maxY 掃描上限優化。測試改為 FNV-1a 快照與獨立物理測試（保留 legacy `seedOf/hash` 比對）；25 項測試全過，煙霧測試 `ready:true`（maxJob 24–33ms）、無錯誤。 | Commit v0.5 並推上 GitHub，接續 Phase 5（創造／生存遊玩內容） |
 | 2026-12-05 | Executor (Phase 5) | 完成 Phase 5.1–5.8：自由創造／生存探索模式切換、`inventory.js`（36 格堆疊與 8 組簡易合成配方）、創造模式方塊選擇器／飛行（`F`/`C`）／中鍵吸取方塊、生存模式長按挖掘進度環、摔落／溺水／回血／死亡重生流程、`save.js` 支援 `health`/`spawn`/`inventory`；29 項測試全過，煙霧測試確認打包版與開發版皆 `ready:true` 且模式切換正常、無錯誤。 | Commit v0.6，接續 Phase 6（音效與雲層） |
 | 2026-12-05 | Executor (Phase 6) | 完成 Phase 6.1–6.5：`audio.js`（WebAudio 即時合成 7 種材質破壞/放置聲、腳步聲、濺水聲、白天風聲與夜晚蟋蟀）、設定頁主音量滑桿、高空程序化飄動雲層（`renderer.js`）；31 項測試全過，煙霧測試確認打包版與開發版皆 `ready:true`、無錯誤。 | Commit v0.7 並推上 GitHub，接續 Phase 7（觸控、無障礙、多語系） |
+| 2026-12-05 | Executor (Phase 7) | 完成 Phase 7.1–7.4：`touch.js`（虛擬搖桿、右半邊拖曳環顧、動作按鈕，並重構 `enterPlay()` 支援無指標鎖定進入遊玩）、`i18n.js`（`zh-Hant` / `en` 全介面切換與方塊/配方翻譯）、無障礙對話框焦點還原與 `reducedMotion` 選項、`F1`/`F2`（draw 後立即擷取截圖下載）/`F3` 快捷鍵；33 項測試全過，煙霧測試（含 `?touch=1` 觸控模式與語言切換）全部通過、無錯誤。 | Commit v0.8，接續 Phase 8（效能優化） |

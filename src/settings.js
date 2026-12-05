@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   invertY: false,
   volume: 0.7,
   language: 'zh-Hant',
+  reducedMotion: false,
 });
 
 const clamp = (v, lo, hi, fallback) => {
@@ -29,6 +30,7 @@ export function clampSettings(raw) {
     invertY: typeof s.invertY === 'boolean' ? s.invertY : DEFAULT_SETTINGS.invertY,
     volume: Math.round(clamp(s.volume, 0, 1, DEFAULT_SETTINGS.volume) * 100) / 100,
     language: s.language === 'en' ? 'en' : 'zh-Hant',
+    reducedMotion: typeof s.reducedMotion === 'boolean' ? s.reducedMotion : DEFAULT_SETTINGS.reducedMotion,
   };
 }
 

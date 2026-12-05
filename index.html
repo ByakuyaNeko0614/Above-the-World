@@ -132,16 +132,24 @@ footer{margin:12px 0}
 .death-box h2{margin:0 0 8px;color:#ffb4a8}
 .death-box p{color:#d8c3c0;font-size:13px;margin:0 0 18px}
 @media(max-width:530px){.slot{width:34px;height:38px}.inv-grid{gap:3px}.inv-slot canvas{width:20px;height:20px}}
+#hud.hud-min .top,#hud.hud-min #stats,#hud.hud-min #compass,#hud.hud-min #bottom,#hud.hud-min #target,#hud.hud-min #touchUi{display:none!important}
+#touchUi{position:fixed;inset:0;pointer-events:none;z-index:5;touch-action:none}
+#touchLook{position:fixed;right:0;top:70px;bottom:110px;left:45%;pointer-events:auto}
+#touchStick{position:fixed;left:22px;bottom:112px;width:116px;height:116px;border-radius:50%;background:#152b2788;border:2px solid #d7e8d144;pointer-events:auto;display:flex;align-items:center;justify-content:center}
+#touchKnob{width:46px;height:46px;border-radius:50%;background:#d5e8a3bb;box-shadow:0 2px 8px #0006}
+.touch-acts{position:fixed;right:18px;bottom:112px;display:grid;grid-template-columns:repeat(2,62px);gap:8px;pointer-events:auto}
+.tbtn{padding:11px 6px;font-size:12px;font-weight:600;background:#152b27c7;border:1px solid #d7e8d155;border-radius:10px;user-select:none}
+.tbtn:active{background:#6e865baa}
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div>
-<div id="hud" hidden><div class="top"><div class="brand"><i></i><span>BEYOND THE HORIZON<small id="hudMode">無盡之境 · 自由創造</small></span></div><button id="pause" class="glass">Ⅱ 暫停</button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="target"></div><div id="notice" role="status"></div><div id="bottom"><div id="vitals" hidden><div id="hearts" aria-label="生命值"></div><div id="oxygen" aria-label="氧氣"></div></div><div id="selected"></div><div id="hotbar"></div><div class="hints">WASD 移動　 SPACE 跳躍　 E 物品欄　 F 飛行(創造)　 左鍵破壞 / 右鍵放置</div></div></div>
-<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle">無 盡 之 境</div><p>越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span id="modeTag" class="tag">自由創造</span></div><div id="newFields"><label for="worldname">世界名稱 <small>留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="mode">遊戲模式</label><select id="mode"><option value="creative" selected>自由創造（無限方塊與飛行）</option><option value="survival">生存探索（採集、合成與生命）</option></select><label for="seed">世界種子 <small>相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden>新世界</button><button id="settings">設定</button><button id="help">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span>我的世界</span><button id="importWorld" class="mini">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span>低硬體需求 · 無限地形串流</span><span>v0.7 · 開發中</span></footer></div></main>
-<dialog id="settingsDialog"><h2>遊戲與畫質設定</h2><p>為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius">區塊半徑 <output id="radOut">2</output></label><input type="range" id="radius" min="1" max="4" step="1" value="2"><div class="scale"><span>9 區塊</span><span>81 區塊</span></div><label for="quality">渲染解析度</label><select id="quality"><option value="0.5">極低 · 50%</option><option value="0.75">低 · 75%</option><option value="1" selected>標準 · 100%</option></select><label for="fov">視野（FOV） <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity">滑鼠靈敏度 <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label for="volume">主音量 <output id="volOut">70%</output></label><input type="range" id="volume" min="0" max="100" step="5" value="70"><label class="toggle"><input type="checkbox" id="invertY"> 反轉滑鼠 Y 軸</label><label class="toggle"><input type="checkbox" id="showstats" checked> 顯示效能資訊</label><div class="fixed">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close">完成</button></dialog>
-<dialog id="helpDialog"><h2>探索指南</h2><div class="controls"><span><kbd>W A S D</kbd> 移動</span><span><kbd>滑鼠</kbd> 環顧</span><span><kbd>SPACE</kbd> 跳躍 / 游泳 / 飛行上升</span><span><kbd>SHIFT</kbd> 奔跑 / 加速飛行</span><span><kbd>F / C</kbd> 切換飛行 / 飛行下降（創造）</span><span><kbd>E</kbd> 方塊選擇 / 物品欄與合成</span><span><kbd>左鍵</kbd> 破壞方塊（生存需按住）</span><span><kbd>右鍵 / 中鍵</kbd> 放置 / 吸取方塊</span><span><kbd>1 – 9</kbd> / 滾輪 選方塊</span><span><kbd>ESC</kbd> 暫停 / 解除滑鼠鎖定</span></div><p>可選擇自由創造或生存探索模式；世界修改、物品欄與玩家狀態會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層基岩不可破壞。</p><button class="primary close">了解</button></dialog>
-<dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><button id="invClose" class="mini">完成 (E)</button></div><div id="invBody"></div></dialog>
-<div id="deathOverlay" class="overlay death" hidden><div class="death-box"><h2>你倒下了</h2><p id="deathReason">生命值歸零，物品欄已保留。</p><button id="respawn" class="primary">在出生點重生 <span>→</span></button></div></div>
+<div id="hud" hidden><div class="top"><div class="brand"><i></i><span>BEYOND THE HORIZON<small id="hudMode">無盡之境 · 自由創造</small></span></div><button id="pause" class="glass" aria-label="暫停遊戲">Ⅱ 暫停</button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行">飛行</button><button id="tInv" class="tbtn" aria-label="開啟物品欄">背包</button><button id="tPause" class="tbtn" aria-label="暫停">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><div id="hearts" aria-label="生命值"></div><div id="oxygen" aria-label="氧氣"></div></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 SPACE 跳躍　 E 物品欄　 F 飛行(創造)　 左鍵破壞 / 右鍵放置</div></div></div>
+<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle" data-i18n="subtitle">無 盡 之 境</div><p id="heroDesc">越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span id="modeTag" class="tag">自由創造</span></div><div id="newFields"><label for="worldname"><span data-i18n="worldNameLabel">世界名稱</span> <small data-i18n="worldNameHint">留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="mode" data-i18n="modeLabel">遊戲模式</label><select id="mode"><option value="creative" selected data-i18n="modeCreativeOpt">自由創造（無限方塊與飛行）</option><option value="survival" data-i18n="modeSurvivalOpt">生存探索（採集、合成與生命）</option></select><label for="seed"><span data-i18n="seedLabel">世界種子</span> <small data-i18n="seedHint">相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子" aria-label="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden data-i18n="newWorldBtn">新世界</button><button id="settings" data-i18n="settingsBtn">設定</button><button id="help" data-i18n="helpBtn">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span data-i18n="myWorlds">我的世界</span><button id="importWorld" class="mini" data-i18n="importBtn">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v0.8 · 開發中</span></footer></div></main>
+<dialog id="settingsDialog"><h2 data-i18n="settingsTitle">遊戲與畫質設定</h2><p data-i18n="settingsDesc">為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius"><span data-i18n="radiusLabel">區塊半徑</span> <output id="radOut">2</output></label><input type="range" id="radius" min="1" max="4" step="1" value="2"><div class="scale"><span data-i18n="scaleMin">9 區塊</span><span data-i18n="scaleMax">81 區塊</span></div><label for="quality" data-i18n="qualityLabel">渲染解析度</label><select id="quality"><option value="0.5" data-i18n="qLow">極低 · 50%</option><option value="0.75" data-i18n="qMed">低 · 75%</option><option value="1" selected data-i18n="qHigh">標準 · 100%</option></select><label for="fov"><span data-i18n="fovLabel">視野（FOV）</span> <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity"><span data-i18n="sensLabel">滑鼠靈敏度</span> <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label for="volume"><span data-i18n="volLabel">主音量</span> <output id="volOut">70%</output></label><input type="range" id="volume" min="0" max="100" step="5" value="70"><label for="language" data-i18n="langLabel">介面語言</label><select id="language"><option value="zh-Hant">繁體中文</option><option value="en">English</option></select><label class="toggle"><input type="checkbox" id="invertY"> <span data-i18n="invertYLabel">反轉滑鼠 Y 軸</span></label><label class="toggle"><input type="checkbox" id="showstats" checked> <span data-i18n="showStatsLabel">顯示效能資訊</span></label><label class="toggle"><input type="checkbox" id="reducedMotion"> <span data-i18n="reducedMotionLabel">減少動態效果（關閉預覽旋轉）</span></label><div class="fixed" data-i18n="fixedNote">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close" data-i18n="doneBtn">完成</button></dialog>
+<dialog id="helpDialog"><h2 data-i18n="helpTitle">探索指南</h2><div class="controls"><span><kbd>W A S D</kbd> 移動</span><span><kbd>滑鼠</kbd> 環顧</span><span><kbd>SPACE</kbd> 跳躍 / 游泳 / 飛行上升</span><span><kbd>SHIFT</kbd> 奔跑 / 加速飛行</span><span><kbd>F / C</kbd> 切換飛行 / 飛行下降（創造）</span><span><kbd>E</kbd> 方塊選擇 / 物品欄與合成</span><span><kbd>左鍵</kbd> 破壞方塊（生存需按住）</span><span><kbd>右鍵 / 中鍵</kbd> 放置 / 吸取方塊</span><span><kbd>1 – 9</kbd> / 滾輪 選方塊</span><span><kbd>F1 / F2 / F3</kbd> 隱藏 HUD / 截圖 / 效能面板</span><span><kbd>ESC</kbd> 暫停 / 解除滑鼠鎖定</span></div><p data-i18n="helpDesc">可選擇自由創造或生存探索模式；世界修改、物品欄與玩家狀態會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層基岩不可破壞。F1 隱藏 HUD、F2 截圖、F3 切換效能面板。</p><button class="primary close" data-i18n="understandBtn">了解</button></dialog>
+<dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><button id="invClose" class="mini" data-i18n="invClose">完成 (E)</button></div><div id="invBody"></div></dialog>
+<div id="deathOverlay" class="overlay death" hidden><div class="death-box"><h2 data-i18n="deathTitle">你倒下了</h2><p id="deathReason">生命值歸零，物品欄已保留。</p><button id="respawn" class="primary"><span data-i18n="respawnBtn">在出生點重生</span> <span>→</span></button></div></div>
 <pre id="debugpanel" hidden></pre>
 <script>
 (() => {
@@ -150,7 +158,7 @@ footer{margin:12px 0}
 const __m0 = (() => {
 
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const SIZE = 16;
 const HEIGHT = 96;
 const SEA = 32;
@@ -1028,6 +1036,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   invertY: false,
   volume: 0.7,
   language: 'zh-Hant',
+  reducedMotion: false,
 });
 
 const clamp = (v, lo, hi, fallback) => {
@@ -1047,6 +1056,7 @@ function clampSettings(raw) {
     invertY: typeof s.invertY === 'boolean' ? s.invertY : DEFAULT_SETTINGS.invertY,
     volume: Math.round(clamp(s.volume, 0, 1, DEFAULT_SETTINGS.volume) * 100) / 100,
     language: s.language === 'en' ? 'en' : 'zh-Hant',
+    reducedMotion: typeof s.reducedMotion === 'boolean' ? s.reducedMotion : DEFAULT_SETTINGS.reducedMotion,
   };
 }
 
@@ -1918,10 +1928,359 @@ class Renderer {
 return { SKY, highlight, skyState, Renderer };
 })();
 
-// ---- game.js ----
+// ---- i18n.js ----
 const __m13 = (() => {
+const { blockOf } = __m1;
+// 多語系字串表與翻譯工具（純邏輯，不碰 DOM）。
+
+
+const EN_BLOCKS = {
+  Air: 'Air',
+  Grass: 'Grass',
+  Dirt: 'Dirt',
+  Stone: 'Stone',
+  Sand: 'Sand',
+  Log: 'Oak Log',
+  Leaves: 'Oak Leaves',
+  Water: 'Water',
+  Bedrock: 'Bedrock',
+  Cobblestone: 'Cobblestone',
+  Planks: 'Planks',
+  Glass: 'Glass',
+  Snow: 'Snow',
+  Gravel: 'Gravel',
+  CoalOre: 'Coal Ore',
+  IronOre: 'Iron Ore',
+  Cactus: 'Cactus',
+  Sandstone: 'Sandstone',
+  Bricks: 'Bricks',
+  Ice: 'Ice',
+  SpruceLog: 'Spruce Log',
+  SpruceLeaves: 'Spruce Leaves',
+};
+
+const EN_RECIPES = {
+  planks_oak: 'Planks ×4 (Oak Log)',
+  planks_spruce: 'Planks ×4 (Spruce Log)',
+  sandstone: 'Sandstone ×1',
+  glass: 'Glass ×1',
+  bricks: 'Bricks ×1',
+  stone: 'Stone ×2',
+  sand_gravel: 'Sand ×1',
+  ice_snow: 'Ice ×1',
+};
+
+const COMPASS = Object.freeze({
+  'zh-Hant': ['N · 北', 'NE · 東北', 'E · 東', 'SE · 東南', 'S · 南', 'SW · 西南', 'W · 西', 'NW · 西北'],
+  en: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
+});
+
+const STRINGS = Object.freeze({
+  'zh-Hant': {
+    subtitle: '無 盡 之 境',
+    heroDesc: '越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。',
+    startTitle: '開啟你的旅程',
+    pausedTitle: '旅程暫停',
+    modeCreative: '自由創造',
+    modeSurvival: '生存探索',
+    modeCreativeOpt: '自由創造（無限方塊與飛行）',
+    modeSurvivalOpt: '生存探索（採集、合成與生命）',
+    worldNameLabel: '世界名稱',
+    worldNameHint: '留空將自動命名',
+    worldNamePlaceholder: '例如：海岸小屋',
+    modeLabel: '遊戲模式',
+    seedLabel: '世界種子',
+    seedHint: '相同種子，重現相同世界',
+    startBtn: '開始探索',
+    resumeBtn: '繼續探索',
+    newWorldBtn: '新世界',
+    settingsBtn: '設定',
+    helpBtn: '操作指南',
+    myWorlds: '我的世界',
+    importBtn: '匯入存檔',
+    footerLeft: '低硬體需求 · 無限地形串流',
+    pauseBtn: 'Ⅱ 暫停',
+    hudCreative: '無盡之境 · 自由創造',
+    hudSurvival: '無盡之境 · 生存探索',
+    hudHints: 'WASD 移動　 SPACE 跳躍　 E 物品欄　 F 飛行(創造)　 左鍵破壞 / 右鍵放置',
+    settingsTitle: '遊戲與畫質設定',
+    settingsDesc: '為低階硬體提供輕量渲染。調整後即時生效並自動儲存。',
+    radiusLabel: '區塊半徑',
+    scaleMin: '9 區塊',
+    scaleMax: '81 區塊',
+    qualityLabel: '渲染解析度',
+    qLow: '極低 · 50%',
+    qMed: '低 · 75%',
+    qHigh: '標準 · 100%',
+    fovLabel: '視野（FOV）',
+    sensLabel: '滑鼠靈敏度',
+    volLabel: '主音量',
+    langLabel: '介面語言',
+    invertYLabel: '反轉滑鼠 Y 軸',
+    showStatsLabel: '顯示效能資訊',
+    reducedMotionLabel: '減少動態效果（關閉預覽旋轉）',
+    fixedNote: '即時陰影、抗鋸齒及後處理：關閉',
+    doneBtn: '完成',
+    helpTitle: '探索指南',
+    helpDesc: '可選擇自由創造或生存探索模式；世界修改、物品欄與玩家狀態會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層基岩不可破壞。F1 隱藏 HUD、F2 截圖、F3 切換效能面板。',
+    understandBtn: '了解',
+    invClose: '完成 (E)',
+    blockPickerTitle: '方塊選擇器',
+    invTitle: '物品欄與合成',
+    invSwapTip: '再點擊另一格即可交換或合併堆疊',
+    invTip: '上方 9 格為熱鍵列，下方 27 格為背包（點擊格子可整理）',
+    craftHead: '簡易合成（點擊立即製作）',
+    deathTitle: '你倒下了',
+    respawnBtn: '在出生點重生',
+    emptyHand: '空手',
+    emptySlot: '空槽',
+    noWorlds: '尚無已儲存的世界',
+    noStorage: '本機儲存不可用',
+    contBtn: '繼續',
+    renBtn: '改名',
+    expBtn: '匯出',
+    delBtn: '刪除',
+    savedNotice: '已儲存',
+    shotNotice: '已擷取畫面',
+    unbreakable: '{name}不可破壞',
+    cantPlaceSelf: '不能將方塊放在自己身上',
+    editLimit: '無法修改（世界邊界或修改上限）',
+    pickedBlock: '已吸取：{name}',
+    pickedSlot: '已放入第 {slot} 格：{name}',
+    flyOn: '飛行模式：開啟（Space 上升 / C 下降）',
+    flyOff: '飛行模式：關閉',
+    imported: '已匯入「{name}」',
+    oldGenConfirm: '此世界由舊版地形產生，地形將會不同，確定要繼續嗎？',
+    newWorldConfirm: '要切換回建立新世界嗎？（目前世界已自動儲存）',
+    delConfirm: '確定要刪除「{name}」嗎？此動作無法復原。',
+    renPrompt: '輸入新的世界名稱',
+    oxygenLabel: '氣泡',
+    fallDeath: '從高處墜落',
+    drownDeath: '在水中溺水',
+    deathNote: '{reason}。你的物品欄與世界進度皆已保留。',
+  },
+  en: {
+    subtitle: 'BEYOND THE HORIZON',
+    heroDesc: 'Cross forests and shores toward an endless horizon.<br>Every world begins from a single seed.',
+    startTitle: 'Begin Your Journey',
+    pausedTitle: 'Paused',
+    modeCreative: 'Creative',
+    modeSurvival: 'Survival',
+    modeCreativeOpt: 'Creative (Unlimited blocks & flight)',
+    modeSurvivalOpt: 'Survival (Mining, crafting & health)',
+    worldNameLabel: 'World Name',
+    worldNameHint: 'Leave blank to auto-name',
+    worldNamePlaceholder: 'e.g. Coastal Cabin',
+    modeLabel: 'Game Mode',
+    seedLabel: 'World Seed',
+    seedHint: 'Same seed, same world',
+    startBtn: 'Start Exploring',
+    resumeBtn: 'Resume',
+    newWorldBtn: 'New World',
+    settingsBtn: 'Settings',
+    helpBtn: 'Controls',
+    myWorlds: 'My Worlds',
+    importBtn: 'Import',
+    footerLeft: 'Low Hardware · Infinite Streaming',
+    pauseBtn: 'Ⅱ Pause',
+    hudCreative: 'BEYOND THE HORIZON · Creative',
+    hudSurvival: 'BEYOND THE HORIZON · Survival',
+    hudHints: 'WASD Move   SPACE Jump   E Inventory   F Fly   LMB Break / RMB Place',
+    settingsTitle: 'Game & Graphics Settings',
+    settingsDesc: 'Lightweight rendering for low-end hardware. Changes apply and save automatically.',
+    radiusLabel: 'Chunk Radius',
+    scaleMin: '9 chunks',
+    scaleMax: '81 chunks',
+    qualityLabel: 'Render Scale',
+    qLow: 'Very Low · 50%',
+    qMed: 'Low · 75%',
+    qHigh: 'Native · 100%',
+    fovLabel: 'Field of View',
+    sensLabel: 'Mouse Sensitivity',
+    volLabel: 'Master Volume',
+    langLabel: 'Language',
+    invertYLabel: 'Invert Mouse Y',
+    showStatsLabel: 'Show Performance Stats',
+    reducedMotionLabel: 'Reduce Motion (Stop menu orbit)',
+    fixedNote: 'Real-time shadows, AA, and post-processing: Off',
+    doneBtn: 'Done',
+    helpTitle: 'Explorer Guide',
+    helpDesc: 'Play in Creative or Survival mode. World edits, inventory, and position auto-save locally and can be exported/imported. Bedrock is unbreakable. F1 hides HUD, F2 takes screenshot, F3 toggles stats.',
+    understandBtn: 'Got it',
+    invClose: 'Done (E)',
+    blockPickerTitle: 'Block Picker',
+    invTitle: 'Inventory & Crafting',
+    invSwapTip: 'Click another slot to swap or merge stacks',
+    invTip: 'Top 9 slots are hotbar, bottom 27 are backpack (click to organize)',
+    craftHead: 'Quick Crafting (click to craft)',
+    deathTitle: 'You Fell',
+    respawnBtn: 'Respawn at Spawn',
+    emptyHand: 'Empty',
+    emptySlot: 'Empty',
+    noWorlds: 'No saved worlds yet',
+    noStorage: 'Local storage unavailable',
+    contBtn: 'Play',
+    renBtn: 'Rename',
+    expBtn: 'Export',
+    delBtn: 'Delete',
+    savedNotice: 'Saved',
+    shotNotice: 'Screenshot saved',
+    unbreakable: '{name} cannot be broken',
+    cantPlaceSelf: 'Cannot place block inside yourself',
+    editLimit: 'Cannot modify (world limit reached)',
+    pickedBlock: 'Picked: {name}',
+    pickedSlot: 'Slot {slot}: {name}',
+    flyOn: 'Flight: ON (Space up / C down)',
+    flyOff: 'Flight: OFF',
+    imported: 'Imported "{name}"',
+    oldGenConfirm: 'This world uses an older terrain generator. New chunks will differ. Continue?',
+    newWorldConfirm: 'Return to New World setup? (Current world is auto-saved)',
+    delConfirm: 'Delete "{name}"? This cannot be undone.',
+    renPrompt: 'Enter new world name',
+    oxygenLabel: 'Air',
+    fallDeath: 'Fell from a high place',
+    drownDeath: 'Drowned underwater',
+    deathNote: '{reason}. Your inventory and world were kept.',
+  },
+});
+
+function t(lang, key, vars = null) {
+  const dict = STRINGS[lang] ?? STRINGS['zh-Hant'];
+  let s = dict[key] ?? STRINGS['zh-Hant'][key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      s = s.replaceAll(`{${k}}`, String(v));
+    }
+  }
+  return s;
+}
+
+function localizedBlockName(id, lang = 'zh-Hant') {
+  const b = blockOf(id);
+  if (lang === 'en') return EN_BLOCKS[b.key] ?? b.key;
+  return b.name;
+}
+
+function localizedRecipeName(recipe, lang = 'zh-Hant') {
+  if (lang === 'en') return EN_RECIPES[recipe.id] ?? recipe.name;
+  return recipe.name;
+}
+
+return { COMPASS, STRINGS, t, localizedBlockName, localizedRecipeName };
+})();
+
+// ---- touch.js ----
+const __m14 = (() => {
+
+// 觸控虛擬搖桿、觸控視角與行動裝置按鈕（需要 DOM）。
+function initTouch(handlers) {
+  const touchParam = typeof location !== 'undefined' && new URLSearchParams(location.search).has('touch');
+  const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+  const enabled = Boolean(touchParam || coarse);
+  const root = document.getElementById('touchUi');
+  if (!root || !enabled) {
+    return { enabled: false, setCreative() {} };
+  }
+  root.hidden = false;
+
+  const stick = document.getElementById('touchStick');
+  const knob = document.getElementById('touchKnob');
+  const lookPad = document.getElementById('touchLook');
+  const flyBtn = document.getElementById('tFly');
+
+  let stickId = null;
+  let lookId = null, lastX = 0, lastY = 0;
+
+  const updateStick = (clientX, clientY) => {
+    const rect = stick.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.38;
+    let dx = clientX - cx, dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    const nx = dx / maxR, ny = dy / maxR;
+    handlers.setKey('KeyW', ny < -0.25);
+    handlers.setKey('KeyS', ny > 0.25);
+    handlers.setKey('KeyA', nx < -0.25);
+    handlers.setKey('KeyD', nx > 0.25);
+  };
+
+  const resetStick = () => {
+    stickId = null;
+    knob.style.transform = 'translate(0px, 0px)';
+    handlers.setKey('KeyW', false);
+    handlers.setKey('KeyS', false);
+    handlers.setKey('KeyA', false);
+    handlers.setKey('KeyD', false);
+  };
+
+  stick.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    stickId = e.pointerId;
+    stick.setPointerCapture?.(e.pointerId);
+    updateStick(e.clientX, e.clientY);
+  });
+  stick.addEventListener('pointermove', (e) => {
+    if (e.pointerId === stickId) updateStick(e.clientX, e.clientY);
+  });
+  stick.addEventListener('pointerup', (e) => { if (e.pointerId === stickId) resetStick(); });
+  stick.addEventListener('pointercancel', (e) => { if (e.pointerId === stickId) resetStick(); });
+
+  lookPad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    lookId = e.pointerId;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    lookPad.setPointerCapture?.(e.pointerId);
+  });
+  lookPad.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== lookId) return;
+    handlers.look(e.clientX - lastX, e.clientY - lastY);
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+  const endLook = (e) => { if (e.pointerId === lookId) lookId = null; };
+  lookPad.addEventListener('pointerup', endLook);
+  lookPad.addEventListener('pointercancel', endLook);
+
+  const holdKey = (id, keyCode) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); handlers.setKey(keyCode, true); });
+    el.addEventListener('pointerup', () => handlers.setKey(keyCode, false));
+    el.addEventListener('pointercancel', () => handlers.setKey(keyCode, false));
+  };
+  holdKey('tJump', 'Space');
+
+  const brk = document.getElementById('tBreak');
+  brk.addEventListener('pointerdown', (e) => { e.preventDefault(); handlers.breakStart(); });
+  brk.addEventListener('pointerup', () => handlers.breakEnd());
+  brk.addEventListener('pointercancel', () => handlers.breakEnd());
+
+  document.getElementById('tPlace').addEventListener('pointerdown', (e) => { e.preventDefault(); handlers.place(); });
+  flyBtn.onclick = () => handlers.fly();
+  document.getElementById('tInv').onclick = () => handlers.inv();
+  document.getElementById('tPause').onclick = () => handlers.pause();
+
+  return {
+    enabled: true,
+    setCreative(isCreative) {
+      flyBtn.hidden = !isCreative;
+    },
+  };
+}
+
+return { initTouch };
+})();
+
+// ---- game.js ----
+const __m15 = (() => {
 const { HEIGHT, B, key, chunkCoord } = __m0;
-const { BLOCKS, DEFAULT_HOTBAR, blockOf, blockName, blockTile } = __m1;
+const { BLOCKS, DEFAULT_HOTBAR, blockOf, blockTile } = __m1;
 const { elevation, findSpawn } = __m3;
 const { seedOf } = __m2;
 const { World } = __m4;
@@ -1933,7 +2292,11 @@ const { WORLDS_KEY, worldKey, serialize, deserialize, summaryOf } = __m9;
 const { createInventory, normalizeInventory, addItem, removeItem, countItem, canCraft, craft, RECIPES, MAX_STACK } = __m10;
 const { AudioEngine } = __m11;
 const { skyState } = __m12;
+const { t, COMPASS, localizedBlockName, localizedRecipeName } = __m13;
+const { initTouch } = __m14;
 // 遊戲主迴圈、輸入、存檔、設定、創造／生存玩法與 UI。
+
+
 
 
 
@@ -1988,7 +2351,9 @@ function start(factory) {
   const keys = new Set();
   const a = atlas();
   const audio = new AudioEngine(settings.volume);
-  let stepDist = 0, wasInWater = false;
+  let stepDist = 0, wasInWater = false, wantScreenshot = false, lastDialogFocus = null;
+  const tr = (k, vars) => t(settings.language, k, vars);
+  const bName = (id) => localizedBlockName(id, settings.language);
 
   const show = (s) => {
     $('notice').textContent = s;
@@ -2023,17 +2388,33 @@ function start(factory) {
     $('hearts').textContent = `${hStr} ${health}/20`;
     if (oxygen < 9.95 || player.submerged(world)) {
       const bubbles = Math.max(0, Math.ceil(oxygen));
-      $('oxygen').textContent = `氣泡 ${'●'.repeat(bubbles)}${'○'.repeat(10 - bubbles)}`;
+      $('oxygen').textContent = `${tr('oxygenLabel')} ${'●'.repeat(bubbles)}${'○'.repeat(10 - bubbles)}`;
     } else {
       $('oxygen').textContent = '';
     }
   }
 
   function syncModeUI() {
-    $('modeTag').textContent = mode === 'survival' ? '生存探索' : '自由創造';
-    $('hudMode').textContent = mode === 'survival' ? '無盡之境 · 生存探索' : '無盡之境 · 自由創造';
+    $('modeTag').textContent = mode === 'survival' ? tr('modeSurvival') : tr('modeCreative');
+    $('hudMode').textContent = mode === 'survival' ? tr('hudSurvival') : tr('hudCreative');
     $('vitals').hidden = mode !== 'survival';
+    touch.setCreative(mode === 'creative');
     renderVitals();
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = settings.language;
+    for (const el of document.querySelectorAll('[data-i18n]')) {
+      el.textContent = tr(el.dataset.i18n);
+    }
+    $('heroDesc').innerHTML = tr('heroDesc');
+    worldname.placeholder = tr('worldNamePlaceholder');
+    $('pause').textContent = tr('pauseBtn');
+    $('menu-label').textContent = started ? (currentWorldName || tr('pausedTitle')) : tr('startTitle');
+    play.innerHTML = `${started ? tr('resumeBtn') : tr('startBtn')} <span>→</span>`;
+    syncModeUI();
+    renderHotbar();
+    renderWorlds();
   }
   modeSelect.onchange = () => {
     if (!started) {
@@ -2100,7 +2481,7 @@ function start(factory) {
   function autosave(notify = false) {
     if (!started || !currentWorldId) return false;
     const ok = writeCurrentWorld();
-    if (ok && notify) show('已儲存');
+    if (ok && notify) show(tr('savedNotice'));
     return ok;
   }
 
@@ -2190,6 +2571,52 @@ function start(factory) {
     ready = targets.every(a => world.chunks.has(key(a.cx, a.cz))) && world.dirty.size === 0;
   }
 
+  const touch = initTouch({
+    setKey(code, down) {
+      if (down) keys.add(code);
+      else keys.delete(code);
+    },
+    look(dx, dy) {
+      if (!playing) return;
+      const sens = settings.sensitivity * .0045;
+      player.yaw = (player.yaw - dx * sens) % (Math.PI * 2);
+      player.pitch = Math.max(-1.53, Math.min(1.53, player.pitch - dy * sens * (settings.invertY ? -1 : 1)));
+    },
+    breakStart() {
+      if (!playing) return;
+      audio.unlock();
+      if (mode === 'creative') {
+        hit = ray(world, player.eye(), player.direction());
+        if (hit) breakBlock(hit);
+      } else {
+        mouseHeld = true;
+      }
+    },
+    breakEnd() {
+      mouseHeld = false;
+      resetMining();
+    },
+    place() {
+      if (playing) {
+        audio.unlock();
+        placeBlock();
+      }
+    },
+    fly() {
+      if (playing && mode === 'creative') {
+        player.flying = !player.flying;
+        player.vy = 0;
+        show(tr(player.flying ? 'flyOn' : 'flyOff'));
+      }
+    },
+    inv() { if (playing) openInventory(); },
+    pause() {
+      if (!playing) return;
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+      else pause();
+    },
+  });
+
   function renderHotbar() {
     const bar = $('hotbar');
     bar.innerHTML = '';
@@ -2198,7 +2625,7 @@ function start(factory) {
       b.className = 'slot';
       const slot = mode === 'survival' ? inventory[i - 1] : null;
       const blkId = mode === 'survival' ? (slot ? slot.id : 0) : hotbar[i - 1];
-      const title = blkId ? blockName(blkId) : '空槽';
+      const title = blkId ? bName(blkId) : tr('emptySlot');
       b.title = title;
       b.setAttribute('aria-label', title);
       const n = document.createElement('b');
@@ -2223,33 +2650,41 @@ function start(factory) {
     Array.from($('hotbar').children).forEach((x, i) => x.classList.toggle('active', i + 1 === selected));
     if (mode === 'survival') {
       const s = inventory[selected - 1];
-      $('selected').textContent = s ? `${blockName(s.id)} × ${s.count}` : '空手';
+      $('selected').textContent = s ? `${bName(s.id)} × ${s.count}` : tr('emptyHand');
     } else {
-      $('selected').textContent = `${blockName(hotbar[selected - 1])} · ∞`;
+      $('selected').textContent = `${bName(hotbar[selected - 1])} · ∞`;
     }
   }
   renderHotbar();
   syncModeUI();
 
+  function openDialog(dlg) {
+    lastDialogFocus = document.activeElement;
+    dlg.showModal();
+    const first = dlg.querySelector('button, input, select');
+    first?.focus?.();
+  }
+
   function renderInvModal() {
     const body = $('invBody');
     body.innerHTML = '';
     if (mode === 'creative') {
-      $('invTitle').textContent = '方塊選擇器';
+      $('invTitle').textContent = tr('blockPickerTitle');
       const grid = document.createElement('div');
       grid.className = 'inv-grid';
       for (const blk of BLOCKS.filter(b => b.placeable)) {
         const btn = document.createElement('button');
         btn.className = 'inv-slot';
         if (hotbar[selected - 1] === blk.id) btn.classList.add('pick');
-        btn.title = blk.name;
-        btn.setAttribute('aria-label', blk.name);
+        const nm = bName(blk.id);
+        btn.title = nm;
+        btn.setAttribute('aria-label', nm);
         btn.append(makeIcon(blk.id, 26));
         btn.onclick = () => {
           hotbar[selected - 1] = blk.id;
           renderHotbar();
           closeInventory(true);
-          show(`已放入第 ${selected} 格：${blk.name}`);
+          show(tr('pickedSlot', { slot: selected, name: nm }));
         };
         grid.append(btn);
       }
@@ -2257,10 +2692,10 @@ function start(factory) {
       return;
     }
 
-    $('invTitle').textContent = '物品欄與合成';
+    $('invTitle').textContent = tr('invTitle');
     const tip = document.createElement('div');
     tip.className = 'inv-sep';
-    tip.textContent = invSwapIdx >= 0 ? '再點擊另一格即可交換或合併堆疊' : '上方 9 格為熱鍵列，下方 27 格為背包（點擊格子可整理）';
+    tip.textContent = invSwapIdx >= 0 ? tr('invSwapTip') : tr('invTip');
     body.append(tip);
 
     const grid = document.createElement('div');
@@ -2271,7 +2706,8 @@ function start(factory) {
       btn.className = 'inv-slot';
       if (i < 9) btn.classList.add('hot');
       if (invSwapIdx === i) btn.classList.add('pick');
-      btn.title = s ? `${blockName(s.id)} × ${s.count}` : '空格';
+      btn.title = s ? `${bName(s.id)} × ${s.count}` : tr('emptySlot');
+      btn.setAttribute('aria-label', btn.title);
       if (s) {
         btn.append(makeIcon(s.id, 24));
         const cnt = document.createElement('span');
@@ -2306,7 +2742,7 @@ function start(factory) {
 
     const cHead = document.createElement('div');
     cHead.className = 'inv-sep';
-    cHead.textContent = '簡易合成（點擊立即製作）';
+    cHead.textContent = tr('craftHead');
     body.append(cHead);
 
     const cList = document.createElement('div');
@@ -2316,10 +2752,10 @@ function start(factory) {
       btn.className = 'craft-btn';
       btn.disabled = !canCraft(inventory, r);
       const nameSpan = document.createElement('span');
-      nameSpan.textContent = r.name;
+      nameSpan.textContent = localizedRecipeName(r, settings.language);
       const costSpan = document.createElement('span');
       costSpan.className = 'craft-cost';
-      costSpan.textContent = r.cost.map(([id, q]) => `${blockName(id)} ${countItem(inventory, id)}/${q}`).join(' + ');
+      costSpan.textContent = r.cost.map(([id, q]) => `${bName(id)} ${countItem(inventory, id)}/${q}`).join(' + ');
       btn.append(nameSpan, costSpan);
       btn.onclick = () => {
         if (craft(inventory, r)) {
@@ -2342,13 +2778,13 @@ function start(factory) {
     invSwapIdx = -1;
     renderInvModal();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
-    $('invDialog').showModal();
+    openDialog($('invDialog'));
   }
 
   function closeInventory(resume = true) {
     modalMode = null;
     if ($('invDialog').open) $('invDialog').close();
-    if (resume && started && !dead) lock(true);
+    if (resume && started && !dead) enterPlay(true);
   }
 
   $('invClose').onclick = () => closeInventory(true);
@@ -2374,7 +2810,7 @@ function start(factory) {
     mouseHeld = false;
     resetMining();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
-    $('deathReason').textContent = `${reason}。你的物品欄與世界進度皆已保留。`;
+    $('deathReason').textContent = tr('deathNote', { reason });
     $('deathOverlay').hidden = false;
     autosave(false);
   }
@@ -2394,7 +2830,7 @@ function start(factory) {
     updateTargets();
     renderVitals();
     autosave(false);
-    lock(true);
+    enterPlay(true);
   };
 
   function loadSavedWorld(id) {
@@ -2410,7 +2846,7 @@ function start(factory) {
       return;
     }
     const data = res.data;
-    if ((data.gen ?? 1) < 2 && !confirm('此世界由舊版地形產生，地形將會不同，確定要繼續嗎？')) return;
+    if ((data.gen ?? 1) < 2 && !confirm(tr('oldGenConfirm'))) return;
     for (const k of world.chunks.keys()) renderer.remove(k);
     world = World.fromSave(data);
     player = new Player();
@@ -2446,7 +2882,7 @@ function start(factory) {
     worldname.disabled = true;
     newworld.hidden = false;
     $('menu-label').textContent = data.name;
-    play.innerHTML = '繼續探索 <span>→</span>';
+    play.innerHTML = `${tr('resumeBtn')} <span>→</span>`;
     targetKey = '';
     ready = false;
     acc = 0;
@@ -2456,7 +2892,7 @@ function start(factory) {
     syncModeUI();
     renderHotbar();
     updateTargets();
-    lock();
+    enterPlay();
   }
 
   function renderWorlds() {
@@ -2466,7 +2902,7 @@ function start(factory) {
     if (!list.length) {
       const p = document.createElement('div');
       p.className = 'world-empty';
-      p.textContent = storageOk ? '尚無已儲存的世界' : '本機儲存不可用';
+      p.textContent = storageOk ? tr('noWorlds') : tr('noStorage');
       box.append(p);
       return;
     }
@@ -2480,22 +2916,22 @@ function start(factory) {
       title.textContent = item.name;
       const sub = document.createElement('div');
       sub.className = 'world-sub';
-      const dt = item.updated ? new Date(item.updated).toLocaleString('zh-Hant', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-      const mLabel = item.mode === 'survival' ? '生存' : '創造';
-      sub.textContent = `${mLabel} · ${item.seedText || '無種子文字'} · ${dt}`;
+      const dt = item.updated ? new Date(item.updated).toLocaleString(settings.language, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      const mLabel = item.mode === 'survival' ? tr('modeSurvival') : tr('modeCreative');
+      sub.textContent = `${mLabel} · ${item.seedText || '-'} · ${dt}`;
       meta.append(title, sub);
 
       const btns = document.createElement('div');
       btns.className = 'world-btns';
 
       const go = document.createElement('button');
-      go.textContent = '繼續';
+      go.textContent = tr('contBtn');
       go.onclick = () => loadSavedWorld(item.id);
 
       const ren = document.createElement('button');
-      ren.textContent = '改名';
+      ren.textContent = tr('renBtn');
       ren.onclick = () => {
-        const next = prompt('輸入新的世界名稱', item.name)?.trim();
+        const next = prompt(tr('renPrompt'), item.name)?.trim();
         if (!next) return;
         const raw = localStorage.getItem(worldKey(item.id));
         if (raw) {
@@ -2517,7 +2953,7 @@ function start(factory) {
       };
 
       const exp = document.createElement('button');
-      exp.textContent = '匯出';
+      exp.textContent = tr('expBtn');
       exp.onclick = () => {
         const raw = localStorage.getItem(worldKey(item.id));
         if (!raw) return;
@@ -2531,9 +2967,9 @@ function start(factory) {
       };
 
       const del = document.createElement('button');
-      del.textContent = '刪除';
+      del.textContent = tr('delBtn');
       del.onclick = () => {
-        if (!confirm(`確定要刪除「${item.name}」嗎？此動作無法復原。`)) return;
+        if (!confirm(tr('delConfirm', { name: item.name }))) return;
         localStorage.removeItem(worldKey(item.id));
         writeWorldsIndex(readWorldsIndex().filter(w => w.id !== item.id));
         if (currentWorldId === item.id) {
@@ -2544,8 +2980,8 @@ function start(factory) {
           worldname.disabled = false;
           modeSelect.disabled = false;
           newworld.hidden = true;
-          play.innerHTML = '開始探索 <span>→</span>';
-          $('menu-label').textContent = '開啟你的旅程';
+          play.innerHTML = `${tr('startBtn')} <span>→</span>`;
+          $('menu-label').textContent = tr('startTitle');
         }
         renderWorlds();
       };
@@ -2594,8 +3030,8 @@ function start(factory) {
     renderWorlds();
     hud.hidden = true;
     menu.hidden = false;
-    $('menu-label').textContent = currentWorldName || '旅程暫停';
-    play.innerHTML = '繼續探索 <span>→</span>';
+    $('menu-label').textContent = currentWorldName || tr('pausedTitle');
+    play.innerHTML = `${tr('resumeBtn')} <span>→</span>`;
     newworld.hidden = false;
     seed.disabled = true;
     $('random').disabled = true;
@@ -2618,6 +3054,23 @@ function start(factory) {
     }
   }
 
+  function enterPlay(fallbackPause = false) {
+    if (touch.enabled) {
+      if ($('invDialog').open) $('invDialog').close();
+      if (!dead) $('deathOverlay').hidden = true;
+      modalMode = null;
+      playing = true;
+      preview = false;
+      menu.hidden = true;
+      hud.hidden = false;
+      keys.clear();
+      $('error').textContent = '';
+      touch.setCreative(mode === 'creative');
+      return;
+    }
+    lock(fallbackPause);
+  }
+
   play.onclick = () => {
     audio.unlock();
     if (!started) {
@@ -2638,11 +3091,11 @@ function start(factory) {
       writeCurrentWorld();
       renderWorlds();
     }
-    lock();
+    enterPlay();
   };
 
   newworld.onclick = () => {
-    if (!confirm('要切換回建立新世界嗎？（目前世界已自動儲存）')) return;
+    if (!confirm(tr('newWorldConfirm'))) return;
     autosave(false);
     started = false;
     currentWorldId = null;
@@ -2651,8 +3104,8 @@ function start(factory) {
     worldname.disabled = false;
     modeSelect.disabled = false;
     newworld.hidden = true;
-    play.innerHTML = '開始探索 <span>→</span>';
-    $('menu-label').textContent = '開啟你的旅程';
+    play.innerHTML = `${tr('startBtn')} <span>→</span>`;
+    $('menu-label').textContent = tr('startTitle');
     worldname.value = '';
     reset(seed.value);
     syncModeUI();
@@ -2665,7 +3118,10 @@ function start(factory) {
     reset(seed.value);
   };
   seed.addEventListener('change', () => { if (!started) reset(seed.value); });
-  $('pause').onclick = () => document.exitPointerLock();
+  $('pause').onclick = () => {
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    else pause();
+  };
 
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === canvas) {
@@ -2722,7 +3178,27 @@ function start(factory) {
     }
     const el = document.activeElement;
     const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
-    if (typing || document.querySelector('dialog[open]') || dead || !playing) return;
+    if (typing || document.querySelector('dialog[open]') || dead) return;
+
+    if (e.code === 'F1') {
+      e.preventDefault();
+      if (playing) hud.classList.toggle('hud-min');
+      return;
+    }
+    if (e.code === 'F2') {
+      e.preventDefault();
+      wantScreenshot = true;
+      return;
+    }
+    if (e.code === 'F3') {
+      e.preventDefault();
+      settings.showStats = !settings.showStats;
+      input('showstats').checked = settings.showStats;
+      $('stats').hidden = !settings.showStats;
+      saveSettings(settings);
+      return;
+    }
+    if (!playing) return;
 
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) {
       e.preventDefault();
@@ -2736,7 +3212,7 @@ function start(factory) {
     if (e.code === 'KeyF' && mode === 'creative') {
       player.flying = !player.flying;
       player.vy = 0;
-      show(player.flying ? '飛行模式：開啟（Space 上升 / C 下降）' : '飛行模式：關閉');
+      show(tr(player.flying ? 'flyOn' : 'flyOff'));
     }
     if (/^Digit[1-9]$/.test(e.code)) choose(Number(e.code.slice(-1)));
   });
@@ -2751,13 +3227,13 @@ function start(factory) {
 
   function breakBlock(h) {
     if (!blockOf(h.block).breakable) {
-      show(`${blockName(h.block)}不可破壞`);
+      show(tr('unbreakable', { name: bName(h.block) }));
       return false;
     }
     const drop = blockOf(h.block).drop;
     const ok = world.set(h.x, h.y, h.z, B.Air);
     if (!ok) {
-      show('修改失敗（可能已達上限）');
+      show(tr('editLimit'));
       return false;
     }
     ready = false;
@@ -2774,7 +3250,7 @@ function start(factory) {
     if (!hit) return false;
     const p = hit.prev;
     if (overlaps(player.pos, p.x, p.y, p.z)) {
-      show('不能將方塊放在自己身上');
+      show(tr('cantPlaceSelf'));
       return false;
     }
     const b = world.get(p.x, p.y, p.z);
@@ -2786,7 +3262,7 @@ function start(factory) {
 
     const ok = world.set(p.x, p.y, p.z, blkId);
     if (!ok) {
-      show('無法放置（世界邊界或修改上限）');
+      show(tr('editLimit'));
       return false;
     }
     ready = false;
@@ -2819,7 +3295,7 @@ function start(factory) {
       if (hit && blockOf(hit.block).placeable) {
         hotbar[selected - 1] = hit.block;
         renderHotbar();
-        show(`已吸取：${blockName(hit.block)}`);
+        show(tr('pickedBlock', { name: bName(hit.block) }));
       }
     }
   });
@@ -2831,9 +3307,14 @@ function start(factory) {
   });
 
   for (const [b, d] of [['settings', 'settingsDialog'], ['help', 'helpDialog']]) {
-    $(b).onclick = () => $(d).showModal();
+    $(b).onclick = () => openDialog($(d));
   }
   document.querySelectorAll('dialog .close').forEach(b => b.onclick = () => b.closest('dialog').close());
+  for (const d of [$('settingsDialog'), $('helpDialog')]) {
+    d.addEventListener('close', () => {
+      if (!menu.hidden && lastDialogFocus?.isConnected) lastDialogFocus.focus();
+    });
+  }
 
   input('radius').value = String(settings.radius);
   $('radOut').textContent = String(settings.radius);
@@ -2846,7 +3327,9 @@ function start(factory) {
   $('sensOut').textContent = `${settings.sensitivity.toFixed(1)}×`;
   input('volume').value = String(Math.round(settings.volume * 100));
   $('volOut').textContent = `${Math.round(settings.volume * 100)}%`;
+  $('language').value = settings.language;
   input('invertY').checked = settings.invertY;
+  input('reducedMotion').checked = settings.reducedMotion;
 
   input('radius').oninput = () => {
     settings.radius = Number(input('radius').value);
@@ -2875,6 +3358,11 @@ function start(factory) {
     audio.setVolume(settings.volume);
     saveSettings(settings);
   };
+  $('language').onchange = () => {
+    settings.language = $('language').value === 'en' ? 'en' : 'zh-Hant';
+    saveSettings(settings);
+    applyLanguage();
+  };
   input('invertY').onchange = () => {
     settings.invertY = input('invertY').checked;
     saveSettings(settings);
@@ -2884,8 +3372,12 @@ function start(factory) {
     $('stats').hidden = !settings.showStats;
     saveSettings(settings);
   };
+  input('reducedMotion').onchange = () => {
+    settings.reducedMotion = input('reducedMotion').checked;
+    saveSettings(settings);
+  };
 
-  renderWorlds();
+  applyLanguage();
   reset(seed.value);
 
   const debugMode = new URLSearchParams(location.search).has('debug');
@@ -2942,7 +3434,7 @@ function start(factory) {
         player.step(world, 1 / 120, keys);
         if (mode === 'survival' && !dead) {
           const dmg = fallDamage(player.lastFallDist);
-          if (dmg > 0) applyDamage(dmg, '從高處墜落');
+          if (dmg > 0) applyDamage(dmg, tr('fallDeath'));
         }
         acc -= 1 / 120;
       }
@@ -2988,7 +3480,7 @@ function start(factory) {
             drownAcc += dt;
             if (drownAcc >= 1) {
               drownAcc -= 1;
-              applyDamage(1, '在水中溺水');
+              applyDamage(1, tr('drownDeath'));
             }
           }
         } else {
@@ -3024,7 +3516,7 @@ function start(factory) {
 
     let eye = player.eye(), dir = player.direction();
     if (preview) {
-      const angle = now * .000025;
+      const angle = settings.reducedMotion ? 0.6 : now * .000025;
       eye = { x: player.pos.x + Math.sin(angle) * 5, y: player.pos.y + 11, z: player.pos.z + Math.cos(angle) * 5 };
       dir = { x: Math.sin(-player.yaw) * .82, y: -.42, z: -Math.cos(player.yaw) * .82 };
       const l = Math.hypot(dir.x, dir.y, dir.z);
@@ -3033,6 +3525,19 @@ function start(factory) {
     const { daylight } = skyState(worldTime);
     audio.updateAmbient(dt, playing && !dead, daylight);
     metrics = renderer.draw(eye, dir, hit, settings.radius, settings.fov, worldTime, now / 1000);
+    if (wantScreenshot) {
+      wantScreenshot = false;
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `beyond-the-horizon-${Date.now()}.png`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        show(tr('shotNotice'));
+      });
+    }
     frames++;
     if (now - lastStat >= 500) {
       fps = frames * 1000 / (now - lastStat);
@@ -3044,13 +3549,14 @@ function start(factory) {
       if (debugMode) debugpanel.textContent = JSON.stringify(diag());
     }
     if (playing) {
-      const name = hit ? blockName(hit.block) : '';
+      const name = hit ? bName(hit.block) : '';
       if (name !== lastHitName) {
         $('target').textContent = name;
         lastHitName = name;
       }
       const deg = (((-player.yaw * 180 / Math.PI) % 360) + 360) % 360;
-      $('compass').textContent = ['N · 北', 'NE · 東北', 'E · 東', 'SE · 東南', 'S · 南', 'SW · 西南', 'W · 西', 'NW · 西北'][Math.round(deg / 45) % 8];
+      const dirs = COMPASS[settings.language] ?? COMPASS['zh-Hant'];
+      $('compass').textContent = dirs[Math.round(deg / 45) % 8];
     }
     if (noticeUntil && now > noticeUntil) {
       $('notice').classList.remove('on');
@@ -3081,8 +3587,8 @@ return { start };
 })();
 
 // ---- main.js ----
-const __m14 = (() => {
-const { start } = __m13;
+const __m16 = (() => {
+const { start } = __m15;
 const { Renderer } = __m12;
 
 

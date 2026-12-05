@@ -1,21 +1,23 @@
-// 遊戲主迴圈、輸入、存檔、設定與 UI。
+// 遊戲主迴圈、輸入、存檔、設定、創造／生存玩法與 UI。
 import { HEIGHT, B, key, chunkCoord } from './constants.js';
-import { DEFAULT_HOTBAR, blockOf, blockName, blockTile } from './blocks.js';
+import { BLOCKS, DEFAULT_HOTBAR, blockOf, blockName, blockTile } from './blocks.js';
 import { elevation, findSpawn } from './worldgen.js';
 import { seedOf } from './noise.js';
 import { World } from './world.js';
 import { meshChunk, ATLAS_COLS } from './mesh.js';
 import { atlas } from './textures.js';
-import { Player, collides, overlaps, ray } from './physics.js';
+import { Player, collides, overlaps, ray, fallDamage } from './physics.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { WORLDS_KEY, worldKey, serialize, deserialize, summaryOf } from './save.js';
+import { createInventory, normalizeInventory, addItem, removeItem, countItem, canCraft, craft, RECIPES, MAX_STACK } from './inventory.js';
 
 const $ = (id) => document.getElementById(id);
 const input = (id) => $(id);
+const RING_C = 87.96;
 
 export function start(factory) {
   const canvas = $('view'), menu = $('menu'), hud = $('hud'), play = $('play'), seed = input('seed'),
-    worldname = input('worldname'), newworld = $('newworld'), debugpanel = $('debugpanel');
+    worldname = input('worldname'), modeSelect = $('mode'), newworld = $('newworld'), debugpanel = $('debugpanel');
   let renderer;
   try {
     renderer = factory(canvas);
@@ -39,10 +41,16 @@ export function start(factory) {
     acc = 0, noticeUntil = 0, frames = 0, fps = 0, frameMs = 0, lastStat = performance.now(), last = lastStat,
     lastAutoSave = lastStat, lastJob = 0, maxJob = 0, preview = true,
     targets = world.target(0, 0, settings.radius), targetKey = '', lastHitName = '',
-    currentWorldId = null, currentWorldName = '', currentSeedText = seed.value, worldCreated = 0, worldTime = 0.22;
-  const hotbar = [...DEFAULT_HOTBAR];
+    currentWorldId = null, currentWorldName = '', currentSeedText = seed.value, worldCreated = 0, worldTime = 0.22,
+    mode = modeSelect.value === 'survival' ? 'survival' : 'creative',
+    inventory = createInventory(), health = 20, oxygen = 10, lastDamageAgo = 99, drownAcc = 0, regenAcc = 0,
+    spawn = { x: 0.5, y: 44, z: 0.5 }, dead = false, modalMode = null,
+    mouseHeld = false, mineTarget = '', mineProgress = 0, invSwapIdx = -1;
 
+  const hotbar = [...DEFAULT_HOTBAR];
   const keys = new Set();
+  const a = atlas();
+
   const show = (s) => {
     $('notice').textContent = s;
     $('notice').classList.add('on');
@@ -53,6 +61,48 @@ export function start(factory) {
   const resize = () => renderer.resize(innerWidth, innerHeight, Math.min(1, devicePixelRatio || 1) * settings.quality);
   addEventListener('resize', resize);
   resize();
+
+  function makeIcon(blkId, size = 16) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 16;
+    c.style.width = `${size}px`;
+    c.style.height = `${size}px`;
+    if (blkId > 0) {
+      const tIdx = blockTile(blkId, 2);
+      c.getContext('2d').drawImage(a, (tIdx % ATLAS_COLS) * 16, Math.floor(tIdx / ATLAS_COLS) * 16, 16, 16, 0, 0, 16, 16);
+    }
+    return c;
+  }
+
+  function renderVitals() {
+    if (mode !== 'survival') return;
+    let hStr = '';
+    for (let i = 0; i < 10; i++) {
+      const hp = health - i * 2;
+      hStr += hp >= 2 ? '♥' : hp === 1 ? '❥' : '♡';
+    }
+    $('hearts').textContent = `${hStr} ${health}/20`;
+    if (oxygen < 9.95 || player.submerged(world)) {
+      const bubbles = Math.max(0, Math.ceil(oxygen));
+      $('oxygen').textContent = `氣泡 ${'●'.repeat(bubbles)}${'○'.repeat(10 - bubbles)}`;
+    } else {
+      $('oxygen').textContent = '';
+    }
+  }
+
+  function syncModeUI() {
+    $('modeTag').textContent = mode === 'survival' ? '生存探索' : '自由創造';
+    $('hudMode').textContent = mode === 'survival' ? '無盡之境 · 生存探索' : '無盡之境 · 自由創造';
+    $('vitals').hidden = mode !== 'survival';
+    renderVitals();
+  }
+  modeSelect.onchange = () => {
+    if (!started) {
+      mode = modeSelect.value === 'survival' ? 'survival' : 'creative';
+      syncModeUI();
+      renderHotbar();
+    }
+  };
 
   function readWorldsIndex() {
     if (!storageOk) return [];
@@ -76,23 +126,24 @@ export function start(factory) {
   }
 
   function writeCurrentWorld() {
-    if (!started || !currentWorldId) return false;
-    if (!storageOk) return false;
+    if (!started || !currentWorldId || !storageOk) return false;
     const now = Date.now();
     const data = {
       id: currentWorldId,
       name: currentWorldName,
       seedText: currentSeedText,
       seed: world.seed,
-      mode: 'creative',
+      mode,
       gen: 2,
       created: worldCreated || now,
       updated: now,
       player: { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, pitch: player.pitch },
+      spawn: { ...spawn },
+      health,
       time: worldTime,
       world,
       hotbar: [...hotbar],
-      inventory: null,
+      inventory: mode === 'survival' ? inventory : null,
     };
     const json = serialize(data);
     try {
@@ -114,6 +165,13 @@ export function start(factory) {
     return ok;
   }
 
+  function resetMining() {
+    mineTarget = '';
+    mineProgress = 0;
+    $('mineRing').hidden = true;
+    $('mineArc').setAttribute('stroke-dashoffset', String(RING_C));
+  }
+
   function reset(s) {
     for (const k of world.chunks.keys()) renderer.remove(k);
     world = new World(seedOf(s));
@@ -122,6 +180,7 @@ export function start(factory) {
     world.load(chunkCoord(sp.x), chunkCoord(sp.z));
     player.pos = { x: sp.x + .5, y: sp.y, z: sp.z + .5 };
     while (collides(world, player.pos) && player.pos.y < HEIGHT + 1) player.pos.y++;
+    spawn = { ...player.pos };
     player.pitch = -.08;
     let best = Infinity;
     player.yaw = .72;
@@ -137,6 +196,15 @@ export function start(factory) {
     acc = 0;
     hit = null;
     preview = true;
+    dead = false;
+    modalMode = null;
+    health = 20;
+    oxygen = 10;
+    lastDamageAgo = 99;
+    drownAcc = 0;
+    regenAcc = 0;
+    inventory = createInventory();
+    resetMining();
     updateTargets();
   }
 
@@ -157,7 +225,6 @@ export function start(factory) {
 
   function scheduleChunkJob() {
     const t = performance.now();
-    // 優先網格化四鄰皆已載入的髒區塊
     const neighborReady = targets.find(a =>
       world.dirty.has(key(a.cx, a.cz)) &&
       [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) =>
@@ -184,23 +251,27 @@ export function start(factory) {
     ready = targets.every(a => world.chunks.has(key(a.cx, a.cz))) && world.dirty.size === 0;
   }
 
-  const a = atlas();
   function renderHotbar() {
     const bar = $('hotbar');
     bar.innerHTML = '';
     for (let i = 1; i <= 9; i++) {
       const b = document.createElement('button');
       b.className = 'slot';
-      const blkId = hotbar[i - 1];
-      b.title = blockName(blkId);
-      b.setAttribute('aria-label', blockName(blkId));
+      const slot = mode === 'survival' ? inventory[i - 1] : null;
+      const blkId = mode === 'survival' ? (slot ? slot.id : 0) : hotbar[i - 1];
+      const title = blkId ? blockName(blkId) : '空槽';
+      b.title = title;
+      b.setAttribute('aria-label', title);
       const n = document.createElement('b');
       n.textContent = String(i);
-      const c = document.createElement('canvas');
-      c.width = c.height = 16;
-      const tIdx = blockTile(blkId, 2);
-      c.getContext('2d').drawImage(a, (tIdx % ATLAS_COLS) * 16, Math.floor(tIdx / ATLAS_COLS) * 16, 16, 16, 0, 0, 16, 16);
-      b.append(n, c);
+      b.append(n);
+      if (blkId) b.append(makeIcon(blkId, 28));
+      if (mode === 'survival' && slot && slot.count > 0) {
+        const cnt = document.createElement('span');
+        cnt.className = 'cnt';
+        cnt.textContent = String(slot.count);
+        b.append(cnt);
+      }
       b.addEventListener('mousedown', e => e.stopPropagation());
       b.onclick = () => choose(i);
       bar.append(b);
@@ -211,9 +282,181 @@ export function start(factory) {
   function choose(n) {
     selected = ((n - 1 + 9) % 9) + 1;
     Array.from($('hotbar').children).forEach((x, i) => x.classList.toggle('active', i + 1 === selected));
-    $('selected').textContent = `${blockName(hotbar[selected - 1])} · ∞`;
+    if (mode === 'survival') {
+      const s = inventory[selected - 1];
+      $('selected').textContent = s ? `${blockName(s.id)} × ${s.count}` : '空手';
+    } else {
+      $('selected').textContent = `${blockName(hotbar[selected - 1])} · ∞`;
+    }
   }
   renderHotbar();
+  syncModeUI();
+
+  function renderInvModal() {
+    const body = $('invBody');
+    body.innerHTML = '';
+    if (mode === 'creative') {
+      $('invTitle').textContent = '方塊選擇器';
+      const grid = document.createElement('div');
+      grid.className = 'inv-grid';
+      for (const blk of BLOCKS.filter(b => b.placeable)) {
+        const btn = document.createElement('button');
+        btn.className = 'inv-slot';
+        if (hotbar[selected - 1] === blk.id) btn.classList.add('pick');
+        btn.title = blk.name;
+        btn.setAttribute('aria-label', blk.name);
+        btn.append(makeIcon(blk.id, 26));
+        btn.onclick = () => {
+          hotbar[selected - 1] = blk.id;
+          renderHotbar();
+          closeInventory(true);
+          show(`已放入第 ${selected} 格：${blk.name}`);
+        };
+        grid.append(btn);
+      }
+      body.append(grid);
+      return;
+    }
+
+    $('invTitle').textContent = '物品欄與合成';
+    const tip = document.createElement('div');
+    tip.className = 'inv-sep';
+    tip.textContent = invSwapIdx >= 0 ? '再點擊另一格即可交換或合併堆疊' : '上方 9 格為熱鍵列，下方 27 格為背包（點擊格子可整理）';
+    body.append(tip);
+
+    const grid = document.createElement('div');
+    grid.className = 'inv-grid';
+    for (let i = 0; i < inventory.length; i++) {
+      const s = inventory[i];
+      const btn = document.createElement('button');
+      btn.className = 'inv-slot';
+      if (i < 9) btn.classList.add('hot');
+      if (invSwapIdx === i) btn.classList.add('pick');
+      btn.title = s ? `${blockName(s.id)} × ${s.count}` : '空格';
+      if (s) {
+        btn.append(makeIcon(s.id, 24));
+        const cnt = document.createElement('span');
+        cnt.className = 'cnt';
+        cnt.textContent = String(s.count);
+        btn.append(cnt);
+      }
+      btn.onclick = () => {
+        if (invSwapIdx < 0) {
+          if (inventory[i]) invSwapIdx = i;
+        } else if (invSwapIdx === i) {
+          invSwapIdx = -1;
+        } else {
+          const aSlot = inventory[invSwapIdx], bSlot = inventory[i];
+          if (aSlot && bSlot && aSlot.id === bSlot.id && bSlot.count < MAX_STACK) {
+            const mv = Math.min(aSlot.count, MAX_STACK - bSlot.count);
+            bSlot.count += mv;
+            aSlot.count -= mv;
+            if (aSlot.count <= 0) inventory[invSwapIdx] = null;
+          } else {
+            inventory[invSwapIdx] = bSlot;
+            inventory[i] = aSlot;
+          }
+          invSwapIdx = -1;
+        }
+        renderHotbar();
+        renderInvModal();
+      };
+      grid.append(btn);
+    }
+    body.append(grid);
+
+    const cHead = document.createElement('div');
+    cHead.className = 'inv-sep';
+    cHead.textContent = '簡易合成（點擊立即製作）';
+    body.append(cHead);
+
+    const cList = document.createElement('div');
+    cList.className = 'craft-list';
+    for (const r of RECIPES) {
+      const btn = document.createElement('button');
+      btn.className = 'craft-btn';
+      btn.disabled = !canCraft(inventory, r);
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = r.name;
+      const costSpan = document.createElement('span');
+      costSpan.className = 'craft-cost';
+      costSpan.textContent = r.cost.map(([id, q]) => `${blockName(id)} ${countItem(inventory, id)}/${q}`).join(' + ');
+      btn.append(nameSpan, costSpan);
+      btn.onclick = () => {
+        if (craft(inventory, r)) {
+          renderHotbar();
+          renderInvModal();
+        }
+      };
+      cList.append(btn);
+    }
+    body.append(cList);
+  }
+
+  function openInventory() {
+    if (!playing || dead) return;
+    modalMode = 'inventory';
+    playing = false;
+    keys.clear();
+    mouseHeld = false;
+    resetMining();
+    invSwapIdx = -1;
+    renderInvModal();
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    $('invDialog').showModal();
+  }
+
+  function closeInventory(resume = true) {
+    modalMode = null;
+    if ($('invDialog').open) $('invDialog').close();
+    if (resume && started && !dead) lock(true);
+  }
+
+  $('invClose').onclick = () => closeInventory(true);
+  $('invDialog').addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeInventory(true);
+  });
+
+  function applyDamage(amount, reason) {
+    if (mode !== 'survival' || dead || amount <= 0) return;
+    health = Math.max(0, health - amount);
+    lastDamageAgo = 0;
+    regenAcc = 0;
+    renderVitals();
+    if (health === 0) triggerDeath(reason);
+  }
+
+  function triggerDeath(reason) {
+    dead = true;
+    modalMode = 'dead';
+    playing = false;
+    keys.clear();
+    mouseHeld = false;
+    resetMining();
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    $('deathReason').textContent = `${reason}。你的物品欄與世界進度皆已保留。`;
+    $('deathOverlay').hidden = false;
+    autosave(false);
+  }
+
+  $('respawn').onclick = () => {
+    health = 20;
+    oxygen = 10;
+    lastDamageAgo = 99;
+    drownAcc = 0;
+    regenAcc = 0;
+    dead = false;
+    modalMode = null;
+    $('deathOverlay').hidden = true;
+    player.pos = { ...spawn };
+    player.vy = 0;
+    player.fallStartY = null;
+    updateTargets();
+    renderVitals();
+    autosave(false);
+    lock(true);
+  };
 
   function loadSavedWorld(id) {
     if (!storageOk) return;
@@ -240,10 +483,23 @@ export function start(factory) {
     currentSeedText = data.seedText;
     worldCreated = data.created;
     worldTime = data.time;
-    const savedBar = Array.isArray(data.hotbar) && data.hotbar.length === 9 && data.hotbar.every(id => blockOf(id).placeable)
+    mode = data.mode === 'survival' ? 'survival' : 'creative';
+    inventory = normalizeInventory(data.inventory);
+    health = data.health ?? 20;
+    if (health <= 0) health = 20;
+    oxygen = 10;
+    lastDamageAgo = 99;
+    drownAcc = 0;
+    regenAcc = 0;
+    dead = false;
+    modalMode = null;
+    $('deathOverlay').hidden = true;
+    spawn = data.spawn ?? { x: data.player.x, y: data.player.y, z: data.player.z };
+    const savedBar = Array.isArray(data.hotbar) && data.hotbar.length === 9 && data.hotbar.every(bid => blockOf(bid).placeable)
       ? data.hotbar : DEFAULT_HOTBAR;
     hotbar.splice(0, 9, ...savedBar);
-    renderHotbar();
+    modeSelect.value = mode;
+    modeSelect.disabled = true;
     seed.value = data.seedText || String(data.seed);
     worldname.value = data.name;
     seed.disabled = true;
@@ -258,6 +514,8 @@ export function start(factory) {
     hit = null;
     preview = true;
     started = true;
+    syncModeUI();
+    renderHotbar();
     updateTargets();
     lock();
   }
@@ -284,7 +542,8 @@ export function start(factory) {
       const sub = document.createElement('div');
       sub.className = 'world-sub';
       const dt = item.updated ? new Date(item.updated).toLocaleString('zh-Hant', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-      sub.textContent = `${item.seedText || '無種子文字'} · ${dt}`;
+      const mLabel = item.mode === 'survival' ? '生存' : '創造';
+      sub.textContent = `${mLabel} · ${item.seedText || '無種子文字'} · ${dt}`;
       meta.append(title, sub);
 
       const btns = document.createElement('div');
@@ -344,6 +603,7 @@ export function start(factory) {
           seed.disabled = false;
           $('random').disabled = false;
           worldname.disabled = false;
+          modeSelect.disabled = false;
           newworld.hidden = true;
           play.innerHTML = '開始探索 <span>→</span>';
           $('menu-label').textContent = '開啟你的旅程';
@@ -389,6 +649,8 @@ export function start(factory) {
   function pause() {
     playing = false;
     keys.clear();
+    mouseHeld = false;
+    resetMining();
     autosave(false);
     renderWorlds();
     hud.hidden = true;
@@ -399,27 +661,40 @@ export function start(factory) {
     seed.disabled = true;
     $('random').disabled = true;
     worldname.disabled = true;
+    modeSelect.disabled = true;
   }
 
-  function lock() {
+  function lock(fallbackPause = false) {
     try {
       const p = canvas.requestPointerLock();
-      if (p && typeof p.catch === 'function') p.catch(() => { $('error').textContent = '無法鎖定滑鼠，請再次點擊開始。'; });
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          $('error').textContent = '無法鎖定滑鼠，請再次點擊開始。';
+          if (fallbackPause) pause();
+        });
+      }
     } catch {
       $('error').textContent = '瀏覽器不支援滑鼠鎖定。';
+      if (fallbackPause) pause();
     }
   }
 
   play.onclick = () => {
     if (!started) {
       if (world.seed !== seedOf(seed.value)) reset(seed.value);
+      mode = modeSelect.value === 'survival' ? 'survival' : 'creative';
       const idx = readWorldsIndex();
       currentWorldId = `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
       currentWorldName = worldname.value.trim() || `世界 ${idx.length + 1}`;
       currentSeedText = seed.value;
       worldCreated = Date.now();
       worldTime = 0.22;
+      health = 20;
+      oxygen = 10;
+      inventory = createInventory();
       started = true;
+      syncModeUI();
+      renderHotbar();
       writeCurrentWorld();
       renderWorlds();
     }
@@ -434,11 +709,14 @@ export function start(factory) {
     seed.disabled = false;
     $('random').disabled = false;
     worldname.disabled = false;
+    modeSelect.disabled = false;
     newworld.hidden = true;
     play.innerHTML = '開始探索 <span>→</span>';
     $('menu-label').textContent = '開啟你的旅程';
     worldname.value = '';
     reset(seed.value);
+    syncModeUI();
+    renderHotbar();
     renderWorlds();
   };
 
@@ -451,17 +729,34 @@ export function start(factory) {
 
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === canvas) {
+      if ($('invDialog').open) $('invDialog').close();
+      if (!dead) $('deathOverlay').hidden = true;
+      modalMode = null;
       playing = true;
       preview = false;
       menu.hidden = true;
       hud.hidden = false;
       keys.clear();
       $('error').textContent = '';
-    } else if (started) pause();
+    } else if (started) {
+      if (modalMode !== null) {
+        playing = false;
+        keys.clear();
+        mouseHeld = false;
+        resetMining();
+      } else {
+        pause();
+      }
+    }
   });
-  document.addEventListener('pointerlockerror', () => { $('error').textContent = '滑鼠鎖定失敗；請再次點擊開始。'; });
+  document.addEventListener('pointerlockerror', () => {
+    $('error').textContent = '滑鼠鎖定失敗；請再次點擊開始。';
+    if (started && !playing && !modalMode) pause();
+  });
   addEventListener('blur', () => {
     keys.clear();
+    mouseHeld = false;
+    resetMining();
     if (playing) document.exitPointerLock();
   });
   document.addEventListener('visibilitychange', () => {
@@ -477,10 +772,30 @@ export function start(factory) {
   });
 
   document.addEventListener('keydown', e => {
-    if (!playing) return;
-    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
+    if ($('invDialog').open) {
+      if (e.code === 'KeyE') {
+        e.preventDefault();
+        closeInventory(true);
+      }
+      return;
+    }
+    const el = document.activeElement;
+    const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
+    if (typing || document.querySelector('dialog[open]') || dead || !playing) return;
+
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) {
       e.preventDefault();
       keys.add(e.code);
+    }
+    if (e.code === 'KeyE') {
+      e.preventDefault();
+      openInventory();
+      return;
+    }
+    if (e.code === 'KeyF' && mode === 'creative') {
+      player.flying = !player.flying;
+      player.vy = 0;
+      show(player.flying ? '飛行模式：開啟（Space 上升 / C 下降）' : '飛行模式：關閉');
     }
     if (/^Digit[1-9]$/.test(e.code)) choose(Number(e.code.slice(-1)));
   });
@@ -493,39 +808,81 @@ export function start(factory) {
   }, { passive: false });
   document.addEventListener('contextmenu', e => { if (playing) e.preventDefault(); });
 
-  function modify(button) {
+  function breakBlock(h) {
+    if (!blockOf(h.block).breakable) {
+      show(`${blockName(h.block)}不可破壞`);
+      return false;
+    }
+    const drop = blockOf(h.block).drop;
+    const ok = world.set(h.x, h.y, h.z, B.Air);
+    if (!ok) {
+      show('修改失敗（可能已達上限）');
+      return false;
+    }
+    ready = false;
+    if (mode === 'survival' && drop > 0) {
+      addItem(inventory, drop, 1);
+      renderHotbar();
+    }
+    return true;
+  }
+
+  function placeBlock() {
     hit = ray(world, player.eye(), player.direction());
     if (!hit) return false;
-    if (button === 0) {
-      if (!blockOf(hit.block).breakable) {
-        show(`${blockName(hit.block)}不可破壞`);
-        return false;
-      }
-      const ok = world.set(hit.x, hit.y, hit.z, B.Air);
-      if (!ok) show('修改失敗（可能已達上限）');
-      else ready = false;
-      return ok;
+    const p = hit.prev;
+    if (overlaps(player.pos, p.x, p.y, p.z)) {
+      show('不能將方塊放在自己身上');
+      return false;
     }
-    if (button === 2) {
-      const p = hit.prev;
-      if (overlaps(player.pos, p.x, p.y, p.z)) {
-        show('不能將方塊放在自己身上');
-        return false;
-      }
-      const b = world.get(p.x, p.y, p.z);
-      if (b !== B.Air && b !== B.Water) return false;
-      const ok = world.set(p.x, p.y, p.z, hotbar[selected - 1]);
-      if (!ok) show('無法放置（世界邊界或修改上限）');
-      else ready = false;
-      return ok;
+    const b = world.get(p.x, p.y, p.z);
+    if (b !== B.Air && b !== B.Water) return false;
+
+    const slot = mode === 'survival' ? inventory[selected - 1] : null;
+    const blkId = mode === 'survival' ? (slot ? slot.id : 0) : hotbar[selected - 1];
+    if (!blkId) return false;
+
+    const ok = world.set(p.x, p.y, p.z, blkId);
+    if (!ok) {
+      show('無法放置（世界邊界或修改上限）');
+      return false;
     }
-    return false;
+    ready = false;
+    if (mode === 'survival') {
+      removeItem(inventory, selected - 1, 1);
+      renderHotbar();
+    }
+    return true;
   }
 
   canvas.addEventListener('mousedown', e => {
-    if (playing && (e.button === 0 || e.button === 2)) {
-      e.preventDefault();
-      modify(e.button);
+    if (!playing) {
+      if (started && !dead && !modalMode && menu.hidden) lock(true);
+      return;
+    }
+    if (e.button === 0 || e.button === 1 || e.button === 2) e.preventDefault();
+    if (e.button === 0) {
+      if (mode === 'creative') {
+        hit = ray(world, player.eye(), player.direction());
+        if (hit) breakBlock(hit);
+      } else {
+        mouseHeld = true;
+      }
+    } else if (e.button === 2) {
+      placeBlock();
+    } else if (e.button === 1 && mode === 'creative') {
+      hit = ray(world, player.eye(), player.direction());
+      if (hit && blockOf(hit.block).placeable) {
+        hotbar[selected - 1] = hit.block;
+        renderHotbar();
+        show(`已吸取：${blockName(hit.block)}`);
+      }
+    }
+  });
+  addEventListener('mouseup', e => {
+    if (e.button === 0) {
+      mouseHeld = false;
+      resetMining();
     }
   });
 
@@ -534,7 +891,6 @@ export function start(factory) {
   }
   document.querySelectorAll('dialog .close').forEach(b => b.onclick = () => b.closest('dialog').close());
 
-  // 套用設定到 UI
   input('radius').value = String(settings.radius);
   $('radOut').textContent = String(settings.radius);
   $('quality').value = String(settings.quality);
@@ -584,7 +940,7 @@ export function start(factory) {
   if (debugMode) debugpanel.hidden = false;
 
   const diag = () => ({
-    fps, frameMs, playing, ready, seed: world.seed, position: { ...player.pos }, grounded: player.grounded,
+    fps, frameMs, playing, ready, mode, health, seed: world.seed, position: { ...player.pos }, grounded: player.grounded,
     loaded: world.chunks.size, dirty: world.dirty.size, edits: world.editCount, changes: world.changes,
     center: [chunkCoord(player.pos.x), chunkCoord(player.pos.z)], metrics: { ...metrics }, maxJob,
     renderer: renderer.name, selected, hit: hit ? { ...hit } : null,
@@ -598,6 +954,7 @@ export function start(factory) {
         teleport(x, y, z) {
           player.pos = { x: Number(x), y: Number(y), z: Number(z) };
           player.vy = 0;
+          player.fallStartY = null;
           updateTargets();
           return { ...player.pos };
         },
@@ -625,15 +982,66 @@ export function start(factory) {
     const raw = (now - last) / 1000;
     last = now;
     const dt = Math.min(.05, Math.max(0, raw));
-    if (playing) {
+    if (playing && !dead) {
       worldTime = (worldTime + dt / 1200) % 1;
       acc += dt;
       while (acc >= 1 / 120) {
         player.step(world, 1 / 120, keys);
+        if (mode === 'survival' && !dead) {
+          const dmg = fallDamage(player.lastFallDist);
+          if (dmg > 0) applyDamage(dmg, '從高處墜落');
+        }
         acc -= 1 / 120;
       }
       updateTargets();
       hit = ray(world, player.eye(), player.direction());
+
+      if (mode === 'survival' && !dead) {
+        // 長按挖掘進度
+        if (mouseHeld && hit && blockOf(hit.block).breakable) {
+          const tk = `${hit.x},${hit.y},${hit.z}`;
+          if (tk !== mineTarget) {
+            mineTarget = tk;
+            mineProgress = 0;
+          }
+          mineProgress += dt / Math.max(0.05, blockOf(hit.block).hardness);
+          $('mineRing').hidden = false;
+          $('mineArc').setAttribute('stroke-dashoffset', (RING_C * (1 - Math.min(1, mineProgress))).toFixed(2));
+          if (mineProgress >= 1) {
+            breakBlock(hit);
+            resetMining();
+          }
+        } else {
+          resetMining();
+        }
+
+        // 氧氣、溺水與生命恢復
+        if (player.submerged(world)) {
+          oxygen = Math.max(0, oxygen - dt);
+          if (oxygen === 0) {
+            drownAcc += dt;
+            if (drownAcc >= 1) {
+              drownAcc -= 1;
+              applyDamage(1, '在水中溺水');
+            }
+          }
+        } else {
+          oxygen = Math.min(10, oxygen + dt * 2.5);
+          drownAcc = 0;
+        }
+        lastDamageAgo += dt;
+        if (lastDamageAgo >= 5 && health > 0 && health < 20) {
+          regenAcc += dt;
+          if (regenAcc >= 4) {
+            regenAcc -= 4;
+            health = Math.min(20, health + 1);
+          }
+        } else {
+          regenAcc = 0;
+        }
+        renderVitals();
+      }
+
       if (now - lastAutoSave >= 30000) {
         lastAutoSave = now;
         autosave(true);

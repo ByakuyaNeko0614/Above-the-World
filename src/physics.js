@@ -1,10 +1,14 @@
-// 玩家物理、碰撞與射線檢測（純邏輯，不碰 DOM）。
+// 玩家物理、碰撞、射線檢測、飛行與摔落判定（純邏輯，不碰 DOM）。
 import { B } from './constants.js';
 import { isSolid } from './blocks.js';
 
 export const WIDTH = .30;
 export const BODY = 1.72;
 export const EYE = 1.58;
+
+export function fallDamage(dist) {
+  return dist > 3.5 ? Math.max(0, Math.round(dist - 3.5)) : 0;
+}
 
 export function overlaps(p, x, y, z) {
   return p.x + WIDTH > x && p.x - WIDTH < x + 1 && p.y + BODY > y && p.y < y + 1 && p.z + WIDTH > z && p.z - WIDTH < z + 1;
@@ -23,6 +27,9 @@ export class Player {
   pos = { x: .5, y: 60, z: .5 };
   vy = 0;
   grounded = false;
+  flying = false;
+  fallStartY = null;
+  lastFallDist = 0;
   yaw = 0;
   pitch = 0;
 
@@ -35,17 +42,44 @@ export class Player {
     return { ...this.pos, y: this.pos.y + EYE };
   }
 
+  submerged(w) {
+    return w.get(Math.floor(this.pos.x), Math.floor(this.pos.y + EYE), Math.floor(this.pos.z)) === B.Water;
+  }
+
   step(w, dt, keys) {
+    this.lastFallDist = 0;
     const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS')),
       right = Number(keys.has('KeyD')) - Number(keys.has('KeyA')),
-      l = Math.hypot(forward, right) || 1,
-      water = w.get(Math.floor(this.pos.x), Math.floor(this.pos.y + .6), Math.floor(this.pos.z)) === B.Water,
+      l = Math.hypot(forward, right) || 1;
+
+    if (this.flying) {
+      const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 13 : 8.5) / l;
+      const dx = (right * Math.cos(this.yaw) - forward * Math.sin(this.yaw)) * speed * dt,
+        dz = (-right * Math.sin(this.yaw) - forward * Math.cos(this.yaw)) * speed * dt;
+      this.vy = (Number(keys.has('Space')) - Number(keys.has('KeyC'))) * 8;
+      this.move(w, 'x', dx);
+      this.move(w, 'z', dz);
+      this.move(w, 'y', this.vy * dt);
+      this.grounded = false;
+      this.fallStartY = null;
+      return;
+    }
+
+    const water = w.get(Math.floor(this.pos.x), Math.floor(this.pos.y + .6), Math.floor(this.pos.z)) === B.Water,
       speed = (water ? 2.8 : keys.has('ShiftLeft') || keys.has('ShiftRight') ? 7.5 : 4.5) / l;
     const dx = (right * Math.cos(this.yaw) - forward * Math.sin(this.yaw)) * speed * dt,
       dz = (-right * Math.sin(this.yaw) - forward * Math.cos(this.yaw)) * speed * dt;
+
+    if (water) {
+      this.fallStartY = null;
+    } else if (!this.grounded) {
+      this.fallStartY = this.fallStartY === null ? this.pos.y : Math.max(this.fallStartY, this.pos.y);
+    }
+
     if (keys.has('Space') && this.grounded) {
       this.vy = 7.2;
       this.grounded = false;
+      this.fallStartY = this.pos.y;
     }
     if (water && keys.has('Space')) this.vy = Math.min(3.3, this.vy + 18 * dt);
     else this.vy = Math.max(water ? -2.4 : -28, this.vy - (water ? 5 : 20) * dt);
@@ -54,7 +88,15 @@ export class Player {
     const dy = this.vy * dt;
     this.grounded = false;
     if (!this.move(w, 'y', dy)) {
-      if (dy < 0) this.grounded = true;
+      if (dy < 0) {
+        this.grounded = true;
+        if (!water && this.fallStartY !== null) {
+          this.lastFallDist = Math.max(0, this.fallStartY - this.pos.y);
+        }
+        this.fallStartY = null;
+      } else if (this.fallStartY !== null) {
+        this.fallStartY = Math.min(this.fallStartY, this.pos.y);
+      }
       this.vy = 0;
     }
   }

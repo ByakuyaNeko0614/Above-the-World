@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SIZE, HEIGHT, B, index } from '../src/constants.js';
+import { World } from '../src/world.js';
+import { Player, fallDamage } from '../src/physics.js';
+import { serialize, deserialize } from '../src/save.js';
+import {
+  INV_SIZE, MAX_STACK, RECIPES,
+  createInventory, normalizeInventory, addItem, removeItem, countItem, consumeItems, canCraft, craft,
+} from '../src/inventory.js';
+
+test('物品欄堆疊、上限 64 與消耗', () => {
+  const inv = createInventory();
+  assert.equal(inv.length, INV_SIZE);
+  assert.equal(addItem(inv, B.Stone, 50), 0);
+  assert.equal(addItem(inv, B.Stone, 30), 0);
+  assert.equal(inv[0].count, MAX_STACK);
+  assert.equal(inv[1].count, 16);
+  assert.equal(countItem(inv, B.Stone), 80);
+
+  assert.equal(removeItem(inv, 1, 16), true);
+  assert.equal(inv[1], null);
+  assert.equal(removeItem(inv, 0, 100), false);
+  assert.equal(consumeItems(inv, [[B.Stone, 20]]), true);
+  assert.equal(countItem(inv, B.Stone), 44);
+});
+
+test('合成配方與材料不足判定', () => {
+  const inv = createInventory();
+  const planksRecipe = RECIPES.find(r => r.id === 'planks_oak');
+  const glassRecipe = RECIPES.find(r => r.id === 'glass');
+  assert.equal(canCraft(inv, planksRecipe), false);
+
+  addItem(inv, B.Log, 2);
+  assert.equal(canCraft(inv, planksRecipe), true);
+  assert.equal(craft(inv, planksRecipe), true);
+  assert.equal(countItem(inv, B.Log), 1);
+  assert.equal(countItem(inv, B.Planks), 4);
+
+  addItem(inv, B.Sand, 1);
+  assert.equal(canCraft(inv, glassRecipe), false, '缺少煤礦應不可合成');
+  addItem(inv, B.CoalOre, 1);
+  assert.equal(craft(inv, glassRecipe), true);
+  assert.equal(countItem(inv, B.Glass), 1);
+});
+
+test('摔落傷害計算與 Player 飛行／落地落差', () => {
+  assert.equal(fallDamage(3.0), 0);
+  assert.equal(fallDamage(3.5), 0);
+  assert.equal(fallDamage(4.5), 1);
+  assert.equal(fallDamage(8.5), 5);
+
+  const w = new World(1);
+  const blocks = new Uint8Array(SIZE * SIZE * HEIGHT);
+  for (let z = 0; z < SIZE; z++)
+    for (let x = 0; x < SIZE; x++)
+      for (let y = 0; y <= 10; y++) blocks[index(x, y, z)] = B.Stone;
+  w.chunks.set('0,0', { cx: 0, cz: 0, blocks });
+
+  const p = new Player();
+  p.pos = { x: 4.5, y: 11, z: 4.5 };
+  p.flying = true;
+  p.step(w, 0.25, new Set(['Space']));
+  assert.ok(p.pos.y > 12, '飛行時 Space 應上升');
+  p.flying = false;
+
+  p.pos = { x: 4.5, y: 20, z: 4.5 };
+  p.vy = 0;
+  let maxFall = 0;
+  for (let i = 0; i < 400; i++) {
+    p.step(w, 1 / 120, new Set());
+    if (p.lastFallDist > maxFall) maxFall = p.lastFallDist;
+  }
+  assert.equal(p.grounded, true);
+  assert.ok(Math.abs(maxFall - 9) < 0.2, `預期落差約 9，實際 ${maxFall}`);
+});
+
+test('生存存檔序列化與還原', () => {
+  const inv = createInventory();
+  addItem(inv, B.Bricks, 12);
+  const json = serialize({
+    id: 'w_surv',
+    name: '生存測試',
+    seedText: 'horizon-08',
+    seed: 123,
+    mode: 'survival',
+    gen: 2,
+    health: 14,
+    spawn: { x: 2.5, y: 40, z: 3.5 },
+    player: { x: 5.5, y: 42, z: 6.5, yaw: 0.5, pitch: 0.1 },
+    inventory: inv,
+  });
+  const res = deserialize(json);
+  assert.equal(res.ok, true);
+  assert.equal(res.data.mode, 'survival');
+  assert.equal(res.data.health, 14);
+  assert.deepEqual(res.data.spawn, { x: 2.5, y: 40, z: 3.5 });
+  const restoredInv = normalizeInventory(res.data.inventory);
+  assert.deepEqual(restoredInv[0], { id: B.Bricks, count: 12 });
+});

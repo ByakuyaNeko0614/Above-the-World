@@ -38,6 +38,10 @@ export function serialize(state) {
       pitch: finite(state.player?.pitch, 0),
     },
     time: finite(state.time, 0),
+    health: Math.max(0, Math.min(20, finite(state.health, 20))),
+    spawn: state.spawn && Number.isFinite(state.spawn.x) && Number.isFinite(state.spawn.y) && Number.isFinite(state.spawn.z)
+      ? { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z }
+      : null,
     edits,
     hotbar: Array.isArray(state.hotbar) ? state.hotbar.slice(0, 9) : [1, 2, 3, 4, 5, 6, 7],
     inventory: state.inventory ?? null,
@@ -99,6 +103,10 @@ export function deserialize(json) {
         pitch: Math.max(-1.53, Math.min(1.53, finite(data.player.pitch, 0))),
       },
       time: finite(data.time, 0),
+      health: Math.max(0, Math.min(20, finite(data.health, 20))),
+      spawn: data.spawn && Number.isFinite(data.spawn.x) && Number.isFinite(data.spawn.y) && Number.isFinite(data.spawn.z)
+        ? { x: data.spawn.x, y: data.spawn.y, z: data.spawn.z }
+        : null,
       edits: data.edits,
       hotbar: Array.isArray(data.hotbar) ? data.hotbar : [1, 2, 3, 4, 5, 6, 7],
       inventory: data.inventory ?? null,

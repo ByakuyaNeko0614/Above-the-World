@@ -96,3 +96,31 @@ footer{margin:12px 0}
 .world-btns button{font-size:11px;padding:4px 7px;border-radius:5px}
 .world-empty{font-size:12px;color:#9bb6a9;margin:4px 0}
 #debugpanel{position:fixed;right:12px;bottom:12px;max-width:420px;margin:0;padding:8px 10px;background:#0d1e1ce0;border:1px solid #c8e6a444;border-radius:8px;color:#d5e8a3;font:10px/1.4 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;pointer-events:none;z-index:20}
+.slot .cnt{position:absolute;bottom:2px;right:4px;font:700 10px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
+#mineRing{position:fixed;left:50%;top:50%;width:36px;height:36px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}
+#mineRing circle{fill:none;stroke-width:3}
+#mineRing .bg{stroke:#ffffff28}
+#mineRing .fg{stroke:#d5e8a3;stroke-linecap:round}
+#vitals{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 auto 6px;padding:0 4px;font-size:13px;text-shadow:0 1px 3px #000}
+#hearts,#oxygen{letter-spacing:1px}
+#hearts{color:#ff7b7b}
+#oxygen{color:#8ad8ff;font-size:12px}
+.inv-dialog{width:min(540px,calc(100% - 24px));max-height:85vh;overflow:auto}
+.inv-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.inv-head h2{margin:0}
+.inv-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-bottom:14px}
+.inv-slot{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#132420;border:1px solid #ffffff28;border-radius:6px;padding:3px}
+.inv-slot.pick{border:2px solid #d5e8a3;background:#6e865b55}
+.inv-slot.hot{border-color:#c8e6a466}
+.inv-slot canvas{width:26px;height:26px;image-rendering:pixelated}
+.inv-slot .cnt{position:absolute;bottom:2px;right:4px;font:700 10px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
+.inv-sep{font-size:11px;color:#9bb6a9;margin:8px 0 6px}
+.craft-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.craft-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;font-size:12px;text-align:left;background:#132420}
+.craft-btn:disabled{opacity:.4;cursor:not-allowed}
+.craft-cost{font-size:10px;color:#a6bdb4}
+.overlay.death{justify-content:center;background:#2a0b0bcc;z-index:30}
+.death-box{width:min(360px,100%);background:#1f1616e8;border:1px solid #ff9a9a44;padding:24px;border-radius:14px;text-align:center}
+.death-box h2{margin:0 0 8px;color:#ffb4a8}
+.death-box p{color:#d8c3c0;font-size:13px;margin:0 0 18px}
+@media(max-width:530px){.slot{width:34px;height:38px}.inv-grid{gap:3px}.inv-slot canvas{width:20px;height:20px}}

@@ -151,9 +151,9 @@ tests/
 - [x] 8.4 效能預算：半徑 2 時 Job peak 低於 8 ms；在除錯面板顯示 worker 佇列長度
 
 ### Phase 9 — 文件與發佈
-- [ ] 9.1 README 繁中＋英文、截圖（放 `docs/`）、功能清單、操作表
-- [ ] 9.2 `.github/workflows/ci.yml`：在 push / PR 時執行 `node --test tests/` 與 `node tools/build.mjs`，再用 `git diff --exit-code index.html` 確認打包產物已更新。GitHub Pages 請在 Settings → Pages → Deploy from branch `main` / root 啟用，遊戲網址：https://byakuyaneko0614.github.io/Beyond-the-Horizon/
-- [ ] 9.3 CHANGELOG 補齊；選單版本號改為 `v1.0`
+- [x] 9.1 README 繁中＋英文、截圖（放 `docs/`）、功能清單、操作表
+- [x] 9.2 `.github/workflows/ci.yml`：在 push / PR 時執行 `node --test tests/` 與 `node tools/build.mjs`，再用 `git diff --exit-code index.html` 確認打包產物已更新。GitHub Pages 請在 Settings → Pages → Deploy from branch `main` / root 啟用，遊戲網址：https://byakuyaneko0614.github.io/Beyond-the-Horizon/
+- [x] 9.3 CHANGELOG 補齊；選單版本號改為 `v1.0`
 - [ ] 9.4 待使用者決定：授權條款（LICENSE）
 
 ## 5. 標準指令與驗證流程
@@ -197,3 +197,4 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 | 2026-12-05 | Executor (Phase 6) | 完成 Phase 6.1–6.5：`audio.js`（WebAudio 即時合成 7 種材質破壞/放置聲、腳步聲、濺水聲、白天風聲與夜晚蟋蟀）、設定頁主音量滑桿、高空程序化飄動雲層（`renderer.js`）；31 項測試全過，煙霧測試確認打包版與開發版皆 `ready:true`、無錯誤。 | Commit v0.7 並推上 GitHub，接續 Phase 7（觸控、無障礙、多語系） |
 | 2026-12-05 | Executor (Phase 7) | 完成 Phase 7.1–7.4：`touch.js`（虛擬搖桿、右半邊拖曳環顧、動作按鈕，並重構 `enterPlay()` 支援無指標鎖定進入遊玩）、`i18n.js`（`zh-Hant` / `en` 全介面切換與方塊/配方翻譯）、無障礙對話框焦點還原與 `reducedMotion` 選項、`F1`/`F2`（draw 後立即擷取截圖下載）/`F3` 快捷鍵；33 項測試全過，煙霧測試（含 `?touch=1` 觸控模式與語言切換）全部通過、無錯誤。 | Commit v0.8，接續 Phase 8（效能優化） |
 | 2026-12-05 | Executor (Phase 8) | 完成 Phase 8.1–8.4：頂點壓縮（`Int16` 位置、`Uint8` UV/AO、`Uint16` 索引，GPU mesh 記憶體由 10.85 MB 降至 3.15 MB，減少 71%）、區塊半徑上限提高至 8（動態 far plane／霧化）、Web Worker 背景生成與網格化（打包器嵌入 `__BTH_WORKER_SRC__` 供 Blob URL 使用，開發模式載入 `worker.js` module）；35 項測試全過，煙霧測試（打包版與開發版）皆 `ready:true`、`workerActive:true`、`maxJob` 降為 `2.5 ms`（遠低於 8 ms 預算）、無錯誤。 | Commit v0.9，接續 Phase 9（文件、CI 與 v1.0 發佈） |
+| 2026-12-05 | Executor (Phase 9) | 完成 Phase 9.1–9.3：雙語 README、正式預覽截圖 `docs/preview.png`、`.github/workflows/ci.yml`、`CHANGELOG.md` 補齊與選單版本號 `v1.0`；35 項測試全過、build 成功（166.2 KiB）、v1.0 最終煙霧測試（無參數、打包 `?debug`、開發 `?debug`）全數通過、無錯誤，已推送至 `origin/main`。（9.4 LICENSE 依 §7 留待使用者決定） | 交還規劃者總結並回覆使用者 |

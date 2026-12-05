@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.0 — 正式版發佈
+- 完成雙語（繁體中文／English）[README.md](README.md)、正式預覽截圖（`docs/preview.png`）與 GitHub Actions CI（`.github/workflows/ci.yml`）。
+- 選單版本更新為 `v1.0`；全模組通過 35 項 `node:test` 單元測試與離線／開發雙模式 WebGL 2 驗證。
+
 ## v0.9.0 — 效能優化與背景執行緒（開發中）
 - 頂點壓縮（`mesh.js` / `renderer.js`）：區塊相對 `Int16` 位置、`Uint8` 貼圖索引與正規化 AO 顏色、`Uint16` 索引，使 GPU 網格記憶體減少約 71%（10.85 MB → 3.15 MB）。
 - 新增 Web Worker（`src/worker.js`）負責地形生成與網格化，主執行緒僅處理 GPU 上傳；打包器自動內嵌 `__BTH_WORKER_SRC__` 供離線 Blob URL 建立 Worker，半徑 2 時主執行緒 `maxJob` 降至 2.5 ms。

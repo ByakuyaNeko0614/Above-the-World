@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { seedOf } from '../src/noise.js';
+import { World } from '../src/world.js';
+import { B } from '../src/constants.js';
+
+const make = () => {
+  const w = new World(seedOf('t'));
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) w.load(dx, dz);
+  w.dirty.clear();
+  return w;
+};
+
+test('set / get', () => {
+  const w = make();
+  assert.equal(w.set(3, 60, 3, B.Stone), true);
+  assert.equal(w.get(3, 60, 3), B.Stone);
+  assert.equal(w.set(3, 60, 3, B.Stone), false, '相同方塊不算修改');
+  assert.equal(w.editCount, 1);
+  assert.equal(w.set(3, 0, 3, B.Air), false, '最底層不可修改');
+  assert.equal(w.set(3, 64, 3, B.Stone), false, '超過高度');
+  assert.equal(w.set(3, 60, 3, 8), false, '未知方塊');
+  assert.equal(w.set(500, 60, 3, B.Stone), false, '未載入區塊');
+});
+
+test('editLimit', () => {
+  const w = make();
+  w.editLimit = 2;
+  assert.equal(w.set(1, 60, 1, B.Stone), true);
+  assert.equal(w.set(2, 60, 1, B.Stone), true);
+  assert.equal(w.set(3, 60, 1, B.Stone), false);
+  assert.equal(w.set(1, 60, 1, B.Dirt), true, '已修改過的格子可再修改');
+});
+
+test('區塊邊界修改會標記鄰區塊 dirty', () => {
+  const w = make();
+  w.set(0, 60, 5, B.Stone);
+  assert.ok(w.dirty.has('0,0') && w.dirty.has('-1,0'));
+  assert.ok(!w.dirty.has('1,0'));
+  w.dirty.clear();
+  w.set(15, 60, 15, B.Stone);
+  assert.ok(w.dirty.has('0,0') && w.dirty.has('1,0') && w.dirty.has('0,1'));
+  w.dirty.clear();
+  w.set(5, 60, 5, B.Stone);
+  assert.deepEqual([...w.dirty], ['0,0']);
+});
+
+test('unload 後 reload 保留修改', () => {
+  const w = make();
+  w.set(4, 60, 4, B.Wood);
+  w.unload(0, 0);
+  assert.equal(w.get(4, 60, 4, -1), -1);
+  w.load(0, 0);
+  assert.equal(w.get(4, 60, 4), B.Wood);
+});
+
+test('target 依距離排序且包含中心', () => {
+  const w = new World(1), t = w.target(0, 0, 2);
+  assert.equal(t.length, 25);
+  assert.deepEqual([t[0].cx, t[0].cz], [0, 0]);
+  for (let i = 1; i < t.length; i++) assert.ok(t[i - 1].d <= t[i].d);
+});

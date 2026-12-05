@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bundle, buildHtml } from '../tools/build.mjs';
+
+test('bundle 拓撲順序正確且語法有效', () => {
+  const { js, order } = bundle();
+  assert.equal(order.at(-1), 'main.js');
+  assert.ok(order.indexOf('constants.js') < order.indexOf('world.js'));
+  assert.ok(order.indexOf('world.js') < order.indexOf('game.js'));
+  assert.ok(!/^\s*(import|export)\s/m.test(js));
+});
+
+test('循環 import 會被偵測', () => {
+  const files = {
+    'main.js': "import { a } from './a.js';\n",
+    'a.js': "import { b } from './b.js';\nexport const a = 1;\n",
+    'b.js': "import { a } from './a.js';\nexport const b = 2;\n",
+  };
+  assert.throws(() => bundle('main.js', f => files[f]), /循環/);
+});
+
+test('buildHtml 產出完整單檔且不含 type="module"', () => {
+  const { html } = buildHtml();
+  assert.ok(html.includes('horizonDiagnostics'));
+  assert.ok(!html.includes('href="style.css"') && !html.includes('src="main.js"'));
+  assert.ok(!html.includes('type="module"'));
+  assert.ok(html.includes('v0.2 · 開發中'));
+});

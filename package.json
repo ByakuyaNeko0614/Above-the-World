@@ -1,0 +1,10 @@
+{
+  "name": "beyond-the-horizon",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test tests/",
+    "dev": "node tools/serve.mjs"
+  }
+}

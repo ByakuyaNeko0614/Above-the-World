@@ -145,20 +145,21 @@ footer{margin:12px 0}
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div>
 <div id="hud" hidden><div class="top"><div class="brand"><i></i><span>BEYOND THE HORIZON<small id="hudMode">無盡之境 · 自由創造</small></span></div><button id="pause" class="glass" aria-label="暫停遊戲">Ⅱ 暫停</button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行">飛行</button><button id="tInv" class="tbtn" aria-label="開啟物品欄">背包</button><button id="tPause" class="tbtn" aria-label="暫停">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><div id="hearts" aria-label="生命值"></div><div id="oxygen" aria-label="氧氣"></div></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 SPACE 跳躍　 E 物品欄　 F 飛行(創造)　 左鍵破壞 / 右鍵放置</div></div></div>
-<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle" data-i18n="subtitle">無 盡 之 境</div><p id="heroDesc">越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span id="modeTag" class="tag">自由創造</span></div><div id="newFields"><label for="worldname"><span data-i18n="worldNameLabel">世界名稱</span> <small data-i18n="worldNameHint">留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="mode" data-i18n="modeLabel">遊戲模式</label><select id="mode"><option value="creative" selected data-i18n="modeCreativeOpt">自由創造（無限方塊與飛行）</option><option value="survival" data-i18n="modeSurvivalOpt">生存探索（採集、合成與生命）</option></select><label for="seed"><span data-i18n="seedLabel">世界種子</span> <small data-i18n="seedHint">相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子" aria-label="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden data-i18n="newWorldBtn">新世界</button><button id="settings" data-i18n="settingsBtn">設定</button><button id="help" data-i18n="helpBtn">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span data-i18n="myWorlds">我的世界</span><button id="importWorld" class="mini" data-i18n="importBtn">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v0.8 · 開發中</span></footer></div></main>
-<dialog id="settingsDialog"><h2 data-i18n="settingsTitle">遊戲與畫質設定</h2><p data-i18n="settingsDesc">為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius"><span data-i18n="radiusLabel">區塊半徑</span> <output id="radOut">2</output></label><input type="range" id="radius" min="1" max="4" step="1" value="2"><div class="scale"><span data-i18n="scaleMin">9 區塊</span><span data-i18n="scaleMax">81 區塊</span></div><label for="quality" data-i18n="qualityLabel">渲染解析度</label><select id="quality"><option value="0.5" data-i18n="qLow">極低 · 50%</option><option value="0.75" data-i18n="qMed">低 · 75%</option><option value="1" selected data-i18n="qHigh">標準 · 100%</option></select><label for="fov"><span data-i18n="fovLabel">視野（FOV）</span> <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity"><span data-i18n="sensLabel">滑鼠靈敏度</span> <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label for="volume"><span data-i18n="volLabel">主音量</span> <output id="volOut">70%</output></label><input type="range" id="volume" min="0" max="100" step="5" value="70"><label for="language" data-i18n="langLabel">介面語言</label><select id="language"><option value="zh-Hant">繁體中文</option><option value="en">English</option></select><label class="toggle"><input type="checkbox" id="invertY"> <span data-i18n="invertYLabel">反轉滑鼠 Y 軸</span></label><label class="toggle"><input type="checkbox" id="showstats" checked> <span data-i18n="showStatsLabel">顯示效能資訊</span></label><label class="toggle"><input type="checkbox" id="reducedMotion"> <span data-i18n="reducedMotionLabel">減少動態效果（關閉預覽旋轉）</span></label><div class="fixed" data-i18n="fixedNote">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close" data-i18n="doneBtn">完成</button></dialog>
+<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle" data-i18n="subtitle">無 盡 之 境</div><p id="heroDesc">越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span id="modeTag" class="tag">自由創造</span></div><div id="newFields"><label for="worldname"><span data-i18n="worldNameLabel">世界名稱</span> <small data-i18n="worldNameHint">留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="mode" data-i18n="modeLabel">遊戲模式</label><select id="mode"><option value="creative" selected data-i18n="modeCreativeOpt">自由創造（無限方塊與飛行）</option><option value="survival" data-i18n="modeSurvivalOpt">生存探索（採集、合成與生命）</option></select><label for="seed"><span data-i18n="seedLabel">世界種子</span> <small data-i18n="seedHint">相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子" aria-label="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden data-i18n="newWorldBtn">新世界</button><button id="settings" data-i18n="settingsBtn">設定</button><button id="help" data-i18n="helpBtn">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span data-i18n="myWorlds">我的世界</span><button id="importWorld" class="mini" data-i18n="importBtn">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v0.9 · 開發中</span></footer></div></main>
+<dialog id="settingsDialog"><h2 data-i18n="settingsTitle">遊戲與畫質設定</h2><p data-i18n="settingsDesc">為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius"><span data-i18n="radiusLabel">區塊半徑</span> <output id="radOut">2</output></label><input type="range" id="radius" min="1" max="8" step="1" value="2"><div class="scale"><span data-i18n="scaleMin">9 區塊</span><span data-i18n="scaleMax">289 區塊（高負載）</span></div><label for="quality" data-i18n="qualityLabel">渲染解析度</label><select id="quality"><option value="0.5" data-i18n="qLow">極低 · 50%</option><option value="0.75" data-i18n="qMed">低 · 75%</option><option value="1" selected data-i18n="qHigh">標準 · 100%</option></select><label for="fov"><span data-i18n="fovLabel">視野（FOV）</span> <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity"><span data-i18n="sensLabel">滑鼠靈敏度</span> <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label for="volume"><span data-i18n="volLabel">主音量</span> <output id="volOut">70%</output></label><input type="range" id="volume" min="0" max="100" step="5" value="70"><label for="language" data-i18n="langLabel">介面語言</label><select id="language"><option value="zh-Hant">繁體中文</option><option value="en">English</option></select><label class="toggle"><input type="checkbox" id="invertY"> <span data-i18n="invertYLabel">反轉滑鼠 Y 軸</span></label><label class="toggle"><input type="checkbox" id="showstats" checked> <span data-i18n="showStatsLabel">顯示效能資訊</span></label><label class="toggle"><input type="checkbox" id="reducedMotion"> <span data-i18n="reducedMotionLabel">減少動態效果（關閉預覽旋轉）</span></label><div class="fixed" data-i18n="fixedNote">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close" data-i18n="doneBtn">完成</button></dialog>
 <dialog id="helpDialog"><h2 data-i18n="helpTitle">探索指南</h2><div class="controls"><span><kbd>W A S D</kbd> 移動</span><span><kbd>滑鼠</kbd> 環顧</span><span><kbd>SPACE</kbd> 跳躍 / 游泳 / 飛行上升</span><span><kbd>SHIFT</kbd> 奔跑 / 加速飛行</span><span><kbd>F / C</kbd> 切換飛行 / 飛行下降（創造）</span><span><kbd>E</kbd> 方塊選擇 / 物品欄與合成</span><span><kbd>左鍵</kbd> 破壞方塊（生存需按住）</span><span><kbd>右鍵 / 中鍵</kbd> 放置 / 吸取方塊</span><span><kbd>1 – 9</kbd> / 滾輪 選方塊</span><span><kbd>F1 / F2 / F3</kbd> 隱藏 HUD / 截圖 / 效能面板</span><span><kbd>ESC</kbd> 暫停 / 解除滑鼠鎖定</span></div><p data-i18n="helpDesc">可選擇自由創造或生存探索模式；世界修改、物品欄與玩家狀態會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層基岩不可破壞。F1 隱藏 HUD、F2 截圖、F3 切換效能面板。</p><button class="primary close" data-i18n="understandBtn">了解</button></dialog>
 <dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><button id="invClose" class="mini" data-i18n="invClose">完成 (E)</button></div><div id="invBody"></div></dialog>
 <div id="deathOverlay" class="overlay death" hidden><div class="death-box"><h2 data-i18n="deathTitle">你倒下了</h2><p id="deathReason">生命值歸零，物品欄已保留。</p><button id="respawn" class="primary"><span data-i18n="respawnBtn">在出生點重生</span> <span>→</span></button></div></div>
 <pre id="debugpanel" hidden></pre>
 <script>
+window.__BTH_WORKER_SRC__="(() => {\n\"use strict\";\n// ---- constants.js ----\nconst __m0 = (() => {\n\n// 共用常數與座標工具（純邏輯，不碰 DOM）。\nconst VERSION = '0.9.0';\nconst SIZE = 16;\nconst HEIGHT = 96;\nconst SEA = 32;\n\n// 方塊 ID 一旦定義就永不更改，只能往後新增。\nconst B = Object.freeze({\n  Air: 0,\n  Grass: 1,\n  Dirt: 2,\n  Stone: 3,\n  Sand: 4,\n  Log: 5,\n  Wood: 5, // 舊版別名，維持相容\n  Leaves: 6,\n  Water: 7,\n  Bedrock: 8,\n  Cobblestone: 9,\n  Planks: 10,\n  Glass: 11,\n  Snow: 12,\n  Gravel: 13,\n  CoalOre: 14,\n  IronOre: 15,\n  Cactus: 16,\n  Sandstone: 17,\n  Bricks: 18,\n  Ice: 19,\n  SpruceLog: 20,\n  SpruceLeaves: 21,\n});\n\nconst key = (x, z) => `${x},${z}`;\nconst chunkCoord = (x) => Math.floor(x / SIZE);\nconst index = (x, y, z) => x + SIZE * (z + SIZE * y);\n\nreturn { VERSION, SIZE, HEIGHT, SEA, B, key, chunkCoord, index };\n})();\n\n// ---- blocks.js ----\nconst __m1 = (() => {\nconst { B } = __m0;\n// 方塊登錄表（純邏輯，不碰 DOM）。ID 永久固定，不可變更。\n\n\nconst BLOCKS = Object.freeze([\n  Object.freeze({ id: 0,  key: 'Air',          name: '空氣',     tiles: { top: 0,  side: 0,  bottom: 0  }, solid: false, render: 'none',        hardness: 0,    drop: 0,            breakable: false, placeable: false }),\n  Object.freeze({ id: 1,  key: 'Grass',        name: '草地',     tiles: { top: 0,  side: 1,  bottom: 2  }, solid: true,  render: 'opaque',      hardness: 0.6,  drop: B.Dirt,       breakable: true,  placeable: true  }),\n  Object.freeze({ id: 2,  key: 'Dirt',         name: '泥土',     tiles: { top: 2,  side: 2,  bottom: 2  }, solid: true,  render: 'opaque',      hardness: 0.5,  drop: B.Dirt,       breakable: true,  placeable: true  }),\n  Object.freeze({ id: 3,  key: 'Stone',        name: '石頭',     tiles: { top: 3,  side: 3,  bottom: 3  }, solid: true,  render: 'opaque',      hardness: 1.5,  drop: B.Cobblestone,breakable: true,  placeable: true  }),\n  Object.freeze({ id: 4,  key: 'Sand',         name: '沙子',     tiles: { top: 4,  side: 4,  bottom: 4  }, solid: true,  render: 'opaque',      hardness: 0.5,  drop: B.Sand,       breakable: true,  placeable: true  }),\n  Object.freeze({ id: 5,  key: 'Log',          name: '原木',     tiles: { top: 6,  side: 5,  bottom: 6  }, solid: true,  render: 'opaque',      hardness: 1.2,  drop: B.Log,        breakable: true,  placeable: true  }),\n  Object.freeze({ id: 6,  key: 'Leaves',       name: '樹葉',     tiles: { top: 7,  side: 7,  bottom: 7  }, solid: true,  render: 'cutout',      hardness: 0.25, drop: B.Leaves,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 7,  key: 'Water',        name: '水',       tiles: { top: 8,  side: 8,  bottom: 8  }, solid: false, render: 'liquid',      hardness: 0,    drop: 0,            breakable: false, placeable: false }),\n  Object.freeze({ id: 8,  key: 'Bedrock',      name: '基岩',     tiles: { top: 9,  side: 9,  bottom: 9  }, solid: true,  render: 'opaque',      hardness: -1,   drop: 0,            breakable: false, placeable: false }),\n  Object.freeze({ id: 9,  key: 'Cobblestone',  name: '鵝卵石',   tiles: { top: 10, side: 10, bottom: 10 }, solid: true,  render: 'opaque',      hardness: 1.6,  drop: B.Cobblestone,breakable: true,  placeable: true  }),\n  Object.freeze({ id: 10, key: 'Planks',       name: '木板',     tiles: { top: 11, side: 11, bottom: 11 }, solid: true,  render: 'opaque',      hardness: 1.0,  drop: B.Planks,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 11, key: 'Glass',        name: '玻璃',     tiles: { top: 12, side: 12, bottom: 12 }, solid: true,  render: 'cutout',      hardness: 0.3,  drop: 0,            breakable: true,  placeable: true  }),\n  Object.freeze({ id: 12, key: 'Snow',         name: '雪塊',     tiles: { top: 13, side: 13, bottom: 13 }, solid: true,  render: 'opaque',      hardness: 0.4,  drop: B.Snow,       breakable: true,  placeable: true  }),\n  Object.freeze({ id: 13, key: 'Gravel',       name: '礫石',     tiles: { top: 14, side: 14, bottom: 14 }, solid: true,  render: 'opaque',      hardness: 0.6,  drop: B.Gravel,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 14, key: 'CoalOre',      name: '煤礦',     tiles: { top: 15, side: 15, bottom: 15 }, solid: true,  render: 'opaque',      hardness: 2.0,  drop: B.CoalOre,    breakable: true,  placeable: true  }),\n  Object.freeze({ id: 15, key: 'IronOre',      name: '鐵礦',     tiles: { top: 16, side: 16, bottom: 16 }, solid: true,  render: 'opaque',      hardness: 2.5,  drop: B.IronOre,    breakable: true,  placeable: true  }),\n  Object.freeze({ id: 16, key: 'Cactus',       name: '仙人掌',   tiles: { top: 18, side: 17, bottom: 18 }, solid: true,  render: 'opaque',      hardness: 0.4,  drop: B.Cactus,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 17, key: 'Sandstone',    name: '砂岩',     tiles: { top: 20, side: 19, bottom: 20 }, solid: true,  render: 'opaque',      hardness: 1.0,  drop: B.Sandstone,  breakable: true,  placeable: true  }),\n  Object.freeze({ id: 18, key: 'Bricks',       name: '紅磚',     tiles: { top: 21, side: 21, bottom: 21 }, solid: true,  render: 'opaque',      hardness: 1.8,  drop: B.Bricks,     breakable: true,  placeable: true  }),\n  Object.freeze({ id: 19, key: 'Ice',          name: '冰',       tiles: { top: 22, side: 22, bottom: 22 }, solid: true,  render: 'translucent', hardness: 0.5,  drop: 0,            breakable: true,  placeable: true  }),\n  Object.freeze({ id: 20, key: 'SpruceLog',    name: '雲杉原木', tiles: { top: 24, side: 23, bottom: 24 }, solid: true,  render: 'opaque',      hardness: 1.2,  drop: B.SpruceLog,  breakable: true,  placeable: true  }),\n  Object.freeze({ id: 21, key: 'SpruceLeaves', name: '雲杉葉',   tiles: { top: 25, side: 25, bottom: 25 }, solid: true,  render: 'cutout',      hardness: 0.25, drop: B.SpruceLeaves,breakable: true, placeable: true  }),\n]);\n\nconst DEFAULT_HOTBAR = [B.Grass, B.Dirt, B.Stone, B.Cobblestone, B.Planks, B.Log, B.Glass, B.Sand, B.Bricks];\n\nconst blockOf = (id) => BLOCKS[id] ?? BLOCKS[0];\nconst isSolid = (id) => blockOf(id).solid;\nconst isOpaque = (id) => blockOf(id).render === 'opaque';\nconst blockName = (id) => blockOf(id).name;\n\n// 面索引：0:+X, 1:-X, 2:+Y(top), 3:-Y(bottom), 4:+Z, 5:-Z\nfunction blockTile(id, face) {\n  const t = blockOf(id).tiles;\n  return face === 2 ? t.top : face === 3 ? t.bottom : t.side;\n}\n\nreturn { BLOCKS, DEFAULT_HOTBAR, blockOf, isSolid, isOpaque, blockName, blockTile };\n})();\n\n// ---- noise.js ----\nconst __m2 = (() => {\n\n// 種子化雜湊與 2D / 3D 值雜訊、FBM 與山脊雜訊（純邏輯，不碰 DOM）。\nfunction seedOf(s) {\n  let h = 2166136261;\n  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);\n  return h >>> 0;\n}\n\nfunction hash(x, z, seed) {\n  let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ seed;\n  h = Math.imul(h ^ (h >>> 13), 1274126177);\n  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;\n}\n\nfunction hash3(x, y, z, seed) {\n  let h = Math.imul(x, 374761393) ^ Math.imul(y, 1442695041) ^ Math.imul(z, 668265263) ^ seed;\n  h = Math.imul(h ^ (h >>> 13), 1274126177);\n  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;\n}\n\nfunction noise2(x, z, s, scale) {\n  x /= scale;\n  z /= scale;\n  const a = Math.floor(x), b = Math.floor(z);\n  let u = x - a, v = z - b;\n  u = u * u * (3 - 2 * u);\n  v = v * v * (3 - 2 * v);\n  const p = hash(a, b, s), q = hash(a + 1, b, s), r = hash(a, b + 1, s), t = hash(a + 1, b + 1, s);\n  return (p + (q - p) * u) * (1 - v) + (r + (t - r) * u) * v;\n}\n\nfunction noise3(x, y, z, s, scale) {\n  x /= scale;\n  y /= scale;\n  z /= scale;\n  const ax = Math.floor(x), ay = Math.floor(y), az = Math.floor(z);\n  let u = x - ax, v = y - ay, w = z - az;\n  u = u * u * (3 - 2 * u);\n  v = v * v * (3 - 2 * v);\n  w = w * w * (3 - 2 * w);\n  const c000 = hash3(ax, ay, az, s),     c100 = hash3(ax + 1, ay, az, s);\n  const c010 = hash3(ax, ay + 1, az, s), c110 = hash3(ax + 1, ay + 1, az, s);\n  const c001 = hash3(ax, ay, az + 1, s), c101 = hash3(ax + 1, ay, az + 1, s);\n  const c011 = hash3(ax, ay + 1, az + 1, s), c111 = hash3(ax + 1, ay + 1, az + 1, s);\n  const x00 = c000 + (c100 - c000) * u, x10 = c010 + (c110 - c010) * u;\n  const x01 = c001 + (c101 - c001) * u, x11 = c011 + (c111 - c011) * u;\n  const y0 = x00 + (x10 - x00) * v, y1 = x01 + (x11 - x01) * v;\n  return y0 + (y1 - y0) * w;\n}\n\nfunction fbm2(x, z, s, scale, octaves = 4) {\n  let sum = 0, amp = 1, norm = 0, freq = 1;\n  for (let i = 0; i < octaves; i++) {\n    sum += noise2(x * freq, z * freq, s ^ (i * 0x9e3779b9), scale) * amp;\n    norm += amp;\n    amp *= 0.5;\n    freq *= 2;\n  }\n  return sum / norm;\n}\n\nfunction ridged2(x, z, s, scale, octaves = 3) {\n  let sum = 0, amp = 1, norm = 0, freq = 1;\n  for (let i = 0; i < octaves; i++) {\n    const n = 1 - Math.abs(noise2(x * freq, z * freq, s ^ (i * 0x7f4a7c15), scale) * 2 - 1);\n    sum += n * n * amp;\n    norm += amp;\n    amp *= 0.5;\n    freq *= 2;\n  }\n  return sum / norm;\n}\n\nreturn { seedOf, hash, hash3, noise2, noise3, fbm2, ridged2 };\n})();\n\n// ---- worldgen.js ----\nconst __m3 = (() => {\nconst { SIZE, HEIGHT, SEA, B, chunkCoord, index } = __m0;\nconst { hash, fbm2, noise3, ridged2 } = __m2;\nconst { isSolid } = __m1;\n// 地形生成 v2（gen: 2）：生態域、山脈、義大利麵洞穴、礦物與多種樹木（純邏輯，不碰 DOM）。\n\n\n\n\nfunction sampleColumn(x, z, s) {\n  const cont = fbm2(x, z, s ^ 0x1357, 260, 3);\n  const temp = fbm2(x, z, s ^ 0x2468, 400, 3);\n  const moist = fbm2(x, z, s ^ 0x3579, 400, 3);\n  const ridge = ridged2(x, z, s ^ 0x468a, 140, 3);\n  const detail = fbm2(x, z, s ^ 0x579b, 48, 3);\n\n  let base = 16 + cont * 36 + detail * 8;\n  if (cont > 0.45 && ridge > 0.56) {\n    base += (ridge - 0.56) * 85 * Math.min(1, (cont - 0.45) * 4);\n  }\n  const h = Math.max(8, Math.min(HEIGHT - 10, Math.floor(base)));\n\n  let biome = 'plains';\n  if (h < SEA) biome = 'ocean';\n  else if (h <= SEA + 2 && temp >= 0.34) biome = 'beach';\n  else if (temp < 0.34) biome = 'taiga';\n  else if (h > 58 || (cont > 0.48 && ridge > 0.64)) biome = 'mountain';\n  else if (temp > 0.62 && moist < 0.48) biome = 'desert';\n  else if (moist > 0.52) biome = 'forest';\n\n  return { h, biome, temp, moist, cont, ridge };\n}\n\nfunction elevation(x, z, s) {\n  return sampleColumn(x, z, s).h;\n}\n\nfunction biomeAt(x, z, s) {\n  return sampleColumn(x, z, s).biome;\n}\n\nfunction treeChance(x, z, s, biome, h) {\n  if (h <= SEA + 1 || h >= HEIGHT - 9) return null;\n  const r = hash(x, z, s ^ 0x9e3779b9);\n  if (biome === 'forest' && r > 0.968) return 'oak';\n  if (biome === 'plains' && r > 0.992) return 'oak';\n  if (biome === 'taiga' && r > 0.976) return 'spruce';\n  if (biome === 'desert' && r > 0.991) return 'cactus';\n  return null;\n}\n\nfunction generate(cx, cz, s) {\n  const blocks = new Uint8Array(SIZE * SIZE * HEIGHT), ox = cx * SIZE, oz = cz * SIZE;\n  const cols = new Array(SIZE * SIZE);\n\n  for (let z = 0; z < SIZE; z++) {\n    for (let x = 0; x < SIZE; x++) {\n      const col = sampleColumn(ox + x, oz + z, s);\n      cols[z * SIZE + x] = col;\n      const { h, biome } = col;\n      const topY = Math.max(h, SEA);\n\n      for (let y = 0; y <= topY; y++) {\n        let b = B.Air;\n        if (y === 0) {\n          b = B.Bedrock;\n        } else if (y > h) {\n          b = (y === SEA && col.temp < 0.34) ? B.Ice : B.Water;\n        } else if (biome === 'desert') {\n          b = y >= h - 3 ? B.Sand : y >= h - 6 ? B.Sandstone : B.Stone;\n        } else if (biome === 'beach' || (biome === 'ocean' && y >= h - 2)) {\n          b = y >= h - 2 ? B.Sand : B.Stone;\n        } else if (biome === 'mountain') {\n          if (y === h && y > 70) b = B.Snow;\n          else if (y >= h - 1 && y <= 62 && hash(ox + x, oz + z, s ^ 0x777) > 0.65) b = B.Gravel;\n          else b = B.Stone;\n        } else if (biome === 'taiga') {\n          b = y === h ? B.Snow : y >= h - 3 ? B.Dirt : B.Stone;\n        } else {\n          b = y === h ? B.Grass : y >= h - 3 ? B.Dirt : B.Stone;\n        }\n\n        // 洞穴（不挖穿海底：海平面附近距地表 4 格內不開洞）\n        if (y >= 2 && y <= h - 1 && !(h <= SEA + 3 && y > h - 4)) {\n          const n1 = Math.abs(noise3(ox + x, y, oz + z, s ^ 0x51a7, 22) - 0.5);\n          const n2 = Math.abs(noise3(ox + x, y, oz + z, s ^ 0x9b31, 22) - 0.5);\n          if (n1 < 0.062 && n2 < 0.062) b = B.Air;\n        }\n\n        // 礦物與礫石（僅取代石頭）\n        if (b === B.Stone && y >= 2) {\n          if (y < 45 && noise3(ox + x, y, oz + z, s ^ 0x2222, 4.5) > 0.81) b = B.IronOre;\n          else if (y < 70 && noise3(ox + x, y, oz + z, s ^ 0x1111, 5.0) > 0.77) b = B.CoalOre;\n          else if (y < 52 && noise3(ox + x, y, oz + z, s ^ 0x3333, 8.5) > 0.79) b = B.Gravel;\n        }\n\n        blocks[index(x, y, z)] = b;\n      }\n    }\n  }\n\n  const set = (x, y, z, b) => {\n    if (x >= 0 && x < SIZE && z >= 0 && z < SIZE && y < HEIGHT && y >= 1 && (blocks[index(x, y, z)] === B.Air || b === B.Log || b === B.SpruceLog)) {\n      blocks[index(x, y, z)] = b;\n    }\n  };\n\n  for (let z = -2; z < SIZE + 2; z++) {\n    for (let x = -2; x < SIZE + 2; x++) {\n      const wx = ox + x, wz = oz + z;\n      const col = (x >= 0 && x < SIZE && z >= 0 && z < SIZE) ? cols[z * SIZE + x] : sampleColumn(wx, wz, s);\n      const kind = treeChance(wx, wz, s, col.biome, col.h);\n      if (!kind) continue;\n\n      if (kind === 'cactus') {\n        if (x >= 0 && x < SIZE && z >= 0 && z < SIZE && blocks[index(x, col.h, z)] === B.Sand) {\n          const ch = 2 + Math.floor(hash(wx, wz, s ^ 87) * 2);\n          for (let y = 1; y <= ch; y++) set(x, col.h + y, z, B.Cactus);\n        }\n        continue;\n      }\n\n      if (kind === 'spruce') {\n        const th = 5 + Math.floor(hash(wx, wz, s ^ 87) * 3);\n        for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.SpruceLog);\n        for (let dy = -3; dy <= 1; dy++) {\n          const r = dy === 1 ? 0 : dy === 0 ? 1 : dy === -1 ? 2 : dy === -2 ? 1 : 2;\n          for (let dz = -r; dz <= r; dz++)\n            for (let dx = -r; dx <= r; dx++)\n              if (Math.abs(dx) + Math.abs(dz) <= r + 1) set(x + dx, col.h + th + dy, z + dz, B.SpruceLeaves);\n        }\n        continue;\n      }\n\n      // 橡樹\n      const th = 4 + Math.floor(hash(wx, wz, s ^ 87) * 2);\n      for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.Log);\n      for (let dy = -2; dy <= 1; dy++) {\n        const r = dy === 1 ? 1 : 2;\n        for (let dz = -r; dz <= r; dz++)\n          for (let dx = -r; dx <= r; dx++)\n            if (Math.abs(dx) + Math.abs(dz) <= r + 1) set(x + dx, col.h + th + dy, z + dz, B.Leaves);\n      }\n    }\n  }\n  return { cx, cz, blocks };\n}\n\nfunction findSpawn(seed) {\n  const choices = [[0, 0]];\n  for (let r = 4; r <= 48; r += 4)\n    for (let dz = -r; dz <= r; dz += 4)\n      for (let dx = -r; dx <= r; dx += 4)\n        if (Math.max(Math.abs(dx), Math.abs(dz)) === r) choices.push([dx, dz]);\n  for (let r = 64; r <= 320; r += 32)\n    for (let dz = -r; dz <= r; dz += 32)\n      for (let dx = -r; dx <= r; dx += 32)\n        if (Math.max(Math.abs(dx), Math.abs(dz)) === r) choices.push([dx, dz]);\n\n  const cache = new Map();\n  for (const [x, z] of choices) {\n    const col = sampleColumn(x, z, seed);\n    if (col.h <= SEA + 1 || col.h > HEIGHT - 6 || col.biome === 'ocean') continue;\n    const cx = chunkCoord(x), cz = chunkCoord(z), k = `${cx},${cz}`;\n    let c = cache.get(k);\n    if (!c) {\n      c = generate(cx, cz, seed);\n      cache.set(k, c);\n    }\n    const lx = x - cx * SIZE, lz = z - cz * SIZE;\n    if (\n      isSolid(c.blocks[index(lx, col.h, lz)]) &&\n      c.blocks[index(lx, col.h + 1, lz)] === B.Air &&\n      c.blocks[index(lx, col.h + 2, lz)] === B.Air\n    ) {\n      return { x, y: col.h + 1, z };\n    }\n  }\n  return { x: 0, y: Math.max(SEA, elevation(0, 0, seed)) + 1, z: 0 };\n}\n\nreturn { sampleColumn, elevation, biomeAt, generate, findSpawn };\n})();\n\n// ---- world.js ----\nconst __m4 = (() => {\nconst { SIZE, HEIGHT, B, key, chunkCoord, index } = __m0;\nconst { BLOCKS } = __m1;\nconst { generate } = __m3;\n// World：區塊、修改紀錄、dirty 標記（純邏輯，不碰 DOM）。\n\n\n\n\nclass World {\n  seed;\n  chunks = new Map();\n  edits = new Map();\n  dirty = new Set();\n  editCount = 0;\n  changes = 0;\n  editLimit = 24000;\n\n  constructor(seed) {\n    this.seed = seed;\n  }\n\n  static fromSave(data) {\n    const w = new World(data.seed >>> 0);\n    let total = 0;\n    if (data.edits && typeof data.edits === 'object') {\n      for (const [ck, pairs] of Object.entries(data.edits)) {\n        const m = new Map();\n        for (const [i, b] of pairs) m.set(i, b);\n        if (m.size > 0) {\n          w.edits.set(ck, m);\n          total += m.size;\n        }\n      }\n    }\n    w.editCount = total;\n    return w;\n  }\n\n  get(x, y, z, missing = 0) {\n    if (y < 0) return B.Bedrock;\n    if (y >= HEIGHT) return B.Air;\n    const cx = chunkCoord(x), cz = chunkCoord(z), c = this.chunks.get(key(cx, cz));\n    return c ? c.blocks[index(x - cx * SIZE, y, z - cz * SIZE)] : missing;\n  }\n\n  load(cx, cz) {\n    const k = key(cx, cz);\n    if (this.chunks.has(k)) return;\n    const c = generate(cx, cz, this.seed);\n    this.edits.get(k)?.forEach((b, i) => c.blocks[i] = b);\n    this.chunks.set(k, c);\n    this.mark(cx, cz);\n  }\n\n  putChunk(cx, cz, blocks) {\n    const k = key(cx, cz);\n    this.edits.get(k)?.forEach((b, i) => blocks[i] = b);\n    this.chunks.set(k, { cx, cz, blocks });\n    this.dirty.delete(k);\n  }\n\n  unload(cx, cz) {\n    const k = key(cx, cz);\n    this.chunks.delete(k);\n    this.dirty.delete(k);\n    this.mark(cx, cz);\n  }\n\n  mark(cx, cz) {\n    for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {\n      const k = key(cx + dx, cz + dz);\n      if (this.chunks.has(k)) this.dirty.add(k);\n    }\n  }\n\n  set(x, y, z, b) {\n    if (y <= 0 || y >= HEIGHT || b < 0 || b >= BLOCKS.length) return false;\n    const cx = chunkCoord(x), cz = chunkCoord(z), k = key(cx, cz), c = this.chunks.get(k);\n    if (!c) return false;\n    const lx = x - cx * SIZE, lz = z - cz * SIZE, i = index(lx, y, lz);\n    if (c.blocks[i] === b) return false;\n    let e = this.edits.get(k);\n    if (!e?.has(i) && this.editCount >= this.editLimit) return false;\n    if (!e) {\n      e = new Map();\n      this.edits.set(k, e);\n    }\n    if (!e.has(i)) this.editCount++;\n    e.set(i, b);\n    this.changes++;\n    c.blocks[i] = b;\n    this.dirty.add(k);\n    for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {\n      const n = key(cx + dx, cz + dz);\n      if (yes && this.chunks.has(n)) this.dirty.add(n);\n    }\n    return true;\n  }\n\n  target(x, z, r) {\n    const cx = chunkCoord(x), cz = chunkCoord(z), out = [];\n    for (let dz = -r; dz <= r; dz++)\n      for (let dx = -r; dx <= r; dx++) out.push({ cx: cx + dx, cz: cz + dz, d: dx * dx + dz * dz });\n    return out.sort((a, b) => a.d - b.d);\n  }\n}\n\nreturn { World };\n})();\n\n// ---- mesh.js ----\nconst __m5 = (() => {\nconst { SIZE, HEIGHT, B, index } = __m0;\nconst { hash } = __m2;\nconst { blockOf, isOpaque, blockTile } = __m1;\n// 區塊網格化：壓縮頂點（Int16 位置、Uint8 UV/顏色、Uint16/32 索引）＋ AO（純邏輯，不碰 DOM）。\n\n\n\n\nconst TILE = 16;\nconst ATLAS_COLS = 8;\nconst ATLAS_ROWS = 4;\n\nconst AO_CURVE = [0.48, 0.66, 0.83, 1.0];\n\n// CCW as viewed from the exterior; four vertices per visible face.\nconst F = [\n  { d: [1, 0, 0],  a1: 1, a2: 2, v: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], light: .82 },\n  { d: [-1, 0, 0], a1: 1, a2: 2, v: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], light: .70 },\n  { d: [0, 1, 0],  a1: 0, a2: 2, v: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], light: 1.0 },\n  { d: [0, -1, 0], a1: 0, a2: 2, v: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], light: .56 },\n  { d: [0, 0, 1],  a1: 0, a2: 1, v: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], light: .88 },\n  { d: [0, 0, -1], a1: 0, a2: 1, v: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], light: .76 },\n];\n\nfunction makeBucket() {\n  return { p: [], uv: [], co: [], ind: [], n: 0 };\n}\n\nfunction finishBucket(b) {\n  return {\n    positions: new Int16Array(b.p),\n    uv: new Uint8Array(b.uv),\n    colors: new Uint8Array(b.co),\n    indices: b.n <= 65535 ? new Uint16Array(b.ind) : new Uint32Array(b.ind),\n  };\n}\n\nfunction meshChunk(w, c) {\n  const opq = makeBucket(), wat = makeBucket();\n  const ox = c.cx * SIZE, oz = c.cz * SIZE;\n\n  const at = (lx, ly, lz) => {\n    if (ly < 0) return B.Bedrock;\n    if (ly >= HEIGHT) return B.Air;\n    if (lx >= 0 && lx < SIZE && lz >= 0 && lz < SIZE) return c.blocks[index(lx, ly, lz)];\n    return w.get(ox + lx, ly, oz + lz);\n  };\n\n  let maxY = 0;\n  for (let i = c.blocks.length - 1; i >= 0; i--) {\n    if (c.blocks[i]) {\n      maxY = Math.min(HEIGHT, Math.floor(i / (SIZE * SIZE)) + 1);\n      break;\n    }\n  }\n\n  for (let y = 0; y < maxY; y++) {\n    for (let z = 0; z < SIZE; z++) {\n      for (let x = 0; x < SIZE; x++) {\n        const b = c.blocks[index(x, y, z)];\n        if (!b) continue;\n        const info = blockOf(b);\n        const isLiquid = info.render === 'liquid' || info.render === 'translucent';\n        const bucket = isLiquid ? wat : opq;\n        const lowerTop = b === B.Water && at(x, y + 1, z) !== B.Water;\n\n        for (let f = 0; f < 6; f++) {\n          const { d, a1, a2, v, light } = F[f];\n          const nx = x + d[0], ny = y + d[1], nz = z + d[2];\n          const adj = at(nx, ny, nz);\n\n          if (isLiquid) {\n            if (adj === b || isOpaque(adj)) continue;\n          } else if (info.render === 'cutout') {\n            if (isOpaque(adj) || (b === B.Glass && adj === B.Glass)) continue;\n          } else {\n            if (isOpaque(adj)) continue;\n          }\n\n          const t = blockTile(b, f);\n          const shade = light * (.92 + .08 * hash(ox + x, oz + z, w.seed ^ y));\n          const aoVals = [1, 1, 1, 1];\n\n          for (let j = 0; j < 4; j++) {\n            const q = v[j];\n            let ao = 1;\n            if (!isLiquid) {\n              const s1 = q[a1] === 1 ? 1 : -1;\n              const s2 = q[a2] === 1 ? 1 : -1;\n              const p1 = [nx, ny, nz]; p1[a1] += s1;\n              const p2 = [nx, ny, nz]; p2[a2] += s2;\n              const pc = [nx, ny, nz]; pc[a1] += s1; pc[a2] += s2;\n              const o1 = isOpaque(at(p1[0], p1[1], p1[2])) ? 1 : 0;\n              const o2 = isOpaque(at(p2[0], p2[1], p2[2])) ? 1 : 0;\n              const oc = isOpaque(at(pc[0], pc[1], pc[2])) ? 1 : 0;\n              const lvl = o1 && o2 ? 0 : 3 - (o1 + o2 + oc);\n              ao = AO_CURVE[lvl];\n            }\n            aoVals[j] = ao;\n\n            const qy10 = lowerTop && q[1] === 1 ? 9 : q[1] * 10;\n            bucket.p.push((x + q[0]) * 10, y * 10 + qy10, (z + q[2]) * 10);\n            const u = j === 1 || j === 2 ? 1 : 0, vv = j >= 2 ? 1 : 0;\n            bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0));\n            const cByte = Math.max(0, Math.min(255, Math.round(shade * ao * 255)));\n            bucket.co.push(cByte, cByte, cByte);\n          }\n\n          const n = bucket.n;\n          if (aoVals[0] + aoVals[2] >= aoVals[1] + aoVals[3]) {\n            bucket.ind.push(n, n + 1, n + 2, n, n + 2, n + 3);\n          } else {\n            bucket.ind.push(n + 1, n + 2, n + 3, n + 1, n + 3, n);\n          }\n          bucket.n += 4;\n        }\n      }\n    }\n  }\n  return { cx: c.cx, cz: c.cz, opaque: finishBucket(opq), water: finishBucket(wat) };\n}\n\nreturn { TILE, ATLAS_COLS, ATLAS_ROWS, meshChunk };\n})();\n\n// ---- worker.js ----\nconst __m6 = (() => {\nconst { key, chunkCoord } = __m0;\nconst { World } = __m4;\nconst { meshChunk } = __m5;\n// 背景執行緒：負責地形生成與網格化，透過 Transferable 傳回主執行緒（純邏輯，不碰 DOM）。\n\n\n\n\nlet world = new World(0);\n\nself.onmessage = (e) => {\n  const msg = e.data;\n  if (!msg) return;\n  if (msg.type === 'reset') {\n    world = World.fromSave({ seed: msg.seed, edits: msg.edits || {} });\n    return;\n  }\n  if (msg.type === 'edit') {\n    world.load(chunkCoord(msg.x), chunkCoord(msg.z));\n    world.set(msg.x, msg.y, msg.z, msg.b);\n    return;\n  }\n  if (msg.type === 'unload') {\n    world.unload(msg.cx, msg.cz);\n    return;\n  }\n  if (msg.type === 'build') {\n    const { genId, cx, cz } = msg;\n    // 先確保自身與四鄰區塊都載入，跨區塊 AO 與面剔除才會完整\n    for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {\n      world.load(cx + dx, cz + dz);\n    }\n    const c = world.chunks.get(key(cx, cz));\n    const mesh = meshChunk(world, c);\n    const blocks = new Uint8Array(c.blocks);\n    const transfers = [\n      blocks.buffer,\n      mesh.opaque.positions.buffer,\n      mesh.opaque.uv.buffer,\n      mesh.opaque.colors.buffer,\n      mesh.opaque.indices.buffer,\n      mesh.water.positions.buffer,\n      mesh.water.uv.buffer,\n      mesh.water.colors.buffer,\n      mesh.water.indices.buffer,\n    ];\n    self.postMessage({ type: 'built', genId, cx, cz, blocks, opaque: mesh.opaque, water: mesh.water }, transfers);\n  }\n};\n\nreturn {  };\n})();\n})();\n";
 (() => {
 "use strict";
 // ---- constants.js ----
 const __m0 = (() => {
 
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 const SIZE = 16;
 const HEIGHT = 96;
 const SEA = 32;
@@ -563,6 +564,13 @@ class World {
     this.mark(cx, cz);
   }
 
+  putChunk(cx, cz, blocks) {
+    const k = key(cx, cz);
+    this.edits.get(k)?.forEach((b, i) => blocks[i] = b);
+    this.chunks.set(k, { cx, cz, blocks });
+    this.dirty.delete(k);
+  }
+
   unload(cx, cz) {
     const k = key(cx, cz);
     this.chunks.delete(k);
@@ -617,7 +625,7 @@ const __m5 = (() => {
 const { SIZE, HEIGHT, B, index } = __m0;
 const { hash } = __m2;
 const { blockOf, isOpaque, blockTile } = __m1;
-// 區塊網格化：分離不透明/cutout 與半透明水體，含逐頂點 AO（純邏輯，不碰 DOM）。
+// 區塊網格化：壓縮頂點（Int16 位置、Uint8 UV/顏色、Uint16/32 索引）＋ AO（純邏輯，不碰 DOM）。
 
 
 
@@ -644,17 +652,16 @@ function makeBucket() {
 
 function finishBucket(b) {
   return {
-    positions: new Float32Array(b.p),
-    uv: new Float32Array(b.uv),
-    colors: new Float32Array(b.co),
-    indices: new Uint32Array(b.ind),
+    positions: new Int16Array(b.p),
+    uv: new Uint8Array(b.uv),
+    colors: new Uint8Array(b.co),
+    indices: b.n <= 65535 ? new Uint16Array(b.ind) : new Uint32Array(b.ind),
   };
 }
 
 function meshChunk(w, c) {
   const opq = makeBucket(), wat = makeBucket();
   const ox = c.cx * SIZE, oz = c.cz * SIZE;
-  const atlasW = TILE * ATLAS_COLS, atlasH = TILE * ATLAS_ROWS;
 
   const at = (lx, ly, lz) => {
     if (ly < 0) return B.Bedrock;
@@ -695,7 +702,6 @@ function meshChunk(w, c) {
           }
 
           const t = blockTile(b, f);
-          const col = t % ATLAS_COLS, row = Math.floor(t / ATLAS_COLS);
           const shade = light * (.92 + .08 * hash(ox + x, oz + z, w.seed ^ y));
           const aoVals = [1, 1, 1, 1];
 
@@ -716,15 +722,12 @@ function meshChunk(w, c) {
             }
             aoVals[j] = ao;
 
-            const qy = lowerTop && q[1] === 1 ? 0.9 : q[1];
-            bucket.p.push(x + ox + q[0], y + qy, z + oz + q[2]);
+            const qy10 = lowerTop && q[1] === 1 ? 9 : q[1] * 10;
+            bucket.p.push((x + q[0]) * 10, y * 10 + qy10, (z + q[2]) * 10);
             const u = j === 1 || j === 2 ? 1 : 0, vv = j >= 2 ? 1 : 0;
-            bucket.uv.push(
-              (col * TILE + .5 + u * (TILE - 1)) / atlasW,
-              (row * TILE + .5 + (1 - vv) * (TILE - 1)) / atlasH
-            );
-            const cVal = shade * ao;
-            bucket.co.push(cVal, cVal, cVal);
+            bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0));
+            const cByte = Math.max(0, Math.min(255, Math.round(shade * ao * 255)));
+            bucket.co.push(cByte, cByte, cByte);
           }
 
           const n = bucket.n;
@@ -738,7 +741,7 @@ function meshChunk(w, c) {
       }
     }
   }
-  return { opaque: finishBucket(opq), water: finishBucket(wat) };
+  return { cx: c.cx, cz: c.cz, opaque: finishBucket(opq), water: finishBucket(wat) };
 }
 
 return { TILE, ATLAS_COLS, ATLAS_ROWS, meshChunk };
@@ -1048,7 +1051,7 @@ function clampSettings(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
   const q = Number(s.quality);
   return {
-    radius: Math.round(clamp(s.radius, 1, 4, DEFAULT_SETTINGS.radius)),
+    radius: Math.round(clamp(s.radius, 1, 8, DEFAULT_SETTINGS.radius)),
     quality: q === 0.5 || q === 0.75 || q === 1 ? q : DEFAULT_SETTINGS.quality,
     showStats: typeof s.showStats === 'boolean' ? s.showStats : DEFAULT_SETTINGS.showStats,
     fov: Math.round(clamp(s.fov, 50, 100, DEFAULT_SETTINGS.fov)),
@@ -1526,8 +1529,10 @@ return { materialOf, AudioEngine };
 
 // ---- renderer.js ----
 const __m12 = (() => {
+const { SIZE } = __m0;
 const { atlas } = __m6;
-// WebGL 2 渲染器：支援不透明/cutout、半透明水體、日夜循環天空、太陽/月亮與飄動雲層。
+// WebGL 2 渲染器：支援壓縮頂點、不透明/cutout、半透明水體、日夜循環、太陽/月亮與飄動雲層。
+
 
 
 const SKY = [.72, .83, .86];
@@ -1542,14 +1547,14 @@ function highlight(h) {
 function skyState(time) {
   const t = ((time % 1) + 1) % 1;
   const stops = [
-    [0.00, [0.88, 0.56, 0.42], 0.55], // 日出
-    [0.12, [0.72, 0.83, 0.86], 0.92], // 早晨
-    [0.25, [0.72, 0.83, 0.86], 1.00], // 正午
-    [0.40, [0.72, 0.83, 0.86], 0.92], // 午後
-    [0.50, [0.84, 0.46, 0.38], 0.55], // 日落
-    [0.62, [0.08, 0.12, 0.22], 0.28], // 入夜
-    [0.75, [0.06, 0.10, 0.18], 0.25], // 午夜
-    [0.88, [0.08, 0.12, 0.22], 0.28], // 黎明前
+    [0.00, [0.88, 0.56, 0.42], 0.55],
+    [0.12, [0.72, 0.83, 0.86], 0.92],
+    [0.25, [0.72, 0.83, 0.86], 1.00],
+    [0.40, [0.72, 0.83, 0.86], 0.92],
+    [0.50, [0.84, 0.46, 0.38], 0.55],
+    [0.62, [0.08, 0.12, 0.22], 0.28],
+    [0.75, [0.06, 0.10, 0.18], 0.25],
+    [0.88, [0.08, 0.12, 0.22], 0.28],
     [1.00, [0.88, 0.56, 0.42], 0.55],
   ];
   for (let i = 0; i < stops.length - 1; i++) {
@@ -1583,7 +1588,6 @@ function matrix(eye, d, aspect, far, fov = 70) {
 
 function billboardQuad(eye, dir, dist, size) {
   const cx = eye.x + dir.x * dist, cy = eye.y + dir.y * dist, cz = eye.z + dir.z * dist;
-  // 正交基底 (right, up)
   const rl = Math.hypot(dir.z, dir.x) || 1;
   const rx = -dir.z / rl, rz = dir.x / rl;
   const ux = -dir.y * rz, uy = dir.z * rx - dir.x * rz, uz = dir.y * rx;
@@ -1637,34 +1641,45 @@ function cloudQuad(cx, cz, y, half, uOff, vOff) {
     cx - half, y, cz + half, uOff,     vOff + 2,
   ]);
 }
-function uploadBucket(g, m) {
-  if (!m || !m.indices.length) return { vao: null, buffers: [], count: 0, bounds: null, bytes: 0 };
+
+function uploadBucket(g, m, ox, oz) {
+  if (!m || !m.indices.length) return { vao: null, buffers: [], count: 0, bounds: null, bytes: 0, indexType: g.UNSIGNED_SHORT };
   const vao = g.createVertexArray(), buffers = [];
   g.bindVertexArray(vao);
-  for (const [loc, arr, n] of [[0, m.positions, 3], [1, m.uv, 2], [2, m.colors, 3]]) {
+  const spec = [
+    [0, m.positions, 3, g.SHORT, false],
+    [1, m.uv, 2, g.UNSIGNED_BYTE, false],
+    [2, m.colors, 3, g.UNSIGNED_BYTE, true],
+  ];
+  for (const [loc, arr, n, type, norm] of spec) {
     const b = g.createBuffer();
     buffers.push(b);
     g.bindBuffer(g.ARRAY_BUFFER, b);
     g.bufferData(g.ARRAY_BUFFER, arr, g.STATIC_DRAW);
     g.enableVertexAttribArray(loc);
-    g.vertexAttribPointer(loc, n, g.FLOAT, false, 0, 0);
+    g.vertexAttribPointer(loc, n, type, norm, 0, 0);
   }
   const b = g.createBuffer();
   buffers.push(b);
   g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, b);
   g.bufferData(g.ELEMENT_ARRAY_BUFFER, m.indices, g.STATIC_DRAW);
   g.bindVertexArray(null);
+
   const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < m.positions.length; i += 3)
-    for (let j = 0; j < 3; j++) {
-      const v = m.positions[i + j];
-      bounds[j] = Math.min(bounds[j], v);
-      bounds[j + 3] = Math.max(bounds[j + 3], v);
-    }
+  for (let i = 0; i < m.positions.length; i += 3) {
+    const vx = m.positions[i] * 0.1 + ox, vy = m.positions[i + 1] * 0.1, vz = m.positions[i + 2] * 0.1 + oz;
+    if (vx < bounds[0]) bounds[0] = vx;
+    if (vy < bounds[1]) bounds[1] = vy;
+    if (vz < bounds[2]) bounds[2] = vz;
+    if (vx > bounds[3]) bounds[3] = vx;
+    if (vy > bounds[4]) bounds[4] = vy;
+    if (vz > bounds[5]) bounds[5] = vz;
+  }
   return {
     vao,
     buffers,
     count: m.indices.length,
+    indexType: m.indices instanceof Uint16Array ? g.UNSIGNED_SHORT : g.UNSIGNED_INT,
     bounds,
     bytes: m.positions.byteLength + m.uv.byteLength + m.colors.byteLength + m.indices.byteLength,
   };
@@ -1709,9 +1724,23 @@ class Renderer {
     };
     const vs = compile(g.VERTEX_SHADER, `#version 300 es
  layout(location=0) in vec3 p; layout(location=1) in vec2 uv; layout(location=2) in vec3 color;
- uniform mat4 vp; uniform vec3 eye;
+ uniform mat4 vp; uniform vec3 eye; uniform vec3 uOrigin; uniform float uPosScale; uniform int uPackUV;
  out vec2 vUV; out vec3 vColor; out float dist;
- void main(){ gl_Position=vp*vec4(p,1.); vUV=uv; vColor=color; dist=length(p-eye); }`),
+ void main(){
+   vec3 wp=p*uPosScale+uOrigin;
+   gl_Position=vp*vec4(wp,1.);
+   if(uPackUV==1){
+     float col=mod(uv.x,8.0);
+     float row=floor(uv.x/8.0);
+     float u=mod(uv.y,2.0);
+     float vv=floor(uv.y/2.0);
+     vUV=vec2((col*16.0+0.5+u*15.0)/128.0,(row*16.0+0.5+(1.0-vv)*15.0)/64.0);
+   }else{
+     vUV=uv;
+   }
+   vColor=color;
+   dist=length(wp-eye);
+ }`),
       fs = compile(g.FRAGMENT_SHADER, `#version 300 es
  precision mediump float;
  in vec2 vUV; in vec3 vColor; in float dist;
@@ -1742,6 +1771,9 @@ class Renderer {
     this.loc = {
       matrix: g.getUniformLocation(p, 'vp'),
       eye: g.getUniformLocation(p, 'eye'),
+      origin: g.getUniformLocation(p, 'uOrigin'),
+      posScale: g.getUniformLocation(p, 'uPosScale'),
+      packUV: g.getUniformLocation(p, 'uPackUV'),
       fog: g.getUniformLocation(p, 'fog'),
       mode: g.getUniformLocation(p, 'mode'),
       daylight: g.getUniformLocation(p, 'daylight'),
@@ -1798,9 +1830,11 @@ class Renderer {
 
   put(k, m) {
     this.remove(k);
-    const opaque = uploadBucket(this.g, m.opaque);
-    const water = uploadBucket(this.g, m.water);
-    this.chunks.set(k, { opaque, water, bytes: opaque.bytes + water.bytes });
+    const [cx, cz] = k.split(',').map(Number);
+    const ox = (m.cx ?? cx) * SIZE, oz = (m.cz ?? cz) * SIZE;
+    const opaque = uploadBucket(this.g, m.opaque, ox, oz);
+    const water = uploadBucket(this.g, m.water, ox, oz);
+    this.chunks.set(k, { ox, oz, opaque, water, bytes: opaque.bytes + water.bytes });
   }
 
   remove(k) {
@@ -1817,20 +1851,24 @@ class Renderer {
     g.clearColor(sky[0], sky[1], sky[2], 1);
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     g.useProgram(this.program);
-    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, 260, fov);
+    const far = Math.max(260, r * 16 + 96);
+    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, far, fov);
     g.uniformMatrix4fv(this.loc.matrix, false, vp);
     const planes = [];
     for (let j = 0; j < 3; j++)
       for (const sign of [-1, 1])
         planes.push([vp[3] + sign * vp[j], vp[7] + sign * vp[4 + j], vp[11] + sign * vp[8 + j], vp[15] + sign * vp[12 + j]]);
     g.uniform3f(this.loc.eye, eye.x, eye.y, eye.z);
-    g.uniform2f(this.loc.fog, Math.max(10, r * 16 - 12), r * 16 + 3);
+    g.uniform2f(this.loc.fog, Math.max(10, r * 16 - 16), r * 16 + 4);
     g.uniform1f(this.loc.daylight, daylight);
     g.uniform3f(this.loc.sky, sky[0], sky[1], sky[2]);
 
     let calls = 0, triangles = 0, bytes = 0;
 
-    // 太陽與月亮 billboard（在地形前繪製且不寫入深度）
+    // 太陽與月亮 billboard
+    g.uniform3f(this.loc.origin, 0, 0, 0);
+    g.uniform1f(this.loc.posScale, 1);
+    g.uniform1i(this.loc.packUV, 0);
     const theta = time * Math.PI * 2;
     const sl = Math.hypot(Math.cos(theta), Math.sin(theta), 0.25);
     const sunDir = { x: Math.cos(theta) / sl, y: Math.sin(theta) / sl, z: 0.25 / sl };
@@ -1843,13 +1881,13 @@ class Renderer {
     g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
     if (sunDir.y > -0.2) {
       g.uniform3f(this.loc.flatColor, 1.0, 0.95, 0.76);
-      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, sunDir, 150, 9), g.DYNAMIC_DRAW);
+      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, sunDir, Math.min(far * 0.7, 180), 9), g.DYNAMIC_DRAW);
       g.drawArrays(g.TRIANGLES, 0, 6);
       calls++;
     }
     if (moonDir.y > -0.2) {
       g.uniform3f(this.loc.flatColor, 0.84, 0.90, 0.98);
-      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, moonDir, 150, 7), g.DYNAMIC_DRAW);
+      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, moonDir, Math.min(far * 0.7, 180), 7), g.DYNAMIC_DRAW);
       g.drawArrays(g.TRIANGLES, 0, 6);
       calls++;
     }
@@ -1860,19 +1898,25 @@ class Renderer {
     const visible = (b) => b.count > 0 && !planes.some(p =>
       p[0] * b.bounds[p[0] >= 0 ? 3 : 0] + p[1] * b.bounds[p[1] >= 0 ? 4 : 1] + p[2] * b.bounds[p[2] >= 0 ? 5 : 2] + p[3] < 0);
 
-    // 1. 不透明 / cutout
+    // 1. 不透明 / cutout（壓縮頂點）
     g.bindTexture(g.TEXTURE_2D, this.tex);
     g.uniform1i(this.loc.mode, 0);
+    g.uniform1f(this.loc.posScale, 0.1);
+    g.uniform1i(this.loc.packUV, 1);
     for (const c of this.chunks.values()) {
       bytes += c.bytes;
       if (!visible(c.opaque)) continue;
+      g.uniform3f(this.loc.origin, c.ox, 0, c.oz);
       g.bindVertexArray(c.opaque.vao);
-      g.drawElements(g.TRIANGLES, c.opaque.count, g.UNSIGNED_INT, 0);
+      g.drawElements(g.TRIANGLES, c.opaque.count, c.opaque.indexType, 0);
       calls++;
       triangles += c.opaque.count / 3;
     }
 
     // 2. 高空雲層
+    g.uniform3f(this.loc.origin, 0, 0, 0);
+    g.uniform1f(this.loc.posScale, 1);
+    g.uniform1i(this.loc.packUV, 0);
     g.uniform1i(this.loc.mode, 4);
     g.bindTexture(g.TEXTURE_2D, this.cloudTex);
     g.enable(g.BLEND);
@@ -1881,19 +1925,22 @@ class Renderer {
     g.disable(g.CULL_FACE);
     g.bindVertexArray(this.cloudVao);
     g.bindBuffer(g.ARRAY_BUFFER, this.cloudBuffer);
-    g.bufferData(g.ARRAY_BUFFER, cloudQuad(eye.x, eye.z, 86, 200, cloudSec * 0.005 + eye.x / 200, cloudSec * 0.002 + eye.z / 200), g.DYNAMIC_DRAW);
+    g.bufferData(g.ARRAY_BUFFER, cloudQuad(eye.x, eye.z, 86, Math.max(200, r * 18), cloudSec * 0.005 + eye.x / 200, cloudSec * 0.002 + eye.z / 200), g.DYNAMIC_DRAW);
     g.drawArrays(g.TRIANGLES, 0, 6);
     calls++;
     triangles += 2;
     g.enable(g.CULL_FACE);
 
-    // 3. 半透明水體與冰
+    // 3. 半透明水體與冰（壓縮頂點）
     g.bindTexture(g.TEXTURE_2D, this.tex);
     g.uniform1i(this.loc.mode, 3);
+    g.uniform1f(this.loc.posScale, 0.1);
+    g.uniform1i(this.loc.packUV, 1);
     for (const c of this.chunks.values()) {
       if (!visible(c.water)) continue;
+      g.uniform3f(this.loc.origin, c.ox, 0, c.oz);
       g.bindVertexArray(c.water.vao);
-      g.drawElements(g.TRIANGLES, c.water.count, g.UNSIGNED_INT, 0);
+      g.drawElements(g.TRIANGLES, c.water.count, c.water.indexType, 0);
       calls++;
       triangles += c.water.count / 3;
     }
@@ -1901,6 +1948,9 @@ class Renderer {
     g.disable(g.BLEND);
 
     if (h) {
+      g.uniform3f(this.loc.origin, 0, 0, 0);
+      g.uniform1f(this.loc.posScale, 1);
+      g.uniform1i(this.loc.packUV, 0);
       g.uniform1i(this.loc.mode, 1);
       g.bindVertexArray(this.line);
       g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
@@ -2007,7 +2057,7 @@ const STRINGS = Object.freeze({
     settingsDesc: '為低階硬體提供輕量渲染。調整後即時生效並自動儲存。',
     radiusLabel: '區塊半徑',
     scaleMin: '9 區塊',
-    scaleMax: '81 區塊',
+    scaleMax: '289 區塊（高負載）',
     qualityLabel: '渲染解析度',
     qLow: '極低 · 50%',
     qMed: '低 · 75%',
@@ -2090,7 +2140,7 @@ const STRINGS = Object.freeze({
     settingsDesc: 'Lightweight rendering for low-end hardware. Changes apply and save automatically.',
     radiusLabel: 'Chunk Radius',
     scaleMin: '9 chunks',
-    scaleMax: '81 chunks',
+    scaleMax: '289 chunks (High load)',
     qualityLabel: 'Render Scale',
     qLow: 'Very Low · 50%',
     qMed: 'Low · 75%',
@@ -2352,6 +2402,53 @@ function start(factory) {
   const a = atlas();
   const audio = new AudioEngine(settings.volume);
   let stepDist = 0, wasInWater = false, wantScreenshot = false, lastDialogFocus = null;
+  let worldGenId = 0;
+  const inFlight = new Set(), streamed = new Set();
+  let worker = null;
+  try {
+    if (typeof window.__BTH_WORKER_SRC__ === 'string') {
+      const blob = new Blob([window.__BTH_WORKER_SRC__], { type: 'text/javascript' });
+      worker = new Worker(URL.createObjectURL(blob));
+    } else {
+      worker = new Worker('worker.js', { type: 'module' });
+    }
+  } catch {
+    worker = null;
+  }
+  if (worker) {
+    worker.onmessage = (e) => {
+      const m = e.data;
+      if (!m || m.type !== 'built') return;
+      const k = key(m.cx, m.cz);
+      inFlight.delete(k);
+      if (m.genId !== worldGenId) return;
+      if (!targets.some(t => t.cx === m.cx && t.cz === m.cz)) return;
+      const t0 = performance.now();
+      world.putChunk(m.cx, m.cz, m.blocks);
+      renderer.put(k, { cx: m.cx, cz: m.cz, opaque: m.opaque, water: m.water });
+      streamed.add(k);
+      lastJob = performance.now() - t0;
+      maxJob = Math.max(maxJob, lastJob);
+      ready = targets.every(a => streamed.has(key(a.cx, a.cz))) && world.dirty.size === 0 && inFlight.size === 0;
+    };
+    worker.onerror = () => {
+      worker?.terminate();
+      worker = null;
+      inFlight.clear();
+    };
+  }
+  function syncWorkerReset() {
+    worldGenId++;
+    inFlight.clear();
+    streamed.clear();
+    if (!worker) return;
+    world.dirty.clear();
+    const edits = {};
+    for (const [ck, m] of world.edits) {
+      if (m.size > 0) edits[ck] = [...m.entries()];
+    }
+    worker.postMessage({ type: 'reset', seed: world.seed, edits });
+  }
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -2525,6 +2622,7 @@ function start(factory) {
     regenAcc = 0;
     inventory = createInventory();
     resetMining();
+    syncWorkerReset();
     updateTargets();
   }
 
@@ -2535,40 +2633,77 @@ function start(factory) {
     ready = false;
     targets = world.target(player.pos.x, player.pos.z, settings.radius);
     const want = new Set(targets.map(t => key(t.cx, t.cz)));
-    for (const [k, c] of world.chunks) {
-      if (!want.has(k)) {
-        renderer.remove(k);
+    for (const [ck, c] of world.chunks) {
+      if (!want.has(ck)) {
+        renderer.remove(ck);
         world.unload(c.cx, c.cz);
+        inFlight.delete(ck);
+        streamed.delete(ck);
+        worker?.postMessage({ type: 'unload', cx: c.cx, cz: c.cz });
       }
     }
   }
 
   function scheduleChunkJob() {
     const t = performance.now();
-    const neighborReady = targets.find(a =>
-      world.dirty.has(key(a.cx, a.cz)) &&
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) =>
-        world.chunks.has(key(a.cx + x, a.cz + z)) || !targets.some(n => n.cx === a.cx + x && n.cz === a.cz + z)));
-    if (neighborReady) {
-      const k = key(neighborReady.cx, neighborReady.cz);
-      world.dirty.delete(k);
-      const c = world.chunks.get(k);
-      if (c) renderer.put(k, meshChunk(world, c));
-    } else {
-      const missing = targets.find(a => !world.chunks.has(key(a.cx, a.cz)));
-      if (missing) world.load(missing.cx, missing.cz);
-      else if (world.dirty.size) {
-        const k = targets.map(a => key(a.cx, a.cz)).find(k => world.dirty.has(k));
-        if (k) {
-          world.dirty.delete(k);
-          const c = world.chunks.get(k);
-          if (c) renderer.put(k, meshChunk(world, c));
+    let didWork = false;
+    if (worker) {
+      while (inFlight.size < 4) {
+        const next = targets.find(a => {
+          const ak = key(a.cx, a.cz);
+          return !streamed.has(ak) && !inFlight.has(ak);
+        });
+        if (!next) break;
+        const nk = key(next.cx, next.cz);
+        inFlight.add(nk);
+        worker.postMessage({ type: 'build', genId: worldGenId, cx: next.cx, cz: next.cz });
+      }
+      const neighborReady = targets.find(a =>
+        world.dirty.has(key(a.cx, a.cz)) &&
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) =>
+          world.chunks.has(key(a.cx + x, a.cz + z)) || !targets.some(n => n.cx === a.cx + x && n.cz === a.cz + z)));
+      const fallbackDirty = !neighborReady && targets.every(a => world.chunks.has(key(a.cx, a.cz)))
+        ? targets.map(a => key(a.cx, a.cz)).find(dk => world.dirty.has(dk))
+        : null;
+      const dk = neighborReady ? key(neighborReady.cx, neighborReady.cz) : fallbackDirty;
+      if (dk) {
+        world.dirty.delete(dk);
+        const c = world.chunks.get(dk);
+        if (c) {
+          renderer.put(dk, meshChunk(world, c));
+          streamed.add(dk);
+          didWork = true;
         }
       }
+      ready = targets.every(a => streamed.has(key(a.cx, a.cz))) && world.dirty.size === 0 && inFlight.size === 0;
+    } else {
+      const neighborReady = targets.find(a =>
+        world.dirty.has(key(a.cx, a.cz)) &&
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) =>
+          world.chunks.has(key(a.cx + x, a.cz + z)) || !targets.some(n => n.cx === a.cx + x && n.cz === a.cz + z)));
+      if (neighborReady) {
+        const k = key(neighborReady.cx, neighborReady.cz);
+        world.dirty.delete(k);
+        const c = world.chunks.get(k);
+        if (c) { renderer.put(k, meshChunk(world, c)); didWork = true; }
+      } else {
+        const missing = targets.find(a => !world.chunks.has(key(a.cx, a.cz)));
+        if (missing) { world.load(missing.cx, missing.cz); didWork = true; }
+        else if (world.dirty.size) {
+          const k = targets.map(a => key(a.cx, a.cz)).find(dk => world.dirty.has(dk));
+          if (k) {
+            world.dirty.delete(k);
+            const c = world.chunks.get(k);
+            if (c) { renderer.put(k, meshChunk(world, c)); didWork = true; }
+          }
+        }
+      }
+      ready = targets.every(a => world.chunks.has(key(a.cx, a.cz))) && world.dirty.size === 0;
     }
-    lastJob = performance.now() - t;
-    maxJob = Math.max(maxJob, lastJob);
-    ready = targets.every(a => world.chunks.has(key(a.cx, a.cz))) && world.dirty.size === 0;
+    if (didWork) {
+      lastJob = performance.now() - t;
+      maxJob = Math.max(maxJob, lastJob);
+    }
   }
 
   const touch = initTouch({
@@ -2891,6 +3026,7 @@ function start(factory) {
     started = true;
     syncModeUI();
     renderHotbar();
+    syncWorkerReset();
     updateTargets();
     enterPlay();
   }
@@ -3237,6 +3373,7 @@ function start(factory) {
       return false;
     }
     ready = false;
+    worker?.postMessage({ type: 'edit', x: h.x, y: h.y, z: h.z, b: B.Air });
     audio.playBreak(h.block);
     if (mode === 'survival' && drop > 0) {
       addItem(inventory, drop, 1);
@@ -3266,6 +3403,7 @@ function start(factory) {
       return false;
     }
     ready = false;
+    worker?.postMessage({ type: 'edit', x: p.x, y: p.y, z: p.z, b: blkId });
     audio.playPlace(blkId);
     if (mode === 'survival') {
       removeItem(inventory, selected - 1, 1);
@@ -3385,7 +3523,8 @@ function start(factory) {
 
   const diag = () => ({
     fps, frameMs, playing, ready, mode, health, seed: world.seed, position: { ...player.pos }, grounded: player.grounded,
-    loaded: world.chunks.size, dirty: world.dirty.size, edits: world.editCount, changes: world.changes,
+    loaded: world.chunks.size, dirty: world.dirty.size, workerQueue: inFlight.size, workerActive: Boolean(worker),
+    edits: world.editCount, changes: world.changes,
     center: [chunkCoord(player.pos.x), chunkCoord(player.pos.z)], metrics: { ...metrics }, maxJob,
     renderer: renderer.name, selected, hit: hit ? { ...hit } : null,
   });
@@ -3403,8 +3542,12 @@ function start(factory) {
           return { ...player.pos };
         },
         setBlock(x, y, z, b) {
-          const ok = world.set(Math.floor(x), Math.floor(y), Math.floor(z), Number(b));
-          if (ok) ready = false;
+          const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z), bv = Number(b);
+          const ok = world.set(bx, by, bz, bv);
+          if (ok) {
+            ready = false;
+            worker?.postMessage({ type: 'edit', x: bx, y: by, z: bz, b: bv });
+          }
           return ok;
         },
         setTime(t) {
@@ -3509,7 +3652,7 @@ function start(factory) {
       hit = null;
     }
 
-    if (!ready || world.dirty.size) {
+    if (!ready || world.dirty.size || (worker && inFlight.size < 4 && targets.some(a => !streamed.has(key(a.cx, a.cz)) && !inFlight.has(key(a.cx, a.cz))))) {
       ready = false;
       scheduleChunkJob();
     }
@@ -3545,7 +3688,7 @@ function start(factory) {
       frames = 0;
       lastStat = now;
       const pos = player.pos;
-      $('stats').textContent = `${fps.toFixed(0)} FPS  ·  ${frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)}\n區塊  ${world.chunks.size}/${targets.length}  ·  待更新 ${world.dirty.size}\nDraw  ${metrics.calls}  ·  Tri ${metrics.triangles.toLocaleString()}\nMesh  ${(metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${lastJob.toFixed(1)} / peak ${maxJob.toFixed(1)} ms\n${renderer.name}`;
+      $('stats').textContent = `${fps.toFixed(0)} FPS  ·  ${frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)}\n區塊  ${world.chunks.size}/${targets.length}  ·  待更新 ${world.dirty.size}${worker ? ` (W:${inFlight.size})` : ''}\nDraw  ${metrics.calls}  ·  Tri ${metrics.triangles.toLocaleString()}\nMesh  ${(metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${lastJob.toFixed(1)} / peak ${maxJob.toFixed(1)} ms\n${renderer.name}`;
       if (debugMode) debugpanel.textContent = JSON.stringify(diag());
     }
     if (playing) {

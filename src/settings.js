@@ -22,7 +22,7 @@ export function clampSettings(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
   const q = Number(s.quality);
   return {
-    radius: Math.round(clamp(s.radius, 1, 4, DEFAULT_SETTINGS.radius)),
+    radius: Math.round(clamp(s.radius, 1, 8, DEFAULT_SETTINGS.radius)),
     quality: q === 0.5 || q === 0.75 || q === 1 ? q : DEFAULT_SETTINGS.quality,
     showStats: typeof s.showStats === 'boolean' ? s.showStats : DEFAULT_SETTINGS.showStats,
     fov: Math.round(clamp(s.fov, 50, 100, DEFAULT_SETTINGS.fov)),

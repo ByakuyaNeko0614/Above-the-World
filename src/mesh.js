@@ -1,4 +1,4 @@
-// 區塊網格化：分離不透明/cutout 與半透明水體，含逐頂點 AO（純邏輯，不碰 DOM）。
+// 區塊網格化：壓縮頂點（Int16 位置、Uint8 UV/顏色、Uint16/32 索引）＋ AO（純邏輯，不碰 DOM）。
 import { SIZE, HEIGHT, B, index } from './constants.js';
 import { hash } from './noise.js';
 import { blockOf, isOpaque, blockTile } from './blocks.js';
@@ -25,17 +25,16 @@ function makeBucket() {
 
 function finishBucket(b) {
   return {
-    positions: new Float32Array(b.p),
-    uv: new Float32Array(b.uv),
-    colors: new Float32Array(b.co),
-    indices: new Uint32Array(b.ind),
+    positions: new Int16Array(b.p),
+    uv: new Uint8Array(b.uv),
+    colors: new Uint8Array(b.co),
+    indices: b.n <= 65535 ? new Uint16Array(b.ind) : new Uint32Array(b.ind),
   };
 }
 
 export function meshChunk(w, c) {
   const opq = makeBucket(), wat = makeBucket();
   const ox = c.cx * SIZE, oz = c.cz * SIZE;
-  const atlasW = TILE * ATLAS_COLS, atlasH = TILE * ATLAS_ROWS;
 
   const at = (lx, ly, lz) => {
     if (ly < 0) return B.Bedrock;
@@ -76,7 +75,6 @@ export function meshChunk(w, c) {
           }
 
           const t = blockTile(b, f);
-          const col = t % ATLAS_COLS, row = Math.floor(t / ATLAS_COLS);
           const shade = light * (.92 + .08 * hash(ox + x, oz + z, w.seed ^ y));
           const aoVals = [1, 1, 1, 1];
 
@@ -97,15 +95,12 @@ export function meshChunk(w, c) {
             }
             aoVals[j] = ao;
 
-            const qy = lowerTop && q[1] === 1 ? 0.9 : q[1];
-            bucket.p.push(x + ox + q[0], y + qy, z + oz + q[2]);
+            const qy10 = lowerTop && q[1] === 1 ? 9 : q[1] * 10;
+            bucket.p.push((x + q[0]) * 10, y * 10 + qy10, (z + q[2]) * 10);
             const u = j === 1 || j === 2 ? 1 : 0, vv = j >= 2 ? 1 : 0;
-            bucket.uv.push(
-              (col * TILE + .5 + u * (TILE - 1)) / atlasW,
-              (row * TILE + .5 + (1 - vv) * (TILE - 1)) / atlasH
-            );
-            const cVal = shade * ao;
-            bucket.co.push(cVal, cVal, cVal);
+            bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0));
+            const cByte = Math.max(0, Math.min(255, Math.round(shade * ao * 255)));
+            bucket.co.push(cByte, cByte, cByte);
           }
 
           const n = bucket.n;
@@ -119,5 +114,5 @@ export function meshChunk(w, c) {
       }
     }
   }
-  return { opaque: finishBucket(opq), water: finishBucket(wat) };
+  return { cx: c.cx, cz: c.cz, opaque: finishBucket(opq), water: finishBucket(wat) };
 }

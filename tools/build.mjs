@@ -1,5 +1,5 @@
 // 零依賴打包器：src/ → index.html（單一離線檔）。規則見 PLAN.md §3.1 / §3.2。
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -49,11 +49,17 @@ export function bundle(entry = 'main.js', readSource = (f) => readFileSync(join(
 
 export function buildHtml() {
   const { js, order } = bundle();
+  let workerPrefix = '';
+  if (existsSync(join(SRC, 'worker.js'))) {
+    const w = bundle('worker.js');
+    workerPrefix = `window.__BTH_WORKER_SRC__=${JSON.stringify(w.js)};\n`;
+  }
   const css = readFileSync(join(SRC, 'style.css'), 'utf8');
   let html = readFileSync(join(SRC, 'index.html'), 'utf8');
   const link = '<link rel="stylesheet" href="style.css">', script = '<script type="module" src="main.js"></script>';
   if (!html.includes(link) || !html.includes(script)) throw new Error('src/index.html 缺少 style.css 或 main.js 的引用標籤');
-  html = html.replace(link, () => `<style>\n${css}</style>`).replace(script, () => `<script>\n${js.replace(/<\/script/gi, '<\\/script')}</script>`);
+  const fullJs = `${workerPrefix}${js}`.replace(/<\/script/gi, '<\\/script');
+  html = html.replace(link, () => `<style>\n${css}</style>`).replace(script, () => `<script>\n${fullJs}</script>`);
   return { html, order };
 }
 

@@ -22,40 +22,47 @@ test('方塊登錄表 ID 唯一且連續', () => {
   });
 });
 
-test('空世界單一方塊產生 6 面（24 頂點、36 索引）', () => {
+test('空世界單一方塊產生 6 面且使用壓縮頂點格式', () => {
   const { w, c } = emptyWorld();
   c.blocks[index(5, 10, 5)] = B.Stone;
   const m = meshChunk(w, c);
+  assert.ok(m.opaque.positions instanceof Int16Array);
+  assert.ok(m.opaque.uv instanceof Uint8Array);
+  assert.ok(m.opaque.colors instanceof Uint8Array);
+  assert.ok(m.opaque.indices instanceof Uint16Array);
   assert.equal(m.opaque.positions.length, 24 * 3);
   assert.equal(m.opaque.indices.length, 36);
   assert.equal(m.water.indices.length, 0);
+
+  // 每頂點位元組數（含索引攤提）< 16 bytes（原 32+ bytes 減少 50% 以上）
+  const bytes = m.opaque.positions.byteLength + m.opaque.uv.byteLength + m.opaque.colors.byteLength + m.opaque.indices.byteLength;
+  assert.ok(bytes / 24 < 16, `壓縮後每頂點 ${bytes / 24} B 過高`);
 });
 
-test('meshChunk 分離水體與不透明方塊，且水面頂面下降 0.1', () => {
+test('meshChunk 分離水體與不透明方塊，且水面頂面下降 0.1（109）', () => {
   const { w, c } = emptyWorld();
   c.blocks[index(5, 10, 5)] = B.Stone;
   c.blocks[index(7, 10, 7)] = B.Water;
   const m = meshChunk(w, c);
   assert.ok(m.opaque.indices.length > 0);
   assert.ok(m.water.indices.length > 0);
-  let maxWaterY = -Infinity;
+  let maxWaterY10 = -Infinity;
   for (let i = 1; i < m.water.positions.length; i += 3) {
-    maxWaterY = Math.max(maxWaterY, m.water.positions[i]);
+    maxWaterY10 = Math.max(maxWaterY10, m.water.positions[i]);
   }
-  assert.ok(Math.abs(maxWaterY - 10.9) < 1e-5, `預期水面頂高 10.9，實際 ${maxWaterY}`);
+  assert.equal(maxWaterY10, 109, `預期水面頂高 109 (10.9)，實際 ${maxWaterY10}`);
 });
 
-test('AO 數值在 [0,1] 且被遮蔽頂點較暗', () => {
+test('AO 壓縮數值在 0..255 且被遮蔽頂點較暗', () => {
   const { w, c } = emptyWorld();
   c.blocks[index(5, 10, 5)] = B.Stone;
   const unoccluded = meshChunk(w, c);
   const maxOpen = Math.max(...unoccluded.opaque.colors);
-  assert.ok(maxOpen > 0 && maxOpen <= 1);
+  assert.ok(maxOpen > 0 && maxOpen <= 255);
 
-  // 在旁邊放一個方塊遮蔽相鄰角落
   c.blocks[index(6, 11, 5)] = B.Stone;
   const occluded = meshChunk(w, c);
   const minOccluded = Math.min(...occluded.opaque.colors);
   assert.ok(minOccluded < maxOpen * 0.85, `預期出現 AO 變暗（min=${minOccluded}, max=${maxOpen}）`);
-  for (const v of occluded.opaque.colors) assert.ok(v >= 0 && v <= 1);
+  for (const v of occluded.opaque.colors) assert.ok(v >= 0 && v <= 255);
 });

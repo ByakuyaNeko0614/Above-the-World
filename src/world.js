@@ -49,6 +49,13 @@ export class World {
     this.mark(cx, cz);
   }
 
+  putChunk(cx, cz, blocks) {
+    const k = key(cx, cz);
+    this.edits.get(k)?.forEach((b, i) => blocks[i] = b);
+    this.chunks.set(k, { cx, cz, blocks });
+    this.dirty.delete(k);
+  }
+
   unload(cx, cz) {
     const k = key(cx, cz);
     this.chunks.delete(k);

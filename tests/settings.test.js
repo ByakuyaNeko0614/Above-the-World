@@ -4,7 +4,7 @@ import { clampSettings, loadSettings, saveSettings, DEFAULT_SETTINGS } from '../
 
 test('settings 範圍夾限正確', () => {
   const s = clampSettings({ radius: 99, quality: 0.3, fov: 150, sensitivity: 0.01, volume: -2, invertY: 'yes', language: 'fr' });
-  assert.equal(s.radius, 4);
+  assert.equal(s.radius, 8);
   assert.equal(s.quality, DEFAULT_SETTINGS.quality);
   assert.equal(s.fov, 100);
   assert.equal(s.sensitivity, 0.2);

@@ -56,6 +56,53 @@ export function start(factory) {
   const a = atlas();
   const audio = new AudioEngine(settings.volume);
   let stepDist = 0, wasInWater = false, wantScreenshot = false, lastDialogFocus = null;
+  let worldGenId = 0;
+  const inFlight = new Set(), streamed = new Set();
+  let worker = null;
+  try {
+    if (typeof window.__BTH_WORKER_SRC__ === 'string') {
+      const blob = new Blob([window.__BTH_WORKER_SRC__], { type: 'text/javascript' });
+      worker = new Worker(URL.createObjectURL(blob));
+    } else {
+      worker = new Worker('worker.js', { type: 'module' });
+    }
+  } catch {
+    worker = null;
+  }
+  if (worker) {
+    worker.onmessage = (e) => {
+      const m = e.data;
+      if (!m || m.type !== 'built') return;
+      const k = key(m.cx, m.cz);
+      inFlight.delete(k);
+      if (m.genId !== worldGenId) return;
+      if (!targets.some(t => t.cx === m.cx && t.cz === m.cz)) return;
+      const t0 = performance.now();
+      world.putChunk(m.cx, m.cz, m.blocks);
+      renderer.put(k, { cx: m.cx, cz: m.cz, opaque: m.opaque, water: m.water });
+      streamed.add(k);
+      lastJob = performance.now() - t0;
+      maxJob = Math.max(maxJob, lastJob);
+      ready = targets.every(a => streamed.has(key(a.cx, a.cz))) && world.dirty.size === 0 && inFlight.size === 0;
+    };
+    worker.onerror = () => {
+      worker?.terminate();
+      worker = null;
+      inFlight.clear();
+    };
+  }
+  function syncWorkerReset() {
+    worldGenId++;
+    inFlight.clear();
+    streamed.clear();
+    if (!worker) return;
+    world.dirty.clear();
+    const edits = {};
+    for (const [ck, m] of world.edits) {
+      if (m.size > 0) edits[ck] = [...m.entries()];
+    }
+    worker.postMessage({ type: 'reset', seed: world.seed, edits });
+  }
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -229,6 +276,7 @@ export function start(factory) {
     regenAcc = 0;
     inventory = createInventory();
     resetMining();
+    syncWorkerReset();
     updateTargets();
   }
 
@@ -239,40 +287,77 @@ export function start(factory) {
     ready = false;
     targets = world.target(player.pos.x, player.pos.z, settings.radius);
     const want = new Set(targets.map(t => key(t.cx, t.cz)));
-    for (const [k, c] of world.chunks) {
-      if (!want.has(k)) {
-        renderer.remove(k);
+    for (const [ck, c] of world.chunks) {
+      if (!want.has(ck)) {
+        renderer.remove(ck);
         world.unload(c.cx, c.cz);
+        inFlight.delete(ck);
+        streamed.delete(ck);
+        worker?.postMessage({ type: 'unload', cx: c.cx, cz: c.cz });
       }
     }
   }
 
   function scheduleChunkJob() {
     const t = performance.now();
-    const neighborReady = targets.find(a =>
-      world.dirty.has(key(a.cx, a.cz)) &&
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) =>
-        world.chunks.has(key(a.cx + x, a.cz + z)) || !targets.some(n => n.cx === a.cx + x && n.cz === a.cz + z)));
-    if (neighborReady) {
-      const k = key(neighborReady.cx, neighborReady.cz);
-      world.dirty.delete(k);
-      const c = world.chunks.get(k);
-      if (c) renderer.put(k, meshChunk(world, c));
-    } else {
-      const missing = targets.find(a => !world.chunks.has(key(a.cx, a.cz)));
-      if (missing) world.load(missing.cx, missing.cz);
-      else if (world.dirty.size) {
-        const k = targets.map(a => key(a.cx, a.cz)).find(k => world.dirty.has(k));
-        if (k) {
-          world.dirty.delete(k);
-          const c = world.chunks.get(k);
-          if (c) renderer.put(k, meshChunk(world, c));
+    let didWork = false;
+    if (worker) {
+      while (inFlight.size < 4) {
+        const next = targets.find(a => {
+          const ak = key(a.cx, a.cz);
+          return !streamed.has(ak) && !inFlight.has(ak);
+        });
+        if (!next) break;
+        const nk = key(next.cx, next.cz);
+        inFlight.add(nk);
+        worker.postMessage({ type: 'build', genId: worldGenId, cx: next.cx, cz: next.cz });
+      }
+      const neighborReady = targets.find(a =>
+        world.dirty.has(key(a.cx, a.cz)) &&
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) =>
+          world.chunks.has(key(a.cx + x, a.cz + z)) || !targets.some(n => n.cx === a.cx + x && n.cz === a.cz + z)));
+      const fallbackDirty = !neighborReady && targets.every(a => world.chunks.has(key(a.cx, a.cz)))
+        ? targets.map(a => key(a.cx, a.cz)).find(dk => world.dirty.has(dk))
+        : null;
+      const dk = neighborReady ? key(neighborReady.cx, neighborReady.cz) : fallbackDirty;
+      if (dk) {
+        world.dirty.delete(dk);
+        const c = world.chunks.get(dk);
+        if (c) {
+          renderer.put(dk, meshChunk(world, c));
+          streamed.add(dk);
+          didWork = true;
         }
       }
+      ready = targets.every(a => streamed.has(key(a.cx, a.cz))) && world.dirty.size === 0 && inFlight.size === 0;
+    } else {
+      const neighborReady = targets.find(a =>
+        world.dirty.has(key(a.cx, a.cz)) &&
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) =>
+          world.chunks.has(key(a.cx + x, a.cz + z)) || !targets.some(n => n.cx === a.cx + x && n.cz === a.cz + z)));
+      if (neighborReady) {
+        const k = key(neighborReady.cx, neighborReady.cz);
+        world.dirty.delete(k);
+        const c = world.chunks.get(k);
+        if (c) { renderer.put(k, meshChunk(world, c)); didWork = true; }
+      } else {
+        const missing = targets.find(a => !world.chunks.has(key(a.cx, a.cz)));
+        if (missing) { world.load(missing.cx, missing.cz); didWork = true; }
+        else if (world.dirty.size) {
+          const k = targets.map(a => key(a.cx, a.cz)).find(dk => world.dirty.has(dk));
+          if (k) {
+            world.dirty.delete(k);
+            const c = world.chunks.get(k);
+            if (c) { renderer.put(k, meshChunk(world, c)); didWork = true; }
+          }
+        }
+      }
+      ready = targets.every(a => world.chunks.has(key(a.cx, a.cz))) && world.dirty.size === 0;
     }
-    lastJob = performance.now() - t;
-    maxJob = Math.max(maxJob, lastJob);
-    ready = targets.every(a => world.chunks.has(key(a.cx, a.cz))) && world.dirty.size === 0;
+    if (didWork) {
+      lastJob = performance.now() - t;
+      maxJob = Math.max(maxJob, lastJob);
+    }
   }
 
   const touch = initTouch({
@@ -595,6 +680,7 @@ export function start(factory) {
     started = true;
     syncModeUI();
     renderHotbar();
+    syncWorkerReset();
     updateTargets();
     enterPlay();
   }
@@ -941,6 +1027,7 @@ export function start(factory) {
       return false;
     }
     ready = false;
+    worker?.postMessage({ type: 'edit', x: h.x, y: h.y, z: h.z, b: B.Air });
     audio.playBreak(h.block);
     if (mode === 'survival' && drop > 0) {
       addItem(inventory, drop, 1);
@@ -970,6 +1057,7 @@ export function start(factory) {
       return false;
     }
     ready = false;
+    worker?.postMessage({ type: 'edit', x: p.x, y: p.y, z: p.z, b: blkId });
     audio.playPlace(blkId);
     if (mode === 'survival') {
       removeItem(inventory, selected - 1, 1);
@@ -1089,7 +1177,8 @@ export function start(factory) {
 
   const diag = () => ({
     fps, frameMs, playing, ready, mode, health, seed: world.seed, position: { ...player.pos }, grounded: player.grounded,
-    loaded: world.chunks.size, dirty: world.dirty.size, edits: world.editCount, changes: world.changes,
+    loaded: world.chunks.size, dirty: world.dirty.size, workerQueue: inFlight.size, workerActive: Boolean(worker),
+    edits: world.editCount, changes: world.changes,
     center: [chunkCoord(player.pos.x), chunkCoord(player.pos.z)], metrics: { ...metrics }, maxJob,
     renderer: renderer.name, selected, hit: hit ? { ...hit } : null,
   });
@@ -1107,8 +1196,12 @@ export function start(factory) {
           return { ...player.pos };
         },
         setBlock(x, y, z, b) {
-          const ok = world.set(Math.floor(x), Math.floor(y), Math.floor(z), Number(b));
-          if (ok) ready = false;
+          const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z), bv = Number(b);
+          const ok = world.set(bx, by, bz, bv);
+          if (ok) {
+            ready = false;
+            worker?.postMessage({ type: 'edit', x: bx, y: by, z: bz, b: bv });
+          }
           return ok;
         },
         setTime(t) {
@@ -1213,7 +1306,7 @@ export function start(factory) {
       hit = null;
     }
 
-    if (!ready || world.dirty.size) {
+    if (!ready || world.dirty.size || (worker && inFlight.size < 4 && targets.some(a => !streamed.has(key(a.cx, a.cz)) && !inFlight.has(key(a.cx, a.cz))))) {
       ready = false;
       scheduleChunkJob();
     }
@@ -1249,7 +1342,7 @@ export function start(factory) {
       frames = 0;
       lastStat = now;
       const pos = player.pos;
-      $('stats').textContent = `${fps.toFixed(0)} FPS  ·  ${frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)}\n區塊  ${world.chunks.size}/${targets.length}  ·  待更新 ${world.dirty.size}\nDraw  ${metrics.calls}  ·  Tri ${metrics.triangles.toLocaleString()}\nMesh  ${(metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${lastJob.toFixed(1)} / peak ${maxJob.toFixed(1)} ms\n${renderer.name}`;
+      $('stats').textContent = `${fps.toFixed(0)} FPS  ·  ${frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)}\n區塊  ${world.chunks.size}/${targets.length}  ·  待更新 ${world.dirty.size}${worker ? ` (W:${inFlight.size})` : ''}\nDraw  ${metrics.calls}  ·  Tri ${metrics.triangles.toLocaleString()}\nMesh  ${(metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${lastJob.toFixed(1)} / peak ${maxJob.toFixed(1)} ms\n${renderer.name}`;
       if (debugMode) debugpanel.textContent = JSON.stringify(diag());
     }
     if (playing) {

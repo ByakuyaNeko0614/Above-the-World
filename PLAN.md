@@ -145,10 +145,10 @@ tests/
 - [x] 7.4 F1 隱藏 HUD、F2 截圖（canvas.toBlob 下載，需要 `preserveDrawingBuffer` 或在 draw 後立即擷取）、F3 切換效能面板
 
 ### Phase 8 — 效能
-- [ ] 8.1 Web Worker 產生區塊與 mesh（打包器第二進入點，Blob URL；開發模式用 `new Worker('worker.js',{type:'module'})`）；主執行緒只負責上傳 GPU。worker 需要 edits 與鄰區塊資料，用 transferable 傳 `Uint8Array`
-- [ ] 8.2 頂點壓縮：位置改用 `Int16`／區塊相對座標＋uniform offset，UV 用 `Uint8` tile 索引，顏色／AO 用 `Uint8` normalized，目標是 mesh 記憶體減少 50% 以上
-- [ ] 8.3 區塊半徑上限提高到 8（設定頁標示「高負載」）；遠距霧化
-- [ ] 8.4 效能預算：半徑 2 時 Job peak 低於 8 ms；在除錯面板顯示 worker 佇列長度
+- [x] 8.1 Web Worker 產生區塊與 mesh（打包器第二進入點，Blob URL；開發模式用 `new Worker('worker.js',{type:'module'})`）；主執行緒只負責上傳 GPU。worker 需要 edits 與鄰區塊資料，用 transferable 傳 `Uint8Array`
+- [x] 8.2 頂點壓縮：位置改用 `Int16`／區塊相對座標＋uniform offset，UV 用 `Uint8` tile 索引，顏色／AO 用 `Uint8` normalized，目標是 mesh 記憶體減少 50% 以上
+- [x] 8.3 區塊半徑上限提高到 8（設定頁標示「高負載」）；遠距霧化
+- [x] 8.4 效能預算：半徑 2 時 Job peak 低於 8 ms；在除錯面板顯示 worker 佇列長度
 
 ### Phase 9 — 文件與發佈
 - [ ] 9.1 README 繁中＋英文、截圖（放 `docs/`）、功能清單、操作表
@@ -196,3 +196,4 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 | 2026-12-05 | Executor (Phase 5) | 完成 Phase 5.1–5.8：自由創造／生存探索模式切換、`inventory.js`（36 格堆疊與 8 組簡易合成配方）、創造模式方塊選擇器／飛行（`F`/`C`）／中鍵吸取方塊、生存模式長按挖掘進度環、摔落／溺水／回血／死亡重生流程、`save.js` 支援 `health`/`spawn`/`inventory`；29 項測試全過，煙霧測試確認打包版與開發版皆 `ready:true` 且模式切換正常、無錯誤。 | Commit v0.6，接續 Phase 6（音效與雲層） |
 | 2026-12-05 | Executor (Phase 6) | 完成 Phase 6.1–6.5：`audio.js`（WebAudio 即時合成 7 種材質破壞/放置聲、腳步聲、濺水聲、白天風聲與夜晚蟋蟀）、設定頁主音量滑桿、高空程序化飄動雲層（`renderer.js`）；31 項測試全過，煙霧測試確認打包版與開發版皆 `ready:true`、無錯誤。 | Commit v0.7 並推上 GitHub，接續 Phase 7（觸控、無障礙、多語系） |
 | 2026-12-05 | Executor (Phase 7) | 完成 Phase 7.1–7.4：`touch.js`（虛擬搖桿、右半邊拖曳環顧、動作按鈕，並重構 `enterPlay()` 支援無指標鎖定進入遊玩）、`i18n.js`（`zh-Hant` / `en` 全介面切換與方塊/配方翻譯）、無障礙對話框焦點還原與 `reducedMotion` 選項、`F1`/`F2`（draw 後立即擷取截圖下載）/`F3` 快捷鍵；33 項測試全過，煙霧測試（含 `?touch=1` 觸控模式與語言切換）全部通過、無錯誤。 | Commit v0.8，接續 Phase 8（效能優化） |
+| 2026-12-05 | Executor (Phase 8) | 完成 Phase 8.1–8.4：頂點壓縮（`Int16` 位置、`Uint8` UV/AO、`Uint16` 索引，GPU mesh 記憶體由 10.85 MB 降至 3.15 MB，減少 71%）、區塊半徑上限提高至 8（動態 far plane／霧化）、Web Worker 背景生成與網格化（打包器嵌入 `__BTH_WORKER_SRC__` 供 Blob URL 使用，開發模式載入 `worker.js` module）；35 項測試全過，煙霧測試（打包版與開發版）皆 `ready:true`、`workerActive:true`、`maxJob` 降為 `2.5 ms`（遠低於 8 ms 預算）、無錯誤。 | Commit v0.9，接續 Phase 9（文件、CI 與 v1.0 發佈） |

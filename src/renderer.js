@@ -225,7 +225,7 @@ export class Renderer {
     g.clearColor(sky[0], sky[1], sky[2], 1);
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     g.useProgram(this.program);
-    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, 220, fov);
+    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, 260, fov);
     g.uniformMatrix4fv(this.loc.matrix, false, vp);
     const planes = [];
     for (let j = 0; j < 3; j++)

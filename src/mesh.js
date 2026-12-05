@@ -44,7 +44,15 @@ export function meshChunk(w, c) {
     return w.get(ox + lx, ly, oz + lz);
   };
 
-  for (let y = 0; y < HEIGHT; y++) {
+  let maxY = 0;
+  for (let i = c.blocks.length - 1; i >= 0; i--) {
+    if (c.blocks[i]) {
+      maxY = Math.min(HEIGHT, Math.floor(i / (SIZE * SIZE)) + 1);
+      break;
+    }
+  }
+
+  for (let y = 0; y < maxY; y++) {
     for (let z = 0; z < SIZE; z++) {
       for (let x = 0; x < SIZE; x++) {
         const b = c.blocks[index(x, y, z)];

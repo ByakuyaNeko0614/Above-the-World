@@ -20,7 +20,7 @@ export function collides(w, p) {
 }
 
 export class Player {
-  pos = { x: .5, y: 40, z: .5 };
+  pos = { x: .5, y: 60, z: .5 };
   vy = 0;
   grounded = false;
   yaw = 0;

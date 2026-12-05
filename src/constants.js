@@ -1,8 +1,8 @@
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 export const SIZE = 16;
-export const HEIGHT = 64;
-export const SEA = 23;
+export const HEIGHT = 96;
+export const SEA = 32;
 
 // 方塊 ID 一旦定義就永不更改，只能往後新增。
 export const B = Object.freeze({

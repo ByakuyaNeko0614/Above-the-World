@@ -109,7 +109,7 @@ footer{margin:12px 0}
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div>
 <div id="hud" hidden><div class="top"><div class="brand"><i></i><span>BEYOND THE HORIZON<small>無盡之境 · 自由探索</small></span></div><button id="pause" class="glass">Ⅱ 暫停</button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="cross"></div><div id="target"></div><div id="notice" role="status"></div><div id="bottom"><div id="selected"></div><div id="hotbar"></div><div class="hints">WASD 移動　 SPACE 跳躍　 SHIFT 奔跑　 左鍵破壞 / 右鍵放置</div></div></div>
-<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle">無 盡 之 境</div><p>越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span class="tag">自由模式</span></div><div id="newFields"><label for="worldname">世界名稱 <small>留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="seed">世界種子 <small>相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden>新世界</button><button id="settings">設定</button><button id="help">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span>我的世界</span><button id="importWorld" class="mini">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span>低硬體需求 · 無限地形串流</span><span>v0.4 · 開發中</span></footer></div></main>
+<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle">無 盡 之 境</div><p>越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span class="tag">自由模式</span></div><div id="newFields"><label for="worldname">世界名稱 <small>留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="seed">世界種子 <small>相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden>新世界</button><button id="settings">設定</button><button id="help">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span>我的世界</span><button id="importWorld" class="mini">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span>低硬體需求 · 無限地形串流</span><span>v0.5 · 開發中</span></footer></div></main>
 <dialog id="settingsDialog"><h2>遊戲與畫質設定</h2><p>為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius">區塊半徑 <output id="radOut">2</output></label><input type="range" id="radius" min="1" max="4" step="1" value="2"><div class="scale"><span>9 區塊</span><span>81 區塊</span></div><label for="quality">渲染解析度</label><select id="quality"><option value="0.5">極低 · 50%</option><option value="0.75">低 · 75%</option><option value="1" selected>標準 · 100%</option></select><label for="fov">視野（FOV） <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity">滑鼠靈敏度 <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label class="toggle"><input type="checkbox" id="invertY"> 反轉滑鼠 Y 軸</label><label class="toggle"><input type="checkbox" id="showstats" checked> 顯示效能資訊</label><div class="fixed">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close">完成</button></dialog>
 <dialog id="helpDialog"><h2>探索指南</h2><div class="controls"><span><kbd>W A S D</kbd> 移動</span><span><kbd>滑鼠</kbd> 環顧</span><span><kbd>SPACE</kbd> 跳躍 / 游泳上浮</span><span><kbd>SHIFT</kbd> 奔跑</span><span><kbd>左鍵</kbd> 破壞方塊</span><span><kbd>右鍵</kbd> 放置方塊</span><span><kbd>1 – 9</kbd> / 滾輪 選方塊</span><span><kbd>ESC</kbd> 暫停 / 解除滑鼠鎖定</span></div><p>可破壞、放置無限供應的方塊；世界修改與玩家位置會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層不可破壞。</p><button class="primary close">了解</button></dialog>
 <pre id="debugpanel" hidden></pre>
@@ -120,10 +120,10 @@ footer{margin:12px 0}
 const __m0 = (() => {
 
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const SIZE = 16;
-const HEIGHT = 64;
-const SEA = 23;
+const HEIGHT = 96;
+const SEA = 32;
 
 // 方塊 ID 一旦定義就永不更改，只能往後新增。
 const B = Object.freeze({
@@ -209,7 +209,7 @@ return { BLOCKS, DEFAULT_HOTBAR, blockOf, isSolid, isOpaque, blockName, blockTil
 // ---- noise.js ----
 const __m2 = (() => {
 
-// 種子化雜湊與值雜訊（純邏輯，不碰 DOM）。
+// 種子化雜湊與 2D / 3D 值雜訊、FBM 與山脊雜訊（純邏輯，不碰 DOM）。
 function seedOf(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -218,6 +218,12 @@ function seedOf(s) {
 
 function hash(x, z, seed) {
   let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ seed;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function hash3(x, y, z, seed) {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 1442695041) ^ Math.imul(z, 668265263) ^ seed;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
@@ -233,54 +239,234 @@ function noise2(x, z, s, scale) {
   return (p + (q - p) * u) * (1 - v) + (r + (t - r) * u) * v;
 }
 
-return { seedOf, hash, noise2 };
+function noise3(x, y, z, s, scale) {
+  x /= scale;
+  y /= scale;
+  z /= scale;
+  const ax = Math.floor(x), ay = Math.floor(y), az = Math.floor(z);
+  let u = x - ax, v = y - ay, w = z - az;
+  u = u * u * (3 - 2 * u);
+  v = v * v * (3 - 2 * v);
+  w = w * w * (3 - 2 * w);
+  const c000 = hash3(ax, ay, az, s),     c100 = hash3(ax + 1, ay, az, s);
+  const c010 = hash3(ax, ay + 1, az, s), c110 = hash3(ax + 1, ay + 1, az, s);
+  const c001 = hash3(ax, ay, az + 1, s), c101 = hash3(ax + 1, ay, az + 1, s);
+  const c011 = hash3(ax, ay + 1, az + 1, s), c111 = hash3(ax + 1, ay + 1, az + 1, s);
+  const x00 = c000 + (c100 - c000) * u, x10 = c010 + (c110 - c010) * u;
+  const x01 = c001 + (c101 - c001) * u, x11 = c011 + (c111 - c011) * u;
+  const y0 = x00 + (x10 - x00) * v, y1 = x01 + (x11 - x01) * v;
+  return y0 + (y1 - y0) * w;
+}
+
+function fbm2(x, z, s, scale, octaves = 4) {
+  let sum = 0, amp = 1, norm = 0, freq = 1;
+  for (let i = 0; i < octaves; i++) {
+    sum += noise2(x * freq, z * freq, s ^ (i * 0x9e3779b9), scale) * amp;
+    norm += amp;
+    amp *= 0.5;
+    freq *= 2;
+  }
+  return sum / norm;
+}
+
+function ridged2(x, z, s, scale, octaves = 3) {
+  let sum = 0, amp = 1, norm = 0, freq = 1;
+  for (let i = 0; i < octaves; i++) {
+    const n = 1 - Math.abs(noise2(x * freq, z * freq, s ^ (i * 0x7f4a7c15), scale) * 2 - 1);
+    sum += n * n * amp;
+    norm += amp;
+    amp *= 0.5;
+    freq *= 2;
+  }
+  return sum / norm;
+}
+
+return { seedOf, hash, hash3, noise2, noise3, fbm2, ridged2 };
 })();
 
 // ---- worldgen.js ----
 const __m3 = (() => {
-const { SIZE, HEIGHT, SEA, B, index } = __m0;
-const { hash, noise2 } = __m2;
-// 地形生成（純邏輯，不碰 DOM）。gen 版本 1，必須與 v0.1 逐位元組相同。
+const { SIZE, HEIGHT, SEA, B, chunkCoord, index } = __m0;
+const { hash, fbm2, noise3, ridged2 } = __m2;
+const { isSolid } = __m1;
+// 地形生成 v2（gen: 2）：生態域、山脈、義大利麵洞穴、礦物與多種樹木（純邏輯，不碰 DOM）。
 
 
 
-function elevation(x, z, s) {
-  return Math.max(10, Math.min(51, Math.floor(10 + noise2(x, z, s, 95) * 29 + noise2(x, z, s ^ 12345, 30) * 12 + noise2(x, z, s ^ 6789, 12) * 5)));
+
+function sampleColumn(x, z, s) {
+  const cont = fbm2(x, z, s ^ 0x1357, 260, 3);
+  const temp = fbm2(x, z, s ^ 0x2468, 400, 3);
+  const moist = fbm2(x, z, s ^ 0x3579, 400, 3);
+  const ridge = ridged2(x, z, s ^ 0x468a, 140, 3);
+  const detail = fbm2(x, z, s ^ 0x579b, 48, 3);
+
+  let base = 16 + cont * 36 + detail * 8;
+  if (cont > 0.45 && ridge > 0.56) {
+    base += (ridge - 0.56) * 85 * Math.min(1, (cont - 0.45) * 4);
+  }
+  const h = Math.max(8, Math.min(HEIGHT - 10, Math.floor(base)));
+
+  let biome = 'plains';
+  if (h < SEA) biome = 'ocean';
+  else if (h <= SEA + 2 && temp >= 0.34) biome = 'beach';
+  else if (temp < 0.34) biome = 'taiga';
+  else if (h > 58 || (cont > 0.48 && ridge > 0.64)) biome = 'mountain';
+  else if (temp > 0.62 && moist < 0.48) biome = 'desert';
+  else if (moist > 0.52) biome = 'forest';
+
+  return { h, biome, temp, moist, cont, ridge };
 }
 
-function tree(x, z, s) {
-  const h = elevation(x, z, s);
-  return h > SEA + 2 && h < HEIGHT - 8 && hash(x, z, s ^ 0x9e3779b9) > .982 && noise2(x, z, s ^ 1793, 48) > .37;
+function elevation(x, z, s) {
+  return sampleColumn(x, z, s).h;
+}
+
+function biomeAt(x, z, s) {
+  return sampleColumn(x, z, s).biome;
+}
+
+function treeChance(x, z, s, biome, h) {
+  if (h <= SEA + 1 || h >= HEIGHT - 9) return null;
+  const r = hash(x, z, s ^ 0x9e3779b9);
+  if (biome === 'forest' && r > 0.968) return 'oak';
+  if (biome === 'plains' && r > 0.992) return 'oak';
+  if (biome === 'taiga' && r > 0.976) return 'spruce';
+  if (biome === 'desert' && r > 0.991) return 'cactus';
+  return null;
 }
 
 function generate(cx, cz, s) {
   const blocks = new Uint8Array(SIZE * SIZE * HEIGHT), ox = cx * SIZE, oz = cz * SIZE;
-  for (let z = 0; z < SIZE; z++)
+  const cols = new Array(SIZE * SIZE);
+
+  for (let z = 0; z < SIZE; z++) {
     for (let x = 0; x < SIZE; x++) {
-      const h = elevation(ox + x, oz + z, s), beach = h <= SEA + 1;
-      for (let y = 0; y <= Math.max(h, SEA); y++)
-        blocks[index(x, y, z)] = y > h ? B.Water : y === 0 ? B.Bedrock : y < h - 3 ? B.Stone : beach ? B.Sand : y === h ? B.Grass : B.Dirt;
+      const col = sampleColumn(ox + x, oz + z, s);
+      cols[z * SIZE + x] = col;
+      const { h, biome } = col;
+      const topY = Math.max(h, SEA);
+
+      for (let y = 0; y <= topY; y++) {
+        let b = B.Air;
+        if (y === 0) {
+          b = B.Bedrock;
+        } else if (y > h) {
+          b = (y === SEA && col.temp < 0.34) ? B.Ice : B.Water;
+        } else if (biome === 'desert') {
+          b = y >= h - 3 ? B.Sand : y >= h - 6 ? B.Sandstone : B.Stone;
+        } else if (biome === 'beach' || (biome === 'ocean' && y >= h - 2)) {
+          b = y >= h - 2 ? B.Sand : B.Stone;
+        } else if (biome === 'mountain') {
+          if (y === h && y > 70) b = B.Snow;
+          else if (y >= h - 1 && y <= 62 && hash(ox + x, oz + z, s ^ 0x777) > 0.65) b = B.Gravel;
+          else b = B.Stone;
+        } else if (biome === 'taiga') {
+          b = y === h ? B.Snow : y >= h - 3 ? B.Dirt : B.Stone;
+        } else {
+          b = y === h ? B.Grass : y >= h - 3 ? B.Dirt : B.Stone;
+        }
+
+        // 洞穴（不挖穿海底：海平面附近距地表 4 格內不開洞）
+        if (y >= 2 && y <= h - 1 && !(h <= SEA + 3 && y > h - 4)) {
+          const n1 = Math.abs(noise3(ox + x, y, oz + z, s ^ 0x51a7, 22) - 0.5);
+          const n2 = Math.abs(noise3(ox + x, y, oz + z, s ^ 0x9b31, 22) - 0.5);
+          if (n1 < 0.062 && n2 < 0.062) b = B.Air;
+        }
+
+        // 礦物與礫石（僅取代石頭）
+        if (b === B.Stone && y >= 2) {
+          if (y < 45 && noise3(ox + x, y, oz + z, s ^ 0x2222, 4.5) > 0.81) b = B.IronOre;
+          else if (y < 70 && noise3(ox + x, y, oz + z, s ^ 0x1111, 5.0) > 0.77) b = B.CoalOre;
+          else if (y < 52 && noise3(ox + x, y, oz + z, s ^ 0x3333, 8.5) > 0.79) b = B.Gravel;
+        }
+
+        blocks[index(x, y, z)] = b;
+      }
     }
+  }
+
   const set = (x, y, z, b) => {
-    if (x >= 0 && x < SIZE && z >= 0 && z < SIZE && y < HEIGHT && y >= 0 && (blocks[index(x, y, z)] === B.Air || b === B.Wood))
+    if (x >= 0 && x < SIZE && z >= 0 && z < SIZE && y < HEIGHT && y >= 1 && (blocks[index(x, y, z)] === B.Air || b === B.Log || b === B.SpruceLog)) {
       blocks[index(x, y, z)] = b;
+    }
   };
-  for (let z = -2; z < SIZE + 2; z++)
+
+  for (let z = -2; z < SIZE + 2; z++) {
     for (let x = -2; x < SIZE + 2; x++) {
-      if (!tree(x + ox, z + oz, s)) continue;
-      const h = elevation(x + ox, z + oz, s), t = 4 + Math.floor(hash(x + ox, z + oz, s ^ 87) * 2);
-      for (let y = 1; y <= t; y++) set(x, h + y, z, B.Wood);
+      const wx = ox + x, wz = oz + z;
+      const col = (x >= 0 && x < SIZE && z >= 0 && z < SIZE) ? cols[z * SIZE + x] : sampleColumn(wx, wz, s);
+      const kind = treeChance(wx, wz, s, col.biome, col.h);
+      if (!kind) continue;
+
+      if (kind === 'cactus') {
+        if (x >= 0 && x < SIZE && z >= 0 && z < SIZE && blocks[index(x, col.h, z)] === B.Sand) {
+          const ch = 2 + Math.floor(hash(wx, wz, s ^ 87) * 2);
+          for (let y = 1; y <= ch; y++) set(x, col.h + y, z, B.Cactus);
+        }
+        continue;
+      }
+
+      if (kind === 'spruce') {
+        const th = 5 + Math.floor(hash(wx, wz, s ^ 87) * 3);
+        for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.SpruceLog);
+        for (let dy = -3; dy <= 1; dy++) {
+          const r = dy === 1 ? 0 : dy === 0 ? 1 : dy === -1 ? 2 : dy === -2 ? 1 : 2;
+          for (let dz = -r; dz <= r; dz++)
+            for (let dx = -r; dx <= r; dx++)
+              if (Math.abs(dx) + Math.abs(dz) <= r + 1) set(x + dx, col.h + th + dy, z + dz, B.SpruceLeaves);
+        }
+        continue;
+      }
+
+      // 橡樹
+      const th = 4 + Math.floor(hash(wx, wz, s ^ 87) * 2);
+      for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.Log);
       for (let dy = -2; dy <= 1; dy++) {
         const r = dy === 1 ? 1 : 2;
         for (let dz = -r; dz <= r; dz++)
           for (let dx = -r; dx <= r; dx++)
-            if (Math.abs(dx) + Math.abs(dz) <= r + 1) set(x + dx, h + t + dy, z + dz, B.Leaves);
+            if (Math.abs(dx) + Math.abs(dz) <= r + 1) set(x + dx, col.h + th + dy, z + dz, B.Leaves);
       }
     }
+  }
   return { cx, cz, blocks };
 }
 
-return { elevation, tree, generate };
+function findSpawn(seed) {
+  const choices = [[0, 0]];
+  for (let r = 4; r <= 48; r += 4)
+    for (let dz = -r; dz <= r; dz += 4)
+      for (let dx = -r; dx <= r; dx += 4)
+        if (Math.max(Math.abs(dx), Math.abs(dz)) === r) choices.push([dx, dz]);
+  for (let r = 64; r <= 320; r += 32)
+    for (let dz = -r; dz <= r; dz += 32)
+      for (let dx = -r; dx <= r; dx += 32)
+        if (Math.max(Math.abs(dx), Math.abs(dz)) === r) choices.push([dx, dz]);
+
+  const cache = new Map();
+  for (const [x, z] of choices) {
+    const col = sampleColumn(x, z, seed);
+    if (col.h <= SEA + 1 || col.h > HEIGHT - 6 || col.biome === 'ocean') continue;
+    const cx = chunkCoord(x), cz = chunkCoord(z), k = `${cx},${cz}`;
+    let c = cache.get(k);
+    if (!c) {
+      c = generate(cx, cz, seed);
+      cache.set(k, c);
+    }
+    const lx = x - cx * SIZE, lz = z - cz * SIZE;
+    if (
+      isSolid(c.blocks[index(lx, col.h, lz)]) &&
+      c.blocks[index(lx, col.h + 1, lz)] === B.Air &&
+      c.blocks[index(lx, col.h + 2, lz)] === B.Air
+    ) {
+      return { x, y: col.h + 1, z };
+    }
+  }
+  return { x: 0, y: Math.max(SEA, elevation(0, 0, seed)) + 1, z: 0 };
+}
+
+return { sampleColumn, elevation, biomeAt, generate, findSpawn };
 })();
 
 // ---- world.js ----
@@ -439,7 +625,15 @@ function meshChunk(w, c) {
     return w.get(ox + lx, ly, oz + lz);
   };
 
-  for (let y = 0; y < HEIGHT; y++) {
+  let maxY = 0;
+  for (let i = c.blocks.length - 1; i >= 0; i--) {
+    if (c.blocks[i]) {
+      maxY = Math.min(HEIGHT, Math.floor(i / (SIZE * SIZE)) + 1);
+      break;
+    }
+  }
+
+  for (let y = 0; y < maxY; y++) {
     for (let z = 0; z < SIZE; z++) {
       for (let x = 0; x < SIZE; x++) {
         const b = c.blocks[index(x, y, z)];
@@ -659,7 +853,7 @@ function collides(w, p) {
 }
 
 class Player {
-  pos = { x: .5, y: 40, z: .5 };
+  pos = { x: .5, y: 60, z: .5 };
   vy = 0;
   grounded = false;
   yaw = 0;
@@ -933,9 +1127,9 @@ return { SAVE_FORMAT, SAVE_VERSION, WORLDS_KEY, worldKey, serialize, validate, d
 
 // ---- game.js ----
 const __m10 = (() => {
-const { SIZE, HEIGHT, SEA, B, key, chunkCoord, index } = __m0;
+const { HEIGHT, B, key, chunkCoord } = __m0;
 const { DEFAULT_HOTBAR, blockOf, blockName, blockTile } = __m1;
-const { elevation, generate } = __m3;
+const { elevation, findSpawn } = __m3;
 const { seedOf } = __m2;
 const { World } = __m4;
 const { meshChunk, ATLAS_COLS } = __m5;
@@ -1030,7 +1224,7 @@ function start(factory) {
       seedText: currentSeedText,
       seed: world.seed,
       mode: 'creative',
-      gen: 1,
+      gen: 2,
       created: worldCreated || now,
       updated: now,
       player: { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, pitch: player.pitch },
@@ -1063,37 +1257,15 @@ function start(factory) {
     for (const k of world.chunks.keys()) renderer.remove(k);
     world = new World(seedOf(s));
     player = new Player();
-    const choices = [[0, 0]];
-    for (let r = 4; r <= 32; r += 4)
-      for (let dz = -r; dz <= r; dz += 4)
-        for (let dx = -r; dx <= r; dx += 4)
-          if (Math.max(Math.abs(dx), Math.abs(dz)) === r) choices.push([dx, dz]);
-    const candidates = new Map();
-    let loc = choices[0];
-    for (const [x, z] of choices) {
-      const h = elevation(x, z, world.seed);
-      if (h <= SEA || h > HEIGHT - 4) continue;
-      const cx = chunkCoord(x), cz = chunkCoord(z), k = key(cx, cz);
-      let c = candidates.get(k);
-      if (!c) {
-        c = generate(cx, cz, world.seed);
-        candidates.set(k, c);
-      }
-      const lx = x - cx * SIZE, lz = z - cz * SIZE;
-      if (c.blocks[index(lx, h + 1, lz)] === B.Air && c.blocks[index(lx, h + 2, lz)] === B.Air) {
-        loc = [x, z];
-        break;
-      }
-    }
-    const [x, z] = loc;
-    world.load(chunkCoord(x), chunkCoord(z));
-    player.pos = { x: x + .5, y: Math.max(SEA, elevation(x, z, world.seed)) + 1, z: z + .5 };
+    const sp = findSpawn(world.seed);
+    world.load(chunkCoord(sp.x), chunkCoord(sp.z));
+    player.pos = { x: sp.x + .5, y: sp.y, z: sp.z + .5 };
     while (collides(world, player.pos) && player.pos.y < HEIGHT + 1) player.pos.y++;
     player.pitch = -.08;
     let best = Infinity;
     player.yaw = .72;
     for (let j = 0; j < 16; j++) {
-      const angle = j * Math.PI / 8, h = elevation(x - Math.round(22 * Math.sin(angle)), z - Math.round(22 * Math.cos(angle)), world.seed);
+      const angle = j * Math.PI / 8, h = elevation(sp.x - Math.round(22 * Math.sin(angle)), sp.z - Math.round(22 * Math.cos(angle)), world.seed);
       if (h < best) {
         best = h;
         player.yaw = angle;
@@ -1195,6 +1367,7 @@ function start(factory) {
       return;
     }
     const data = res.data;
+    if ((data.gen ?? 1) < 2 && !confirm('此世界由舊版地形產生，地形將會不同，確定要繼續嗎？')) return;
     for (const k of world.chunks.keys()) renderer.remove(k);
     world = World.fromSave(data);
     player = new Player();
@@ -1900,7 +2073,7 @@ class Renderer {
     g.clearColor(sky[0], sky[1], sky[2], 1);
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     g.useProgram(this.program);
-    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, 220, fov);
+    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, 260, fov);
     g.uniformMatrix4fv(this.loc.matrix, false, vp);
     const planes = [];
     for (let j = 0; j < 3; j++)

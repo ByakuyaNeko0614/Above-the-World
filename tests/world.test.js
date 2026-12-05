@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seedOf } from '../src/noise.js';
 import { World } from '../src/world.js';
-import { B } from '../src/constants.js';
+import { B, HEIGHT } from '../src/constants.js';
 
 const make = () => {
   const w = new World(seedOf('t'));
@@ -18,7 +18,7 @@ test('set / get', () => {
   assert.equal(w.set(3, 60, 3, B.Stone), false, '相同方塊不算修改');
   assert.equal(w.editCount, 1);
   assert.equal(w.set(3, 0, 3, B.Air), false, '最底層不可修改');
-  assert.equal(w.set(3, 64, 3, B.Stone), false, '超過高度');
+  assert.equal(w.set(3, HEIGHT, 3, B.Stone), false, '超過高度');
   assert.equal(w.set(3, 60, 3, 99), false, '未知方塊');
   assert.equal(w.set(500, 60, 3, B.Stone), false, '未載入區塊');
 });

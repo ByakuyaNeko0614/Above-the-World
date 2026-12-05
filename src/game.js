@@ -1,7 +1,7 @@
 // 遊戲主迴圈、輸入、存檔、設定與 UI。
-import { SIZE, HEIGHT, SEA, B, key, chunkCoord, index } from './constants.js';
+import { HEIGHT, B, key, chunkCoord } from './constants.js';
 import { DEFAULT_HOTBAR, blockOf, blockName, blockTile } from './blocks.js';
-import { elevation, generate } from './worldgen.js';
+import { elevation, findSpawn } from './worldgen.js';
 import { seedOf } from './noise.js';
 import { World } from './world.js';
 import { meshChunk, ATLAS_COLS } from './mesh.js';
@@ -85,7 +85,7 @@ export function start(factory) {
       seedText: currentSeedText,
       seed: world.seed,
       mode: 'creative',
-      gen: 1,
+      gen: 2,
       created: worldCreated || now,
       updated: now,
       player: { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, pitch: player.pitch },
@@ -118,37 +118,15 @@ export function start(factory) {
     for (const k of world.chunks.keys()) renderer.remove(k);
     world = new World(seedOf(s));
     player = new Player();
-    const choices = [[0, 0]];
-    for (let r = 4; r <= 32; r += 4)
-      for (let dz = -r; dz <= r; dz += 4)
-        for (let dx = -r; dx <= r; dx += 4)
-          if (Math.max(Math.abs(dx), Math.abs(dz)) === r) choices.push([dx, dz]);
-    const candidates = new Map();
-    let loc = choices[0];
-    for (const [x, z] of choices) {
-      const h = elevation(x, z, world.seed);
-      if (h <= SEA || h > HEIGHT - 4) continue;
-      const cx = chunkCoord(x), cz = chunkCoord(z), k = key(cx, cz);
-      let c = candidates.get(k);
-      if (!c) {
-        c = generate(cx, cz, world.seed);
-        candidates.set(k, c);
-      }
-      const lx = x - cx * SIZE, lz = z - cz * SIZE;
-      if (c.blocks[index(lx, h + 1, lz)] === B.Air && c.blocks[index(lx, h + 2, lz)] === B.Air) {
-        loc = [x, z];
-        break;
-      }
-    }
-    const [x, z] = loc;
-    world.load(chunkCoord(x), chunkCoord(z));
-    player.pos = { x: x + .5, y: Math.max(SEA, elevation(x, z, world.seed)) + 1, z: z + .5 };
+    const sp = findSpawn(world.seed);
+    world.load(chunkCoord(sp.x), chunkCoord(sp.z));
+    player.pos = { x: sp.x + .5, y: sp.y, z: sp.z + .5 };
     while (collides(world, player.pos) && player.pos.y < HEIGHT + 1) player.pos.y++;
     player.pitch = -.08;
     let best = Infinity;
     player.yaw = .72;
     for (let j = 0; j < 16; j++) {
-      const angle = j * Math.PI / 8, h = elevation(x - Math.round(22 * Math.sin(angle)), z - Math.round(22 * Math.cos(angle)), world.seed);
+      const angle = j * Math.PI / 8, h = elevation(sp.x - Math.round(22 * Math.sin(angle)), sp.z - Math.round(22 * Math.cos(angle)), world.seed);
       if (h < best) {
         best = h;
         player.yaw = angle;
@@ -250,6 +228,7 @@ export function start(factory) {
       return;
     }
     const data = res.data;
+    if ((data.gen ?? 1) < 2 && !confirm('此世界由舊版地形產生，地形將會不同，確定要繼續嗎？')) return;
     for (const k of world.chunks.keys()) renderer.remove(k);
     world = World.fromSave(data);
     player = new Player();

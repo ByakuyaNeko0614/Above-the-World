@@ -1,0 +1,190 @@
+// WebAudio 程序化音效與環境音合成（不需外部音檔；無 AudioContext 時安全降級）。
+import { B } from './constants.js';
+
+export function materialOf(blockId) {
+  switch (blockId) {
+    case B.Grass:
+    case B.Dirt:
+      return 'dirt';
+    case B.Log:
+    case B.Planks:
+    case B.SpruceLog:
+      return 'wood';
+    case B.Sand:
+    case B.Gravel:
+      return 'sand';
+    case B.Glass:
+    case B.Ice:
+      return 'glass';
+    case B.Leaves:
+    case B.SpruceLeaves:
+    case B.Cactus:
+      return 'leaves';
+    case B.Snow:
+      return 'snow';
+    default:
+      return 'stone';
+  }
+}
+
+const MAT_SPEC = {
+  dirt:   { freq: 380,  q: 1.1, dur: 0.11, gain: 0.35, tone: 110 },
+  stone:  { freq: 1150, q: 1.4, dur: 0.09, gain: 0.32, tone: 190 },
+  wood:   { freq: 320,  q: 1.8, dur: 0.10, gain: 0.36, tone: 150 },
+  sand:   { freq: 1850, q: 0.8, dur: 0.12, gain: 0.25, tone: 0   },
+  glass:  { freq: 2400, q: 2.2, dur: 0.14, gain: 0.30, tone: 2150},
+  leaves: { freq: 1450, q: 0.7, dur: 0.13, gain: 0.22, tone: 0   },
+  snow:   { freq: 950,  q: 0.9, dur: 0.11, gain: 0.24, tone: 0   },
+};
+
+export class AudioEngine {
+  ctx = null;
+  master = null;
+  noiseBuf = null;
+  windGain = null;
+  volume = 0.7;
+  cricketTimer = 2.0;
+
+  constructor(volume = 0.7) {
+    this.volume = Math.max(0, Math.min(1, Number(volume) || 0));
+  }
+
+  unlock() {
+    try {
+      const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+      if (!AC) return false;
+      if (!this.ctx) {
+        const ctx = new AC();
+        const master = ctx.createGain();
+        master.gain.value = this.volume;
+        master.connect(ctx.destination);
+
+        // 1 秒白噪音緩衝區
+        const len = ctx.sampleRate;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+        // 持續環境風聲節點
+        const windSrc = ctx.createBufferSource();
+        windSrc.buffer = buf;
+        windSrc.loop = true;
+        const windFilter = ctx.createBiquadFilter();
+        windFilter.type = 'bandpass';
+        windFilter.frequency.value = 340;
+        windFilter.Q.value = 0.9;
+        const windGain = ctx.createGain();
+        windGain.gain.value = 0;
+        windSrc.connect(windFilter);
+        windFilter.connect(windGain);
+        windGain.connect(master);
+        windSrc.start();
+
+        this.ctx = ctx;
+        this.master = master;
+        this.noiseBuf = buf;
+        this.windGain = windGain;
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  setVolume(v) {
+    this.volume = Math.max(0, Math.min(1, Number.isFinite(Number(v)) ? Number(v) : 0));
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
+    }
+  }
+
+  emitNoise(freq, q, dur, level, pitchEnd = 0) {
+    if (!this.ctx || !this.master || !this.noiseBuf || this.volume <= 0) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(freq, t);
+    if (pitchEnd > 0) filt.frequency.exponentialRampToValueAtTime(pitchEnd, t + dur);
+    filt.Q.value = q;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(level, t);
+    env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(filt);
+    filt.connect(env);
+    env.connect(this.master);
+    src.start(t, Math.random() * 0.5, dur + 0.02);
+  }
+
+  emitTone(freq, dur, level, type = 'triangle', endFreq = 0) {
+    if (!this.ctx || !this.master || this.volume <= 0 || freq <= 0) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (endFreq > 0) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(level, t);
+    env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(env);
+    env.connect(this.master);
+    osc.start(t);
+    osc.stop(t + dur + 0.01);
+  }
+
+  playBreak(blockId) {
+    const m = MAT_SPEC[materialOf(blockId)] ?? MAT_SPEC.stone;
+    this.emitNoise(m.freq, m.q, m.dur, m.gain);
+    if (m.tone > 0) this.emitTone(m.tone, m.dur * 0.85, m.gain * 0.45, m.tone > 1000 ? 'sine' : 'triangle', m.tone * 0.6);
+  }
+
+  playPlace(blockId) {
+    const m = MAT_SPEC[materialOf(blockId)] ?? MAT_SPEC.stone;
+    this.emitNoise(m.freq * 0.85, m.q, m.dur * 0.75, m.gain * 0.7);
+    if (m.tone > 0) this.emitTone(m.tone * 1.15, m.dur * 0.7, m.gain * 0.35, 'triangle');
+  }
+
+  playStep(blockId) {
+    const m = MAT_SPEC[materialOf(blockId)] ?? MAT_SPEC.dirt;
+    this.emitNoise(m.freq * 0.75, m.q, 0.06, m.gain * 0.32);
+  }
+
+  playSplash() {
+    this.emitNoise(950, 0.7, 0.26, 0.36, 280);
+  }
+
+  updateAmbient(dt, playing, daylight) {
+    if (!this.ctx || !this.windGain) return;
+    const t = this.ctx.currentTime;
+    if (!playing || this.volume <= 0) {
+      this.windGain.gain.setTargetAtTime(0, t, 0.15);
+      return;
+    }
+    const windLevel = daylight > 0.4 ? 0.045 : 0.018;
+    this.windGain.gain.setTargetAtTime(windLevel, t, 0.4);
+
+    if (daylight < 0.4) {
+      this.cricketTimer -= dt;
+      if (this.cricketTimer <= 0) {
+        this.cricketTimer = 2.0 + Math.random() * 2.8;
+        const pulses = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < pulses; i++) {
+          const start = t + i * 0.075;
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.value = 4100 + Math.random() * 250;
+          const env = this.ctx.createGain();
+          env.gain.setValueAtTime(0.0001, start);
+          env.gain.linearRampToValueAtTime(0.025, start + 0.012);
+          env.gain.exponentialRampToValueAtTime(0.0001, start + 0.045);
+          osc.connect(env);
+          env.connect(this.master);
+          osc.start(start);
+          osc.stop(start + 0.05);
+        }
+      }
+    }
+  }
+}

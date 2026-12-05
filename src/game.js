@@ -10,6 +10,8 @@ import { Player, collides, overlaps, ray, fallDamage } from './physics.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { WORLDS_KEY, worldKey, serialize, deserialize, summaryOf } from './save.js';
 import { createInventory, normalizeInventory, addItem, removeItem, countItem, canCraft, craft, RECIPES, MAX_STACK } from './inventory.js';
+import { AudioEngine } from './audio.js';
+import { skyState } from './renderer.js';
 
 const $ = (id) => document.getElementById(id);
 const input = (id) => $(id);
@@ -50,6 +52,8 @@ export function start(factory) {
   const hotbar = [...DEFAULT_HOTBAR];
   const keys = new Set();
   const a = atlas();
+  const audio = new AudioEngine(settings.volume);
+  let stepDist = 0, wasInWater = false;
 
   const show = (s) => {
     $('notice').textContent = s;
@@ -680,6 +684,7 @@ export function start(factory) {
   }
 
   play.onclick = () => {
+    audio.unlock();
     if (!started) {
       if (world.seed !== seedOf(seed.value)) reset(seed.value);
       mode = modeSelect.value === 'survival' ? 'survival' : 'creative';
@@ -772,6 +777,7 @@ export function start(factory) {
   });
 
   document.addEventListener('keydown', e => {
+    audio.unlock();
     if ($('invDialog').open) {
       if (e.code === 'KeyE') {
         e.preventDefault();
@@ -820,6 +826,7 @@ export function start(factory) {
       return false;
     }
     ready = false;
+    audio.playBreak(h.block);
     if (mode === 'survival' && drop > 0) {
       addItem(inventory, drop, 1);
       renderHotbar();
@@ -848,6 +855,7 @@ export function start(factory) {
       return false;
     }
     ready = false;
+    audio.playPlace(blkId);
     if (mode === 'survival') {
       removeItem(inventory, selected - 1, 1);
       renderHotbar();
@@ -856,6 +864,7 @@ export function start(factory) {
   }
 
   canvas.addEventListener('mousedown', e => {
+    audio.unlock();
     if (!playing) {
       if (started && !dead && !modalMode && menu.hidden) lock(true);
       return;
@@ -900,6 +909,8 @@ export function start(factory) {
   $('fovOut').textContent = `${settings.fov}°`;
   input('sensitivity').value = String(settings.sensitivity);
   $('sensOut').textContent = `${settings.sensitivity.toFixed(1)}×`;
+  input('volume').value = String(Math.round(settings.volume * 100));
+  $('volOut').textContent = `${Math.round(settings.volume * 100)}%`;
   input('invertY').checked = settings.invertY;
 
   input('radius').oninput = () => {
@@ -921,6 +932,12 @@ export function start(factory) {
   input('sensitivity').oninput = () => {
     settings.sensitivity = Number(input('sensitivity').value);
     $('sensOut').textContent = `${settings.sensitivity.toFixed(1)}×`;
+    saveSettings(settings);
+  };
+  input('volume').oninput = () => {
+    settings.volume = Number(input('volume').value) / 100;
+    $('volOut').textContent = `${Math.round(settings.volume * 100)}%`;
+    audio.setVolume(settings.volume);
     saveSettings(settings);
   };
   input('invertY').onchange = () => {
@@ -984,6 +1001,7 @@ export function start(factory) {
     const dt = Math.min(.05, Math.max(0, raw));
     if (playing && !dead) {
       worldTime = (worldTime + dt / 1200) % 1;
+      const pxBefore = player.pos.x, pzBefore = player.pos.z;
       acc += dt;
       while (acc >= 1 / 120) {
         player.step(world, 1 / 120, keys);
@@ -992,6 +1010,19 @@ export function start(factory) {
           if (dmg > 0) applyDamage(dmg, '從高處墜落');
         }
         acc -= 1 / 120;
+      }
+      const inWater = world.get(Math.floor(player.pos.x), Math.floor(player.pos.y + 0.6), Math.floor(player.pos.z)) === B.Water;
+      if (inWater && !wasInWater) audio.playSplash();
+      wasInWater = inWater;
+      if (player.grounded && !player.flying) {
+        stepDist += Math.hypot(player.pos.x - pxBefore, player.pos.z - pzBefore);
+        if (stepDist >= 1.8) {
+          stepDist %= 1.8;
+          const groundBlk = world.get(Math.floor(player.pos.x), Math.floor(player.pos.y - 0.1), Math.floor(player.pos.z));
+          if (groundBlk) audio.playStep(groundBlk);
+        }
+      } else {
+        stepDist = 0;
       }
       updateTargets();
       hit = ray(world, player.eye(), player.direction());
@@ -1064,7 +1095,9 @@ export function start(factory) {
       const l = Math.hypot(dir.x, dir.y, dir.z);
       dir = { x: dir.x / l, y: dir.y / l, z: dir.z / l };
     }
-    metrics = renderer.draw(eye, dir, hit, settings.radius, settings.fov, worldTime);
+    const { daylight } = skyState(worldTime);
+    audio.updateAmbient(dt, playing && !dead, daylight);
+    metrics = renderer.draw(eye, dir, hit, settings.radius, settings.fov, worldTime, now / 1000);
     frames++;
     if (now - lastStat >= 500) {
       fps = frames * 1000 / (now - lastStat);

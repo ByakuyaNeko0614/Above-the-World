@@ -1,4 +1,4 @@
-// WebGL 2 渲染器：支援不透明/cutout、半透明水體、日夜循環天空與太陽/月亮。
+// WebGL 2 渲染器：支援不透明/cutout、半透明水體、日夜循環天空、太陽/月亮與飄動雲層。
 import { atlas } from './textures.js';
 
 export const SKY = [.72, .83, .86];
@@ -71,6 +71,43 @@ function billboardQuad(eye, dir, dist, size) {
   ]);
 }
 
+function cloudTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const ctx = c.getContext('2d');
+  const val = (gx, gy) => {
+    let h = Math.imul(gx & 7, 374761393) ^ Math.imul(gy & 7, 668265263) ^ 4242;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const sm = (u) => u * u * (3 - 2 * u);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const gx = x / 4, gy = y / 4;
+      const ix = Math.floor(gx), iy = Math.floor(gy);
+      const u = sm(gx - ix), v = sm(gy - iy);
+      const n = (val(ix, iy) * (1 - u) + val(ix + 1, iy) * u) * (1 - v)
+              + (val(ix, iy + 1) * (1 - u) + val(ix + 1, iy + 1) * u) * v;
+      if (n > 0.56) {
+        const a = Math.min(0.82, (n - 0.56) * 2.4);
+        ctx.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+  return c;
+}
+
+function cloudQuad(cx, cz, y, half, uOff, vOff) {
+  return new Float32Array([
+    cx - half, y, cz - half, uOff,     vOff,
+    cx + half, y, cz - half, uOff + 2, vOff,
+    cx + half, y, cz + half, uOff + 2, vOff + 2,
+    cx - half, y, cz - half, uOff,     vOff,
+    cx + half, y, cz + half, uOff + 2, vOff + 2,
+    cx - half, y, cz + half, uOff,     vOff + 2,
+  ]);
+}
 function uploadBucket(g, m) {
   if (!m || !m.indices.length) return { vao: null, buffers: [], count: 0, bounds: null, bytes: 0 };
   const vao = g.createVertexArray(), buffers = [];
@@ -116,9 +153,12 @@ export class Renderer {
   g;
   program;
   tex;
+  cloudTex;
   chunks = new Map();
   line;
   lineBuffer;
+  cloudVao;
+  cloudBuffer;
   loc;
 
   constructor(canvas) {
@@ -152,6 +192,11 @@ export class Renderer {
    if(mode==2){ outColor=vec4(flatColor,1.); return; }
    if(mode==1){ outColor=vec4(mix(vec3(.12,.19,.19),sky,smoothstep(fog.x,fog.y,dist)),1.); return; }
    vec4 t=texture(tex,vUV);
+   if(mode==4){
+     vec3 c=t.rgb*(daylight*0.85+0.15);
+     outColor=vec4(mix(c,sky,smoothstep(fog.x*1.5,fog.y*2.8,dist)),t.a*0.68);
+     return;
+   }
    if(mode==0 && t.a<.5) discard;
    vec3 c=t.rgb*vColor*daylight;
    outColor=vec4(mix(c,sky,smoothstep(fog.x,fog.y,dist)),t.a);
@@ -180,6 +225,15 @@ export class Renderer {
     for (const param of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, param, g.NEAREST);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+
+    this.cloudTex = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, this.cloudTex);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, cloudTexture());
+    for (const param of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, param, g.NEAREST);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT);
+
+    g.bindTexture(g.TEXTURE_2D, this.tex);
     g.uniform1i(g.getUniformLocation(p, 'tex'), 0);
     g.enable(g.DEPTH_TEST);
     g.enable(g.CULL_FACE);
@@ -190,6 +244,15 @@ export class Renderer {
     g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
     g.enableVertexAttribArray(0);
     g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0);
+
+    this.cloudVao = g.createVertexArray();
+    this.cloudBuffer = g.createBuffer();
+    g.bindVertexArray(this.cloudVao);
+    g.bindBuffer(g.ARRAY_BUFFER, this.cloudBuffer);
+    g.enableVertexAttribArray(0);
+    g.vertexAttribPointer(0, 3, g.FLOAT, false, 20, 0);
+    g.enableVertexAttribArray(1);
+    g.vertexAttribPointer(1, 2, g.FLOAT, false, 20, 12);
     g.bindVertexArray(null);
   }
 
@@ -219,7 +282,7 @@ export class Renderer {
     this.chunks.delete(k);
   }
 
-  draw(eye, d, h, r, fov = 70, time = 0.25) {
+  draw(eye, d, h, r, fov = 70, time = 0.25, cloudSec = 0) {
     const g = this.g;
     const { sky, daylight } = skyState(time);
     g.clearColor(sky[0], sky[1], sky[2], 1);
@@ -269,6 +332,7 @@ export class Renderer {
       p[0] * b.bounds[p[0] >= 0 ? 3 : 0] + p[1] * b.bounds[p[1] >= 0 ? 4 : 1] + p[2] * b.bounds[p[2] >= 0 ? 5 : 2] + p[3] < 0);
 
     // 1. 不透明 / cutout
+    g.bindTexture(g.TEXTURE_2D, this.tex);
     g.uniform1i(this.loc.mode, 0);
     for (const c of this.chunks.values()) {
       bytes += c.bytes;
@@ -279,11 +343,24 @@ export class Renderer {
       triangles += c.opaque.count / 3;
     }
 
-    // 2. 半透明水體與冰
-    g.uniform1i(this.loc.mode, 3);
+    // 2. 高空雲層
+    g.uniform1i(this.loc.mode, 4);
+    g.bindTexture(g.TEXTURE_2D, this.cloudTex);
     g.enable(g.BLEND);
     g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
     g.depthMask(false);
+    g.disable(g.CULL_FACE);
+    g.bindVertexArray(this.cloudVao);
+    g.bindBuffer(g.ARRAY_BUFFER, this.cloudBuffer);
+    g.bufferData(g.ARRAY_BUFFER, cloudQuad(eye.x, eye.z, 86, 200, cloudSec * 0.005 + eye.x / 200, cloudSec * 0.002 + eye.z / 200), g.DYNAMIC_DRAW);
+    g.drawArrays(g.TRIANGLES, 0, 6);
+    calls++;
+    triangles += 2;
+    g.enable(g.CULL_FACE);
+
+    // 3. 半透明水體與冰
+    g.bindTexture(g.TEXTURE_2D, this.tex);
+    g.uniform1i(this.loc.mode, 3);
     for (const c of this.chunks.values()) {
       if (!visible(c.water)) continue;
       g.bindVertexArray(c.water.vao);
@@ -311,6 +388,9 @@ export class Renderer {
     const g = this.g;
     g.deleteBuffer(this.lineBuffer);
     g.deleteVertexArray(this.line);
+    g.deleteBuffer(this.cloudBuffer);
+    g.deleteVertexArray(this.cloudVao);
+    g.deleteTexture(this.cloudTex);
     g.deleteTexture(this.tex);
     g.deleteProgram(this.program);
   }

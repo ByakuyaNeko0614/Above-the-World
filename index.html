@@ -137,8 +137,8 @@ footer{margin:12px 0}
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div>
 <div id="hud" hidden><div class="top"><div class="brand"><i></i><span>BEYOND THE HORIZON<small id="hudMode">無盡之境 · 自由創造</small></span></div><button id="pause" class="glass">Ⅱ 暫停</button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="target"></div><div id="notice" role="status"></div><div id="bottom"><div id="vitals" hidden><div id="hearts" aria-label="生命值"></div><div id="oxygen" aria-label="氧氣"></div></div><div id="selected"></div><div id="hotbar"></div><div class="hints">WASD 移動　 SPACE 跳躍　 E 物品欄　 F 飛行(創造)　 左鍵破壞 / 右鍵放置</div></div></div>
-<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle">無 盡 之 境</div><p>越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span id="modeTag" class="tag">自由創造</span></div><div id="newFields"><label for="worldname">世界名稱 <small>留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="mode">遊戲模式</label><select id="mode"><option value="creative" selected>自由創造（無限方塊與飛行）</option><option value="survival">生存探索（採集、合成與生命）</option></select><label for="seed">世界種子 <small>相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden>新世界</button><button id="settings">設定</button><button id="help">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span>我的世界</span><button id="importWorld" class="mini">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span>低硬體需求 · 無限地形串流</span><span>v0.6 · 開發中</span></footer></div></main>
-<dialog id="settingsDialog"><h2>遊戲與畫質設定</h2><p>為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius">區塊半徑 <output id="radOut">2</output></label><input type="range" id="radius" min="1" max="4" step="1" value="2"><div class="scale"><span>9 區塊</span><span>81 區塊</span></div><label for="quality">渲染解析度</label><select id="quality"><option value="0.5">極低 · 50%</option><option value="0.75">低 · 75%</option><option value="1" selected>標準 · 100%</option></select><label for="fov">視野（FOV） <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity">滑鼠靈敏度 <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label class="toggle"><input type="checkbox" id="invertY"> 反轉滑鼠 Y 軸</label><label class="toggle"><input type="checkbox" id="showstats" checked> 顯示效能資訊</label><div class="fixed">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close">完成</button></dialog>
+<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle">無 盡 之 境</div><p>越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span id="modeTag" class="tag">自由創造</span></div><div id="newFields"><label for="worldname">世界名稱 <small>留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="mode">遊戲模式</label><select id="mode"><option value="creative" selected>自由創造（無限方塊與飛行）</option><option value="survival">生存探索（採集、合成與生命）</option></select><label for="seed">世界種子 <small>相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden>新世界</button><button id="settings">設定</button><button id="help">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span>我的世界</span><button id="importWorld" class="mini">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span>低硬體需求 · 無限地形串流</span><span>v0.7 · 開發中</span></footer></div></main>
+<dialog id="settingsDialog"><h2>遊戲與畫質設定</h2><p>為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius">區塊半徑 <output id="radOut">2</output></label><input type="range" id="radius" min="1" max="4" step="1" value="2"><div class="scale"><span>9 區塊</span><span>81 區塊</span></div><label for="quality">渲染解析度</label><select id="quality"><option value="0.5">極低 · 50%</option><option value="0.75">低 · 75%</option><option value="1" selected>標準 · 100%</option></select><label for="fov">視野（FOV） <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity">滑鼠靈敏度 <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label for="volume">主音量 <output id="volOut">70%</output></label><input type="range" id="volume" min="0" max="100" step="5" value="70"><label class="toggle"><input type="checkbox" id="invertY"> 反轉滑鼠 Y 軸</label><label class="toggle"><input type="checkbox" id="showstats" checked> 顯示效能資訊</label><div class="fixed">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close">完成</button></dialog>
 <dialog id="helpDialog"><h2>探索指南</h2><div class="controls"><span><kbd>W A S D</kbd> 移動</span><span><kbd>滑鼠</kbd> 環顧</span><span><kbd>SPACE</kbd> 跳躍 / 游泳 / 飛行上升</span><span><kbd>SHIFT</kbd> 奔跑 / 加速飛行</span><span><kbd>F / C</kbd> 切換飛行 / 飛行下降（創造）</span><span><kbd>E</kbd> 方塊選擇 / 物品欄與合成</span><span><kbd>左鍵</kbd> 破壞方塊（生存需按住）</span><span><kbd>右鍵 / 中鍵</kbd> 放置 / 吸取方塊</span><span><kbd>1 – 9</kbd> / 滾輪 選方塊</span><span><kbd>ESC</kbd> 暫停 / 解除滑鼠鎖定</span></div><p>可選擇自由創造或生存探索模式；世界修改、物品欄與玩家狀態會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層基岩不可破壞。</p><button class="primary close">了解</button></dialog>
 <dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><button id="invClose" class="mini">完成 (E)</button></div><div id="invBody"></div></dialog>
 <div id="deathOverlay" class="overlay death" hidden><div class="death-box"><h2>你倒下了</h2><p id="deathReason">生命值歸零，物品欄已保留。</p><button id="respawn" class="primary">在出生點重生 <span>→</span></button></div></div>
@@ -150,7 +150,7 @@ footer{margin:12px 0}
 const __m0 = (() => {
 
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 const SIZE = 16;
 const HEIGHT = 96;
 const SEA = 32;
@@ -1317,8 +1317,609 @@ function craft(inv, recipe) {
 return { INV_SIZE, MAX_STACK, RECIPES, createInventory, normalizeInventory, addItem, removeItem, countItem, consumeItems, canCraft, craft };
 })();
 
-// ---- game.js ----
+// ---- audio.js ----
 const __m11 = (() => {
+const { B } = __m0;
+// WebAudio 程序化音效與環境音合成（不需外部音檔；無 AudioContext 時安全降級）。
+
+
+function materialOf(blockId) {
+  switch (blockId) {
+    case B.Grass:
+    case B.Dirt:
+      return 'dirt';
+    case B.Log:
+    case B.Planks:
+    case B.SpruceLog:
+      return 'wood';
+    case B.Sand:
+    case B.Gravel:
+      return 'sand';
+    case B.Glass:
+    case B.Ice:
+      return 'glass';
+    case B.Leaves:
+    case B.SpruceLeaves:
+    case B.Cactus:
+      return 'leaves';
+    case B.Snow:
+      return 'snow';
+    default:
+      return 'stone';
+  }
+}
+
+const MAT_SPEC = {
+  dirt:   { freq: 380,  q: 1.1, dur: 0.11, gain: 0.35, tone: 110 },
+  stone:  { freq: 1150, q: 1.4, dur: 0.09, gain: 0.32, tone: 190 },
+  wood:   { freq: 320,  q: 1.8, dur: 0.10, gain: 0.36, tone: 150 },
+  sand:   { freq: 1850, q: 0.8, dur: 0.12, gain: 0.25, tone: 0   },
+  glass:  { freq: 2400, q: 2.2, dur: 0.14, gain: 0.30, tone: 2150},
+  leaves: { freq: 1450, q: 0.7, dur: 0.13, gain: 0.22, tone: 0   },
+  snow:   { freq: 950,  q: 0.9, dur: 0.11, gain: 0.24, tone: 0   },
+};
+
+class AudioEngine {
+  ctx = null;
+  master = null;
+  noiseBuf = null;
+  windGain = null;
+  volume = 0.7;
+  cricketTimer = 2.0;
+
+  constructor(volume = 0.7) {
+    this.volume = Math.max(0, Math.min(1, Number(volume) || 0));
+  }
+
+  unlock() {
+    try {
+      const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+      if (!AC) return false;
+      if (!this.ctx) {
+        const ctx = new AC();
+        const master = ctx.createGain();
+        master.gain.value = this.volume;
+        master.connect(ctx.destination);
+
+        // 1 秒白噪音緩衝區
+        const len = ctx.sampleRate;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+        // 持續環境風聲節點
+        const windSrc = ctx.createBufferSource();
+        windSrc.buffer = buf;
+        windSrc.loop = true;
+        const windFilter = ctx.createBiquadFilter();
+        windFilter.type = 'bandpass';
+        windFilter.frequency.value = 340;
+        windFilter.Q.value = 0.9;
+        const windGain = ctx.createGain();
+        windGain.gain.value = 0;
+        windSrc.connect(windFilter);
+        windFilter.connect(windGain);
+        windGain.connect(master);
+        windSrc.start();
+
+        this.ctx = ctx;
+        this.master = master;
+        this.noiseBuf = buf;
+        this.windGain = windGain;
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  setVolume(v) {
+    this.volume = Math.max(0, Math.min(1, Number.isFinite(Number(v)) ? Number(v) : 0));
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
+    }
+  }
+
+  emitNoise(freq, q, dur, level, pitchEnd = 0) {
+    if (!this.ctx || !this.master || !this.noiseBuf || this.volume <= 0) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(freq, t);
+    if (pitchEnd > 0) filt.frequency.exponentialRampToValueAtTime(pitchEnd, t + dur);
+    filt.Q.value = q;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(level, t);
+    env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(filt);
+    filt.connect(env);
+    env.connect(this.master);
+    src.start(t, Math.random() * 0.5, dur + 0.02);
+  }
+
+  emitTone(freq, dur, level, type = 'triangle', endFreq = 0) {
+    if (!this.ctx || !this.master || this.volume <= 0 || freq <= 0) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (endFreq > 0) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(level, t);
+    env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(env);
+    env.connect(this.master);
+    osc.start(t);
+    osc.stop(t + dur + 0.01);
+  }
+
+  playBreak(blockId) {
+    const m = MAT_SPEC[materialOf(blockId)] ?? MAT_SPEC.stone;
+    this.emitNoise(m.freq, m.q, m.dur, m.gain);
+    if (m.tone > 0) this.emitTone(m.tone, m.dur * 0.85, m.gain * 0.45, m.tone > 1000 ? 'sine' : 'triangle', m.tone * 0.6);
+  }
+
+  playPlace(blockId) {
+    const m = MAT_SPEC[materialOf(blockId)] ?? MAT_SPEC.stone;
+    this.emitNoise(m.freq * 0.85, m.q, m.dur * 0.75, m.gain * 0.7);
+    if (m.tone > 0) this.emitTone(m.tone * 1.15, m.dur * 0.7, m.gain * 0.35, 'triangle');
+  }
+
+  playStep(blockId) {
+    const m = MAT_SPEC[materialOf(blockId)] ?? MAT_SPEC.dirt;
+    this.emitNoise(m.freq * 0.75, m.q, 0.06, m.gain * 0.32);
+  }
+
+  playSplash() {
+    this.emitNoise(950, 0.7, 0.26, 0.36, 280);
+  }
+
+  updateAmbient(dt, playing, daylight) {
+    if (!this.ctx || !this.windGain) return;
+    const t = this.ctx.currentTime;
+    if (!playing || this.volume <= 0) {
+      this.windGain.gain.setTargetAtTime(0, t, 0.15);
+      return;
+    }
+    const windLevel = daylight > 0.4 ? 0.045 : 0.018;
+    this.windGain.gain.setTargetAtTime(windLevel, t, 0.4);
+
+    if (daylight < 0.4) {
+      this.cricketTimer -= dt;
+      if (this.cricketTimer <= 0) {
+        this.cricketTimer = 2.0 + Math.random() * 2.8;
+        const pulses = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < pulses; i++) {
+          const start = t + i * 0.075;
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.value = 4100 + Math.random() * 250;
+          const env = this.ctx.createGain();
+          env.gain.setValueAtTime(0.0001, start);
+          env.gain.linearRampToValueAtTime(0.025, start + 0.012);
+          env.gain.exponentialRampToValueAtTime(0.0001, start + 0.045);
+          osc.connect(env);
+          env.connect(this.master);
+          osc.start(start);
+          osc.stop(start + 0.05);
+        }
+      }
+    }
+  }
+}
+
+return { materialOf, AudioEngine };
+})();
+
+// ---- renderer.js ----
+const __m12 = (() => {
+const { atlas } = __m6;
+// WebGL 2 渲染器：支援不透明/cutout、半透明水體、日夜循環天空、太陽/月亮與飄動雲層。
+
+
+const SKY = [.72, .83, .86];
+
+function highlight(h) {
+  const a = -.003, b = 1.003,
+    p = [a, a, a, b, a, a, b, b, a, a, b, a, a, a, b, b, a, b, b, b, b, a, b, b],
+    edges = [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7];
+  return new Float32Array(edges.flatMap(i => [p[3 * i] + h.x, p[3 * i + 1] + h.y, p[3 * i + 2] + h.z]));
+}
+
+function skyState(time) {
+  const t = ((time % 1) + 1) % 1;
+  const stops = [
+    [0.00, [0.88, 0.56, 0.42], 0.55], // 日出
+    [0.12, [0.72, 0.83, 0.86], 0.92], // 早晨
+    [0.25, [0.72, 0.83, 0.86], 1.00], // 正午
+    [0.40, [0.72, 0.83, 0.86], 0.92], // 午後
+    [0.50, [0.84, 0.46, 0.38], 0.55], // 日落
+    [0.62, [0.08, 0.12, 0.22], 0.28], // 入夜
+    [0.75, [0.06, 0.10, 0.18], 0.25], // 午夜
+    [0.88, [0.08, 0.12, 0.22], 0.28], // 黎明前
+    [1.00, [0.88, 0.56, 0.42], 0.55],
+  ];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [t0, c0, l0] = stops[i], [t1, c1, l1] = stops[i + 1];
+    if (t >= t0 && t <= t1) {
+      const k = (t - t0) / (t1 - t0);
+      return {
+        sky: [c0[0] + (c1[0] - c0[0]) * k, c0[1] + (c1[1] - c0[1]) * k, c0[2] + (c1[2] - c0[2]) * k],
+        daylight: l0 + (l1 - l0) * k,
+      };
+    }
+  }
+  return { sky: SKY, daylight: 1 };
+}
+
+function matrix(eye, d, aspect, far, fov = 70) {
+  const z = [-d.x, -d.y, -d.z], l = Math.hypot(z[0], z[2]) || 1,
+    x = [z[2] / l, 0, -z[0] / l],
+    y = [z[1] * x[2], z[2] * x[0] - z[0] * x[2], -z[1] * x[0]],
+    dot = (a) => a[0] * eye.x + a[1] * eye.y + a[2] * eye.z;
+  const v = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x), -dot(y), -dot(z), 1],
+    f = 1 / Math.tan(fov * Math.PI / 360), near = .07,
+    p = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0],
+    o = new Float32Array(16);
+  for (let c = 0; c < 4; c++)
+    for (let r = 0; r < 4; r++)
+      for (let k = 0; k < 4; k++)
+        o[c * 4 + r] += p[k * 4 + r] * v[c * 4 + k];
+  return o;
+}
+
+function billboardQuad(eye, dir, dist, size) {
+  const cx = eye.x + dir.x * dist, cy = eye.y + dir.y * dist, cz = eye.z + dir.z * dist;
+  // 正交基底 (right, up)
+  const rl = Math.hypot(dir.z, dir.x) || 1;
+  const rx = -dir.z / rl, rz = dir.x / rl;
+  const ux = -dir.y * rz, uy = dir.z * rx - dir.x * rz, uz = dir.y * rx;
+  const ul = Math.hypot(ux, uy, uz) || 1;
+  const sx = rx * size, sz = rz * size;
+  const vx = (ux / ul) * size, vy = (uy / ul) * size, vz = (uz / ul) * size;
+  return new Float32Array([
+    cx - sx - vx, cy - vy, cz - sz - vz,
+    cx + sx - vx, cy - vy, cz + sz - vz,
+    cx + sx + vx, cy + vy, cz + sz + vz,
+    cx - sx - vx, cy - vy, cz - sz - vz,
+    cx + sx + vx, cy + vy, cz + sz + vz,
+    cx - sx + vx, cy + vy, cz - sz + vz,
+  ]);
+}
+
+function cloudTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const ctx = c.getContext('2d');
+  const val = (gx, gy) => {
+    let h = Math.imul(gx & 7, 374761393) ^ Math.imul(gy & 7, 668265263) ^ 4242;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const sm = (u) => u * u * (3 - 2 * u);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const gx = x / 4, gy = y / 4;
+      const ix = Math.floor(gx), iy = Math.floor(gy);
+      const u = sm(gx - ix), v = sm(gy - iy);
+      const n = (val(ix, iy) * (1 - u) + val(ix + 1, iy) * u) * (1 - v)
+              + (val(ix, iy + 1) * (1 - u) + val(ix + 1, iy + 1) * u) * v;
+      if (n > 0.56) {
+        const a = Math.min(0.82, (n - 0.56) * 2.4);
+        ctx.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+  return c;
+}
+
+function cloudQuad(cx, cz, y, half, uOff, vOff) {
+  return new Float32Array([
+    cx - half, y, cz - half, uOff,     vOff,
+    cx + half, y, cz - half, uOff + 2, vOff,
+    cx + half, y, cz + half, uOff + 2, vOff + 2,
+    cx - half, y, cz - half, uOff,     vOff,
+    cx + half, y, cz + half, uOff + 2, vOff + 2,
+    cx - half, y, cz + half, uOff,     vOff + 2,
+  ]);
+}
+function uploadBucket(g, m) {
+  if (!m || !m.indices.length) return { vao: null, buffers: [], count: 0, bounds: null, bytes: 0 };
+  const vao = g.createVertexArray(), buffers = [];
+  g.bindVertexArray(vao);
+  for (const [loc, arr, n] of [[0, m.positions, 3], [1, m.uv, 2], [2, m.colors, 3]]) {
+    const b = g.createBuffer();
+    buffers.push(b);
+    g.bindBuffer(g.ARRAY_BUFFER, b);
+    g.bufferData(g.ARRAY_BUFFER, arr, g.STATIC_DRAW);
+    g.enableVertexAttribArray(loc);
+    g.vertexAttribPointer(loc, n, g.FLOAT, false, 0, 0);
+  }
+  const b = g.createBuffer();
+  buffers.push(b);
+  g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, b);
+  g.bufferData(g.ELEMENT_ARRAY_BUFFER, m.indices, g.STATIC_DRAW);
+  g.bindVertexArray(null);
+  const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < m.positions.length; i += 3)
+    for (let j = 0; j < 3; j++) {
+      const v = m.positions[i + j];
+      bounds[j] = Math.min(bounds[j], v);
+      bounds[j + 3] = Math.max(bounds[j + 3], v);
+    }
+  return {
+    vao,
+    buffers,
+    count: m.indices.length,
+    bounds,
+    bytes: m.positions.byteLength + m.uv.byteLength + m.colors.byteLength + m.indices.byteLength,
+  };
+}
+
+function freeBucket(g, b) {
+  if (!b) return;
+  for (const buf of b.buffers) g.deleteBuffer(buf);
+  if (b.vao) g.deleteVertexArray(b.vao);
+}
+
+class Renderer {
+  canvas;
+  name = 'WebGL 2 · 離線';
+  g;
+  program;
+  tex;
+  cloudTex;
+  chunks = new Map();
+  line;
+  lineBuffer;
+  cloudVao;
+  cloudBuffer;
+  loc;
+
+  constructor(canvas) {
+    this.canvas = canvas;
+    const g = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
+    if (!g) throw Error('此裝置無法建立 WebGL 2。請開啟瀏覽器硬體加速。');
+    this.g = g;
+    this.init();
+  }
+
+  init() {
+    const g = this.g;
+    const compile = (type, s) => {
+      const sh = g.createShader(type);
+      g.shaderSource(sh, s);
+      g.compileShader(sh);
+      if (!g.getShaderParameter(sh, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(sh) || 'shader');
+      return sh;
+    };
+    const vs = compile(g.VERTEX_SHADER, `#version 300 es
+ layout(location=0) in vec3 p; layout(location=1) in vec2 uv; layout(location=2) in vec3 color;
+ uniform mat4 vp; uniform vec3 eye;
+ out vec2 vUV; out vec3 vColor; out float dist;
+ void main(){ gl_Position=vp*vec4(p,1.); vUV=uv; vColor=color; dist=length(p-eye); }`),
+      fs = compile(g.FRAGMENT_SHADER, `#version 300 es
+ precision mediump float;
+ in vec2 vUV; in vec3 vColor; in float dist;
+ uniform sampler2D tex; uniform vec2 fog; uniform int mode; uniform float daylight; uniform vec3 sky; uniform vec3 flatColor;
+ out vec4 outColor;
+ void main(){
+   if(mode==2){ outColor=vec4(flatColor,1.); return; }
+   if(mode==1){ outColor=vec4(mix(vec3(.12,.19,.19),sky,smoothstep(fog.x,fog.y,dist)),1.); return; }
+   vec4 t=texture(tex,vUV);
+   if(mode==4){
+     vec3 c=t.rgb*(daylight*0.85+0.15);
+     outColor=vec4(mix(c,sky,smoothstep(fog.x*1.5,fog.y*2.8,dist)),t.a*0.68);
+     return;
+   }
+   if(mode==0 && t.a<.5) discard;
+   vec3 c=t.rgb*vColor*daylight;
+   outColor=vec4(mix(c,sky,smoothstep(fog.x,fog.y,dist)),t.a);
+ }`);
+    const p = g.createProgram();
+    g.attachShader(p, vs);
+    g.attachShader(p, fs);
+    g.linkProgram(p);
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(p) || 'link');
+    g.deleteShader(vs);
+    g.deleteShader(fs);
+    this.program = p;
+    g.useProgram(p);
+    this.loc = {
+      matrix: g.getUniformLocation(p, 'vp'),
+      eye: g.getUniformLocation(p, 'eye'),
+      fog: g.getUniformLocation(p, 'fog'),
+      mode: g.getUniformLocation(p, 'mode'),
+      daylight: g.getUniformLocation(p, 'daylight'),
+      sky: g.getUniformLocation(p, 'sky'),
+      flatColor: g.getUniformLocation(p, 'flatColor'),
+    };
+    this.tex = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, this.tex);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, atlas());
+    for (const param of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, param, g.NEAREST);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+
+    this.cloudTex = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, this.cloudTex);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, cloudTexture());
+    for (const param of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, param, g.NEAREST);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT);
+
+    g.bindTexture(g.TEXTURE_2D, this.tex);
+    g.uniform1i(g.getUniformLocation(p, 'tex'), 0);
+    g.enable(g.DEPTH_TEST);
+    g.enable(g.CULL_FACE);
+    g.clearColor(...SKY, 1);
+    this.line = g.createVertexArray();
+    this.lineBuffer = g.createBuffer();
+    g.bindVertexArray(this.line);
+    g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
+    g.enableVertexAttribArray(0);
+    g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0);
+
+    this.cloudVao = g.createVertexArray();
+    this.cloudBuffer = g.createBuffer();
+    g.bindVertexArray(this.cloudVao);
+    g.bindBuffer(g.ARRAY_BUFFER, this.cloudBuffer);
+    g.enableVertexAttribArray(0);
+    g.vertexAttribPointer(0, 3, g.FLOAT, false, 20, 0);
+    g.enableVertexAttribArray(1);
+    g.vertexAttribPointer(1, 2, g.FLOAT, false, 20, 12);
+    g.bindVertexArray(null);
+  }
+
+  restore() {
+    this.chunks.clear();
+    this.init();
+  }
+
+  resize(w, h, r) {
+    this.canvas.width = Math.max(1, Math.round(w * r));
+    this.canvas.height = Math.max(1, Math.round(h * r));
+    this.g.viewport(0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  put(k, m) {
+    this.remove(k);
+    const opaque = uploadBucket(this.g, m.opaque);
+    const water = uploadBucket(this.g, m.water);
+    this.chunks.set(k, { opaque, water, bytes: opaque.bytes + water.bytes });
+  }
+
+  remove(k) {
+    const c = this.chunks.get(k);
+    if (!c) return;
+    freeBucket(this.g, c.opaque);
+    freeBucket(this.g, c.water);
+    this.chunks.delete(k);
+  }
+
+  draw(eye, d, h, r, fov = 70, time = 0.25, cloudSec = 0) {
+    const g = this.g;
+    const { sky, daylight } = skyState(time);
+    g.clearColor(sky[0], sky[1], sky[2], 1);
+    g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+    g.useProgram(this.program);
+    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, 260, fov);
+    g.uniformMatrix4fv(this.loc.matrix, false, vp);
+    const planes = [];
+    for (let j = 0; j < 3; j++)
+      for (const sign of [-1, 1])
+        planes.push([vp[3] + sign * vp[j], vp[7] + sign * vp[4 + j], vp[11] + sign * vp[8 + j], vp[15] + sign * vp[12 + j]]);
+    g.uniform3f(this.loc.eye, eye.x, eye.y, eye.z);
+    g.uniform2f(this.loc.fog, Math.max(10, r * 16 - 12), r * 16 + 3);
+    g.uniform1f(this.loc.daylight, daylight);
+    g.uniform3f(this.loc.sky, sky[0], sky[1], sky[2]);
+
+    let calls = 0, triangles = 0, bytes = 0;
+
+    // 太陽與月亮 billboard（在地形前繪製且不寫入深度）
+    const theta = time * Math.PI * 2;
+    const sl = Math.hypot(Math.cos(theta), Math.sin(theta), 0.25);
+    const sunDir = { x: Math.cos(theta) / sl, y: Math.sin(theta) / sl, z: 0.25 / sl };
+    const moonDir = { x: -sunDir.x, y: -sunDir.y, z: -sunDir.z };
+    g.disable(g.DEPTH_TEST);
+    g.disable(g.CULL_FACE);
+    g.depthMask(false);
+    g.uniform1i(this.loc.mode, 2);
+    g.bindVertexArray(this.line);
+    g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
+    if (sunDir.y > -0.2) {
+      g.uniform3f(this.loc.flatColor, 1.0, 0.95, 0.76);
+      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, sunDir, 150, 9), g.DYNAMIC_DRAW);
+      g.drawArrays(g.TRIANGLES, 0, 6);
+      calls++;
+    }
+    if (moonDir.y > -0.2) {
+      g.uniform3f(this.loc.flatColor, 0.84, 0.90, 0.98);
+      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, moonDir, 150, 7), g.DYNAMIC_DRAW);
+      g.drawArrays(g.TRIANGLES, 0, 6);
+      calls++;
+    }
+    g.depthMask(true);
+    g.enable(g.CULL_FACE);
+    g.enable(g.DEPTH_TEST);
+
+    const visible = (b) => b.count > 0 && !planes.some(p =>
+      p[0] * b.bounds[p[0] >= 0 ? 3 : 0] + p[1] * b.bounds[p[1] >= 0 ? 4 : 1] + p[2] * b.bounds[p[2] >= 0 ? 5 : 2] + p[3] < 0);
+
+    // 1. 不透明 / cutout
+    g.bindTexture(g.TEXTURE_2D, this.tex);
+    g.uniform1i(this.loc.mode, 0);
+    for (const c of this.chunks.values()) {
+      bytes += c.bytes;
+      if (!visible(c.opaque)) continue;
+      g.bindVertexArray(c.opaque.vao);
+      g.drawElements(g.TRIANGLES, c.opaque.count, g.UNSIGNED_INT, 0);
+      calls++;
+      triangles += c.opaque.count / 3;
+    }
+
+    // 2. 高空雲層
+    g.uniform1i(this.loc.mode, 4);
+    g.bindTexture(g.TEXTURE_2D, this.cloudTex);
+    g.enable(g.BLEND);
+    g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
+    g.depthMask(false);
+    g.disable(g.CULL_FACE);
+    g.bindVertexArray(this.cloudVao);
+    g.bindBuffer(g.ARRAY_BUFFER, this.cloudBuffer);
+    g.bufferData(g.ARRAY_BUFFER, cloudQuad(eye.x, eye.z, 86, 200, cloudSec * 0.005 + eye.x / 200, cloudSec * 0.002 + eye.z / 200), g.DYNAMIC_DRAW);
+    g.drawArrays(g.TRIANGLES, 0, 6);
+    calls++;
+    triangles += 2;
+    g.enable(g.CULL_FACE);
+
+    // 3. 半透明水體與冰
+    g.bindTexture(g.TEXTURE_2D, this.tex);
+    g.uniform1i(this.loc.mode, 3);
+    for (const c of this.chunks.values()) {
+      if (!visible(c.water)) continue;
+      g.bindVertexArray(c.water.vao);
+      g.drawElements(g.TRIANGLES, c.water.count, g.UNSIGNED_INT, 0);
+      calls++;
+      triangles += c.water.count / 3;
+    }
+    g.depthMask(true);
+    g.disable(g.BLEND);
+
+    if (h) {
+      g.uniform1i(this.loc.mode, 1);
+      g.bindVertexArray(this.line);
+      g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
+      g.bufferData(g.ARRAY_BUFFER, highlight(h), g.DYNAMIC_DRAW);
+      g.drawArrays(g.LINES, 0, 24);
+      calls++;
+    }
+    g.bindVertexArray(null);
+    return { calls, triangles, bytes };
+  }
+
+  dispose() {
+    for (const k of this.chunks.keys()) this.remove(k);
+    const g = this.g;
+    g.deleteBuffer(this.lineBuffer);
+    g.deleteVertexArray(this.line);
+    g.deleteBuffer(this.cloudBuffer);
+    g.deleteVertexArray(this.cloudVao);
+    g.deleteTexture(this.cloudTex);
+    g.deleteTexture(this.tex);
+    g.deleteProgram(this.program);
+  }
+}
+
+return { SKY, highlight, skyState, Renderer };
+})();
+
+// ---- game.js ----
+const __m13 = (() => {
 const { HEIGHT, B, key, chunkCoord } = __m0;
 const { BLOCKS, DEFAULT_HOTBAR, blockOf, blockName, blockTile } = __m1;
 const { elevation, findSpawn } = __m3;
@@ -1330,7 +1931,11 @@ const { Player, collides, overlaps, ray, fallDamage } = __m7;
 const { loadSettings, saveSettings } = __m8;
 const { WORLDS_KEY, worldKey, serialize, deserialize, summaryOf } = __m9;
 const { createInventory, normalizeInventory, addItem, removeItem, countItem, canCraft, craft, RECIPES, MAX_STACK } = __m10;
+const { AudioEngine } = __m11;
+const { skyState } = __m12;
 // 遊戲主迴圈、輸入、存檔、設定、創造／生存玩法與 UI。
+
+
 
 
 
@@ -1382,6 +1987,8 @@ function start(factory) {
   const hotbar = [...DEFAULT_HOTBAR];
   const keys = new Set();
   const a = atlas();
+  const audio = new AudioEngine(settings.volume);
+  let stepDist = 0, wasInWater = false;
 
   const show = (s) => {
     $('notice').textContent = s;
@@ -2012,6 +2619,7 @@ function start(factory) {
   }
 
   play.onclick = () => {
+    audio.unlock();
     if (!started) {
       if (world.seed !== seedOf(seed.value)) reset(seed.value);
       mode = modeSelect.value === 'survival' ? 'survival' : 'creative';
@@ -2104,6 +2712,7 @@ function start(factory) {
   });
 
   document.addEventListener('keydown', e => {
+    audio.unlock();
     if ($('invDialog').open) {
       if (e.code === 'KeyE') {
         e.preventDefault();
@@ -2152,6 +2761,7 @@ function start(factory) {
       return false;
     }
     ready = false;
+    audio.playBreak(h.block);
     if (mode === 'survival' && drop > 0) {
       addItem(inventory, drop, 1);
       renderHotbar();
@@ -2180,6 +2790,7 @@ function start(factory) {
       return false;
     }
     ready = false;
+    audio.playPlace(blkId);
     if (mode === 'survival') {
       removeItem(inventory, selected - 1, 1);
       renderHotbar();
@@ -2188,6 +2799,7 @@ function start(factory) {
   }
 
   canvas.addEventListener('mousedown', e => {
+    audio.unlock();
     if (!playing) {
       if (started && !dead && !modalMode && menu.hidden) lock(true);
       return;
@@ -2232,6 +2844,8 @@ function start(factory) {
   $('fovOut').textContent = `${settings.fov}°`;
   input('sensitivity').value = String(settings.sensitivity);
   $('sensOut').textContent = `${settings.sensitivity.toFixed(1)}×`;
+  input('volume').value = String(Math.round(settings.volume * 100));
+  $('volOut').textContent = `${Math.round(settings.volume * 100)}%`;
   input('invertY').checked = settings.invertY;
 
   input('radius').oninput = () => {
@@ -2253,6 +2867,12 @@ function start(factory) {
   input('sensitivity').oninput = () => {
     settings.sensitivity = Number(input('sensitivity').value);
     $('sensOut').textContent = `${settings.sensitivity.toFixed(1)}×`;
+    saveSettings(settings);
+  };
+  input('volume').oninput = () => {
+    settings.volume = Number(input('volume').value) / 100;
+    $('volOut').textContent = `${Math.round(settings.volume * 100)}%`;
+    audio.setVolume(settings.volume);
     saveSettings(settings);
   };
   input('invertY').onchange = () => {
@@ -2316,6 +2936,7 @@ function start(factory) {
     const dt = Math.min(.05, Math.max(0, raw));
     if (playing && !dead) {
       worldTime = (worldTime + dt / 1200) % 1;
+      const pxBefore = player.pos.x, pzBefore = player.pos.z;
       acc += dt;
       while (acc >= 1 / 120) {
         player.step(world, 1 / 120, keys);
@@ -2324,6 +2945,19 @@ function start(factory) {
           if (dmg > 0) applyDamage(dmg, '從高處墜落');
         }
         acc -= 1 / 120;
+      }
+      const inWater = world.get(Math.floor(player.pos.x), Math.floor(player.pos.y + 0.6), Math.floor(player.pos.z)) === B.Water;
+      if (inWater && !wasInWater) audio.playSplash();
+      wasInWater = inWater;
+      if (player.grounded && !player.flying) {
+        stepDist += Math.hypot(player.pos.x - pxBefore, player.pos.z - pzBefore);
+        if (stepDist >= 1.8) {
+          stepDist %= 1.8;
+          const groundBlk = world.get(Math.floor(player.pos.x), Math.floor(player.pos.y - 0.1), Math.floor(player.pos.z));
+          if (groundBlk) audio.playStep(groundBlk);
+        }
+      } else {
+        stepDist = 0;
       }
       updateTargets();
       hit = ray(world, player.eye(), player.direction());
@@ -2396,7 +3030,9 @@ function start(factory) {
       const l = Math.hypot(dir.x, dir.y, dir.z);
       dir = { x: dir.x / l, y: dir.y / l, z: dir.z / l };
     }
-    metrics = renderer.draw(eye, dir, hit, settings.radius, settings.fov, worldTime);
+    const { daylight } = skyState(worldTime);
+    audio.updateAmbient(dt, playing && !dead, daylight);
+    metrics = renderer.draw(eye, dir, hit, settings.radius, settings.fov, worldTime, now / 1000);
     frames++;
     if (now - lastStat >= 500) {
       fps = frames * 1000 / (now - lastStat);
@@ -2444,333 +3080,9 @@ function start(factory) {
 return { start };
 })();
 
-// ---- renderer.js ----
-const __m12 = (() => {
-const { atlas } = __m6;
-// WebGL 2 渲染器：支援不透明/cutout、半透明水體、日夜循環天空與太陽/月亮。
-
-
-const SKY = [.72, .83, .86];
-
-function highlight(h) {
-  const a = -.003, b = 1.003,
-    p = [a, a, a, b, a, a, b, b, a, a, b, a, a, a, b, b, a, b, b, b, b, a, b, b],
-    edges = [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7];
-  return new Float32Array(edges.flatMap(i => [p[3 * i] + h.x, p[3 * i + 1] + h.y, p[3 * i + 2] + h.z]));
-}
-
-function skyState(time) {
-  const t = ((time % 1) + 1) % 1;
-  const stops = [
-    [0.00, [0.88, 0.56, 0.42], 0.55], // 日出
-    [0.12, [0.72, 0.83, 0.86], 0.92], // 早晨
-    [0.25, [0.72, 0.83, 0.86], 1.00], // 正午
-    [0.40, [0.72, 0.83, 0.86], 0.92], // 午後
-    [0.50, [0.84, 0.46, 0.38], 0.55], // 日落
-    [0.62, [0.08, 0.12, 0.22], 0.28], // 入夜
-    [0.75, [0.06, 0.10, 0.18], 0.25], // 午夜
-    [0.88, [0.08, 0.12, 0.22], 0.28], // 黎明前
-    [1.00, [0.88, 0.56, 0.42], 0.55],
-  ];
-  for (let i = 0; i < stops.length - 1; i++) {
-    const [t0, c0, l0] = stops[i], [t1, c1, l1] = stops[i + 1];
-    if (t >= t0 && t <= t1) {
-      const k = (t - t0) / (t1 - t0);
-      return {
-        sky: [c0[0] + (c1[0] - c0[0]) * k, c0[1] + (c1[1] - c0[1]) * k, c0[2] + (c1[2] - c0[2]) * k],
-        daylight: l0 + (l1 - l0) * k,
-      };
-    }
-  }
-  return { sky: SKY, daylight: 1 };
-}
-
-function matrix(eye, d, aspect, far, fov = 70) {
-  const z = [-d.x, -d.y, -d.z], l = Math.hypot(z[0], z[2]) || 1,
-    x = [z[2] / l, 0, -z[0] / l],
-    y = [z[1] * x[2], z[2] * x[0] - z[0] * x[2], -z[1] * x[0]],
-    dot = (a) => a[0] * eye.x + a[1] * eye.y + a[2] * eye.z;
-  const v = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x), -dot(y), -dot(z), 1],
-    f = 1 / Math.tan(fov * Math.PI / 360), near = .07,
-    p = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0],
-    o = new Float32Array(16);
-  for (let c = 0; c < 4; c++)
-    for (let r = 0; r < 4; r++)
-      for (let k = 0; k < 4; k++)
-        o[c * 4 + r] += p[k * 4 + r] * v[c * 4 + k];
-  return o;
-}
-
-function billboardQuad(eye, dir, dist, size) {
-  const cx = eye.x + dir.x * dist, cy = eye.y + dir.y * dist, cz = eye.z + dir.z * dist;
-  // 正交基底 (right, up)
-  const rl = Math.hypot(dir.z, dir.x) || 1;
-  const rx = -dir.z / rl, rz = dir.x / rl;
-  const ux = -dir.y * rz, uy = dir.z * rx - dir.x * rz, uz = dir.y * rx;
-  const ul = Math.hypot(ux, uy, uz) || 1;
-  const sx = rx * size, sz = rz * size;
-  const vx = (ux / ul) * size, vy = (uy / ul) * size, vz = (uz / ul) * size;
-  return new Float32Array([
-    cx - sx - vx, cy - vy, cz - sz - vz,
-    cx + sx - vx, cy - vy, cz + sz - vz,
-    cx + sx + vx, cy + vy, cz + sz + vz,
-    cx - sx - vx, cy - vy, cz - sz - vz,
-    cx + sx + vx, cy + vy, cz + sz + vz,
-    cx - sx + vx, cy + vy, cz - sz + vz,
-  ]);
-}
-
-function uploadBucket(g, m) {
-  if (!m || !m.indices.length) return { vao: null, buffers: [], count: 0, bounds: null, bytes: 0 };
-  const vao = g.createVertexArray(), buffers = [];
-  g.bindVertexArray(vao);
-  for (const [loc, arr, n] of [[0, m.positions, 3], [1, m.uv, 2], [2, m.colors, 3]]) {
-    const b = g.createBuffer();
-    buffers.push(b);
-    g.bindBuffer(g.ARRAY_BUFFER, b);
-    g.bufferData(g.ARRAY_BUFFER, arr, g.STATIC_DRAW);
-    g.enableVertexAttribArray(loc);
-    g.vertexAttribPointer(loc, n, g.FLOAT, false, 0, 0);
-  }
-  const b = g.createBuffer();
-  buffers.push(b);
-  g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, b);
-  g.bufferData(g.ELEMENT_ARRAY_BUFFER, m.indices, g.STATIC_DRAW);
-  g.bindVertexArray(null);
-  const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < m.positions.length; i += 3)
-    for (let j = 0; j < 3; j++) {
-      const v = m.positions[i + j];
-      bounds[j] = Math.min(bounds[j], v);
-      bounds[j + 3] = Math.max(bounds[j + 3], v);
-    }
-  return {
-    vao,
-    buffers,
-    count: m.indices.length,
-    bounds,
-    bytes: m.positions.byteLength + m.uv.byteLength + m.colors.byteLength + m.indices.byteLength,
-  };
-}
-
-function freeBucket(g, b) {
-  if (!b) return;
-  for (const buf of b.buffers) g.deleteBuffer(buf);
-  if (b.vao) g.deleteVertexArray(b.vao);
-}
-
-class Renderer {
-  canvas;
-  name = 'WebGL 2 · 離線';
-  g;
-  program;
-  tex;
-  chunks = new Map();
-  line;
-  lineBuffer;
-  loc;
-
-  constructor(canvas) {
-    this.canvas = canvas;
-    const g = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
-    if (!g) throw Error('此裝置無法建立 WebGL 2。請開啟瀏覽器硬體加速。');
-    this.g = g;
-    this.init();
-  }
-
-  init() {
-    const g = this.g;
-    const compile = (type, s) => {
-      const sh = g.createShader(type);
-      g.shaderSource(sh, s);
-      g.compileShader(sh);
-      if (!g.getShaderParameter(sh, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(sh) || 'shader');
-      return sh;
-    };
-    const vs = compile(g.VERTEX_SHADER, `#version 300 es
- layout(location=0) in vec3 p; layout(location=1) in vec2 uv; layout(location=2) in vec3 color;
- uniform mat4 vp; uniform vec3 eye;
- out vec2 vUV; out vec3 vColor; out float dist;
- void main(){ gl_Position=vp*vec4(p,1.); vUV=uv; vColor=color; dist=length(p-eye); }`),
-      fs = compile(g.FRAGMENT_SHADER, `#version 300 es
- precision mediump float;
- in vec2 vUV; in vec3 vColor; in float dist;
- uniform sampler2D tex; uniform vec2 fog; uniform int mode; uniform float daylight; uniform vec3 sky; uniform vec3 flatColor;
- out vec4 outColor;
- void main(){
-   if(mode==2){ outColor=vec4(flatColor,1.); return; }
-   if(mode==1){ outColor=vec4(mix(vec3(.12,.19,.19),sky,smoothstep(fog.x,fog.y,dist)),1.); return; }
-   vec4 t=texture(tex,vUV);
-   if(mode==0 && t.a<.5) discard;
-   vec3 c=t.rgb*vColor*daylight;
-   outColor=vec4(mix(c,sky,smoothstep(fog.x,fog.y,dist)),t.a);
- }`);
-    const p = g.createProgram();
-    g.attachShader(p, vs);
-    g.attachShader(p, fs);
-    g.linkProgram(p);
-    if (!g.getProgramParameter(p, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(p) || 'link');
-    g.deleteShader(vs);
-    g.deleteShader(fs);
-    this.program = p;
-    g.useProgram(p);
-    this.loc = {
-      matrix: g.getUniformLocation(p, 'vp'),
-      eye: g.getUniformLocation(p, 'eye'),
-      fog: g.getUniformLocation(p, 'fog'),
-      mode: g.getUniformLocation(p, 'mode'),
-      daylight: g.getUniformLocation(p, 'daylight'),
-      sky: g.getUniformLocation(p, 'sky'),
-      flatColor: g.getUniformLocation(p, 'flatColor'),
-    };
-    this.tex = g.createTexture();
-    g.bindTexture(g.TEXTURE_2D, this.tex);
-    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, atlas());
-    for (const param of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, param, g.NEAREST);
-    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
-    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
-    g.uniform1i(g.getUniformLocation(p, 'tex'), 0);
-    g.enable(g.DEPTH_TEST);
-    g.enable(g.CULL_FACE);
-    g.clearColor(...SKY, 1);
-    this.line = g.createVertexArray();
-    this.lineBuffer = g.createBuffer();
-    g.bindVertexArray(this.line);
-    g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
-    g.enableVertexAttribArray(0);
-    g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0);
-    g.bindVertexArray(null);
-  }
-
-  restore() {
-    this.chunks.clear();
-    this.init();
-  }
-
-  resize(w, h, r) {
-    this.canvas.width = Math.max(1, Math.round(w * r));
-    this.canvas.height = Math.max(1, Math.round(h * r));
-    this.g.viewport(0, 0, this.canvas.width, this.canvas.height);
-  }
-
-  put(k, m) {
-    this.remove(k);
-    const opaque = uploadBucket(this.g, m.opaque);
-    const water = uploadBucket(this.g, m.water);
-    this.chunks.set(k, { opaque, water, bytes: opaque.bytes + water.bytes });
-  }
-
-  remove(k) {
-    const c = this.chunks.get(k);
-    if (!c) return;
-    freeBucket(this.g, c.opaque);
-    freeBucket(this.g, c.water);
-    this.chunks.delete(k);
-  }
-
-  draw(eye, d, h, r, fov = 70, time = 0.25) {
-    const g = this.g;
-    const { sky, daylight } = skyState(time);
-    g.clearColor(sky[0], sky[1], sky[2], 1);
-    g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
-    g.useProgram(this.program);
-    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, 260, fov);
-    g.uniformMatrix4fv(this.loc.matrix, false, vp);
-    const planes = [];
-    for (let j = 0; j < 3; j++)
-      for (const sign of [-1, 1])
-        planes.push([vp[3] + sign * vp[j], vp[7] + sign * vp[4 + j], vp[11] + sign * vp[8 + j], vp[15] + sign * vp[12 + j]]);
-    g.uniform3f(this.loc.eye, eye.x, eye.y, eye.z);
-    g.uniform2f(this.loc.fog, Math.max(10, r * 16 - 12), r * 16 + 3);
-    g.uniform1f(this.loc.daylight, daylight);
-    g.uniform3f(this.loc.sky, sky[0], sky[1], sky[2]);
-
-    let calls = 0, triangles = 0, bytes = 0;
-
-    // 太陽與月亮 billboard（在地形前繪製且不寫入深度）
-    const theta = time * Math.PI * 2;
-    const sl = Math.hypot(Math.cos(theta), Math.sin(theta), 0.25);
-    const sunDir = { x: Math.cos(theta) / sl, y: Math.sin(theta) / sl, z: 0.25 / sl };
-    const moonDir = { x: -sunDir.x, y: -sunDir.y, z: -sunDir.z };
-    g.disable(g.DEPTH_TEST);
-    g.disable(g.CULL_FACE);
-    g.depthMask(false);
-    g.uniform1i(this.loc.mode, 2);
-    g.bindVertexArray(this.line);
-    g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
-    if (sunDir.y > -0.2) {
-      g.uniform3f(this.loc.flatColor, 1.0, 0.95, 0.76);
-      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, sunDir, 150, 9), g.DYNAMIC_DRAW);
-      g.drawArrays(g.TRIANGLES, 0, 6);
-      calls++;
-    }
-    if (moonDir.y > -0.2) {
-      g.uniform3f(this.loc.flatColor, 0.84, 0.90, 0.98);
-      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, moonDir, 150, 7), g.DYNAMIC_DRAW);
-      g.drawArrays(g.TRIANGLES, 0, 6);
-      calls++;
-    }
-    g.depthMask(true);
-    g.enable(g.CULL_FACE);
-    g.enable(g.DEPTH_TEST);
-
-    const visible = (b) => b.count > 0 && !planes.some(p =>
-      p[0] * b.bounds[p[0] >= 0 ? 3 : 0] + p[1] * b.bounds[p[1] >= 0 ? 4 : 1] + p[2] * b.bounds[p[2] >= 0 ? 5 : 2] + p[3] < 0);
-
-    // 1. 不透明 / cutout
-    g.uniform1i(this.loc.mode, 0);
-    for (const c of this.chunks.values()) {
-      bytes += c.bytes;
-      if (!visible(c.opaque)) continue;
-      g.bindVertexArray(c.opaque.vao);
-      g.drawElements(g.TRIANGLES, c.opaque.count, g.UNSIGNED_INT, 0);
-      calls++;
-      triangles += c.opaque.count / 3;
-    }
-
-    // 2. 半透明水體與冰
-    g.uniform1i(this.loc.mode, 3);
-    g.enable(g.BLEND);
-    g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
-    g.depthMask(false);
-    for (const c of this.chunks.values()) {
-      if (!visible(c.water)) continue;
-      g.bindVertexArray(c.water.vao);
-      g.drawElements(g.TRIANGLES, c.water.count, g.UNSIGNED_INT, 0);
-      calls++;
-      triangles += c.water.count / 3;
-    }
-    g.depthMask(true);
-    g.disable(g.BLEND);
-
-    if (h) {
-      g.uniform1i(this.loc.mode, 1);
-      g.bindVertexArray(this.line);
-      g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
-      g.bufferData(g.ARRAY_BUFFER, highlight(h), g.DYNAMIC_DRAW);
-      g.drawArrays(g.LINES, 0, 24);
-      calls++;
-    }
-    g.bindVertexArray(null);
-    return { calls, triangles, bytes };
-  }
-
-  dispose() {
-    for (const k of this.chunks.keys()) this.remove(k);
-    const g = this.g;
-    g.deleteBuffer(this.lineBuffer);
-    g.deleteVertexArray(this.line);
-    g.deleteTexture(this.tex);
-    g.deleteProgram(this.program);
-  }
-}
-
-return { SKY, highlight, skyState, Renderer };
-})();
-
 // ---- main.js ----
-const __m13 = (() => {
-const { start } = __m11;
+const __m14 = (() => {
+const { start } = __m13;
 const { Renderer } = __m12;
 
 

@@ -10,13 +10,13 @@ export function highlight(h) {
   return new Float32Array(edges.flatMap(i => [p[3 * i] + h.x, p[3 * i + 1] + h.y, p[3 * i + 2] + h.z]));
 }
 
-function matrix(eye, d, aspect, far) {
+function matrix(eye, d, aspect, far, fov = 70) {
   const z = [-d.x, -d.y, -d.z], l = Math.hypot(z[0], z[2]) || 1,
     x = [z[2] / l, 0, -z[0] / l],
     y = [z[1] * x[2], z[2] * x[0] - z[0] * x[2], -z[1] * x[0]],
     dot = (a) => a[0] * eye.x + a[1] * eye.y + a[2] * eye.z;
   const v = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x), -dot(y), -dot(z), 1],
-    f = 1 / Math.tan(70 * Math.PI / 360), near = .07,
+    f = 1 / Math.tan(fov * Math.PI / 360), near = .07,
     p = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0],
     o = new Float32Array(16);
   for (let c = 0; c < 4; c++)
@@ -42,6 +42,11 @@ export class Renderer {
     const g = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
     if (!g) throw Error('此裝置無法建立 WebGL 2。請開啟瀏覽器硬體加速。');
     this.g = g;
+    this.init();
+  }
+
+  init() {
+    const g = this.g;
     const compile = (type, s) => {
       const sh = g.createShader(type);
       g.shaderSource(sh, s);
@@ -80,6 +85,11 @@ export class Renderer {
     g.enableVertexAttribArray(0);
     g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0);
     g.bindVertexArray(null);
+  }
+
+  restore() {
+    this.chunks.clear();
+    this.init();
   }
 
   resize(w, h, r) {
@@ -123,11 +133,11 @@ export class Renderer {
     this.chunks.delete(k);
   }
 
-  draw(eye, d, h, r) {
+  draw(eye, d, h, r, fov = 70) {
     const g = this.g;
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     g.useProgram(this.program);
-    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, 200);
+    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, 200, fov);
     g.uniformMatrix4fv(this.loc.matrix, false, vp);
     const planes = [];
     for (let j = 0; j < 3; j++)

@@ -86,16 +86,16 @@ tests/
 **驗收**：`node --test tests/` 全過；`node tools/build.mjs` 成功；用 `node tools/serve.mjs` 開 `http://localhost:5173/` 和 `/src/index.html`，兩者都能顯示選單與預覽地形、沒有 console 錯誤，且 10 秒內 `horizonDiagnostics().ready === true`。
 
 ### Phase 2 — 存檔、設定與基礎修正
-- [ ] 2.1 `settings.js`：localStorage 鍵 `bth.settings.v1`，欄位 `{radius, quality, showStats, fov(50–100, 預設 70), sensitivity(0.2–3, 預設 1), invertY, volume(0–1), language:'zh-Hant'}`；畫質對話框加入 FOV、滑鼠靈敏度、反轉 Y 軸；載入時套用，修改時儲存
-- [ ] 2.2 `save.js`（純邏輯）：`serialize(state)`／`deserialize(json)`／`validate`。格式：
+- [x] 2.1 `settings.js`：localStorage 鍵 `bth.settings.v1`，欄位 `{radius, quality, showStats, fov(50–100, 預設 70), sensitivity(0.2–3, 預設 1), invertY, volume(0–1), language:'zh-Hant'}`；畫質對話框加入 FOV、滑鼠靈敏度、反轉 Y 軸；載入時套用，修改時儲存
+- [x] 2.2 `save.js`（純邏輯）：`serialize(state)`／`deserialize(json)`／`validate`。格式：
   `{format:'beyond-the-horizon-save', version:1, gen:1, id, name, seedText, seed, mode:'creative', created, updated, player:{x,y,z,yaw,pitch}, time:0, edits:{"cx,cz":[[i,b],…]}, hotbar:[…], inventory:null}`
   儲存位置：`bth.worlds.v1`（索引陣列：id、name、seedText、updated、mode）與 `bth.world.<id>`（完整資料）。寫入失敗（QuotaExceeded）要顯示通知，不能讓遊戲崩潰
-- [ ] 2.3 主選單「我的世界」清單：繼續、重新命名、刪除（要確認）、匯出（下載 `<name>.horizon.json`）、匯入（file input + validate）。「新世界」可填名稱與種子
-- [ ] 2.4 自動存檔：每 30 秒、暫停時、`visibilitychange` 變成 hidden 時、`beforeunload` 時；HUD 短暫顯示「已儲存」
-- [ ] 2.5 World 支援從存檔載入 edits（`World.fromSave`）並恢復玩家位置與視角
-- [ ] 2.6 修正：WebGL `webglcontextrestored` 時重建渲染器資源並把所有區塊標記 dirty；操作指南文字依實際按鍵更新；把 game.js 的 `work()` 與 frame 內重複的排程邏輯整合成單一 `scheduleChunkJob()`
-- [ ] 2.7 除錯 API（只在網址含 `?debug` 時才有）：`window.horizonDebug = {teleport(x,y,z), setBlock(x,y,z,b), setTime(t), save(), state()}`，給自動化測試用
-- [ ] 2.8 測試：save roundtrip、壞檔／錯版本被拒、settings 範圍夾限
+- [x] 2.3 主選單「我的世界」清單：繼續、重新命名、刪除（要確認）、匯出（下載 `<name>.horizon.json`）、匯入（file input + validate）。「新世界」可填名稱與種子
+- [x] 2.4 自動存檔：每 30 秒、暫停時、`visibilitychange` 變成 hidden 時、`beforeunload` 時；HUD 短暫顯示「已儲存」
+- [x] 2.5 World 支援從存檔載入 edits（`World.fromSave`）並恢復玩家位置與視角
+- [x] 2.6 修正：WebGL `webglcontextrestored` 時重建渲染器資源並把所有區塊標記 dirty；操作指南文字依實際按鍵更新；把 game.js 的 `work()` 與 frame 內重複的排程邏輯整合成單一 `scheduleChunkJob()`
+- [x] 2.7 除錯 API（只在網址含 `?debug` 時才有）：`window.horizonDebug = {teleport(x,y,z), setBlock(x,y,z,b), setTime(t), save(), state()}`，給自動化測試用（並顯示 `#debugpanel`）
+- [x] 2.8 測試：save roundtrip、壞檔／錯版本被拒、settings 範圍夾限
 
 **驗收**：建立世界 → 放幾個方塊 → 重新整理 → 繼續 → 方塊與位置都還在；匯出後匯入成新世界，內容相同。
 
@@ -190,3 +190,4 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 |---|---|---|---|
 | 2026-12-05 | Planner (Claude Opus) | 分析原始專案，撰寫 PLAN.md | 開始 Phase 1 |
 | 2026-12-05 | Executor (Phase 1) | 完成 Phase 1.1–1.9：legacy 備份、src/ 模組化還原、build.mjs / serve.mjs、package.json、19 項測試（含與 v0.1 逐位元組回歸）全過、README / CHANGELOG。瀏覽器煙霧測試：三個網址皆正常顯示選單與地形、無載入失敗，畫面與 legacy 一致；但自動化瀏覽器無法執行 `horizonDiagnostics()`（無法 evaluate），ready 未以程式驗證，建議使用者實機確認。 | 等待 planner 審查後開始 Phase 2（存檔與設定） |
+| 2026-12-05 | Executor (Phase 2) | 改名為 `index.html` 並初始化 git；完成 Phase 2.1–2.8：`settings.js`、`save.js`、我的世界清單（繼續/改名/匯出/匯入/刪除）、自動存檔、`World.fromSave`、`webglcontextrestored` 恢復、`scheduleChunkJob()`、`?debug` 與 `#debugpanel`；23 項測試全過；煙霧測試確認打包版與開發版皆 `ready:true` 且世界存檔可跨重整保留。 | 開始 Phase 3（方塊系統與渲染升級） |

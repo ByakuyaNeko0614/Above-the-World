@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { clampSettings, loadSettings, saveSettings, DEFAULT_SETTINGS } from '../src/settings.js';
+
+test('settings 範圍夾限正確', () => {
+  const s = clampSettings({ radius: 99, quality: 0.3, fov: 150, sensitivity: 0.01, volume: -2, invertY: 'yes', language: 'fr' });
+  assert.equal(s.radius, 4);
+  assert.equal(s.quality, DEFAULT_SETTINGS.quality);
+  assert.equal(s.fov, 100);
+  assert.equal(s.sensitivity, 0.2);
+  assert.equal(s.volume, 0);
+  assert.equal(s.invertY, false);
+  assert.equal(s.language, 'zh-Hant');
+
+  const s2 = clampSettings({ radius: 0, quality: 0.5, fov: 10, sensitivity: 9, volume: 3, invertY: true, language: 'en' });
+  assert.equal(s2.radius, 1);
+  assert.equal(s2.quality, 0.5);
+  assert.equal(s2.fov, 50);
+  assert.equal(s2.sensitivity, 3);
+  assert.equal(s2.volume, 1);
+  assert.equal(s2.invertY, true);
+  assert.equal(s2.language, 'en');
+});
+
+test('settings 讀取壞掉或缺少的 storage 不會崩潰', () => {
+  const broken = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('quota'); } };
+  assert.deepEqual(loadSettings(broken), DEFAULT_SETTINGS);
+  assert.equal(saveSettings({ fov: 85 }, broken), false);
+});

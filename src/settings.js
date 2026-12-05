@@ -1,0 +1,53 @@
+// 玩家設定與本機儲存（含範圍夾限與無 localStorage 時的記憶體降級）。
+export const SETTINGS_KEY = 'bth.settings.v1';
+
+export const DEFAULT_SETTINGS = Object.freeze({
+  radius: 2,
+  quality: 1,
+  showStats: true,
+  fov: 70,
+  sensitivity: 1,
+  invertY: false,
+  volume: 0.7,
+  language: 'zh-Hant',
+});
+
+const clamp = (v, lo, hi, fallback) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+};
+
+export function clampSettings(raw) {
+  const s = raw && typeof raw === 'object' ? raw : {};
+  const q = Number(s.quality);
+  return {
+    radius: Math.round(clamp(s.radius, 1, 4, DEFAULT_SETTINGS.radius)),
+    quality: q === 0.5 || q === 0.75 || q === 1 ? q : DEFAULT_SETTINGS.quality,
+    showStats: typeof s.showStats === 'boolean' ? s.showStats : DEFAULT_SETTINGS.showStats,
+    fov: Math.round(clamp(s.fov, 50, 100, DEFAULT_SETTINGS.fov)),
+    sensitivity: Math.round(clamp(s.sensitivity, 0.2, 3, DEFAULT_SETTINGS.sensitivity) * 10) / 10,
+    invertY: typeof s.invertY === 'boolean' ? s.invertY : DEFAULT_SETTINGS.invertY,
+    volume: Math.round(clamp(s.volume, 0, 1, DEFAULT_SETTINGS.volume) * 100) / 100,
+    language: s.language === 'en' ? 'en' : 'zh-Hant',
+  };
+}
+
+export function loadSettings(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  try {
+    const raw = storage?.getItem(SETTINGS_KEY);
+    if (!raw) return { ...DEFAULT_SETTINGS };
+    return clampSettings(JSON.parse(raw));
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+export function saveSettings(settings, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  const clean = clampSettings(settings);
+  try {
+    storage?.setItem(SETTINGS_KEY, JSON.stringify(clean));
+    return true;
+  } catch {
+    return false;
+  }
+}

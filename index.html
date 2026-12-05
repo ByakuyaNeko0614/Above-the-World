@@ -91,14 +91,28 @@ footer{margin:12px 0}
 #stats{font-size:9px}
 .brand{font-size:10px}
 #compass{display:none}}
+.field{background:#0f201e;color:#f0f0db;border:1px solid #ffffff2e;padding:10px;border-radius:7px;width:100%}
+.worlds-panel{margin-top:12px}
+.worlds-panel .panel-title{margin-bottom:10px}
+.mini{font-size:11px;padding:4px 9px;border-radius:6px}
+.worlds-list{display:grid;gap:7px;max-height:175px;overflow:auto}
+.world-item{display:flex;align-items:center;gap:6px;background:#0f201eb8;border:1px solid #ffffff1c;border-radius:8px;padding:8px 10px}
+.world-meta{flex:1;min-width:0}
+.world-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.world-sub{font-size:10px;color:#9bb6a9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.world-btns{display:flex;gap:4px}
+.world-btns button{font-size:11px;padding:4px 7px;border-radius:5px}
+.world-empty{font-size:12px;color:#9bb6a9;margin:4px 0}
+#debugpanel{position:fixed;right:12px;bottom:12px;max-width:420px;margin:0;padding:8px 10px;background:#0d1e1ce0;border:1px solid #c8e6a444;border-radius:8px;color:#d5e8a3;font:10px/1.4 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;pointer-events:none;z-index:20}
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div>
 <div id="hud" hidden><div class="top"><div class="brand"><i></i><span>BEYOND THE HORIZON<small>無盡之境 · 自由探索</small></span></div><button id="pause" class="glass">Ⅱ 暫停</button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="cross"></div><div id="target"></div><div id="notice" role="status"></div><div id="bottom"><div id="selected"></div><div id="hotbar"></div><div class="hints">WASD 移動　 SPACE 跳躍　 SHIFT 奔跑　 左鍵破壞 / 右鍵放置</div></div></div>
-<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle">無 盡 之 境</div><p>越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span class="tag">自由模式</span></div><label for="seed">世界種子 <small>相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子">⟳</button></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden>新世界</button><button id="settings">畫質設定</button><button id="help">操作指南</button></div><div id="error" role="alert"></div></section><footer><span>低硬體需求 · 無限地形串流</span><span>v0.2 · 開發中</span></footer></div></main>
-<dialog id="settingsDialog"><h2>畫質設定</h2><p>為低階硬體提供輕量渲染。調整後即時生效。</p><label for="radius">區塊半徑 <output id="radOut">2</output></label><input type="range" id="radius" min="1" max="4" step="1" value="2"><div class="scale"><span>9 區塊</span><span>81 區塊</span></div><label for="quality">渲染解析度</label><select id="quality"><option value="0.5">極低 · 50%</option><option value="0.75">低 · 75%</option><option value="1" selected>標準 · 100%</option></select><label class="toggle"><input type="checkbox" id="showstats" checked> 顯示效能資訊</label><div class="fixed">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close">完成</button></dialog>
-<dialog id="helpDialog"><h2>探索指南</h2><div class="controls"><span><kbd>W A S D</kbd> 移動</span><span><kbd>滑鼠</kbd> 環顧</span><span><kbd>SPACE</kbd> 跳躍 / 游泳上浮</span><span><kbd>SHIFT</kbd> 奔跑</span><span><kbd>左鍵</kbd> 破壞方塊</span><span><kbd>右鍵</kbd> 放置方塊</span><span><kbd>1 – 7</kbd> / 滾輪 選方塊</span><span><kbd>ESC</kbd> 暫停 / 解除滑鼠鎖定</span></div><p>可破壞、放置無限供應的方塊；世界修改在本次遊戲內保留，尚未提供永久存檔。最底層不可破壞。</p><button class="primary close">了解</button></dialog>
+<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle">無 盡 之 境</div><p>越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span class="tag">自由模式</span></div><div id="newFields"><label for="worldname">世界名稱 <small>留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="seed">世界種子 <small>相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden>新世界</button><button id="settings">設定</button><button id="help">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span>我的世界</span><button id="importWorld" class="mini">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span>低硬體需求 · 無限地形串流</span><span>v0.3 · 開發中</span></footer></div></main>
+<dialog id="settingsDialog"><h2>遊戲與畫質設定</h2><p>為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius">區塊半徑 <output id="radOut">2</output></label><input type="range" id="radius" min="1" max="4" step="1" value="2"><div class="scale"><span>9 區塊</span><span>81 區塊</span></div><label for="quality">渲染解析度</label><select id="quality"><option value="0.5">極低 · 50%</option><option value="0.75">低 · 75%</option><option value="1" selected>標準 · 100%</option></select><label for="fov">視野（FOV） <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity">滑鼠靈敏度 <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label class="toggle"><input type="checkbox" id="invertY"> 反轉滑鼠 Y 軸</label><label class="toggle"><input type="checkbox" id="showstats" checked> 顯示效能資訊</label><div class="fixed">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close">完成</button></dialog>
+<dialog id="helpDialog"><h2>探索指南</h2><div class="controls"><span><kbd>W A S D</kbd> 移動</span><span><kbd>滑鼠</kbd> 環顧</span><span><kbd>SPACE</kbd> 跳躍 / 游泳上浮</span><span><kbd>SHIFT</kbd> 奔跑</span><span><kbd>左鍵</kbd> 破壞方塊</span><span><kbd>右鍵</kbd> 放置方塊</span><span><kbd>1 – 7</kbd> / 滾輪 選方塊</span><span><kbd>ESC</kbd> 暫停 / 解除滑鼠鎖定</span></div><p>可破壞、放置無限供應的方塊；世界修改與玩家位置會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層不可破壞。</p><button class="primary close">了解</button></dialog>
+<pre id="debugpanel" hidden></pre>
 <script>
 (() => {
 "use strict";
@@ -106,7 +120,7 @@ footer{margin:12px 0}
 const __m0 = (() => {
 
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const SIZE = 16;
 const HEIGHT = 64;
 const SEA = 23;
@@ -221,6 +235,23 @@ class World {
 
   constructor(seed) {
     this.seed = seed;
+  }
+
+  static fromSave(data) {
+    const w = new World(data.seed >>> 0);
+    let total = 0;
+    if (data.edits && typeof data.edits === 'object') {
+      for (const [ck, pairs] of Object.entries(data.edits)) {
+        const m = new Map();
+        for (const [i, b] of pairs) m.set(i, b);
+        if (m.size > 0) {
+          w.edits.set(ck, m);
+          total += m.size;
+        }
+      }
+    }
+    w.editCount = total;
+    return w;
   }
 
   get(x, y, z, missing = 0) {
@@ -503,8 +534,192 @@ function ray(w, o, d, max = 6) {
 return { WIDTH, BODY, EYE, overlaps, collides, Player, ray };
 })();
 
-// ---- game.js ----
+// ---- settings.js ----
 const __m7 = (() => {
+
+// 玩家設定與本機儲存（含範圍夾限與無 localStorage 時的記憶體降級）。
+const SETTINGS_KEY = 'bth.settings.v1';
+
+const DEFAULT_SETTINGS = Object.freeze({
+  radius: 2,
+  quality: 1,
+  showStats: true,
+  fov: 70,
+  sensitivity: 1,
+  invertY: false,
+  volume: 0.7,
+  language: 'zh-Hant',
+});
+
+const clamp = (v, lo, hi, fallback) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+};
+
+function clampSettings(raw) {
+  const s = raw && typeof raw === 'object' ? raw : {};
+  const q = Number(s.quality);
+  return {
+    radius: Math.round(clamp(s.radius, 1, 4, DEFAULT_SETTINGS.radius)),
+    quality: q === 0.5 || q === 0.75 || q === 1 ? q : DEFAULT_SETTINGS.quality,
+    showStats: typeof s.showStats === 'boolean' ? s.showStats : DEFAULT_SETTINGS.showStats,
+    fov: Math.round(clamp(s.fov, 50, 100, DEFAULT_SETTINGS.fov)),
+    sensitivity: Math.round(clamp(s.sensitivity, 0.2, 3, DEFAULT_SETTINGS.sensitivity) * 10) / 10,
+    invertY: typeof s.invertY === 'boolean' ? s.invertY : DEFAULT_SETTINGS.invertY,
+    volume: Math.round(clamp(s.volume, 0, 1, DEFAULT_SETTINGS.volume) * 100) / 100,
+    language: s.language === 'en' ? 'en' : 'zh-Hant',
+  };
+}
+
+function loadSettings(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  try {
+    const raw = storage?.getItem(SETTINGS_KEY);
+    if (!raw) return { ...DEFAULT_SETTINGS };
+    return clampSettings(JSON.parse(raw));
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+function saveSettings(settings, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  const clean = clampSettings(settings);
+  try {
+    storage?.setItem(SETTINGS_KEY, JSON.stringify(clean));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+return { SETTINGS_KEY, DEFAULT_SETTINGS, clampSettings, loadSettings, saveSettings };
+})();
+
+// ---- save.js ----
+const __m8 = (() => {
+
+// 世界存檔序列化與驗證（純邏輯，不碰 DOM 與 localStorage）。
+const SAVE_FORMAT = 'beyond-the-horizon-save';
+const SAVE_VERSION = 1;
+const WORLDS_KEY = 'bth.worlds.v1';
+const worldKey = (id) => `bth.world.${id}`;
+
+const finite = (v, fb = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fb);
+
+function serialize(state) {
+  const edits = {};
+  if (state.world?.edits) {
+    for (const [ck, map] of state.world.edits) {
+      if (map.size > 0) edits[ck] = [...map.entries()];
+    }
+  } else if (state.edits && typeof state.edits === 'object') {
+    for (const [ck, arr] of Object.entries(state.edits)) {
+      if (Array.isArray(arr) && arr.length > 0) edits[ck] = arr;
+    }
+  }
+  const now = Date.now();
+  const pos = state.player?.pos ?? state.player ?? { x: 0.5, y: 40, z: 0.5 };
+  return JSON.stringify({
+    format: SAVE_FORMAT,
+    version: SAVE_VERSION,
+    gen: state.gen ?? 1,
+    id: String(state.id),
+    name: String(state.name || '未命名世界').slice(0, 60),
+    seedText: String(state.seedText ?? ''),
+    seed: (state.seed ?? state.world?.seed ?? 0) >>> 0,
+    mode: state.mode === 'survival' ? 'survival' : 'creative',
+    created: finite(state.created, now),
+    updated: finite(state.updated, now),
+    player: {
+      x: finite(pos.x, 0.5),
+      y: finite(pos.y, 40),
+      z: finite(pos.z, 0.5),
+      yaw: finite(state.player?.yaw, 0),
+      pitch: finite(state.player?.pitch, 0),
+    },
+    time: finite(state.time, 0),
+    edits,
+    hotbar: Array.isArray(state.hotbar) ? state.hotbar.slice(0, 9) : [1, 2, 3, 4, 5, 6, 7],
+    inventory: state.inventory ?? null,
+  });
+}
+
+function validate(data) {
+  if (!data || typeof data !== 'object') return { ok: false, error: '存檔格式無效' };
+  if (data.format !== SAVE_FORMAT) return { ok: false, error: '這不是 Beyond the Horizon 存檔' };
+  if (data.version !== SAVE_VERSION) return { ok: false, error: `不支援的存檔版本（v${data.version}）` };
+  if (typeof data.seed !== 'number' || !Number.isFinite(data.seed)) return { ok: false, error: '存檔缺少有效的世界種子' };
+  if (!data.player || typeof data.player !== 'object') return { ok: false, error: '存檔缺少玩家資料' };
+  for (const k of ['x', 'y', 'z']) {
+    if (typeof data.player[k] !== 'number' || !Number.isFinite(data.player[k])) {
+      return { ok: false, error: '存檔玩家座標無效' };
+    }
+  }
+  if (!data.edits || typeof data.edits !== 'object' || Array.isArray(data.edits)) {
+    return { ok: false, error: '存檔方塊修改資料無效' };
+  }
+  for (const [ck, pairs] of Object.entries(data.edits)) {
+    if (!/^-?\d+,-?\d+$/.test(ck) || !Array.isArray(pairs)) return { ok: false, error: `存檔區塊鍵無效：${ck}` };
+    for (const pair of pairs) {
+      if (!Array.isArray(pair) || pair.length !== 2 || !Number.isInteger(pair[0]) || pair[0] < 0 || !Number.isInteger(pair[1]) || pair[1] < 0) {
+        return { ok: false, error: '存檔方塊紀錄項目無效' };
+      }
+    }
+  }
+  return { ok: true };
+}
+
+function deserialize(json) {
+  let data;
+  try {
+    data = typeof json === 'string' ? JSON.parse(json) : json;
+  } catch {
+    return { ok: false, error: 'JSON 解析失敗，存檔可能已損毀' };
+  }
+  const check = validate(data);
+  if (!check.ok) return check;
+  return {
+    ok: true,
+    data: {
+      format: SAVE_FORMAT,
+      version: SAVE_VERSION,
+      gen: Number.isInteger(data.gen) ? data.gen : 1,
+      id: String(data.id || `w_${Date.now().toString(36)}`),
+      name: String(data.name || '未命名世界').slice(0, 60),
+      seedText: String(data.seedText ?? ''),
+      seed: data.seed >>> 0,
+      mode: data.mode === 'survival' ? 'survival' : 'creative',
+      created: finite(data.created, Date.now()),
+      updated: finite(data.updated, Date.now()),
+      player: {
+        x: data.player.x,
+        y: data.player.y,
+        z: data.player.z,
+        yaw: finite(data.player.yaw, 0),
+        pitch: Math.max(-1.53, Math.min(1.53, finite(data.player.pitch, 0))),
+      },
+      time: finite(data.time, 0),
+      edits: data.edits,
+      hotbar: Array.isArray(data.hotbar) ? data.hotbar : [1, 2, 3, 4, 5, 6, 7],
+      inventory: data.inventory ?? null,
+    },
+  };
+}
+
+function summaryOf(data) {
+  return {
+    id: data.id,
+    name: data.name,
+    seedText: data.seedText,
+    updated: data.updated,
+    mode: data.mode,
+  };
+}
+
+return { SAVE_FORMAT, SAVE_VERSION, WORLDS_KEY, worldKey, serialize, validate, deserialize, summaryOf };
+})();
+
+// ---- game.js ----
+const __m9 = (() => {
 const { SIZE, HEIGHT, SEA, B, NAMES, key, chunkCoord, index } = __m0;
 const { elevation, generate } = __m2;
 const { seedOf } = __m1;
@@ -512,7 +727,11 @@ const { World } = __m3;
 const { meshChunk } = __m4;
 const { atlas } = __m5;
 const { Player, collides, overlaps, ray } = __m6;
-// 遊戲主迴圈、輸入與 UI。
+const { loadSettings, saveSettings } = __m7;
+const { WORLDS_KEY, worldKey, serialize, deserialize, summaryOf } = __m8;
+// 遊戲主迴圈、輸入、存檔、設定與 UI。
+
+
 
 
 
@@ -525,7 +744,8 @@ const $ = (id) => document.getElementById(id);
 const input = (id) => $(id);
 
 function start(factory) {
-  const canvas = $('view'), menu = $('menu'), hud = $('hud'), play = $('play'), seed = input('seed'), newworld = $('newworld');
+  const canvas = $('view'), menu = $('menu'), hud = $('hud'), play = $('play'), seed = input('seed'),
+    worldname = input('worldname'), newworld = $('newworld'), debugpanel = $('debugpanel');
   let renderer;
   try {
     renderer = factory(canvas);
@@ -534,19 +754,94 @@ function start(factory) {
     play.disabled = true;
     return;
   }
-  let world = new World(seedOf(seed.value)), player = new Player(), radius = 2, ratio = 1, selected = 1,
+
+  const settings = loadSettings();
+  let storageOk = true;
+  try {
+    localStorage.setItem('bth.probe', '1');
+    localStorage.removeItem('bth.probe');
+  } catch {
+    storageOk = false;
+  }
+
+  let world = new World(seedOf(seed.value)), player = new Player(), selected = 1,
     playing = false, started = false, ready = false, hit = null, metrics = { calls: 0, triangles: 0, bytes: 0 },
     acc = 0, noticeUntil = 0, frames = 0, fps = 0, frameMs = 0, lastStat = performance.now(), last = lastStat,
-    lastJob = 0, maxJob = 0, preview = true, targets = world.target(0, 0, radius), targetKey = '', lastHitName = '';
+    lastAutoSave = lastStat, lastJob = 0, maxJob = 0, preview = true,
+    targets = world.target(0, 0, settings.radius), targetKey = '', lastHitName = '',
+    currentWorldId = null, currentWorldName = '', currentSeedText = seed.value, worldCreated = 0, worldTime = 0;
+
   const keys = new Set();
   const show = (s) => {
     $('notice').textContent = s;
     $('notice').classList.add('on');
-    noticeUntil = performance.now() + 2000;
+    noticeUntil = performance.now() + 2200;
   };
-  const resize = () => renderer.resize(innerWidth, innerHeight, Math.min(1, devicePixelRatio || 1) * ratio);
+  if (!storageOk) show('無法使用本機儲存，進度不會保留');
+
+  const resize = () => renderer.resize(innerWidth, innerHeight, Math.min(1, devicePixelRatio || 1) * settings.quality);
   addEventListener('resize', resize);
   resize();
+
+  function readWorldsIndex() {
+    if (!storageOk) return [];
+    try {
+      const raw = localStorage.getItem(WORLDS_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function writeWorldsIndex(list) {
+    if (!storageOk) return false;
+    try {
+      localStorage.setItem(WORLDS_KEY, JSON.stringify(list));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function writeCurrentWorld() {
+    if (!started || !currentWorldId) return false;
+    if (!storageOk) return false;
+    const now = Date.now();
+    const data = {
+      id: currentWorldId,
+      name: currentWorldName,
+      seedText: currentSeedText,
+      seed: world.seed,
+      mode: 'creative',
+      gen: 1,
+      created: worldCreated || now,
+      updated: now,
+      player: { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, pitch: player.pitch },
+      time: worldTime,
+      world,
+      hotbar: [1, 2, 3, 4, 5, 6, 7],
+      inventory: null,
+    };
+    const json = serialize(data);
+    try {
+      localStorage.setItem(worldKey(currentWorldId), json);
+      const list = readWorldsIndex().filter(w => w.id !== currentWorldId);
+      list.unshift(summaryOf(JSON.parse(json)));
+      writeWorldsIndex(list);
+      return true;
+    } catch {
+      show('儲存失敗（空間不足或無法寫入本機儲存）');
+      return false;
+    }
+  }
+
+  function autosave(notify = false) {
+    if (!started || !currentWorldId) return false;
+    const ok = writeCurrentWorld();
+    if (ok && notify) show('已儲存');
+    return ok;
+  }
 
   function reset(s) {
     for (const k of world.chunks.keys()) renderer.remove(k);
@@ -597,11 +892,11 @@ function start(factory) {
   }
 
   function updateTargets() {
-    const cx = chunkCoord(player.pos.x), cz = chunkCoord(player.pos.z), k = `${cx},${cz},${radius}`;
+    const cx = chunkCoord(player.pos.x), cz = chunkCoord(player.pos.z), k = `${cx},${cz},${settings.radius}`;
     if (k === targetKey) return;
     targetKey = k;
     ready = false;
-    targets = world.target(player.pos.x, player.pos.z, radius);
+    targets = world.target(player.pos.x, player.pos.z, settings.radius);
     const want = new Set(targets.map(t => key(t.cx, t.cz)));
     for (const [k, c] of world.chunks) {
       if (!want.has(k)) {
@@ -611,21 +906,33 @@ function start(factory) {
     }
   }
 
-  function work() {
+  function scheduleChunkJob() {
     const t = performance.now();
-    const missing = targets.find(a => !world.chunks.has(key(a.cx, a.cz)));
-    if (missing) world.load(missing.cx, missing.cz);
-    else if (world.dirty.size) {
-      const k = targets.map(a => key(a.cx, a.cz)).find(k => world.dirty.has(k));
-      if (k) {
-        world.dirty.delete(k);
-        const c = world.chunks.get(k);
-        if (c) renderer.put(k, meshChunk(world, c));
+    // 優先網格化四鄰皆已載入的髒區塊
+    const neighborReady = targets.find(a =>
+      world.dirty.has(key(a.cx, a.cz)) &&
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) =>
+        world.chunks.has(key(a.cx + x, a.cz + z)) || !targets.some(n => n.cx === a.cx + x && n.cz === a.cz + z)));
+    if (neighborReady) {
+      const k = key(neighborReady.cx, neighborReady.cz);
+      world.dirty.delete(k);
+      const c = world.chunks.get(k);
+      if (c) renderer.put(k, meshChunk(world, c));
+    } else {
+      const missing = targets.find(a => !world.chunks.has(key(a.cx, a.cz)));
+      if (missing) world.load(missing.cx, missing.cz);
+      else if (world.dirty.size) {
+        const k = targets.map(a => key(a.cx, a.cz)).find(k => world.dirty.has(k));
+        if (k) {
+          world.dirty.delete(k);
+          const c = world.chunks.get(k);
+          if (c) renderer.put(k, meshChunk(world, c));
+        }
       }
     }
     lastJob = performance.now() - t;
     maxJob = Math.max(maxJob, lastJob);
-    ready = targets.every(t => world.chunks.has(key(t.cx, t.cz))) && world.dirty.size === 0;
+    ready = targets.every(a => world.chunks.has(key(a.cx, a.cz))) && world.dirty.size === 0;
   }
 
   const tiles = [0, 2, 3, 4, 5, 7, 8], a = atlas();
@@ -652,16 +959,185 @@ function start(factory) {
   }
   choose(1);
 
+  function loadSavedWorld(id) {
+    if (!storageOk) return;
+    const raw = localStorage.getItem(worldKey(id));
+    if (!raw) {
+      show('找不到該世界存檔');
+      return;
+    }
+    const res = deserialize(raw);
+    if (!res.ok) {
+      show(res.error);
+      return;
+    }
+    const data = res.data;
+    for (const k of world.chunks.keys()) renderer.remove(k);
+    world = World.fromSave(data);
+    player = new Player();
+    player.pos = { x: data.player.x, y: data.player.y, z: data.player.z };
+    player.yaw = data.player.yaw;
+    player.pitch = data.player.pitch;
+    currentWorldId = data.id;
+    currentWorldName = data.name;
+    currentSeedText = data.seedText;
+    worldCreated = data.created;
+    worldTime = data.time;
+    seed.value = data.seedText || String(data.seed);
+    worldname.value = data.name;
+    seed.disabled = true;
+    $('random').disabled = true;
+    worldname.disabled = true;
+    newworld.hidden = false;
+    $('menu-label').textContent = data.name;
+    play.innerHTML = '繼續探索 <span>→</span>';
+    targetKey = '';
+    ready = false;
+    acc = 0;
+    hit = null;
+    preview = true;
+    started = true;
+    updateTargets();
+    lock();
+  }
+
+  function renderWorlds() {
+    const box = $('worldsList');
+    box.innerHTML = '';
+    const list = readWorldsIndex();
+    if (!list.length) {
+      const p = document.createElement('div');
+      p.className = 'world-empty';
+      p.textContent = storageOk ? '尚無已儲存的世界' : '本機儲存不可用';
+      box.append(p);
+      return;
+    }
+    for (const item of list) {
+      const row = document.createElement('div');
+      row.className = 'world-item';
+      const meta = document.createElement('div');
+      meta.className = 'world-meta';
+      const title = document.createElement('div');
+      title.className = 'world-name';
+      title.textContent = item.name;
+      const sub = document.createElement('div');
+      sub.className = 'world-sub';
+      const dt = item.updated ? new Date(item.updated).toLocaleString('zh-Hant', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      sub.textContent = `${item.seedText || '無種子文字'} · ${dt}`;
+      meta.append(title, sub);
+
+      const btns = document.createElement('div');
+      btns.className = 'world-btns';
+
+      const go = document.createElement('button');
+      go.textContent = '繼續';
+      go.onclick = () => loadSavedWorld(item.id);
+
+      const ren = document.createElement('button');
+      ren.textContent = '改名';
+      ren.onclick = () => {
+        const next = prompt('輸入新的世界名稱', item.name)?.trim();
+        if (!next) return;
+        const raw = localStorage.getItem(worldKey(item.id));
+        if (raw) {
+          const parsed = deserialize(raw);
+          if (parsed.ok) {
+            parsed.data.name = next.slice(0, 60);
+            parsed.data.updated = Date.now();
+            localStorage.setItem(worldKey(item.id), serialize(parsed.data));
+          }
+        }
+        const updatedList = readWorldsIndex().map(w => w.id === item.id ? { ...w, name: next.slice(0, 60), updated: Date.now() } : w);
+        writeWorldsIndex(updatedList);
+        if (currentWorldId === item.id) {
+          currentWorldName = next.slice(0, 60);
+          $('menu-label').textContent = currentWorldName;
+          worldname.value = currentWorldName;
+        }
+        renderWorlds();
+      };
+
+      const exp = document.createElement('button');
+      exp.textContent = '匯出';
+      exp.onclick = () => {
+        const raw = localStorage.getItem(worldKey(item.id));
+        if (!raw) return;
+        const blob = new Blob([raw], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${item.name.replace(/[\\/:*?"<>|]/g, '_')}.horizon.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+
+      const del = document.createElement('button');
+      del.textContent = '刪除';
+      del.onclick = () => {
+        if (!confirm(`確定要刪除「${item.name}」嗎？此動作無法復原。`)) return;
+        localStorage.removeItem(worldKey(item.id));
+        writeWorldsIndex(readWorldsIndex().filter(w => w.id !== item.id));
+        if (currentWorldId === item.id) {
+          started = false;
+          currentWorldId = null;
+          seed.disabled = false;
+          $('random').disabled = false;
+          worldname.disabled = false;
+          newworld.hidden = true;
+          play.innerHTML = '開始探索 <span>→</span>';
+          $('menu-label').textContent = '開啟你的旅程';
+        }
+        renderWorlds();
+      };
+
+      btns.append(go, ren, exp, del);
+      row.append(meta, btns);
+      box.append(row);
+    }
+  }
+
+  $('importWorld').onclick = () => $('importFile').click();
+  input('importFile').onchange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = deserialize(text);
+      if (!res.ok) {
+        $('error').textContent = res.error;
+        return;
+      }
+      const data = res.data;
+      const newId = `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      data.id = newId;
+      data.updated = Date.now();
+      const json = serialize(data);
+      localStorage.setItem(worldKey(newId), json);
+      const list = readWorldsIndex();
+      list.unshift(summaryOf(JSON.parse(json)));
+      writeWorldsIndex(list);
+      $('error').textContent = '';
+      renderWorlds();
+      show(`已匯入「${data.name}」`);
+    } catch {
+      $('error').textContent = '匯入失敗（檔案無法讀取或儲存空間不足）';
+    }
+  };
+
   function pause() {
     playing = false;
     keys.clear();
+    autosave(false);
+    renderWorlds();
     hud.hidden = true;
     menu.hidden = false;
-    $('menu-label').textContent = '旅程暫停';
+    $('menu-label').textContent = currentWorldName || '旅程暫停';
     play.innerHTML = '繼續探索 <span>→</span>';
     newworld.hidden = false;
     seed.disabled = true;
     $('random').disabled = true;
+    worldname.disabled = true;
   }
 
   function lock() {
@@ -676,26 +1152,42 @@ function start(factory) {
   play.onclick = () => {
     if (!started) {
       if (world.seed !== seedOf(seed.value)) reset(seed.value);
+      const idx = readWorldsIndex();
+      currentWorldId = `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      currentWorldName = worldname.value.trim() || `世界 ${idx.length + 1}`;
+      currentSeedText = seed.value;
+      worldCreated = Date.now();
+      worldTime = 0;
       started = true;
+      writeCurrentWorld();
+      renderWorlds();
     }
     lock();
   };
+
   newworld.onclick = () => {
-    if (!confirm('開始新世界會清除目前的方塊修改，確定嗎？')) return;
+    if (!confirm('要切換回建立新世界嗎？（目前世界已自動儲存）')) return;
+    autosave(false);
     started = false;
+    currentWorldId = null;
     seed.disabled = false;
     $('random').disabled = false;
+    worldname.disabled = false;
     newworld.hidden = true;
     play.innerHTML = '開始探索 <span>→</span>';
     $('menu-label').textContent = '開啟你的旅程';
+    worldname.value = '';
     reset(seed.value);
+    renderWorlds();
   };
+
   $('random').onclick = () => {
     seed.value = 'horizon-' + Math.random().toString(36).slice(2, 9);
     reset(seed.value);
   };
   seed.addEventListener('change', () => { if (!started) reset(seed.value); });
   $('pause').onclick = () => document.exitPointerLock();
+
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === canvas) {
       playing = true;
@@ -711,11 +1203,18 @@ function start(factory) {
     keys.clear();
     if (playing) document.exitPointerLock();
   });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') autosave(false);
+  });
+  addEventListener('beforeunload', () => autosave(false));
+
   document.addEventListener('mousemove', e => {
     if (!playing) return;
-    player.yaw = (player.yaw - e.movementX * .0024) % (Math.PI * 2);
-    player.pitch = Math.max(-1.53, Math.min(1.53, player.pitch - e.movementY * .0024));
+    const sens = settings.sensitivity * .0024;
+    player.yaw = (player.yaw - e.movementX * sens) % (Math.PI * 2);
+    player.pitch = Math.max(-1.53, Math.min(1.53, player.pitch - e.movementY * sens * (settings.invertY ? -1 : 1)));
   });
+
   document.addEventListener('keydown', e => {
     if (!playing) return;
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
@@ -761,27 +1260,105 @@ function start(factory) {
     }
     return false;
   }
+
   canvas.addEventListener('mousedown', e => {
     if (playing && (e.button === 0 || e.button === 2)) {
       e.preventDefault();
       modify(e.button);
     }
   });
+
   for (const [b, d] of [['settings', 'settingsDialog'], ['help', 'helpDialog']]) {
     $(b).onclick = () => $(d).showModal();
   }
   document.querySelectorAll('dialog .close').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+  // 套用設定到 UI
+  input('radius').value = String(settings.radius);
+  $('radOut').textContent = String(settings.radius);
+  $('quality').value = String(settings.quality);
+  input('showstats').checked = settings.showStats;
+  $('stats').hidden = !settings.showStats;
+  input('fov').value = String(settings.fov);
+  $('fovOut').textContent = `${settings.fov}°`;
+  input('sensitivity').value = String(settings.sensitivity);
+  $('sensOut').textContent = `${settings.sensitivity.toFixed(1)}×`;
+  input('invertY').checked = settings.invertY;
+
   input('radius').oninput = () => {
-    radius = Number(input('radius').value);
-    $('radOut').textContent = String(radius);
+    settings.radius = Number(input('radius').value);
+    $('radOut').textContent = String(settings.radius);
+    saveSettings(settings);
     updateTargets();
   };
   $('quality').onchange = () => {
-    ratio = Number($('quality').value);
+    settings.quality = Number($('quality').value);
+    saveSettings(settings);
     resize();
   };
-  input('showstats').onchange = () => { $('stats').hidden = !input('showstats').checked; };
+  input('fov').oninput = () => {
+    settings.fov = Number(input('fov').value);
+    $('fovOut').textContent = `${settings.fov}°`;
+    saveSettings(settings);
+  };
+  input('sensitivity').oninput = () => {
+    settings.sensitivity = Number(input('sensitivity').value);
+    $('sensOut').textContent = `${settings.sensitivity.toFixed(1)}×`;
+    saveSettings(settings);
+  };
+  input('invertY').onchange = () => {
+    settings.invertY = input('invertY').checked;
+    saveSettings(settings);
+  };
+  input('showstats').onchange = () => {
+    settings.showStats = input('showstats').checked;
+    $('stats').hidden = !settings.showStats;
+    saveSettings(settings);
+  };
+
+  renderWorlds();
   reset(seed.value);
+
+  const debugMode = new URLSearchParams(location.search).has('debug');
+  if (debugMode) debugpanel.hidden = false;
+
+  const diag = () => ({
+    fps, frameMs, playing, ready, seed: world.seed, position: { ...player.pos }, grounded: player.grounded,
+    loaded: world.chunks.size, dirty: world.dirty.size, edits: world.editCount, changes: world.changes,
+    center: [chunkCoord(player.pos.x), chunkCoord(player.pos.z)], metrics: { ...metrics }, maxJob,
+    renderer: renderer.name, selected, hit: hit ? { ...hit } : null,
+  });
+
+  Object.defineProperty(window, 'horizonDiagnostics', { value: diag, configurable: false });
+
+  if (debugMode) {
+    Object.defineProperty(window, 'horizonDebug', {
+      value: {
+        teleport(x, y, z) {
+          player.pos = { x: Number(x), y: Number(y), z: Number(z) };
+          player.vy = 0;
+          updateTargets();
+          return { ...player.pos };
+        },
+        setBlock(x, y, z, b) {
+          const ok = world.set(Math.floor(x), Math.floor(y), Math.floor(z), Number(b));
+          if (ok) ready = false;
+          return ok;
+        },
+        setTime(t) {
+          worldTime = ((Number(t) % 1) + 1) % 1;
+          return worldTime;
+        },
+        save() {
+          return autosave(true);
+        },
+        state() {
+          return { ...diag(), worldId: currentWorldId, worldName: currentWorldName, time: worldTime };
+        },
+      },
+      configurable: false,
+    });
+  }
 
   function frame(now) {
     const raw = (now - last) / 1000;
@@ -795,25 +1372,20 @@ function start(factory) {
       }
       updateTargets();
       hit = ray(world, player.eye(), player.direction());
+      if (now - lastAutoSave >= 30000) {
+        lastAutoSave = now;
+        autosave(true);
+      }
     } else {
       acc = 0;
       hit = null;
     }
-    // One chunk job per frame. Prioritize mesh near the player once its 4 neighbors exist.
-    if (!ready) {
-      const first = targets.find(t => world.dirty.has(key(t.cx, t.cz)) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) => world.chunks.has(key(t.cx + x, t.cz + z)) || !targets.some(n => n.cx === t.cx + x && n.cz === t.cz + z)));
-      if (first) {
-        const t = performance.now(), k = key(first.cx, first.cz);
-        world.dirty.delete(k);
-        renderer.put(k, meshChunk(world, world.chunks.get(k)));
-        lastJob = performance.now() - t;
-        maxJob = Math.max(maxJob, lastJob);
-        ready = targets.every(t => world.chunks.has(key(t.cx, t.cz))) && !world.dirty.size;
-      } else work();
-    } else if (world.dirty.size) {
+
+    if (!ready || world.dirty.size) {
       ready = false;
-      work();
+      scheduleChunkJob();
     }
+
     let eye = player.eye(), dir = player.direction();
     if (preview) {
       const angle = now * .000025;
@@ -822,7 +1394,7 @@ function start(factory) {
       const l = Math.hypot(dir.x, dir.y, dir.z);
       dir = { x: dir.x / l, y: dir.y / l, z: dir.z / l };
     }
-    metrics = renderer.draw(eye, dir, hit, radius);
+    metrics = renderer.draw(eye, dir, hit, settings.radius, settings.fov);
     frames++;
     if (now - lastStat >= 500) {
       fps = frames * 1000 / (now - lastStat);
@@ -831,6 +1403,7 @@ function start(factory) {
       lastStat = now;
       const pos = player.pos;
       $('stats').textContent = `${fps.toFixed(0)} FPS  ·  ${frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)}\n區塊  ${world.chunks.size}/${targets.length}  ·  待更新 ${world.dirty.size}\nDraw  ${metrics.calls}  ·  Tri ${metrics.triangles.toLocaleString()}\nMesh  ${(metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${lastJob.toFixed(1)} / peak ${maxJob.toFixed(1)} ms\n${renderer.name}`;
+      if (debugMode) debugpanel.textContent = JSON.stringify(diag());
     }
     if (playing) {
       const name = hit ? NAMES[hit.block] : '';
@@ -847,22 +1420,22 @@ function start(factory) {
     }
     requestAnimationFrame(frame);
   }
-  // Read-only diagnostics for acceptance tests; no gameplay mutation API.
-  Object.defineProperty(window, 'horizonDiagnostics', {
-    value: () => ({
-      fps, frameMs, playing, ready, seed: world.seed, position: { ...player.pos }, grounded: player.grounded,
-      loaded: world.chunks.size, dirty: world.dirty.size, edits: world.editCount, changes: world.changes,
-      center: [chunkCoord(player.pos.x), chunkCoord(player.pos.z)], metrics: { ...metrics }, maxJob,
-      renderer: renderer.name, selected, hit: hit ? { ...hit } : null,
-    }),
-    configurable: false,
-  });
+
   requestAnimationFrame(frame);
   canvas.addEventListener('webglcontextlost', e => {
     e.preventDefault();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     play.disabled = true;
-    $('error').textContent = 'WebGL 裝置已中斷，請重新整理頁面。';
+    $('error').textContent = 'WebGL 裝置已中斷，正在等待恢復…';
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    renderer.restore();
+    resize();
+    for (const c of world.chunks.values()) world.mark(c.cx, c.cz);
+    ready = false;
+    play.disabled = false;
+    $('error').textContent = '';
+    show('WebGL 裝置已恢復');
   });
 }
 
@@ -870,7 +1443,7 @@ return { start };
 })();
 
 // ---- renderer.js ----
-const __m8 = (() => {
+const __m10 = (() => {
 const { atlas } = __m5;
 // WebGL 2 渲染器（含 SKY 與方塊高亮框）。
 
@@ -884,13 +1457,13 @@ function highlight(h) {
   return new Float32Array(edges.flatMap(i => [p[3 * i] + h.x, p[3 * i + 1] + h.y, p[3 * i + 2] + h.z]));
 }
 
-function matrix(eye, d, aspect, far) {
+function matrix(eye, d, aspect, far, fov = 70) {
   const z = [-d.x, -d.y, -d.z], l = Math.hypot(z[0], z[2]) || 1,
     x = [z[2] / l, 0, -z[0] / l],
     y = [z[1] * x[2], z[2] * x[0] - z[0] * x[2], -z[1] * x[0]],
     dot = (a) => a[0] * eye.x + a[1] * eye.y + a[2] * eye.z;
   const v = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x), -dot(y), -dot(z), 1],
-    f = 1 / Math.tan(70 * Math.PI / 360), near = .07,
+    f = 1 / Math.tan(fov * Math.PI / 360), near = .07,
     p = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0],
     o = new Float32Array(16);
   for (let c = 0; c < 4; c++)
@@ -916,6 +1489,11 @@ class Renderer {
     const g = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
     if (!g) throw Error('此裝置無法建立 WebGL 2。請開啟瀏覽器硬體加速。');
     this.g = g;
+    this.init();
+  }
+
+  init() {
+    const g = this.g;
     const compile = (type, s) => {
       const sh = g.createShader(type);
       g.shaderSource(sh, s);
@@ -954,6 +1532,11 @@ class Renderer {
     g.enableVertexAttribArray(0);
     g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0);
     g.bindVertexArray(null);
+  }
+
+  restore() {
+    this.chunks.clear();
+    this.init();
   }
 
   resize(w, h, r) {
@@ -997,11 +1580,11 @@ class Renderer {
     this.chunks.delete(k);
   }
 
-  draw(eye, d, h, r) {
+  draw(eye, d, h, r, fov = 70) {
     const g = this.g;
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     g.useProgram(this.program);
-    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, 200);
+    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, 200, fov);
     g.uniformMatrix4fv(this.loc.matrix, false, vp);
     const planes = [];
     for (let j = 0; j < 3; j++)
@@ -1045,9 +1628,9 @@ return { SKY, highlight, Renderer };
 })();
 
 // ---- main.js ----
-const __m9 = (() => {
-const { start } = __m7;
-const { Renderer } = __m8;
+const __m11 = (() => {
+const { start } = __m9;
+const { Renderer } = __m10;
 
 
 

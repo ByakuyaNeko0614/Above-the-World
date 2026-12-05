@@ -15,6 +15,23 @@ export class World {
     this.seed = seed;
   }
 
+  static fromSave(data) {
+    const w = new World(data.seed >>> 0);
+    let total = 0;
+    if (data.edits && typeof data.edits === 'object') {
+      for (const [ck, pairs] of Object.entries(data.edits)) {
+        const m = new Map();
+        for (const [i, b] of pairs) m.set(i, b);
+        if (m.size > 0) {
+          w.edits.set(ck, m);
+          total += m.size;
+        }
+      }
+    }
+    w.editCount = total;
+    return w;
+  }
+
   get(x, y, z, missing = 0) {
     if (y < 0) return B.Stone;
     if (y >= HEIGHT) return B.Air;

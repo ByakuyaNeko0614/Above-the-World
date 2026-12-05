@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.0 — 存檔、設定與基礎修正（開發中）
+- 新增世界存檔系統（`save.js`）：自動存檔、主選單「我的世界」清單、重新命名、刪除、匯出／匯入 `.horizon.json`。
+- 新增設定系統（`settings.js`）：本機持久化，並於設定對話框加入視野（FOV）、滑鼠靈敏度與反轉 Y 軸。
+- 修正 WebGL `webglcontextrestored` 資源重建、整理區塊排程為 `scheduleChunkJob()`，並更新操作指南。
+- 新增 `?debug` 模式（`window.horizonDebug` 與 `#debugpanel`）。
+
 ## v0.2.0 — 原始碼還原（開發中）
 - 由 v0.1 編譯後的單檔 HTML 還原出模組化 ES module 原始碼（`src/`）。
 - 新增零依賴打包器 `tools/build.mjs` 與靜態伺服器 `tools/serve.mjs`。

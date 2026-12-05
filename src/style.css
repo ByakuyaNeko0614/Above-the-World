@@ -83,3 +83,16 @@ footer{margin:12px 0}
 #stats{font-size:9px}
 .brand{font-size:10px}
 #compass{display:none}}
+.field{background:#0f201e;color:#f0f0db;border:1px solid #ffffff2e;padding:10px;border-radius:7px;width:100%}
+.worlds-panel{margin-top:12px}
+.worlds-panel .panel-title{margin-bottom:10px}
+.mini{font-size:11px;padding:4px 9px;border-radius:6px}
+.worlds-list{display:grid;gap:7px;max-height:175px;overflow:auto}
+.world-item{display:flex;align-items:center;gap:6px;background:#0f201eb8;border:1px solid #ffffff1c;border-radius:8px;padding:8px 10px}
+.world-meta{flex:1;min-width:0}
+.world-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.world-sub{font-size:10px;color:#9bb6a9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.world-btns{display:flex;gap:4px}
+.world-btns button{font-size:11px;padding:4px 7px;border-radius:5px}
+.world-empty{font-size:12px;color:#9bb6a9;margin:4px 0}
+#debugpanel{position:fixed;right:12px;bottom:12px;max-width:420px;margin:0;padding:8px 10px;background:#0d1e1ce0;border:1px solid #c8e6a444;border-radius:8px;color:#d5e8a3;font:10px/1.4 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;pointer-events:none;z-index:20}

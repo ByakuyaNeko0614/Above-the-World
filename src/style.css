@@ -108,7 +108,7 @@ footer{margin:12px 0}
 #hearts,#oxygen{letter-spacing:1px}
 #hearts{color:#ff7b7b}
 #oxygen{color:#8ad8ff;font-size:12px}
-.inv-dialog{width:min(720px,calc(100% - 24px));max-height:88vh;overflow:auto}
+.inv-dialog{width:min(940px,calc(100% - 24px));max-height:90vh;overflow:auto}
 .equip-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .craft-bench{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#10221d;padding:10px;border-radius:8px;border:1px solid #ffffff20;margin-bottom:10px}
 .craft-grid-2{display:grid;grid-template-columns:repeat(2,42px);gap:4px}
@@ -146,7 +146,14 @@ footer{margin:12px 0}
 .tt-desc{font-size:11px;color:#bfd1c7;border-top:1px solid #ffffff1c;padding-top:4px}
 .inv-slot .cnt{position:absolute;bottom:2px;right:4px;font:700 10px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
 .inv-sep{font-size:11px;color:#9bb6a9;margin:8px 0 6px}
-.craft-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.inv-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1.05fr);gap:14px;align-items:start}
+.inv-col-left,.inv-col-right{min-width:0}
+@media(max-width:780px){.inv-workspace{grid-template-columns:1fr}}
+.craft-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;max-height:460px;overflow:auto;padding-right:2px}
+.station-badge{display:inline-block;margin-left:6px;padding:1px 6px;font-size:10px;border-radius:9px;background:#193530;border:1px solid #8fd2bf44;color:#93d6c4;vertical-align:middle}
+.station-badge.req{background:#342616;border-color:#f0b86e66;color:#f5d08a}
+.kiln-prog{width:140px;height:8px;border-radius:5px;background:#0a1513;border:1px solid #ffffff24;overflow:hidden;margin:6px 0}
+.kiln-prog>div{height:100%;background:linear-gradient(90deg,#e07b39,#f5cf76);transition:width .15s linear}
 .craft-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;font-size:12px;text-align:left;background:#132420}
 .craft-btn:disabled{opacity:.4;cursor:not-allowed}
 .craft-cost{font-size:10px;color:#a6bdb4}

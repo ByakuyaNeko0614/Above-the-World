@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SIZE, HEIGHT, B, index } from '../src/constants.js';
 import { World } from '../src/world.js';
-import { Player, fallDamage } from '../src/physics.js';
+import { Player, fallDamage, blockCollisionBox, stepPhysiology } from '../src/physics.js';
 import { serialize, deserialize } from '../src/save.js';
 import {
   INV_SIZE, MAX_STACK, RECIPES,
@@ -98,3 +98,30 @@ test('生存存檔序列化與還原', () => {
   const restoredInv = normalizeInventory(res.data.inventory);
   assert.deepEqual(restoredInv[0], { id: B.Bricks, count: 12 });
 });
+
+test('Unit 4 多維度生理體溫與四向木門碰撞盒', () => {
+  const hotState = {
+    mode: 'survival',
+    survivalDifficulty: 'full',
+    dead: false,
+    health: 20,
+    hunger: 20,
+    temperature: 50,
+    keys: new Set(),
+    mouseHeld: false,
+    equipment: { head: null, chest: null, legs: null, feet: null, acc1: null, acc2: null },
+  };
+  for (let i = 0; i < 15; i++) stepPhysiology(hotState, 1.0, 'plains', 0.8, false, 'pyroclasm');
+  assert.ok(hotState.temperature > 70, '熾核地淵應快速升高體溫');
+
+  const coldState = { ...hotState, temperature: 50 };
+  for (let i = 0; i < 15; i++) stepPhysiology(coldState, 1.0, 'plains', 0.8, false, 'astral_rift');
+  assert.ok(coldState.temperature < 30, '星淵裂境應快速降低體溫');
+
+  assert.deepEqual(blockCollisionBox(B.WoodDoor, 0), [0, 0, 0, 1, 1, 0.25]);
+  assert.deepEqual(blockCollisionBox(B.WoodDoor, 1), [0.75, 0, 0, 1, 1, 1]);
+  assert.deepEqual(blockCollisionBox(B.WoodDoor, 2), [0, 0, 0.75, 1, 1, 1]);
+  assert.deepEqual(blockCollisionBox(B.WoodDoor, 3), [0, 0, 0, 0.25, 1, 1]);
+  assert.equal(blockCollisionBox(B.WoodDoor, 5), null);
+});
+

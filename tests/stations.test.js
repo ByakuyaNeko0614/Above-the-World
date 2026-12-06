@@ -16,6 +16,9 @@ import {
   sortChestSlots,
   setSignLines,
   getSignLines,
+  SMELT_MAP,
+  FUEL_BURN,
+  computeAstrolabeClue,
 } from '../src/stations.js';
 
 test('風箱熔煉窯背景熔煉消耗燃料並正確產出精鐵錠', () => {
@@ -134,3 +137,24 @@ test('半磚／階梯自動平滑踏上碰撞、木門開關通行與生存生�
   assert.ok(st.hunger < 20, '衝刺應消耗飽食度');
   assert.ok(st.temperature < 50, '寒帶夜晚應使體溫下降');
 });
+
+test('Unit 4 工作站擴展：鑽石礦與琥珀木燃燒、真實星象建築定位', () => {
+  assert.equal(SMELT_MAP[B.DiamondOre]?.out, 1005);
+  assert.equal(SMELT_MAP[B.AmberLog]?.out, 1001);
+  assert.ok(FUEL_BURN[B.AmberLog] > 0 && FUEL_BURN[B.CherryLog] > 0);
+
+  const w = new World(77);
+  const kiln = ensureKilnEntity(w.blockEntities, 'overworld', 1, 65, 1);
+  kiln.input = { id: B.DiamondOre, count: 1 };
+  kiln.fuel = { id: B.AmberLog, count: 1 };
+  w.blockEntities.set('overworld', 1, 65, 1, kiln);
+  for (let i = 0; i < 7; i++) stepKilns(w.blockEntities, 1.0);
+  const res = w.blockEntities.get('overworld', 1, 65, 1);
+  assert.equal(res.output?.id, 1005);
+
+  const clueA = computeAstrolabeClue({ x: 0, y: 70, z: 0 }, 20260401, 'en');
+  const clueB = computeAstrolabeClue({ x: 0, y: 70, z: 0 }, 20260401, 'en');
+  assert.deepEqual(clueA, clueB);
+  assert.ok(Number.isFinite(clueA.x) && Number.isFinite(clueA.z) && clueA.type.length > 0);
+});
+

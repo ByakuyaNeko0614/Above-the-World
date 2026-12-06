@@ -185,9 +185,18 @@ export function meshChunk(w, c) {
             if (isSolid(at(x, y, z + 1))) pushSubBox(bucket, x, y, z, 0.44, 0.38, 0.62, 0.56, 0.82, 1.0, b, shadeSeed, cellLt, selfEm);
             if (isSolid(at(x, y, z - 1))) pushSubBox(bucket, x, y, z, 0.44, 0.38, 0.0, 0.56, 0.82, 0.38, b, shadeSeed, cellLt, selfEm);
           } else if (shape === 'door') {
+            const dir = meta & 3;
             const opened = (meta & 4) !== 0;
-            if (opened) pushSubBox(bucket, x, y, z, 0, 0, 0, 0.18, 1.0, 1.0, b, shadeSeed, cellLt, selfEm);
-            else pushSubBox(bucket, x, y, z, 0, 0, 0, 1.0, 1.0, 0.18, b, shadeSeed, cellLt, selfEm);
+            const dBox = opened
+              ? (dir === 0 ? [0, 0, 0, 0.18, 1.0, 1.0]
+                : dir === 1 ? [0, 0, 0.82, 1.0, 1.0, 1.0]
+                : dir === 2 ? [0.82, 0, 0, 1.0, 1.0, 1.0]
+                : [0, 0, 0, 1.0, 1.0, 0.18])
+              : (dir === 0 ? [0, 0, 0, 1.0, 1.0, 0.18]
+                : dir === 1 ? [0.82, 0, 0, 1.0, 1.0, 1.0]
+                : dir === 2 ? [0, 0, 0.82, 1.0, 1.0, 1.0]
+                : [0, 0, 0, 0.18, 1.0, 1.0]);
+            pushSubBox(bucket, x, y, z, dBox[0], dBox[1], dBox[2], dBox[3], dBox[4], dBox[5], b, shadeSeed, cellLt, selfEm);
           } else if (shape === 'trapdoor') {
             const opened = (meta & 4) !== 0;
             if (opened) pushSubBox(bucket, x, y, z, 0, 0, 0, 1.0, 1.0, 0.18, b, shadeSeed, cellLt, selfEm);
@@ -207,7 +216,9 @@ export function meshChunk(w, c) {
           continue;
         }
 
-        const lowerTop = b === B.Water && at(x, y + 1, z) !== B.Water;
+        const isWaterOrLava = info.render === 'liquid';
+        const lowerTop = isWaterOrLava && at(x, y + 1, z) !== b;
+        const liqMeta = isWaterOrLava && c.meta ? c.meta[idx] : 0;
 
         let waterDepth = 0;
         if (b === B.Water) {
@@ -279,7 +290,7 @@ export function meshChunk(w, c) {
             }
             aoVals[j] = ao;
 
-            const qy10 = lowerTop && q[1] === 1 ? 9 : q[1] * 10;
+            const qy10 = lowerTop && q[1] === 1 ? Math.max(2, 9 - (liqMeta & 7)) : q[1] * 10;
             bucket.p.push((x + q[0]) * 10, y * 10 + qy10, (z + q[2]) * 10);
             const u = j === 1 || j === 2 ? 1 : 0, vv = j >= 2 ? 1 : 0;
             bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0) | (rot << 2) | (hi4 << 4));

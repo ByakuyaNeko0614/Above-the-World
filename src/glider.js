@@ -7,11 +7,13 @@ export class GliderGrappleController {
   gliding = false;
   glideSpeed = 6.5;
   grappleAnchor = null;
+  grappleTimer = 0;
 
   reset() {
     this.gliding = false;
     this.glideSpeed = 6.5;
     this.grappleAnchor = null;
+    this.grappleTimer = 0;
   }
 
   toggleGlide(player, allowed) {
@@ -50,7 +52,7 @@ export class GliderGrappleController {
     const targetVy = thermal ? 5.8 : Math.max(-2.6, Math.min(3.5, Math.sin(pitch) * this.glideSpeed * 0.45 - 1.35));
     player.vy += (targetVy - player.vy) * Math.min(1, dt * 4.5);
     if (!player.move(world, 'y', player.vy * dt)) {
-      player.grounded = true;
+      if (player.vy <= 0) player.grounded = true;
       player.vy = 0;
       this.gliding = false;
     } else {
@@ -63,22 +65,34 @@ export class GliderGrappleController {
     if (!allowed) return false;
     if (this.grappleAnchor) {
       this.grappleAnchor = null;
+      this.grappleTimer = 0;
       return false;
     }
     const hit = ray(world, player.eye(), player.direction(), 24);
     if (!hit || !isSolid(hit.block)) return false;
     this.grappleAnchor = { x: hit.x + 0.5, y: hit.y + 0.5, z: hit.z + 0.5 };
+    this.grappleTimer = 0;
     return true;
   }
 
   stepGrapple(world, player, dt) {
-    if (!this.grappleAnchor) return false;
+    if (!this.grappleAnchor) {
+      this.grappleTimer = 0;
+      return false;
+    }
+    this.grappleTimer += Math.max(0, dt || 0);
+    if (this.grappleTimer >= 4.0) {
+      this.grappleAnchor = null;
+      this.grappleTimer = 0;
+      return false;
+    }
     const dx = this.grappleAnchor.x - player.pos.x;
     const dy = this.grappleAnchor.y - (player.pos.y + 1.0);
     const dz = this.grappleAnchor.z - player.pos.z;
     const dist = Math.hypot(dx, dy, dz);
     if (dist < 1.8 || dist > 30) {
       this.grappleAnchor = null;
+      this.grappleTimer = 0;
       return false;
     }
     const pull = 18 * dt;

@@ -22,6 +22,8 @@ import {
   autoFillGrid,
   unlockRecipesForItem,
   filterRecipes,
+  canCraftAtStation,
+  countRecipeIngredient,
 } from '../src/crafting.js';
 
 test('ITEMS 與 CRAFTING_RECIPES 登錄完整、84+ 配方 ID 唯一且皆合法', () => {
@@ -106,3 +108,42 @@ test('工具階級採集門檻、倍率、耐久損耗與護甲減傷屬性', ()
   assert.equal(applyAffix(ironPick, 'haste'), false, '相同詞條不可重複疊加');
   assert.ok(itemOf(1026).tier === 2);
 });
+
+test('Unit 4 配方擴展：anyLog/anyLeaf 群組配對、新礦石冶煉、星界合金與工作站權限', () => {
+  const campGrid = [
+    null, { id: 1000, count: 1 }, null,
+    { id: 1000, count: 1 }, { id: B.CoalOre, count: 1 }, { id: 1000, count: 1 },
+    { id: B.AmberLog, count: 1 }, { id: B.BirchLog, count: 1 }, { id: B.Log, count: 1 },
+  ];
+  assert.equal(matchGrid(campGrid, 3, true)?.id, 'campfire_craft');
+
+  const leafGrid = [{ id: B.CrimsonLeaves, count: 1 }, { id: B.CherryLeaves, count: 1 }, null, null];
+  assert.equal(matchGrid(leafGrid, 2, false)?.id, 'plant_fiber');
+
+  const inv = createInventory();
+  addItem(inv, B.AmberLog, 2);
+  addItem(inv, B.CrimsonLeaves, 4);
+  const amberPlanks = CRAFTING_RECIPES.find(r => r.id === 'planks_amber');
+  const fiberRec = CRAFTING_RECIPES.find(r => r.id === 'plant_fiber');
+  assert.ok(amberPlanks);
+  assert.equal(craftBatch(inv, amberPlanks, 1), 1);
+  assert.equal(countItem(inv, B.Planks), 4);
+  assert.equal(countRecipeIngredient(inv, B.Leaves, fiberRec), 4);
+  assert.equal(craftBatch(inv, fiberRec, 2), 2);
+  assert.equal(countItem(inv, 1010), 6);
+
+  // 新礦物窯爐配方與 AstralIngot 配方
+  for (const rid of ['aetherium_smelt', 'pyrite_smelt', 'astralite_smelt']) {
+    const r = CRAFTING_RECIPES.find(x => x.id === rid);
+    assert.equal(r?.station, 'kiln');
+    assert.equal(canCraftAtStation(r, null), false);
+    assert.equal(canCraftAtStation(r, 'kiln'), false);
+  }
+  const astralRec = CRAFTING_RECIPES.find(r => r.id === 'astral_cast');
+  assert.equal(astralRec.out[1], 2);
+  assert.ok(astralRec.cost.some(([id]) => id === 1019) && astralRec.cost.some(([id]) => id === 1018));
+  assert.equal(canCraftAtStation(astralRec, null), false);
+  assert.equal(canCraftAtStation(astralRec, 'artisan'), true);
+  assert.equal(canCraftAtStation(CRAFTING_RECIPES.find(r => r.id === 'sea_soup'), 'cauldron'), true);
+});
+

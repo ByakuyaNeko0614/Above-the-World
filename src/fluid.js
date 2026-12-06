@@ -12,11 +12,12 @@ export class FluidSystem {
   queue = [];
   queuedSet = new Set();
   accWater = 0;
-  accLava = 0;
+  lavaTick = 0;
 
   clear() {
     this.queue.length = 0;
     this.queuedSet.clear();
+    this.lavaTick = 0;
   }
 
   schedule(x, y, z) {
@@ -34,7 +35,7 @@ export class FluidSystem {
     for (const [dx, dz] of HDIRS) this.schedule(x + dx, y, z + dz);
   }
 
-  stepCell(world, x, y, z, callbacks = null) {
+  stepCell(world, x, y, z, callbacks = null, allowLavaFlow = true) {
     const b = world.get(x, y, z);
     const isWater = b === B.Water || b === B.HotSpring;
     const isLava = b === B.Lava;
@@ -44,7 +45,7 @@ export class FluidSystem {
     const maxLevel = isLava ? 3 : 7;
     const level = meta & 7;
 
-    // 1. 檢查周圍水與熔岩化學交會（源頭成黑曜石、流動成深板岩）
+    // 1. 檢查周圍水與熔岩化學交會（源頭成黑曜石、流動成深板岩）— 每 0.2s tick 皆執行
     for (const [dx, dz] of HDIRS) {
       const nb = world.get(x + dx, y, z + dz);
       if (isWater && nb === B.Lava) {
@@ -64,7 +65,6 @@ export class FluidSystem {
       }
     }
 
-    // 2. 向下垂直流動優先
     const below = world.get(x, y - 1, z);
     if (y > 1 && isLava && (below === B.Water || below === B.HotSpring)) {
       if (world.set(x, y - 1, z, B.DeepSlate)) {
@@ -83,6 +83,34 @@ export class FluidSystem {
       return;
     }
 
+    // 熔岩流動／消退節流至每第 3 個流體週期（約 0.6s）
+    if (isLava && !allowLavaFlow) {
+      this.schedule(x, y, z);
+      return;
+    }
+
+    // 非源頭格（level > 0）若上方與水平鄰近較高水位都已消失，則自然消退排空
+    if (level > 0) {
+      let fed = world.get(x, y + 1, z) === b;
+      if (!fed) {
+        for (const [dx, dz] of HDIRS) {
+          if (world.get(x + dx, y, z + dz) === b && (world.getMeta(x + dx, y, z + dz) & 7) < level) {
+            fed = true;
+            break;
+          }
+        }
+      }
+      if (!fed) {
+        if (world.set(x, y, z, B.Air)) {
+          world.setMeta?.(x, y, z, 0);
+          callbacks?.onChanged?.(x, y, z, B.Air);
+          this.scheduleAround(x, y, z);
+        }
+        return;
+      }
+    }
+
+    // 2. 向下垂直流動優先
     if (y > 1 && (below === B.Air || (isWater && WASHABLE.has(below)))) {
       if (WASHABLE.has(below)) callbacks?.onWash?.(below, x + 0.5, y - 0.5, z + 0.5);
       if (world.set(x, y - 1, z, b)) {
@@ -125,13 +153,15 @@ export class FluidSystem {
     this.accWater += Math.min(0.05, Math.max(0, dt || 0));
     if (this.accWater < 0.2 || !this.queue.length) return 0;
     this.accWater -= 0.2;
+    this.lavaTick = (this.lavaTick + 1) % 3;
+    const allowLavaFlow = this.lavaTick === 0;
 
     let processed = 0;
     const limit = Math.min(MAX_FLUID_UPDATES, this.queue.length);
     for (let i = 0; i < limit; i++) {
       const [x, y, z] = this.queue.shift();
       this.queuedSet.delete(fKey(x, y, z));
-      this.stepCell(world, x, y, z, callbacks);
+      this.stepCell(world, x, y, z, callbacks, allowLavaFlow);
       processed++;
     }
     return processed;

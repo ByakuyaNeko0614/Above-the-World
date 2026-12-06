@@ -3,12 +3,15 @@ import { B } from './constants.js';
 import { addItem, consumeItems, normalizeSlot } from './inventory.js';
 import { AFFIXES, applyAffix } from './items.js';
 import { CRAFTING_RECIPES, canCraftRecipe } from './crafting.js';
+import { findNearestStructure } from './structures.js';
+import { sampleColumn } from './worldgen.js';
 
 export const CHEST_SIZE = 27;
 
 export const SMELT_MAP = Object.freeze({
   [B.IronOre]: { out: 1003, qty: 1, time: 4.0 },
   [B.GoldOre]: { out: 1004, qty: 1, time: 4.5 },
+  [B.DiamondOre]: { out: 1005, qty: 1, time: 5.0 },
   [B.AetheriumOre]: { out: 1017, qty: 1, time: 4.5 },
   [B.PyriteOre]: { out: 1018, qty: 1, time: 5.0 },
   [B.AstraliteOre]: { out: 1019, qty: 1, time: 5.5 },
@@ -20,6 +23,7 @@ export const SMELT_MAP = Object.freeze({
   [B.BirchLog]: { out: 1001, qty: 1, time: 3.0 },
   [B.JungleLog]: { out: 1001, qty: 1, time: 3.0 },
   [B.CherryLog]: { out: 1001, qty: 1, time: 3.0 },
+  [B.AmberLog]: { out: 1001, qty: 1, time: 3.0 },
   1014: { out: 1015, qty: 1, time: 2.5 },
 });
 
@@ -28,6 +32,11 @@ export const FUEL_BURN = Object.freeze({
   1002: 24,
   1001: 18,
   [B.Log]: 8,
+  [B.SpruceLog]: 8,
+  [B.BirchLog]: 8,
+  [B.JungleLog]: 8,
+  [B.CherryLog]: 8,
+  [B.AmberLog]: 8,
   [B.Planks]: 6,
   1000: 3,
 });
@@ -154,14 +163,27 @@ export function getSignLines(store, dim, x, y, z) {
   return e && e.type === 'sign' && Array.isArray(e.lines) ? e.lines : ['', '', ''];
 }
 
-export function computeAstrolabeClue(playerPos, seed) {
-  // 對齊後續 Phase 17 區域網格，依玩家所在方位指向最近星象遺跡方位（12 區塊 = 192 格一區域）
-  const regionSpan = 192;
-  const rx = Math.round(playerPos.x / regionSpan);
-  const rz = Math.round(playerPos.z / regionSpan);
-  const h1 = Math.abs(Math.imul(rx * 73856093 ^ rz * 19349663 ^ seed, 2654435761)) % 120;
-  const h2 = Math.abs(Math.imul(rz * 83492791 ^ rx * 2971215073 ^ seed, 2246822519)) % 120;
-  const tx = rx * regionSpan + h1 - 60;
-  const tz = rz * regionSpan + h2 - 60;
-  return { x: tx, y: 74, z: tz, name: `星象線索 (${tx}, ${tz})` };
+export function computeAstrolabeClue(playerPos, seed, lang = 'zh-Hant') {
+  const found = findNearestStructure(playerPos.x, playerPos.z, seed, sampleColumn);
+  if (!found) {
+    const fx = Math.round(playerPos.x), fz = Math.round(playerPos.z);
+    return { x: fx, y: 74, z: fz, type: 'star_observatory', dist: 0, name: `(${fx}, ${fz})` };
+  }
+  const labels = lang === 'en'
+    ? {
+        star_observatory: 'Star Observatory',
+        moss_workshop: 'Mossy Workshop',
+        wind_watchtower: 'Windmill Watchtower',
+        sunken_astrolabe: 'Sunken Astrolabe',
+        underground_dungeon: 'Trial Dungeon',
+      }
+    : {
+        star_observatory: '星象觀測環',
+        moss_workshop: '苔蘚古工坊',
+        wind_watchtower: '風車瞭望塔',
+        sunken_astrolabe: '海底星盤殿',
+        underground_dungeon: '試煉迷宮',
+      };
+  const lbl = labels[found.type] || found.type;
+  return { x: found.x, y: found.y, z: found.z, type: found.type, dist: found.dist, name: `${lbl} (${found.x}, ${found.z})` };
 }

@@ -16,7 +16,7 @@ import { createWorldStorage } from './storage.js';
 import { itemOf, isBlockId, canHarvest, miningSpeed, damageTool, computeArmorStats } from './items.js';
 import { addItem, removeItem, consumeItems } from './inventory.js';
 import { CRAFTING_RECIPES, unlockRecipesForItem } from './crafting.js';
-import { stepKilns } from './stations.js';
+import { stepKilns, computeAstrolabeClue } from './stations.js';
 import { FallingBlockSystem } from './falling.js';
 import { FluidSystem } from './fluid.js';
 import { EntitySystem } from './entities.js';
@@ -27,7 +27,7 @@ import { MusicEngine } from './music.js';
 import { skyState } from './renderer.js';
 import { t, localizedBlockName } from './i18n.js';
 import { Minimap } from './minimap.js';
-import { normalizeWaypoints } from './waypoints.js';
+import { WAYPOINT_COLORS, addWaypoint, normalizeWaypoints } from './waypoints.js';
 import { ParticleSystem, WildlifeManager } from './wildlife.js';
 import { createGameState } from './state.js';
 import { createHud } from './hud.js';
@@ -417,12 +417,29 @@ export function start(factory) {
 
     if (heldItem && (heldItem.key === 'HomeRecallScroll' || heldItem.key === 'AstrolabeMapScroll')) {
       if (heldItem.key === 'HomeRecallScroll') {
-        if (state.world.activeDim !== 'overworld') {
-          travelToDimension('overworld', state.spawn.x, state.spawn.z);
+        const spawnDim = state.spawn?.dim || 'overworld';
+        if (state.world.activeDim !== spawnDim) {
+          travelToDimension(spawnDim, state.spawn.x, state.spawn.z, null, false, state.spawn.y);
+        } else {
+          state.world.load(chunkCoord(state.spawn.x), chunkCoord(state.spawn.z));
+          state.player.pos = { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z };
+          while (collides(state.world, state.player.pos) && state.player.pos.y < HEIGHT + 1) state.player.pos.y++;
+          state.player.vy = 0;
+          state.player.fallStartY = null;
+          updateTargets();
         }
-        state.player.pos = { ...state.spawn };
-        state.player.vy = 0;
-        updateTargets();
+      } else {
+        const clue = computeAstrolabeClue(state.player.pos, state.world.seed, settings.language);
+        state.waypoints = addWaypoint(state.waypoints, {
+          name: clue.name,
+          x: clue.x,
+          y: clue.y,
+          z: clue.z,
+          color: WAYPOINT_COLORS[2] || '#8ad8ff',
+          dim: state.world.activeDim,
+        });
+        minimap.reset();
+        hud.show(tr('astrolabePinned', { name: clue.name, x: clue.x, z: clue.z }));
       }
       if (state.mode === 'survival') {
         removeItem(state.inventory, state.selected - 1, 1);
@@ -430,6 +447,28 @@ export function start(factory) {
         hud.renderVitals();
       }
       audio.playSplash();
+      return true;
+    }
+
+    if (heldItem && heldItem.key === 'CaveSightElixir') {
+      state.nightVisionUntil = performance.now() / 1000 + 180;
+      if (state.mode === 'survival') {
+        removeItem(state.inventory, state.selected - 1, 1);
+        hud.renderHotbar();
+      }
+      audio.playSplash();
+      hud.show(tr('caveSightOn'));
+      return true;
+    }
+
+    if (heldItem && heldItem.key === 'FeatherDew') {
+      state.featherFallUntil = performance.now() / 1000 + 180;
+      if (state.mode === 'survival') {
+        removeItem(state.inventory, state.selected - 1, 1);
+        hud.renderHotbar();
+      }
+      audio.playSplash();
+      hud.show(tr('featherDewOn'));
       return true;
     }
 
@@ -505,10 +544,17 @@ export function start(factory) {
       hud.show(tr('editLimit'));
       return false;
     }
-    if (blockShape(blkId) === 'stairs') {
+    const blkShape = blockShape(blkId);
+    if (blkShape === 'stairs' || blkShape === 'door') {
       const dir = Math.floor(((-state.player.yaw * 2 / Math.PI) % 4 + 4) % 4) & 3;
       state.world.setMeta(p.x, p.y, p.z, dir);
       broadcastWorkers({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: dir });
+    } else if (blkShape === 'slab') {
+      const topHalf = p.y < state.hit.y || (p.y === state.hit.y && state.player.pitch > 0.15);
+      if (topHalf) {
+        state.world.setMeta(p.x, p.y, p.z, 1);
+        broadcastWorkers({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: 1 });
+      }
     }
     onWorldBlockChanged(p.x, p.y, p.z, blkId);
     falling.checkSupport(state.world, p.x, p.y, p.z, onWorldBlockChanged);
@@ -523,7 +569,7 @@ export function start(factory) {
     return true;
   }
 
-  function travelToDimension(targetDim, targetX = null, targetZ = null, customNotice = null, skipPad = false) {
+  function travelToDimension(targetDim, targetX = null, targetZ = null, customNotice = null, skipPad = false, targetY = null) {
     const dest = DIMENSION_IDS.includes(targetDim) ? targetDim : 'overworld';
     const flash = $('portalFlash');
     if (flash) {
@@ -540,6 +586,11 @@ export function start(factory) {
     const tz = targetZ ?? Math.floor(state.player.pos.z);
     if (skipPad) {
       state.player.pos = { x: tx, y: 196, z: tz };
+    } else if (Number.isFinite(targetY)) {
+      state.world.load(chunkCoord(tx), chunkCoord(tz));
+      state.player.pos = { x: tx, y: targetY, z: tz };
+      while (collides(state.world, state.player.pos) && state.player.pos.y < HEIGHT + 1) state.player.pos.y++;
+      state.player.vy = 0;
     } else {
       const land = findSafeDimLanding(state.world, dest, tx, tz);
       state.player.pos = { x: land.x, y: land.y, z: land.z };
@@ -747,7 +798,7 @@ export function start(factory) {
     $('deathOverlay').hidden = true;
     const spawnDim = state.spawn?.dim || 'overworld';
     if (spawnDim !== state.world.activeDim) {
-      travelToDimension(spawnDim, state.spawn.x, state.spawn.z, tr('respawnBtn'), true);
+      travelToDimension(spawnDim, state.spawn.x, state.spawn.z, tr('respawnBtn'), false, state.spawn.y);
     }
     state.world.load(chunkCoord(state.spawn.x), chunkCoord(state.spawn.z));
     state.player.pos = { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z };
@@ -981,10 +1032,11 @@ export function start(factory) {
     const dt = Math.min(.05, Math.max(0, raw));
     if (state.playing && !state.dead) {
       state.worldTime = (state.worldTime + dt / 1200) % 1;
+      const nowSec = now / 1000;
       const pxBefore = state.player.pos.x, pzBefore = state.player.pos.z;
       const pushVec = fluid.flowVectorAt(state.world, state.player.pos.x, state.player.pos.y + 0.5, state.player.pos.z);
       const frameArmor = state.mode === 'survival' ? computeArmorStats(state.equipment) : null;
-      const featherLvl = frameArmor?.passiveAcc?.has('feather_fall') ? 1 : 0;
+      const featherLvl = (frameArmor?.passiveAcc?.has('feather_fall') ? 1 : 0) + ((state.featherFallUntil || 0) > nowSec ? 1 : 0);
       const canSprint = state.mode !== 'survival' || settings.survivalDifficulty !== 'full' || (state.hunger ?? 20) >= 6;
       const dimCfg = getDimension(state.world.activeDim);
       state.acc += dt;
@@ -999,6 +1051,20 @@ export function start(factory) {
         state.acc -= 1 / 120;
       }
 
+      if (state.mode === 'survival' && frameArmor?.passiveAcc?.has('frost_walker') && !state.player.flying) {
+        const fx0 = Math.floor(state.player.pos.x);
+        const fy0 = Math.floor(state.player.pos.y - 0.1);
+        const fz0 = Math.floor(state.player.pos.z);
+        for (let dz = -1; dz <= 1; dz++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const tx = fx0 + dx, tz = fz0 + dz;
+            if (state.world.get(tx, fy0, tz) === B.Water && (state.world.getMeta(tx, fy0, tz) & 7) === 0 && state.world.get(tx, fy0 + 1, tz) === B.Air) {
+              if (state.world.set(tx, fy0, tz, B.Ice)) onWorldBlockChanged(tx, fy0, tz, B.Ice);
+            }
+          }
+        }
+      }
+
       if (state.world.activeDim === 'aetheris' && state.player.pos.y < -16) {
         travelToDimension('overworld', state.player.pos.x, state.player.pos.z, tr('dimAetherFallNotice'), true);
       } else if (state.world.activeDim === 'astral_rift' && state.player.pos.y < -20) {
@@ -1008,7 +1074,7 @@ export function start(factory) {
       const haz = fluid.fluidHazardAt(state.world, state.player.pos);
       if (haz.inLava && state.mode === 'survival') {
         state.burnAcc = (state.burnAcc || 0) + dt;
-        if (state.burnAcc >= 0.6) { state.burnAcc -= 0.6; applyDamage(2, tr('fallDeath')); }
+        if (state.burnAcc >= 0.6) { state.burnAcc -= 0.6; applyDamage(2, tr('lavaDeath')); }
       } else if (haz.inHotSpring) {
         state.steamAcc = (state.steamAcc || 0) + dt;
         if (state.steamAcc >= 0.45) {
@@ -1024,11 +1090,37 @@ export function start(factory) {
       falling.step(state.world, dt, onWorldBlockChanged, (id, x, y, z) => {
         if (state.mode === 'survival') entities.spawnDrop(id, 1, x, y, z);
       });
+      const fluidChanged = [];
       fluid.step(state.world, dt, {
-        onChanged: onWorldBlockChanged,
+        onChanged: (wx, wy, wz, bVal) => {
+          state.ready = false;
+          fluidChanged.push([wx, wy, wz]);
+          broadcastWorkers({ type: 'edit', dim: state.world.activeDim, x: wx, y: wy, z: wz, b: bVal });
+        },
         onSteam: (x, y, z) => { particles.spawnSteam(x, y, z, 3); audio.playSplash(); },
         onWash: (id, x, y, z) => { if (state.mode === 'survival') entities.spawnDrop(id, 1, x, y, z); },
       });
+      if (fluidChanged.length > 0) {
+        state.ready = false;
+        if (fluidChanged.length <= 4) {
+          for (const [wx, wy, wz] of fluidChanged) updateLightAround(state.world, wx, wy, wz);
+        } else {
+          const touchedChunks = new Set();
+          for (const [wx, , wz] of fluidChanged) {
+            const cx = chunkCoord(wx), cz = chunkCoord(wz);
+            for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              touchedChunks.add(key(cx + dx, cz + dz));
+            }
+          }
+          for (const ck of touchedChunks) {
+            const ch = state.world.chunks.get(ck);
+            if (ch) {
+              computeChunkLight(state.world, ch);
+              state.world.mark(ch.cx, ch.cz);
+            }
+          }
+        }
+      }
       const { passiveAcc: pAcc } = computeArmorStats(state.equipment);
       const magnetRadius = (pAcc.has('MagnetRing') || pAcc.has('magnet')) ? 4.4 : 1.85;
       const picked = entities.step(state.world, dt, state.player.pos, state.mode === 'survival' ? state.inventory : null, {
@@ -1043,14 +1135,25 @@ export function start(factory) {
       resonanceAcc += dt;
       if (resonanceAcc >= 0.25) {
         resonanceAcc = 0;
+        const resWeather = weather.effectiveWeather(getCachedBiome(state.player.pos.x, state.player.pos.z), state.worldTime, settings.weatherMode);
         resonance.scanAndSolve(state.world, state.player.pos, {
           daylight: skyState(state.worldTime).daylight,
-          weather: settings.weatherMode,
-          timeSec: now / 1000,
+          weather: resWeather,
+          timeSec: nowSec,
         });
       }
-      resonance.applyActuators(state.world, state.player, dt, () => hud.show(tr('warpNotice')));
-      const inWater = state.world.get(Math.floor(state.player.pos.x), Math.floor(state.player.pos.y + 0.6), Math.floor(state.player.pos.z)) === B.Water;
+      resonance.applyActuators(
+        state.world,
+        state.player,
+        dt,
+        () => hud.show(tr('warpNotice')),
+        (gx, gy, gz, v) => {
+          state.ready = false;
+          broadcastWorkers({ type: 'meta', dim: state.world.activeDim, x: gx, y: gy, z: gz, v });
+        },
+      );
+      const bodyBlk = state.world.get(Math.floor(state.player.pos.x), Math.floor(state.player.pos.y + 0.6), Math.floor(state.player.pos.z));
+      const inWater = bodyBlk === B.Water || bodyBlk === B.HotSpring;
       if (inWater && !state.wasInWater) {
         audio.playSplash();
         particles.spawnSplash(state.player.pos.x, Math.floor(state.player.pos.y + 0.6) + 0.9, state.player.pos.z);
@@ -1110,11 +1213,11 @@ export function start(factory) {
           for (let dz = -2; dz <= 2 && !nearHeat; dz++)
             for (let dx = -2; dx <= 2 && !nearHeat; dx++) {
               const nb = state.world.get(px0 + dx, py0 + dy, pz0 + dz);
-              if (nb === B.Torch || nb === B.Campfire || nb === B.Kiln) nearHeat = true;
+              if (nb === B.Torch || nb === B.Campfire || nb === B.Kiln || nb === B.Lava) nearHeat = true;
             }
-        const physDmg = stepPhysiology(state, dt, curBio, skyState(state.worldTime).daylight, nearHeat);
-        if (physDmg.hungerDmg > 0) applyDamage(physDmg.hungerDmg, tr('fallDeath'));
-        if (physDmg.tempDmg > 0) applyDamage(physDmg.tempDmg, tr('fallDeath'));
+        const physDmg = stepPhysiology(state, dt, curBio, skyState(state.worldTime).daylight, nearHeat, state.world.activeDim);
+        if (physDmg.hungerDmg > 0) applyDamage(physDmg.hungerDmg, tr('starveDeath'));
+        if (physDmg.tempDmg > 0) applyDamage(physDmg.tempDmg, (state.temperature ?? 50) < 50 ? tr('freezeDeath') : tr('heatDeath'));
 
         state.lastDamageAgo += dt;
         const canNaturalRegen = settings.survivalDifficulty !== 'full' || (state.hunger ?? 20) > 16;
@@ -1130,12 +1233,6 @@ export function start(factory) {
         hud.renderVitals();
       }
 
-      kilnAcc += dt;
-      if (kilnAcc >= 0.25) {
-        stepKilns(state.world.blockEntities, kilnAcc);
-        kilnAcc = 0;
-      }
-
       if (now - state.lastAutoSave >= 30000) {
         state.lastAutoSave = now;
         menu.autosave(true);
@@ -1146,6 +1243,17 @@ export function start(factory) {
       state.acc = 0;
       state.hit = null;
       if (state.preview && !settings.reducedMotion) wildlife.step(state.world, dt * 0.7, state.player.pos, state.worldTime);
+    }
+
+    if ((state.playing || state.activeStation?.kind === 'kiln') && !state.dead) {
+      kilnAcc += dt;
+      if (kilnAcc >= 0.25) {
+        stepKilns(state.world.blockEntities, kilnAcc);
+        kilnAcc = 0;
+        if (state.modalMode === 'inventory' && state.activeStation?.kind === 'kiln') {
+          hud.refreshKilnUI?.();
+        }
+      }
     }
 
     if (!state.ready || pendingUploads.length > 0 || state.world.dirty.size || (workerPool.length > 0 && state.inFlight.size < workerPool.length * 2 && state.targets.some(a => !state.streamed.has(key(a.cx, a.cz)) && !state.inFlight.has(key(a.cx, a.cz))))) {

@@ -47,13 +47,14 @@ export class ResonanceNetwork {
     const weather = env?.weather ?? 'clear';
     const pulseOn = Math.floor((env?.timeSec ?? 0) * 2) % 2 === 0;
 
-    // 1. 掃描已載入區塊中的共鳴節點（距玩家 48 格以內；依 world.changes 快取跳過空區塊）
+    // 1. 掃描已載入區塊中的共鳴節點（距玩家 64 格以內；依 world.blockChanges ?? world.changes 快取跳過空區塊）
     const cx0 = Math.floor(centerPos.x), cy0 = Math.floor(centerPos.y), cz0 = Math.floor(centerPos.z);
-    const hasStamp = typeof world.changes === 'number';
-    const stamp = hasStamp ? world.changes : -1;
+    const stampVal = world.blockChanges ?? world.changes;
+    const hasStamp = typeof stampVal === 'number';
+    const stamp = hasStamp ? stampVal : -1;
     for (const c of world.chunks.values()) {
       const ox = c.cx * SIZE, oz = c.cz * SIZE;
-      if (Math.hypot(ox + 8 - cx0, oz + 8 - cz0) > 48) continue;
+      if (Math.hypot(ox + 8 - cx0, oz + 8 - cz0) > 64) continue;
       const blocks = c.blocks;
       let found = c._resNodes;
       if (!found || !hasStamp || c._resStamp !== stamp) {
@@ -76,7 +77,8 @@ export class ResonanceNetwork {
 
         let source = false;
         if (b === B.Windmill) {
-          source = ly >= 60 && !isSolid(world.get(wx, Math.min(HEIGHT - 1, ly + 1), wz));
+          const minWindY = (weather === 'rain' || weather === 'storm' || weather === 'sandstorm') ? 48 : 60;
+          source = ly >= minWindY && !isSolid(world.get(wx, Math.min(HEIGHT - 1, ly + 1), wz));
         } else if (b === B.SolarCrystal) {
           source = daylight > 0.45 && weather !== 'storm' && weather !== 'rain';
         } else if (b === B.ResonancePillar) {
@@ -101,10 +103,6 @@ export class ResonanceNetwork {
         if (i === j) continue;
         const b = arr[j];
         if (b.b === B.Windmill || b.b === B.SolarCrystal) continue;
-        // 避免雙向共振柱無限互推：由高度或座標順序確立主從或透傳
-        if (aIsRelay && b.b === B.ResonancePillar && a.source === false && !b.source) {
-          if (a.x + a.z * 1000 > b.x + b.z * 1000) continue;
-        }
         if (this.hasClearLine(world, a, b)) {
           b.inputs.push(a);
           this.edges.push([a, b]);
@@ -141,7 +139,7 @@ export class ResonanceNetwork {
     return Boolean(this.nodes.get(nKey(x, y, z))?.powered);
   }
 
-  applyActuators(world, player, dt, onWarp = null) {
+  applyActuators(world, player, dt, onWarp = null, onMetaChanged = null) {
     if (this.warpCooldown > 0) this.warpCooldown = Math.max(0, this.warpCooldown - dt);
     const px = Math.floor(player.pos.x), py = Math.floor(player.pos.y), pz = Math.floor(player.pos.z);
 
@@ -151,6 +149,7 @@ export class ResonanceNetwork {
         const wantMeta = node.powered ? 4 : 0;
         if ((world.getMeta(node.x, node.y, node.z) & 4) !== wantMeta) {
           world.setMeta(node.x, node.y, node.z, wantMeta);
+          onMetaChanged?.(node.x, node.y, node.z, wantMeta);
         }
       }
     }
@@ -190,8 +189,13 @@ export class ResonanceNetwork {
     if (!this.edges.length) return { positions: new Float32Array(0), colors: new Float32Array(0) };
     const pos = [], col = [];
     const pulse = 0.72 + 0.28 * Math.sin(timeSec * 5.0);
+    const seen = new Set();
     for (const [a, b] of this.edges) {
       if (!a.powered) continue;
+      const ka = nKey(a.x, a.y, a.z), kb = nKey(b.x, b.y, b.z);
+      const pairKey = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+      if (seen.has(pairKey)) continue;
+      seen.add(pairKey);
       const sx = a.x + 0.5, sy = a.y + 0.55, sz = a.z + 0.5;
       const ex = b.x + 0.5, ey = b.y + 0.55, ez = b.z + 0.5;
       pos.push(

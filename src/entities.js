@@ -1,9 +1,27 @@
 // 3D 物理掉落物（堆疊合併／漂浮／磁吸拾取）與拋射物系統（弓箭／投擲照明晶球／共鳴彈；純邏輯，不碰 DOM）。
 import { B } from './constants.js';
-import { isSolid } from './blocks.js';
+import { blockTile, isSolid } from './blocks.js';
+import { DEFAULT_TILES_RGB } from './pack.js';
 import { addItem } from './inventory.js';
 import { entryMaxStack, itemOf } from './items.js';
 import { ray } from './physics.js';
+
+function hexToRgb(hex) {
+  if (typeof hex !== 'string' || hex[0] !== '#') return null;
+  const h = hex.length === 4
+    ? `${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`
+    : hex.slice(1, 7);
+  const n = parseInt(h, 16);
+  if (!Number.isFinite(n)) return null;
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+function dropColor(id) {
+  const it = itemOf(id);
+  if (it) return hexToRgb(it.color) || [0.7, 0.9, 0.85];
+  const c = DEFAULT_TILES_RGB[blockTile(id, 2)] || DEFAULT_TILES_RGB[0];
+  return [c[0] / 255, c[1] / 255, c[2] / 255];
+}
 
 export const MAX_DROPS = 96;
 export const MAX_PROJECTILES = 48;
@@ -166,8 +184,7 @@ export class EntitySystem {
       const bob = Math.sin(this.clock * 3.5 + d.id) * 0.07;
       const cy = d.y + 0.2 + bob;
       const c = Math.cos(ang) * 0.15, s = Math.sin(ang) * 0.15;
-      const it = itemOf(d.id);
-      const rgb = it ? [0.7, 0.9, 0.85] : [0.85, 0.82, 0.70];
+      const rgb = dropColor(d.id);
       const top = [d.x, cy + 0.15, d.z];
       const p0 = [d.x + c, cy - 0.12, d.z + s];
       const p1 = [d.x - s, cy - 0.12, d.z + c];

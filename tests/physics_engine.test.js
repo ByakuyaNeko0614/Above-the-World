@@ -126,3 +126,82 @@ test('GliderGrappleController 與 ResonanceNetwork：滑翔抬升、光束防迴
   assert.equal(res.isPowered(12, 12, 2), false);
   assert.ok(res.buildGeometry(1).positions.length > 0);
 });
+
+test('Unit 4 物理流體與機制：非源頭消退、熔岩節流、溫泉游泳、滑翔頂撞、鉤索超時與虛空沙礫清除', () => {
+  const { w } = flatWorld();
+  // 非源頭流水消退
+  const fl = new FluidSystem();
+  w.set(5, 11, 5, B.Water);
+  w.setMeta(5, 11, 5, 1);
+  fl.scheduleAround(5, 11, 5);
+  for (let i = 0; i < 6; i++) fl.step(w, 0.25);
+  assert.equal(w.get(5, 11, 5), B.Air, '無源頭供水的流動水格應自然消退');
+
+  // 熔岩流動節流（每 3 個流體週期推進一次）
+  const flLava = new FluidSystem();
+  w.set(8, 11, 8, B.Lava);
+  flLava.scheduleAround(8, 11, 8);
+  for (let i = 0; i < 4; i++) flLava.step(w, 0.05);
+  assert.equal(w.get(9, 11, 8), B.Air, '第 1 次 0.2s tick 應節流尚未擴散熔岩');
+  for (let i = 0; i < 12; i++) flLava.step(w, 0.05);
+  assert.equal(w.get(9, 11, 8), B.Lava, '經 3 次流體週期後熔岩應擴散至鄰格');
+
+  // 溫泉游泳
+  w.set(2, 11, 2, B.HotSpring);
+  w.set(2, 12, 2, B.HotSpring);
+  const swimmer = new Player();
+  swimmer.pos = { x: 2.5, y: 11, z: 2.5 };
+  assert.equal(swimmer.submerged(w), true);
+
+  // 滑翔撞天花板應取消滑翔且不設 grounded = true
+  w.set(4, 15, 4, B.Stone);
+  w.set(4, 15, 3, B.Stone);
+  const gp = new Player();
+  gp.pos = { x: 4.5, y: 13.2, z: 4.5 };
+  gp.grounded = false;
+  gp.vy = 4;
+  gp.pitch = 0.8;
+  const gl = new GliderGrappleController();
+  gl.toggleGlide(gp, true);
+  gl.stepGlide(w, gp, 0.1);
+  assert.equal(gl.gliding, false);
+  assert.equal(gp.grounded, false, '往上撞頂不得誤判為著地');
+
+  // 鉤索 4.0s 超時斷線
+  w.set(4, 20, 4, B.Stone);
+  gl.grappleAnchor = { x: 4.5, y: 20.5, z: 4.5 };
+  gl.grappleTimer = 3.95;
+  gl.stepGrapple(w, gp, 0.1);
+  assert.equal(gl.grappleAnchor, null);
+
+  // 虛空掉落沙礫 e.y < 0 直接丟棄且不強行凝固於 y = 1
+  const { w: voidW } = flatWorld();
+  voidW.set(7, 10, 7, B.Air);
+  const fs = new FallingBlockSystem();
+  fs.spawnEntity(B.Sand, 7, 0.4, 7);
+  for (let i = 0; i < 20; i++) fs.step(voidW, 0.05);
+  assert.equal(fs.entities.length, 0);
+  assert.equal(voidW.get(7, 1, 7), B.Air);
+
+  // 共鳴雙向柱、暴風雨風車高度 48 與閘門回呼
+  const { w: rw } = flatWorld();
+  rw.set(0, 50, 0, B.Windmill);
+  rw.set(8, 50, 0, B.ResonancePillar);
+  rw.set(14, 50, 0, B.BeamGate);
+  rw.set(2, 12, 2, B.ResonancePillar);
+  const metaUpdates = [];
+  const resNet = new ResonanceNetwork();
+  resNet.scanAndSolve(rw, { x: 4, y: 50, z: 0 }, { daylight: 0.9, weather: 'storm', timeSec: 1 });
+  assert.equal(resNet.isPowered(0, 50, 0), true, '風雨天氣於 Y=48..59 的風車應啟動');
+  assert.equal(resNet.isPowered(14, 50, 0), true);
+  resNet.applyActuators(rw, new Player(), 0.05, null, (x, y, z, v) => metaUpdates.push([x, y, z, v]));
+  assert.equal(metaUpdates.length, 1);
+
+  // 3D 掉落物顏色區分
+  const es = new EntitySystem();
+  es.spawnDrop(B.CherryLeaves, 1, 1, 12, 1);
+  es.spawnDrop(1078, 1, 3, 12, 1);
+  const gDrop = es.buildGeometry();
+  assert.notEqual(gDrop.colors[0], gDrop.colors[36]);
+});
+

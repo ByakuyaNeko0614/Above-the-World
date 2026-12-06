@@ -22,7 +22,8 @@ export class World {
   blockEntities = new BlockEntityStore();
   editCount = 0;
   changes = 0;
-  editLimit = 24000;
+  blockChanges = 0;
+  editLimit = 120000;
 
   constructor(seed) {
     this.seed = seed;
@@ -142,6 +143,7 @@ export class World {
     }
     m.set(i, v);
     this.changes++;
+    this.blockChanges++;
     this.dirty.add(k);
     for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {
       const n = key(cx + dx, cz + dz);
@@ -253,6 +255,7 @@ export class World {
       m?.delete(i);
     }
     this.changes++;
+    this.blockChanges++;
     c.blocks[i] = b;
     this.dirty.add(k);
     for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {

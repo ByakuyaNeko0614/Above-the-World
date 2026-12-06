@@ -91,9 +91,13 @@ export class FallingBlockSystem {
       const e = this.entities[i];
       e.vy = Math.max(-24, e.vy - 22 * safeDt);
       e.y += e.vy * safeDt;
+      if (e.y < 0) {
+        this.entities.splice(i, 1);
+        continue;
+      }
       const gx = Math.floor(e.x), gy = Math.floor(e.y), gz = Math.floor(e.z);
       const here = world.get(gx, gy, gz);
-      const below = world.get(gx, Math.floor(e.y - 0.05), gz);
+      const below = world.get(gx, Math.max(0, Math.floor(e.y - 0.05)), gz);
 
       if (FRAGILE_CRASH.has(here) && blockShape(here) !== 'cube') {
         if (here === B.Torch || here === B.WildFlower || here === B.Campfire) {
@@ -105,8 +109,8 @@ export class FallingBlockSystem {
         continue;
       }
 
-      if (e.y <= 1 || isSolid(below)) {
-        const placeY = Math.max(1, isSolid(world.get(gx, gy, gz)) ? gy + 1 : gy);
+      if (isSolid(below)) {
+        const placeY = Math.max(0, isSolid(world.get(gx, gy, gz)) ? gy + 1 : gy);
         const atTarget = world.get(gx, placeY, gz);
         if (FRAGILE_CRASH.has(atTarget)) {
           onCrashDrop?.(e.id, gx + 0.5, placeY + 0.3, gz + 0.5);

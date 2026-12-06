@@ -21,6 +21,10 @@ export function blockCollisionBox(b, meta = 0) {
   }
   if (shape === 'door') {
     if ((meta & 4) !== 0) return null; // 開門後可直接通行
+    const dir = meta & 3;
+    if (dir === 1) return [0.75, 0, 0, 1, 1, 1];
+    if (dir === 2) return [0, 0, 0.75, 1, 1, 1];
+    if (dir === 3) return [0, 0, 0, 0.25, 1, 1];
     return [0, 0, 0, 1, 1, 0.25];
   }
   if (shape === 'trapdoor') {
@@ -97,7 +101,8 @@ export class Player {
   }
 
   submerged(w) {
-    return w.get(Math.floor(this.pos.x), Math.floor(this.pos.y + EYE), Math.floor(this.pos.z)) === B.Water;
+    const eyeBlk = w.get(Math.floor(this.pos.x), Math.floor(this.pos.y + EYE), Math.floor(this.pos.z));
+    return eyeBlk === B.Water || eyeBlk === B.HotSpring;
   }
 
   step(w, dt, keys, envOpts = null) {
@@ -120,7 +125,7 @@ export class Player {
     }
 
     const bodyBlk = w.get(Math.floor(this.pos.x), Math.floor(this.pos.y + .6), Math.floor(this.pos.z));
-    const water = bodyBlk === B.Water;
+    const water = bodyBlk === B.Water || bodyBlk === B.HotSpring;
     const footBlk = w.get(Math.floor(this.pos.x), Math.floor(this.pos.y - 0.1), Math.floor(this.pos.z));
     const onIce = this.grounded && footBlk === B.Ice;
     const inMud = this.grounded && footBlk === B.Clay;
@@ -161,8 +166,10 @@ export class Player {
     else this.vy = Math.max(water ? -2.4 : maxFall, this.vy - (water ? 5 : gravity) * dt);
 
     const canStep = this.grounded && !water;
+    const startY = this.pos.y;
     this.move(w, 'x', dx, canStep);
-    this.move(w, 'z', dz, canStep);
+    const steppedX = this.pos.y > startY;
+    this.move(w, 'z', dz, canStep && !steppedX);
     const dy = this.vy * dt;
     this.grounded = false;
     if (!this.move(w, 'y', dy, false)) {
@@ -207,7 +214,7 @@ export class Player {
   }
 }
 
-export function stepPhysiology(state, dt, biome = 'plains', daylight = 1, nearHeat = false) {
+export function stepPhysiology(state, dt, biome = 'plains', daylight = 1, nearHeat = false, activeDim = 'overworld') {
   if (state.mode !== 'survival' || state.survivalDifficulty !== 'full' || state.dead || dt <= 0) {
     return { hungerDmg: 0, tempDmg: 0 };
   }
@@ -219,7 +226,9 @@ export function stepPhysiology(state, dt, biome = 'plains', daylight = 1, nearHe
 
   const { coldResist, heatResist } = computeArmorStats(state.equipment);
   let targetTemp = 50;
-  if (biome === 'taiga' || biome === 'mountain') targetTemp = 20;
+  if (activeDim === 'pyroclasm') targetTemp = 88;
+  else if (activeDim === 'astral_rift') targetTemp = 18;
+  else if (biome === 'taiga' || biome === 'mountain') targetTemp = 20;
   else if (biome === 'desert' || biome === 'badlands') targetTemp = 82;
   if (daylight < 0.4) targetTemp -= 14;
   if (nearHeat) targetTemp += 22;

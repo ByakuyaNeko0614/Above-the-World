@@ -13,6 +13,9 @@ import {
   craftBatch,
   autoFillGrid,
   filterRecipes,
+  ingredientGroup,
+  countRecipeIngredient,
+  canCraftAtStation,
 } from './crafting.js';
 import {
   SMELT_MAP,
@@ -36,6 +39,7 @@ const RING_C = 87.96;
 
 export function createHud(state, settings, callbacks) {
   let atlasCanvas = null;
+  let kilnRefs = null;
   const icons = createIconFactory();
   const tooltip = createTooltipController();
 
@@ -180,7 +184,14 @@ export function createHud(state, settings, callbacks) {
       const h = document.createElement('div');
       h.className = 'inv-sep';
       h.textContent = `${tr('kilnTitle')} · 🔥 ${Math.round(kiln.burnLeft)}s`;
-      box.append(h);
+      const progWrap = document.createElement('div');
+      progWrap.className = 'kiln-prog';
+      const progFill = document.createElement('div');
+      const rule = kiln.input ? SMELT_MAP[kiln.input.id] : null;
+      const pct = rule ? Math.max(0, Math.min(100, Math.round((kiln.progress / rule.time) * 100))) : 0;
+      progFill.style.width = `${pct}%`;
+      progWrap.append(progFill);
+      box.append(h, progWrap);
       const row = document.createElement('div');
       row.className = 'equip-row';
       const mkBtn = (label, slot, onClick) => {
@@ -188,12 +199,16 @@ export function createHud(state, settings, callbacks) {
         b.className = 'inv-slot';
         b.style.width = '54px';
         b.title = label;
+        b.dataset.sig = slot ? `${slot.id}:${slot.count}` : 'empty';
         if (slot) decorateSlot(b, slot, 24);
         else b.textContent = label;
         b.onclick = onClick;
         return b;
       };
-      row.append(mkBtn('原料', kiln.input, () => {
+      const inLbl = settings.language === 'en' ? 'Input' : '原料';
+      const fuelLbl = settings.language === 'en' ? 'Fuel' : '燃料';
+      const outLbl = settings.language === 'en' ? 'Output' : '產出';
+      const inBtn = mkBtn(inLbl, kiln.input, () => {
         if (kiln.input) {
           const rem = addItem(state.inventory, kiln.input.id, kiln.input.count, kiln.input);
           if (rem === kiln.input.count) { show(tr('invFull')); return; }
@@ -207,8 +222,8 @@ export function createHud(state, settings, callbacks) {
         state.world.blockEntities.set(dim, st.x, st.y, st.z, kiln);
         renderHotbar();
         renderInvModal();
-      }));
-      row.append(mkBtn('燃料', kiln.fuel, () => {
+      });
+      const fuelBtn = mkBtn(fuelLbl, kiln.fuel, () => {
         if (kiln.fuel) {
           const rem = addItem(state.inventory, kiln.fuel.id, kiln.fuel.count, kiln.fuel);
           if (rem === kiln.fuel.count) { show(tr('invFull')); return; }
@@ -222,8 +237,8 @@ export function createHud(state, settings, callbacks) {
         state.world.blockEntities.set(dim, st.x, st.y, st.z, kiln);
         renderHotbar();
         renderInvModal();
-      }));
-      row.append(mkBtn('產出', kiln.output, () => {
+      });
+      const outBtnK = mkBtn(outLbl, kiln.output, () => {
         if (kiln.output) {
           const rem = addItem(state.inventory, kiln.output.id, kiln.output.count, kiln.output);
           if (rem === kiln.output.count) { show(tr('invFull')); return; }
@@ -233,8 +248,10 @@ export function createHud(state, settings, callbacks) {
           renderHotbar();
           renderInvModal();
         }
-      }));
+      });
+      row.append(inBtn, fuelBtn, outBtnK);
       box.append(row);
+      kilnRefs = { box, head: h, barFill: progFill, inBtn, fuelBtn, outBtn: outBtnK };
     } else if (st.kind === 'altar') {
       const h = document.createElement('div');
       h.className = 'inv-sep';
@@ -316,9 +333,9 @@ export function createHud(state, settings, callbacks) {
         box.append(h);
         const clueBtn = document.createElement('button');
         clueBtn.className = 'primary';
-        clueBtn.textContent = tr('wpAddBtn') + ' (星象推算)';
+        clueBtn.textContent = settings.language === 'en' ? `${tr('wpAddBtn')} (Scan Structure)` : `${tr('wpAddBtn')} (星象推算)`;
         clueBtn.onclick = () => {
-          const clue = computeAstrolabeClue(state.player.pos, state.world.seed);
+          const clue = computeAstrolabeClue(state.player.pos, state.world.seed, settings.language);
           state.waypoints = addWaypoint(state.waypoints, {
             name: clue.name,
             x: clue.x,
@@ -328,7 +345,7 @@ export function createHud(state, settings, callbacks) {
             dim: state.world.activeDim,
           });
           callbacks.resetMinimap();
-          show(clue.name);
+          show(tr('astrolabePinned', { name: clue.name, x: clue.x, z: clue.z }));
         };
         box.append(clueBtn);
       } else {
@@ -402,13 +419,157 @@ export function createHud(state, settings, callbacks) {
     body.append(box);
   }
 
+  function refreshKilnUI() {
+    if (state.modalMode !== 'inventory' || state.activeStation?.kind !== 'kiln' || !kilnRefs || !kilnRefs.box.isConnected) return;
+    const st = state.activeStation;
+    const kiln = ensureKilnEntity(state.world.blockEntities, state.world.activeDim, st.x, st.y, st.z);
+    kilnRefs.head.textContent = `${tr('kilnTitle')} · 🔥 ${Math.round(kiln.burnLeft)}s`;
+    const rule = kiln.input ? SMELT_MAP[kiln.input.id] : null;
+    const pct = rule ? Math.max(0, Math.min(100, Math.round((kiln.progress / rule.time) * 100))) : 0;
+    kilnRefs.barFill.style.width = `${pct}%`;
+    const syncSlot = (btn, lbl, slot) => {
+      const sig = slot ? `${slot.id}:${slot.count}` : 'empty';
+      if (btn.dataset.sig === sig) return;
+      btn.dataset.sig = sig;
+      btn.innerHTML = '';
+      if (slot) decorateSlot(btn, slot, 24);
+      else btn.textContent = lbl;
+    };
+    syncSlot(kilnRefs.inBtn, settings.language === 'en' ? 'Input' : '原料', kiln.input);
+    syncSlot(kilnRefs.fuelBtn, settings.language === 'en' ? 'Fuel' : '燃料', kiln.fuel);
+    syncSlot(kilnRefs.outBtn, settings.language === 'en' ? 'Output' : '產出', kiln.output);
+  }
+
+  function returnCraftGridToInv() {
+    for (let i = 0; i < state.craftGrid.length; i++) {
+      const s = state.craftGrid[i];
+      if (!s) continue;
+      const rem = addItem(state.inventory, s.id, s.count || 1, s);
+      if (rem > 0) callbacks.onOverflowDrop?.({ ...s, count: rem });
+      state.craftGrid[i] = null;
+    }
+  }
+
+  function shiftTransferFromInv(i) {
+    const src = state.inventory[i];
+    if (!src) return false;
+    const st = state.activeStation;
+    const dim = state.world.activeDim;
+    if (st?.kind === 'chest') {
+      const chest = ensureChestEntity(state.world.blockEntities, dim, st.x, st.y, st.z);
+      if (quickTransferSlot(state.inventory, i, chest.slots)) {
+        state.world.blockEntities.set(dim, st.x, st.y, st.z, chest);
+        return true;
+      }
+      show(tr('invFull'));
+      return false;
+    }
+    if (st?.kind === 'kiln') {
+      const kiln = ensureKilnEntity(state.world.blockEntities, dim, st.x, st.y, st.z);
+      const mergeInto = (k) => {
+        const cur = kiln[k];
+        if (!cur) {
+          kiln[k] = { ...src };
+          state.inventory[i] = null;
+          return true;
+        }
+        if (cur.id === src.id && cur.count < MAX_STACK && !(src.affixes?.length)) {
+          const mv = Math.min(src.count, MAX_STACK - cur.count);
+          cur.count += mv;
+          src.count -= mv;
+          if (src.count <= 0) state.inventory[i] = null;
+          return mv > 0;
+        }
+        return false;
+      };
+      if (SMELT_MAP[src.id] && mergeInto('input')) {
+        state.world.blockEntities.set(dim, st.x, st.y, st.z, kiln);
+        return true;
+      }
+      if (FUEL_BURN[src.id] && mergeInto('fuel')) {
+        state.world.blockEntities.set(dim, st.x, st.y, st.z, kiln);
+        return true;
+      }
+    }
+    const targetStart = i < 9 ? 9 : 0;
+    const targetEnd = i < 9 ? state.inventory.length : 9;
+    let moved = false;
+    for (let j = targetStart; j < targetEnd && state.inventory[i]; j++) {
+      const dst = state.inventory[j];
+      if (dst && dst.id === src.id && !(src.affixes?.length) && !(dst.affixes?.length) && dst.count < MAX_STACK) {
+        const mv = Math.min(src.count, MAX_STACK - dst.count);
+        dst.count += mv;
+        src.count -= mv;
+        if (src.count <= 0) state.inventory[i] = null;
+        moved = true;
+      }
+    }
+    for (let j = targetStart; j < targetEnd && state.inventory[i]; j++) {
+      if (!state.inventory[j]) {
+        state.inventory[j] = state.inventory[i];
+        state.inventory[i] = null;
+        moved = true;
+        break;
+      }
+    }
+    return moved;
+  }
+
+  function splitInvSlot(i) {
+    if (state.invSwapIdx >= 0 && state.invSwapIdx !== i && state.inventory[state.invSwapIdx]) {
+      const src = state.inventory[state.invSwapIdx];
+      const dst = state.inventory[i];
+      if (!dst) {
+        const one = { ...src, count: 1 };
+        if (Array.isArray(src.affixes)) one.affixes = [...src.affixes];
+        state.inventory[i] = one;
+        src.count--;
+        if (src.count <= 0) {
+          state.inventory[state.invSwapIdx] = null;
+          state.invSwapIdx = -1;
+        }
+        return true;
+      }
+      if (dst.id === src.id && !(src.affixes?.length) && !(dst.affixes?.length) && dst.count < MAX_STACK) {
+        dst.count++;
+        src.count--;
+        if (src.count <= 0) {
+          state.inventory[state.invSwapIdx] = null;
+          state.invSwapIdx = -1;
+        }
+        return true;
+      }
+      return false;
+    }
+    const s = state.inventory[i];
+    if (!s || s.count <= 1) return false;
+    const emptyIdx = state.inventory.findIndex((x, idx) => !x && idx !== i);
+    if (emptyIdx < 0) {
+      show(tr('invFull'));
+      return false;
+    }
+    const take = Math.floor(s.count / 2);
+    s.count -= take;
+    state.inventory[emptyIdx] = { ...s, count: take };
+    state.invSwapIdx = emptyIdx;
+    return true;
+  }
+
   function renderInvModal() {
     const body = $('invBody');
+    const prevFocus = document.activeElement;
+    const focusRole = prevFocus?.dataset?.role || '';
+    const selStart = typeof prevFocus?.selectionStart === 'number' ? prevFocus.selectionStart : null;
+    const selEnd = typeof prevFocus?.selectionEnd === 'number' ? prevFocus.selectionEnd : null;
+    const prevList = body.querySelector('[data-role="recipe-list"]');
+    const savedScroll = prevList ? prevList.scrollTop : (state._recipeScrollTop || 0);
+    kilnRefs = null;
+
     body.innerHTML = '';
 
-    if (state.activeStation) {
+    if (state.activeStation && (state.activeStation.kind === 'sign' || state.activeStation.kind === 'portal')) {
       renderStationSection(body, state.activeStation);
-      if (state.activeStation.kind === 'sign' || state.activeStation.kind === 'portal') return;
+      return;
     }
 
     tooltip.hide();
@@ -433,6 +594,7 @@ export function createHud(state, settings, callbacks) {
       }
       const sInp = document.createElement('input');
       sInp.className = 'field';
+      sInp.dataset.role = 'picker-search';
       sInp.style.marginBottom = '10px';
       sInp.placeholder = tr('pickerSearchPlaceholder');
       sInp.value = state.pickerQuery || '';
@@ -477,16 +639,216 @@ export function createHud(state, settings, callbacks) {
       sInp.oninput = () => { state.pickerQuery = sInp.value; populatePicker(); };
       body.append(tabs, sInp, grid);
       populatePicker();
+      if (focusRole === 'picker-search') {
+        sInp.focus({ preventScroll: true });
+        if (selStart !== null) sInp.setSelectionRange(selStart, selEnd);
+      }
       return;
     }
 
     $('invTitle').textContent = state.activeStation?.kind === 'artisan' ? bName(B.ArtisanBench) : tr('invTitle');
 
-    // 1. 護甲與飾品槽位
+    const workspace = document.createElement('div');
+    workspace.className = 'inv-workspace';
+    const leftCol = document.createElement('div');
+    leftCol.className = 'inv-col-left';
+    const rightCol = document.createElement('div');
+    rightCol.className = 'inv-col-right';
+    workspace.append(leftCol, rightCol);
+    body.append(workspace);
+
+    if (state.activeStation) {
+      renderStationSection(leftCol, state.activeStation);
+    }
+
+    // 1. 自由合成格（隨身 2×2 / 手藝台 3×3）與結果預覽 + 清空合成格
+    const gSize = state.activeStation?.kind === 'artisan' ? 3 : 2;
+    const bench = document.createElement('div');
+    bench.className = 'craft-bench';
+    const cGrid = document.createElement('div');
+    cGrid.className = gSize === 3 ? 'craft-grid-3' : 'craft-grid-2';
+
+    const subGrid = [];
+    for (let r = 0; r < gSize; r++) {
+      for (let c = 0; c < gSize; c++) {
+        const gIdx = r * gSize + c;
+        subGrid.push(state.craftGrid[gIdx] || null);
+        const slot = state.craftGrid[gIdx];
+        const cellBtn = document.createElement('button');
+        cellBtn.className = 'inv-slot';
+        if (slot) decorateSlot(cellBtn, slot, 22);
+        cellBtn.onclick = () => {
+          if (slot) {
+            const rem = addItem(state.inventory, slot.id, slot.count || 1, slot);
+            if (rem > 0) {
+              slot.count = rem;
+              show(tr('invFull'));
+              return;
+            }
+            state.craftGrid[gIdx] = null;
+          } else if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx]) {
+            const src = state.inventory[state.invSwapIdx];
+            const taken = { ...src, count: 1 };
+            if (Array.isArray(src.affixes)) taken.affixes = [...src.affixes];
+            state.craftGrid[gIdx] = taken;
+            src.count--;
+            if (src.count <= 0) {
+              state.inventory[state.invSwapIdx] = null;
+              state.invSwapIdx = -1;
+            }
+          }
+          renderHotbar();
+          renderInvModal();
+        };
+        cellBtn.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx]) {
+            const src = state.inventory[state.invSwapIdx];
+            const cur = state.craftGrid[gIdx];
+            if (!cur) {
+              const taken = { ...src, count: 1 };
+              if (Array.isArray(src.affixes)) taken.affixes = [...src.affixes];
+              state.craftGrid[gIdx] = taken;
+              src.count--;
+            } else if (cur.id === src.id && !(src.affixes?.length) && !(cur.affixes?.length) && cur.count < MAX_STACK) {
+              cur.count++;
+              src.count--;
+            } else {
+              return;
+            }
+            if (src.count <= 0) {
+              state.inventory[state.invSwapIdx] = null;
+              state.invSwapIdx = -1;
+            }
+          } else if (slot && slot.count > 1) {
+            const mv = Math.floor(slot.count / 2);
+            const rem = addItem(state.inventory, slot.id, mv, slot);
+            const moved = mv - rem;
+            if (moved <= 0) { show(tr('invFull')); return; }
+            slot.count -= moved;
+          } else if (slot) {
+            const rem = addItem(state.inventory, slot.id, slot.count || 1, slot);
+            if (rem > 0) { show(tr('invFull')); return; }
+            state.craftGrid[gIdx] = null;
+          } else {
+            return;
+          }
+          renderHotbar();
+          renderInvModal();
+        });
+        cGrid.append(cellBtn);
+      }
+    }
+
+    const matched = matchGrid(subGrid, gSize, gSize === 3);
+    const outBtn = document.createElement('button');
+    outBtn.className = 'inv-slot pick';
+    outBtn.style.width = '50px';
+    if (matched) {
+      decorateSlot(outBtn, { id: matched.out[0], count: matched.out[1] }, 26);
+      outBtn.onclick = (e) => {
+        const maxCraft = e.shiftKey ? 64 : 1;
+        let made = 0;
+        for (let k = 0; k < maxCraft; k++) {
+          const curSlice = [];
+          for (let i = 0; i < gSize * gSize; i++) curSlice.push(state.craftGrid[i] || null);
+          const curMatch = matchGrid(curSlice, gSize, gSize === 3);
+          if (!curMatch || curMatch.id !== matched.id) break;
+          const sim = state.inventory.map(s => (s ? { ...s } : null));
+          if (addItem(sim, curMatch.out[0], curMatch.out[1]) !== 0) {
+            if (made === 0) show(tr('invFull'));
+            break;
+          }
+          addItem(state.inventory, curMatch.out[0], curMatch.out[1]);
+          for (let i = 0; i < gSize * gSize; i++) {
+            const cSlot = state.craftGrid[i];
+            if (!cSlot) continue;
+            cSlot.count--;
+            if (cSlot.count <= 0) state.craftGrid[i] = null;
+          }
+          made++;
+        }
+        if (made > 0) {
+          renderHotbar();
+          renderInvModal();
+        }
+      };
+    } else {
+      outBtn.textContent = '→';
+    }
+    const clearBtn = document.createElement('button');
+    clearBtn.className = 'mini';
+    clearBtn.textContent = tr('clearGridBtn');
+    clearBtn.disabled = !state.craftGrid.some(Boolean);
+    clearBtn.onclick = () => {
+      returnCraftGridToInv();
+      renderHotbar();
+      renderInvModal();
+    };
+    bench.append(cGrid, outBtn, clearBtn);
+    leftCol.append(bench);
+
+    // 2. 背包 36 格（支援點擊交換、Shift+Click 快速轉移、右鍵半組拆分）
+    const tip = document.createElement('div');
+    tip.className = 'inv-sep';
+    tip.textContent = state.invSwapIdx >= 0 ? tr('invSwapTip') : tr('invTip');
+    leftCol.append(tip);
+
+    const grid = document.createElement('div');
+    grid.className = 'inv-grid';
+    for (let i = 0; i < state.inventory.length; i++) {
+      const s = state.inventory[i];
+      const btn = document.createElement('button');
+      btn.className = 'inv-slot';
+      if (i < 9) btn.classList.add('hot');
+      if (state.invSwapIdx === i) btn.classList.add('pick');
+      btn.setAttribute('aria-label', s ? `${bName(s.id)} × ${s.count}` : tr('emptySlot'));
+      if (s) decorateSlot(btn, s, 26);
+      btn.onclick = (e) => {
+        if (e.shiftKey && state.inventory[i]) {
+          if (shiftTransferFromInv(i)) {
+            state.invSwapIdx = -1;
+            renderHotbar();
+            renderInvModal();
+          }
+          return;
+        }
+        if (state.invSwapIdx < 0) {
+          if (state.inventory[i]) state.invSwapIdx = i;
+        } else if (state.invSwapIdx === i) {
+          state.invSwapIdx = -1;
+        } else {
+          const aSlot = state.inventory[state.invSwapIdx], bSlot = state.inventory[i];
+          if (aSlot && bSlot && aSlot.id === bSlot.id && !(aSlot.affixes?.length) && !(bSlot.affixes?.length) && bSlot.count < MAX_STACK) {
+            const mv = Math.min(aSlot.count, MAX_STACK - bSlot.count);
+            bSlot.count += mv;
+            aSlot.count -= mv;
+            if (aSlot.count <= 0) state.inventory[state.invSwapIdx] = null;
+          } else {
+            state.inventory[state.invSwapIdx] = bSlot;
+            state.inventory[i] = aSlot;
+          }
+          state.invSwapIdx = -1;
+        }
+        renderHotbar();
+        renderInvModal();
+      };
+      btn.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if (splitInvSlot(i)) {
+          renderHotbar();
+          renderInvModal();
+        }
+      });
+      grid.append(btn);
+    }
+    leftCol.append(grid);
+
+    // 3. 護甲與飾品槽位
     const eqHead = document.createElement('div');
     eqHead.className = 'inv-sep';
     eqHead.textContent = tr('equipHead');
-    body.append(eqHead);
+    leftCol.append(eqHead);
 
     const EQUIP_NAMES = settings.language === 'en'
       ? { head: 'Head', chest: 'Chest', legs: 'Legs', feet: 'Feet', acc1: 'Acc 1', acc2: 'Acc 2' }
@@ -531,121 +893,14 @@ export function createHud(state, settings, callbacks) {
       };
       eqRow.append(b);
     }
-    body.append(eqRow);
+    leftCol.append(eqRow);
 
-    // 2. 背包 36 格
-    const tip = document.createElement('div');
-    tip.className = 'inv-sep';
-    tip.textContent = state.invSwapIdx >= 0 ? tr('invSwapTip') : tr('invTip');
-    body.append(tip);
+    // 4. 右欄：完整可捲動藍圖配方書（7 頁籤 + 工作站標籤 + 搜尋 + 投入窯爐 / ×1 / ×5 / Max）
+    const rHead = document.createElement('div');
+    rHead.className = 'inv-sep';
+    rHead.textContent = tr('craftHead');
+    rightCol.append(rHead);
 
-    const grid = document.createElement('div');
-    grid.className = 'inv-grid';
-    for (let i = 0; i < state.inventory.length; i++) {
-      const s = state.inventory[i];
-      const btn = document.createElement('button');
-      btn.className = 'inv-slot';
-      if (i < 9) btn.classList.add('hot');
-      if (state.invSwapIdx === i) btn.classList.add('pick');
-      btn.setAttribute('aria-label', s ? `${bName(s.id)} × ${s.count}` : tr('emptySlot'));
-      if (s) decorateSlot(btn, s, 26);
-      btn.onclick = () => {
-        if (state.invSwapIdx < 0) {
-          if (state.inventory[i]) state.invSwapIdx = i;
-        } else if (state.invSwapIdx === i) {
-          state.invSwapIdx = -1;
-        } else {
-          const aSlot = state.inventory[state.invSwapIdx], bSlot = state.inventory[i];
-          if (aSlot && bSlot && aSlot.id === bSlot.id && !(aSlot.affixes?.length) && !(bSlot.affixes?.length) && bSlot.count < MAX_STACK) {
-            const mv = Math.min(aSlot.count, MAX_STACK - bSlot.count);
-            bSlot.count += mv;
-            aSlot.count -= mv;
-            if (aSlot.count <= 0) state.inventory[state.invSwapIdx] = null;
-          } else {
-            state.inventory[state.invSwapIdx] = bSlot;
-            state.inventory[i] = aSlot;
-          }
-          state.invSwapIdx = -1;
-        }
-        renderHotbar();
-        renderInvModal();
-      };
-      grid.append(btn);
-    }
-    body.append(grid);
-
-    // 3. 自由合成格（隨身 2×2 / 手藝台 3×3）與結果預覽
-    const cHead = document.createElement('div');
-    cHead.className = 'inv-sep';
-    cHead.textContent = tr('craftHead');
-    body.append(cHead);
-
-    const gSize = state.activeStation?.kind === 'artisan' ? 3 : 2;
-    const bench = document.createElement('div');
-    bench.className = 'craft-bench';
-    const cGrid = document.createElement('div');
-    cGrid.className = gSize === 3 ? 'craft-grid-3' : 'craft-grid-2';
-
-    const subGrid = [];
-    for (let r = 0; r < gSize; r++) {
-      for (let c = 0; c < gSize; c++) {
-        const gIdx = r * gSize + c;
-        subGrid.push(state.craftGrid[gIdx] || null);
-        const slot = state.craftGrid[gIdx];
-        const cellBtn = document.createElement('button');
-        cellBtn.className = 'inv-slot';
-        if (slot) decorateSlot(cellBtn, slot, 22);
-        cellBtn.onclick = () => {
-          if (slot) {
-            const rem = addItem(state.inventory, slot.id, slot.count || 1, slot);
-            if (rem > 0) {
-              slot.count = rem;
-              show(tr('invFull'));
-              return;
-            }
-            state.craftGrid[gIdx] = null;
-          } else if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx]) {
-            const src = state.inventory[state.invSwapIdx];
-            const taken = { ...src, count: 1 };
-            if (Array.isArray(src.affixes)) taken.affixes = [...src.affixes];
-            state.craftGrid[gIdx] = taken;
-            src.count--;
-            if (src.count <= 0) {
-              state.inventory[state.invSwapIdx] = null;
-              state.invSwapIdx = -1;
-            }
-          }
-          renderHotbar();
-          renderInvModal();
-        };
-        cGrid.append(cellBtn);
-      }
-    }
-
-    const matched = matchGrid(subGrid, gSize, gSize === 3);
-    const outBtn = document.createElement('button');
-    outBtn.className = 'inv-slot pick';
-    outBtn.style.width = '50px';
-    if (matched) {
-      decorateSlot(outBtn, { id: matched.out[0], count: matched.out[1] }, 26);
-      outBtn.onclick = () => {
-        const sim = state.inventory.map(s => (s ? { ...s } : null));
-        if (addItem(sim, matched.out[0], matched.out[1]) === 0) {
-          addItem(state.inventory, matched.out[0], matched.out[1]);
-          for (let i = 0; i < gSize * gSize; i++) state.craftGrid[i] = null;
-          renderHotbar();
-          renderInvModal();
-        } else {
-          show(tr('invFull'));
-        }
-      };
-    } else {
-      outBtn.textContent = '→';
-    }
-    bench.append(cGrid, outBtn);
-    body.append(bench);
-
-    // 4. 分類藍圖配方書（7 頁籤 + 搜尋 + 自動填入 + ×1/×5/全部）
     const tabs = document.createElement('div');
     tabs.className = 'craft-tabs';
     const tabMap = {
@@ -661,17 +916,19 @@ export function createHud(state, settings, callbacks) {
       tb.onclick = () => {
         state.recipeCat = cat;
         for (const [c2, b2] of rTabBtns) b2.classList.toggle('active', c2 === cat);
+        state._recipeScrollTop = 0;
         populateRecipes();
       };
       rTabBtns.push([cat, tb]);
       tabs.append(tb);
     }
-    body.append(tabs);
+    rightCol.append(tabs);
 
     const toolsRow = document.createElement('div');
     toolsRow.className = 'craft-tools';
     const sInp = document.createElement('input');
     sInp.className = 'field';
+    sInp.dataset.role = 'recipe-search';
     sInp.placeholder = tr('searchPlaceholder');
     sInp.value = state.recipeQuery || '';
     const fChkLabel = document.createElement('label');
@@ -682,10 +939,21 @@ export function createHud(state, settings, callbacks) {
     fChk.checked = Boolean(state.recipeCraftableOnly);
     fChkLabel.append(fChk, ` ${tr('craftableOnly')}`);
     toolsRow.append(sInp, fChkLabel);
-    body.append(toolsRow);
+    rightCol.append(toolsRow);
 
     const cList = document.createElement('div');
     cList.className = 'craft-list';
+    cList.dataset.role = 'recipe-list';
+    cList.addEventListener('scroll', () => { state._recipeScrollTop = cList.scrollTop; });
+
+    const stKind = state.activeStation?.kind || null;
+    const stationLabelFor = (req) => (
+      req === 'artisan' ? tr('stationArtisan')
+        : req === 'kiln' ? tr('stationKiln')
+        : req === 'cauldron' ? tr('stationCauldron')
+        : tr('stationHand')
+    );
+
     const populateRecipes = () => {
       tooltip.hide();
       cList.innerHTML = '';
@@ -699,7 +967,7 @@ export function createHud(state, settings, callbacks) {
         lang: settings.language,
       });
 
-      for (const r of filtered.slice(0, 40)) {
+      for (const r of filtered) {
         const row = document.createElement('div');
         row.className = 'craft-item';
         const left = document.createElement('div');
@@ -709,9 +977,14 @@ export function createHud(state, settings, callbacks) {
         textWrap.style.minWidth = '0';
         const title = document.createElement('div');
         title.textContent = `${bName(r.out[0])} ×${r.out[1]}`;
+        const stationOk = canCraftAtStation(r, stKind);
+        const badge = document.createElement('span');
+        badge.className = 'station-badge' + ((r.station !== 'pocket' && !stationOk) ? ' req' : '');
+        badge.textContent = stationLabelFor(r.station);
+        title.append(badge);
         const costLine = document.createElement('div');
         costLine.className = 'craft-cost';
-        costLine.textContent = r.cost.map(([id, q]) => `${bName(id)} ${countItem(state.inventory, id)}/${q}`).join(' + ');
+        costLine.textContent = r.cost.map(([id, q]) => `${bName(id)} ${countRecipeIngredient(state.inventory, id, r)}/${q}`).join(' + ');
         textWrap.append(title, costLine);
         left.append(textWrap);
         bindTooltip(left, r.out[0], null);
@@ -719,55 +992,95 @@ export function createHud(state, settings, callbacks) {
         const acts = document.createElement('div');
         acts.className = 'craft-item-acts';
         const can = canCraftRecipe(state.inventory, r);
-        const fillBtn = document.createElement('button');
-        fillBtn.textContent = tr('fillGridBtn');
-        fillBtn.disabled = !can;
-        fillBtn.onclick = () => {
-          const filled = autoFillGrid(state.inventory, r, gSize);
-          if (filled.some(Boolean)) {
-            for (let i = 0; i < gSize * gSize; i++) {
-              const old = state.craftGrid[i];
-              if (old) {
-                const rem = addItem(state.inventory, old.id, old.count || 1, old);
-                if (rem > 0) callbacks.onOverflowDrop?.({ ...old, count: rem });
+
+        if (r.station === 'kiln') {
+          if (stKind === 'kiln') {
+            const loadBtn = document.createElement('button');
+            loadBtn.textContent = tr('loadKilnBtn');
+            const [wantId] = r.cost[0];
+            const kEnt = ensureKilnEntity(state.world.blockEntities, state.world.activeDim, state.activeStation.x, state.activeStation.y, state.activeStation.z);
+            const grp = ingredientGroup(wantId, r) || [wantId];
+            const availId = grp.find(gid => countItem(state.inventory, gid) > 0 && (!kEnt.input || (kEnt.input.id === gid && kEnt.input.count < MAX_STACK)));
+            loadBtn.disabled = !availId;
+            loadBtn.onclick = () => {
+              const curK = ensureKilnEntity(state.world.blockEntities, state.world.activeDim, state.activeStation.x, state.activeStation.y, state.activeStation.z);
+              for (const gid of grp) {
+                if (curK.input && curK.input.id !== gid) continue;
+                for (let idx = 0; idx < state.inventory.length; idx++) {
+                  const slot = state.inventory[idx];
+                  if (!slot || slot.id !== gid) continue;
+                  const space = curK.input ? (MAX_STACK - curK.input.count) : MAX_STACK;
+                  if (space <= 0) break;
+                  const mv = Math.min(slot.count, space);
+                  if (!curK.input) curK.input = { id: gid, count: mv };
+                  else curK.input.count += mv;
+                  slot.count -= mv;
+                  if (slot.count <= 0) state.inventory[idx] = null;
+                }
+                if (curK.input?.id === gid) break;
               }
-              state.craftGrid[i] = filled[i];
-              if (filled[i]) {
-                for (let k = 0; k < state.inventory.length; k++) {
-                  if (state.inventory[k] && state.inventory[k].id === filled[i].id) {
-                    state.inventory[k].count--;
-                    if (state.inventory[k].count <= 0) state.inventory[k] = null;
-                    break;
+              state.world.blockEntities.set(state.world.activeDim, state.activeStation.x, state.activeStation.y, state.activeStation.z, curK);
+              renderHotbar();
+              renderInvModal();
+              show(tr('kilnLoaded'));
+            };
+            acts.append(loadBtn);
+          }
+        } else {
+          if (r.station === 'pocket' || (r.station === 'artisan' && gSize === 3)) {
+            const fillBtn = document.createElement('button');
+            fillBtn.textContent = tr('fillGridBtn');
+            fillBtn.disabled = !can;
+            fillBtn.onclick = () => {
+              returnCraftGridToInv();
+              const filled = autoFillGrid(state.inventory, r, gSize);
+              if (filled.some(Boolean)) {
+                for (let i = 0; i < gSize * gSize; i++) {
+                  state.craftGrid[i] = filled[i];
+                  if (filled[i]) {
+                    for (let k = 0; k < state.inventory.length; k++) {
+                      if (state.inventory[k] && state.inventory[k].id === filled[i].id) {
+                        state.inventory[k].count--;
+                        if (state.inventory[k].count <= 0) state.inventory[k] = null;
+                        break;
+                      }
+                    }
                   }
                 }
               }
-            }
-            renderHotbar();
-            renderInvModal();
-          }
-        };
-        acts.append(fillBtn);
-        for (const [lbl, cnt] of [['×1', 1], ['×5', 5], ['Max', 64]]) {
-          const cb = document.createElement('button');
-          cb.textContent = lbl;
-          cb.disabled = !can;
-          cb.onclick = () => {
-            if (craftBatch(state.inventory, r, cnt) > 0) {
               renderHotbar();
               renderInvModal();
-            }
-          };
-          acts.append(cb);
+            };
+            acts.append(fillBtn);
+          }
+          for (const [lbl, cnt] of [['×1', 1], ['×5', 5], ['Max', 64]]) {
+            const cb = document.createElement('button');
+            cb.textContent = lbl;
+            cb.disabled = !(can && stationOk);
+            if (can && !stationOk) cb.title = tr('needStation', { station: stationLabelFor(r.station) });
+            cb.onclick = () => {
+              if (craftBatch(state.inventory, r, cnt) > 0) {
+                renderHotbar();
+                renderInvModal();
+              }
+            };
+            acts.append(cb);
+          }
         }
         row.append(left, acts);
         cList.append(row);
       }
     };
 
-    sInp.oninput = () => { state.recipeQuery = sInp.value; populateRecipes(); };
-    fChk.onchange = () => { state.recipeCraftableOnly = fChk.checked; populateRecipes(); };
-    body.append(cList);
+    sInp.oninput = () => { state.recipeQuery = sInp.value; state._recipeScrollTop = 0; populateRecipes(); };
+    fChk.onchange = () => { state.recipeCraftableOnly = fChk.checked; state._recipeScrollTop = 0; populateRecipes(); };
+    rightCol.append(cList);
     populateRecipes();
+    cList.scrollTop = savedScroll;
+    if (focusRole === 'recipe-search') {
+      sInp.focus({ preventScroll: true });
+      if (selStart !== null) sInp.setSelectionRange(selStart, selEnd);
+    }
   }
 
   function openInventory(station = null) {
@@ -787,14 +1100,8 @@ export function createHud(state, settings, callbacks) {
   function closeInventory(resume = true) {
     tooltip.hide();
     // 關閉時把未製作的合成格物品還回背包，滿格則掉落於玩家腳邊
-    for (let i = 0; i < state.craftGrid.length; i++) {
-      const s = state.craftGrid[i];
-      if (s) {
-        const rem = addItem(state.inventory, s.id, s.count || 1, s);
-        if (rem > 0) callbacks.onOverflowDrop?.({ ...s, count: rem });
-        state.craftGrid[i] = null;
-      }
-    }
+    returnCraftGridToInv();
+    kilnRefs = null;
     state.activeStation = null;
     state.modalMode = null;
     if ($('invDialog').open) $('invDialog').close();
@@ -992,6 +1299,7 @@ export function createHud(state, settings, callbacks) {
     syncModeUI,
     resetMining,
     renderInvModal,
+    refreshKilnUI,
     openInventory,
     closeInventory,
     renderWpModal,

@@ -28,7 +28,7 @@ test('所有生態域皆有繁中／英文名稱', () => {
   const zhBiomes = Object.keys(BIOMES['zh-Hant']).sort();
   const enBiomes = Object.keys(BIOMES.en).sort();
   assert.deepEqual(enBiomes, zhBiomes);
-  assert.equal(zhBiomes.length, 14);
+  assert.equal(zhBiomes.length, 21);
   for (const id of zhBiomes) {
     assert.ok(localizedBiomeName(id, 'zh-Hant').length > 0);
     assert.ok(localizedBiomeName(id, 'en').length > 0);

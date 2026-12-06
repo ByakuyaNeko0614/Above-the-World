@@ -18,22 +18,19 @@ A lightweight, zero-dependency procedural voxel sandbox exploration game for the
 
 ## 功能亮點 / Features
 
-- **地形生成 v3（`gen: 3`）**：世界高度 192、海平面 64，包含 **14 種生態域**（深海、海洋、沙灘、沼澤、針葉雪原、高山雪峰、惡地峽谷、沙漠、熱帶莽原、熱帶雨林、櫻花林、白樺林、橡樹森林、草原）、蜿蜒河流、深板岩層與大型拱形深層洞窟，以及金礦／鑽石礦／發光晶石等礦脈。
-- **視覺、光影與生態氛圍**：**36 種**程序繪製貼圖方塊（8×6 圖集）、Cutout 透明樹葉／玻璃、半透明動態波光水體、水下青藍視野與地底洞窟氛圍、逐頂點環境光遮蔽（AO）、日夜循環（太陽／月亮／夜空繁星／天空霧色漸變）、高空飄動雲層（y=176），以及天空鳥群、深海魚群與方塊破壞／濺水粒子特效。
-- **HUD 生態標示、小地圖與地標導航**：羅盤與效能面板即時顯示所在生態域；右上角 128×128 即時俯視小地圖（`M` 隱藏／顯示）支援高程、坡度與 24 格水深著色；按 `B` 管理最多 32 個自訂顏色地標（超出範圍顯示邊緣方向箭頭，自由創造模式支援傳送），隨存檔保留。
-- **雙遊玩模式**：
-  - **自由創造（Creative）**：無限方塊、方塊選擇器（`E`）、飛行模式（`F`／`Space`／`C`）、滑鼠中鍵吸取方塊。
-  - **生存探索（Survival）**：36 格物品欄（9 熱鍵 + 27 背包）、方塊硬度長按挖掘進度環、13 組簡易合成配方、生命值／摔落傷害／水中氧氣與溺水／自動回血／重生。
-- **存檔與設定**：localStorage 自動存檔、「我的世界」管理清單（繼續／改名／刪除／匯出與匯入 `.horizon.json`）、視野（FOV）／靈敏度／反轉 Y 軸／主音量／區塊半徑（1–8，預設 4）／霧化距離（遠距／標準／關閉）／解析度／語言切換／降低動態效果。
-- **WebAudio 即時合成音效**：7 種材質破壞／放置音效、腳步聲、濺水聲、白天微風與夜晚蟋蟀環境音，無外部音檔。
-- **觸控與無障礙**：自動偵測觸控裝置（或加上 `?touch=1` 預覽）顯示虛擬搖桿與動作按鈕；支援鍵盤焦點管理、`F1` 隱藏 HUD、`F2` 截圖下載、`F3` 切換效能面板。
-- **背景執行緒優化**：Web Worker 背景執行地形生成與網格化，搭配頂點壓縮（`Int16` 位置、`Uint8` UV/AO、`Uint16` 索引），顯著降低主執行緒停頓與 GPU 記憶體佔用。
+- **地形生成 v4（`gen: 4`）**：世界高度 192、海平面 64，共 **21 種生態域**（14 種自然生態域＋星螢蕈林、玄武晶柱海灣、浮石風谷、琉璃鹽漠、沉沒古星城、緋紅竹海溫泉、琥珀巨樹冠層）、`12×12` 區域跨區塊地表遺跡與地下試煉迷宮地城、蜿蜒河流、深板岩層與深層拱形洞窟。
+- **原創材質風格與四段 WebGL 2 光影**：**77 種方塊（ID `0..76`）**搭配 `8×12` Albedo／Emissive／Material 三通道程序圖集、3 套內建風格（青嵐水墨／星塵幾何／暖陶繪本）與 `.horizon-pack.json` 匯入；支援 **Low／Medium／High／Ultra** 四段光影（16-bit 真體素天光＋RGB 彩色光照、大氣 Sky Dome／雙月極光、水深焦散與 Fresnel 反光、1024×1024 PCF 軟陰影、Bloom 泛光與 God Rays）以及四季天候（晴朗／山嵐／雨雪／雷暴／沙塵暴／星塵雨）。
+- **深度合成、物理與共鳴晶能自動化**：獨立道具樹（ID `1000..1077`）、**94 組配方**（2×2／3×3 自由合成與 7 頁籤配方書）、5 大工藝工作站＋27 格儲物箱／告示牌／床鋪；重砂坍塌、節流流體（水遇熔岩生黑曜石）、3D 物理掉落物／拋射物、地平線滑翔翼＋24 格鉤索與無線光束共鳴邏輯網路。
+- **HUD 生態標示、小地圖與地標導航**：羅盤與效能面板即時顯示雙語生態域與音樂狀態；右上角 128×128 即時俯視小地圖（`M` 隱藏／顯示）支援高程、坡度與 24 格水深著色；按 `B` 管理最多 32 個自訂顏色地標（自由創造可傳送），隨 v2 存檔保留。
+- **雙遊玩模式與生理生存**：支援自由創造（飛行 `F`/`Space`/`C`、方塊選擇器）與經典／完整生理生存（生命、飽食度、冷暖體溫、氧氣、工具階級與裝備強化詞條）。
+- **存檔、音效與適應配樂**：localStorage＋IndexedDB 鏡像備援與 `v1→v2` 自動遷移、`.horizon.json` 世界匯出入、WebAudio 即時合成音效與五聲音階適應配樂（含洞窟延遲混響）、觸控介面（`?touch=1`）與 1–4 執行緒 Web Worker 視錐優先串流。
 
 ### English Summary
 
-- **Terrain v3 (`gen: 3`)**: `192`-block world height and `SEA = 64` with **14 biomes** (Deep Ocean, Ocean, Beach, Swamp, Snowy Taiga, Alpine Peaks, Badlands, Desert, Savanna, Jungle, Cherry Grove, Birch Forest, Oak Forest, Plains), winding rivers, deep slate strata, vaulted underground caverns, and Gold / Diamond / Glow Crystal ores.
-- **Visuals, Atmosphere & Wildlife**: **36** procedural blocks (`8×6` atlas), vertex AO, day/night cycle with sun/moon/stars & drifting clouds (`y=176`), water shimmer, underwater tint & deep-cavern fog, configurable fog distance (`Far` / `Normal` / `Off`), plus soaring birds, ocean fish, and break/splash particles.
-- **Navigation & Modes**: Live HUD biome badge on compass and stats, toggleable `128×128` minimap (`M`), colored waypoints (`B`, Creative teleport, saved per world), Creative & Survival modes (`36`-slot inventory, `13` recipes, health/oxygen), WebAudio procedural SFX, touch controls, and Web Worker chunk streaming.
+- **Terrain v4 (`gen: 4`)**: `192`-block height and `SEA = 64` across **21 biomes** (14 natural biomes + 7 original fantasy biomes including Luminescent Mycelia, Basalt Prism Coast, Wind-Carved Spires, Glass Salt Flats, Sunken Astrolabe Ruins, Crimson Bamboo Springs, and Amber Canopy), cross-chunk ruins & underground dungeons (`12×12` region grid) with procedural loot chests.
+- **Stylized Texture Packs & Tiered WebGL 2 Shaders**: **77 blocks** on an `8×12` Albedo/Emissive/Material atlas with 3 built-in styles (`16×16` / `32×32`) + `.horizon-pack.json` import, **16-bit RGB voxel lighting**, and **Low / Medium / High / Ultra** shader tiers (Sky Dome, Twin Moons, Aurora, stylized water caustics, 1024×1024 PCF sun shadows, Bloom & God Rays) plus 7 dynamic weather modes across a 4-season cycle.
+- **Deep Crafting, Physics & Resonance Automation**: Separate items (`1000..1077`), **94 recipes** (2×2 & 3×3 crafting, 7-tab blueprint book), 5 crafting stations, falling blocks, water/lava Obsidian chemistry, 3D pickups & projectiles, Horizon Glider + 24-block Grapple, and wireless beam Resonance logic networks.
+- **Audio, Navigation & Zero-Dependency Build**: Procedural WebAudio SFX + adaptive pentatonic music with cave reverb, bilingual `zh-Hant`/`en` HUD, `128×128` minimap (`M`), colored waypoints (`B`), Creative & Survival physiology, v2 IndexedDB-backed saves, touch UI, and a 1–4 worker streaming pool bundled into a single offline `index.html`.
 
 ---
 
@@ -68,7 +65,7 @@ node tools/serve.mjs      # 啟動開發伺服器：
                           #   http://localhost:5173/src/index.html（開發版）
 ```
 
-> 加上 `?debug` 參數可開啟畫面右下角除錯資訊面板與 `window.horizonDebug` API；加上 `?touch=1` 可在桌機測試觸控介面。
+> 加上 `?debug` 參數可開啟畫面右下角除錯資訊面板與 `window.horizonDiagnostics()` API；加上 `?touch=1` 可在桌機測試觸控介面。
 
 ---
 
@@ -77,17 +74,24 @@ node tools/serve.mjs      # 啟動開發伺服器：
 ```
 index.html                     打包產物（直接離線遊玩，亦為 GitHub Pages 入口）
 src/                           原始碼（ES modules）
-  constants.js / blocks.js     版本、世界常數（192 高度／64 海平面）與 36 種方塊登錄表
-  noise.js / worldgen.js       2D/3D 雜訊、14 種生態域、深層洞穴、礦脈與出生點搜尋
-  world.js / save.js           區塊狀態管理與存檔序列化／驗證
-  mesh.js / textures.js        壓縮頂點網格化（含 AO）與 8×6 程序化貼圖圖集
-  physics.js / inventory.js    碰撞、射線檢測、飛行／摔落與物品欄合成
-  audio.js / renderer.js       WebAudio 即時合成音效與 WebGL 2 雙 pass 渲染器
+  constants.js / blocks.js     版本、世界常數（192 高度／64 海平面）與 77 種方塊登錄表
+  items.js / crafting.js       獨立道具樹、5 階工具護甲與 94 組 2×2/3×3 配方書
+  stations.js / blockEntities.js 五大工藝工作站、27 格儲物箱與區塊方塊實體儲存
+  noise.js / worldgen.js       2D/3D 雜訊、21 種生態域、奇幻地景與出生點搜尋
+  structures.js / loot.js      12×12 區域網格跨區塊遺跡地城與分級寶箱戰利品表
+  world.js / save.js           多維度區塊容器、v2 存檔遷移與 IndexedDB 鏡像備援
+  pack.js / textures.js        3 套原創材質包、自訂匯入與 8×12 三通道程序圖集
+  lighting.js / weather.js     16-bit 天光＋RGB 彩色光照與 7 種四季動態天候
+  mesh.js / shaders.js / renderer.js 壓縮網格（含 CTM／非立方構件）與 4 階 WebGL 2 光影管線
+  physics.js / falling.js / fluid.js 碰撞、踏階、生理系統、重力方塊與化學流體
+  entities.js / glider.js / resonance.js 3D 掉落物拋射物、滑翔翼鉤索與共鳴晶能光束網路
+  inventory.js / hud.js / menu.js / input.js 物品欄、UI 視窗與輸入控制模組
+  audio.js / music.js          WebAudio 即時合成音效與五聲音階適應配樂引擎
   waypoints.js / minimap.js    地標管理計算與 128×128 俯視小地圖
   wildlife.js                  天空鳥群、海洋魚群與破壞／濺水粒子系統
-  i18n.js / touch.js           多語系字串表與觸控虛擬搖桿
-  settings.js / worker.js      本機設定夾限儲存與背景執行緒網格化
-  game.js / main.js            主迴圈、狀態機與 UI 控制
+  i18n.js / touch.js           雙語字典（zh-Hant / en）與觸控虛擬搖桿
+  settings.js / worker.js      設定夾限儲存與 1–4 執行緒 Web Worker 池
+  state.js / game.js / main.js 引擎狀態、主迴圈協調與入口
 tools/                         零依賴打包器（build.mjs）與開發伺服器（serve.mjs）
 tests/                         node:test 單元與回歸測試
 docs/                          預覽截圖（preview.png）

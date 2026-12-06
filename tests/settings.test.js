@@ -13,6 +13,7 @@ test('settings 預設值與範圍夾限正確', () => {
   assert.equal(DEFAULT_SETTINGS.showAllRecipes, true);
   assert.equal(DEFAULT_SETTINGS.looseCaveCeiling, false);
   assert.equal(DEFAULT_SETTINGS.directPickup, false);
+  assert.equal(DEFAULT_SETTINGS.musicEnabled, true);
 
   const d = clampSettings({});
   assert.equal(d.radius, 4);
@@ -57,6 +58,7 @@ test('settings 預設值與範圍夾限正確', () => {
   assert.equal(clampSettings({ survivalDifficulty: 'full', showAllRecipes: false }).showAllRecipes, false);
   assert.equal(clampSettings({ looseCaveCeiling: true, directPickup: true }).looseCaveCeiling, true);
   assert.equal(clampSettings({ looseCaveCeiling: true, directPickup: true }).directPickup, true);
+  assert.equal(clampSettings({ musicEnabled: false }).musicEnabled, false);
 });
 
 test('settings 讀取壞掉或缺少的 storage 不會崩潰', () => {

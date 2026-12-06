@@ -172,6 +172,20 @@ export class World {
     return true;
   }
 
+  seedChests(chests) {
+    if (!Array.isArray(chests) || chests.length === 0) return;
+    for (const ch of chests) {
+      if (!ch || !Number.isInteger(ch.x) || !Number.isInteger(ch.y) || !Number.isInteger(ch.z)) continue;
+      if (this.get(ch.x, ch.y, ch.z) !== B.Chest) continue;
+      if (!this.blockEntities.get(this.activeDim, ch.x, ch.y, ch.z)) {
+        this.blockEntities.set(this.activeDim, ch.x, ch.y, ch.z, {
+          type: 'chest',
+          slots: Array.isArray(ch.slots) ? ch.slots.map(s => (s ? { ...s } : null)) : Array(27).fill(null),
+        });
+      }
+    }
+  }
+
   load(cx, cz) {
     const k = key(cx, cz);
     if (this.chunks.has(k)) return;
@@ -183,10 +197,11 @@ export class World {
       me.forEach((v, i) => c.meta[i] = v);
     }
     this.chunks.set(k, c);
+    this.seedChests(c.chests);
     this.mark(cx, cz);
   }
 
-  putChunk(cx, cz, blocks, light = null, meta = null) {
+  putChunk(cx, cz, blocks, light = null, meta = null, chests = null) {
     const k = key(cx, cz);
     this.edits.get(k)?.forEach((b, i) => blocks[i] = b);
     let chunkMeta = meta;
@@ -195,7 +210,8 @@ export class World {
       if (!chunkMeta) chunkMeta = new Uint8Array(SIZE * SIZE * HEIGHT);
       me.forEach((v, i) => chunkMeta[i] = v);
     }
-    this.chunks.set(k, { cx, cz, blocks, light: light ?? null, meta: chunkMeta ?? null });
+    this.chunks.set(k, { cx, cz, blocks, light: light ?? null, meta: chunkMeta ?? null, chests: chests ?? null });
+    this.seedChests(chests);
     this.dirty.delete(k);
   }
 

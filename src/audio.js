@@ -41,9 +41,19 @@ export function materialOf(blockId) {
     case B.ResonancePrism:
     case B.BeamGate:
     case B.WarpPad:
+    case B.SeaLanternBlock:
+    case B.AmberBlock:
       return 'glass';
     case B.Windmill:
+    case B.CrimsonBamboo:
+    case B.AmberLog:
       return 'wood';
+    case B.SaltCrust:
+      return 'sand';
+    case B.CrimsonLeaves:
+      return 'leaves';
+    case B.MyceliumGrass:
+      return 'dirt';
     case B.Leaves:
     case B.SpruceLeaves:
     case B.Cactus:

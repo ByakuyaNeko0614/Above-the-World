@@ -5,7 +5,7 @@ import { bundle, buildHtml } from '../tools/build.mjs';
 test('bundle 拓撲順序正確且語法有效', () => {
   const { js, order } = bundle();
   assert.equal(order.at(-1), 'main.js');
-  for (const mod of ['constants.js', 'pack.js', 'items.js', 'crafting.js', 'stations.js', 'falling.js', 'fluid.js', 'entities.js', 'glider.js', 'resonance.js', 'lighting.js', 'weather.js', 'shaders.js', 'blockEntities.js', 'world.js', 'state.js', 'hud.js', 'menu.js', 'input.js', 'storage.js', 'game.js']) {
+  for (const mod of ['constants.js', 'pack.js', 'items.js', 'crafting.js', 'stations.js', 'falling.js', 'fluid.js', 'entities.js', 'glider.js', 'resonance.js', 'loot.js', 'structures.js', 'music.js', 'lighting.js', 'weather.js', 'shaders.js', 'blockEntities.js', 'world.js', 'state.js', 'hud.js', 'menu.js', 'input.js', 'storage.js', 'game.js']) {
     assert.ok(order.includes(mod), `缺少模組 ${mod}`);
   }
   assert.ok(order.indexOf('constants.js') < order.indexOf('world.js'));
@@ -27,5 +27,5 @@ test('buildHtml 產出完整單檔且不含 type="module"', () => {
   assert.ok(html.includes('horizonDiagnostics'));
   assert.ok(!html.includes('href="style.css"') && !html.includes('src="main.js"'));
   assert.ok(!html.includes('type="module"'));
-  assert.ok(html.includes('<span>v1.7</span>'));
+  assert.ok(html.includes('<span>v1.8</span>'));
 });

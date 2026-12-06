@@ -10,6 +10,7 @@ const LEAF_IDS = new Set([
   B.JungleLeaves,
   B.BirchLeaves,
   B.CherryLeaves,
+  B.CrimsonLeaves,
 ]);
 
 export function packLight(sky, r, g, b) {

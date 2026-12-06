@@ -33,7 +33,7 @@ export function createMenu(state, settings, storage, callbacks) {
       seed: state.world.seed,
       activeDim: state.world.activeDim,
       mode: state.mode,
-      gen: 3,
+      gen: 4,
       created: state.worldCreated || now,
       updated: now,
       player: {
@@ -376,6 +376,7 @@ export function createMenu(state, settings, storage, callbacks) {
     $('showAllRecipes').checked = settings.showAllRecipes;
     $('looseCaveCeiling').checked = settings.looseCaveCeiling;
     $('directPickup').checked = settings.directPickup;
+    $('musicEnabled').checked = settings.musicEnabled;
     $('invertY').checked = settings.invertY;
     $('reducedMotion').checked = settings.reducedMotion;
   }
@@ -500,6 +501,11 @@ export function createMenu(state, settings, storage, callbacks) {
     };
     $('directPickup').onchange = () => {
       settings.directPickup = $('directPickup').checked;
+      saveSettings(settings);
+    };
+    $('musicEnabled').onchange = () => {
+      settings.musicEnabled = $('musicEnabled').checked;
+      callbacks.setMusicEnabled?.(settings.musicEnabled);
       saveSettings(settings);
     };
     $('invertY').onchange = () => {

@@ -435,6 +435,54 @@ function paintTilePixel(t, u, v, pack, resolution) {
     if (t === 75 && Math.abs(u - 0.5) < 0.25 && Math.abs(v - 0.5) < 0.25) alpha = 0.35;
   }
 
+  // Phase 17：原創奇幻生態系方塊 (77..90)
+  if (t === 77 || t === 80) {
+    // 星螢菌毯／蕈蓋：藍紫底＋星光孢子點（Emissive）
+    const spot = Math.hypot(u - 0.28, v - 0.32) < 0.08 || Math.hypot(u - 0.72, v - 0.68) < 0.09 || Math.hypot(u - 0.68, v - 0.28) < 0.06;
+    if (spot) {
+      r = 162; g = 212; b = 255;
+      er = 128 * emStrength; eg = 186 * emStrength; eb = 255 * emStrength;
+    }
+  }
+  if (t === 81 || t === 82) {
+    // 六角玄武晶柱：豎條稜線＋晶紋邊角
+    const groove = Math.abs((u * 3) % 1 - 0.5) < 0.08;
+    if (groove) delta = -18;
+  }
+  if (t === 83) {
+    // 浮空磁晶岩：懸浮青光紋脈
+    if (Math.abs(u - v) < 0.08) {
+      r = 104; g = 236; b = 228;
+      er = 68 * emStrength; eg = 196 * emStrength; eb = 192 * emStrength;
+    }
+  }
+  if (t === 84) {
+    // 結晶琉璃鹽：淡粉青高反光鹽殼裂紋
+    if (nFine > 0.72) { r = 244; g = 232; b = 248; }
+    rough = 48; spec = 210;
+  }
+  if (t === 85) {
+    // 古代海晶燈：整塊明亮青綠神殿燈框
+    const inner = Math.abs(u - 0.5) < 0.36 && Math.abs(v - 0.5) < 0.36;
+    if (inner) {
+      er = 112 * emStrength; eg = 242 * emStrength; eb = 226 * emStrength;
+    } else delta = -26;
+  }
+  if (t === 86) {
+    // 緋紅竹竿：橫向竹節環
+    if (Math.abs((v * 3) % 1 - 0.5) < 0.08) delta = -24;
+  }
+  if (t === 87) {
+    // 緋紅竹葉：透空竹葉撇筆
+    if (nLow < 0.38 && nFine < 0.5) alpha = 0;
+  }
+  if (t === 90) {
+    // 古代琥珀塊：半透明金黃溫潤琥珀內含光紋
+    const glint = Math.hypot(u - 0.42, v - 0.38) < 0.22 || isBorder;
+    if (glint) { er = 210 * emStrength; eg = 132 * emStrength; eb = 32 * emStrength; }
+    rough = 42; spec = 230;
+  }
+
   return {
     r: clamp(r + delta),
     g: clamp(g + delta),

@@ -21,7 +21,7 @@ function assertValidGeometry(geom, expectNonEmpty = true) {
 }
 
 test('blockParticleColor 覆蓋所有方塊且值域為 0..1', () => {
-  assert.ok(BLOCKS.length >= 56);
+  assert.ok(BLOCKS.length >= 77);
   for (const blk of BLOCKS) {
     const c = blockParticleColor(blk.id);
     assert.equal(c.length, 3, `方塊 ${blk.key} 應回傳 RGB 三元組`);

@@ -76,7 +76,7 @@ self.onmessage = (e) => {
       mesh.water.indices.buffer,
     ];
     self.postMessage(
-      { type: 'built', genId, dim: world.activeDim, cx, cz, blocks, light, opaque: mesh.opaque, water: mesh.water },
+      { type: 'built', genId, dim: world.activeDim, cx, cz, blocks, light, chests: c.chests ?? null, opaque: mesh.opaque, water: mesh.water },
       transfers,
     );
   }

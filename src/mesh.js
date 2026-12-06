@@ -15,7 +15,7 @@ const ROTATE_ALL_FACES = new Set([
 ]);
 
 const SWAY_BLOCKS = new Set([
-  B.Leaves, B.SpruceLeaves, B.JungleLeaves, B.BirchLeaves, B.CherryLeaves, B.WildFlower,
+  B.Leaves, B.SpruceLeaves, B.JungleLeaves, B.BirchLeaves, B.CherryLeaves, B.WildFlower, B.CrimsonLeaves,
 ]);
 
 // CCW as viewed from the exterior; four vertices per visible face.

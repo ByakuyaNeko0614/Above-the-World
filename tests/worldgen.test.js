@@ -31,10 +31,10 @@ test('seedOf / hash 與舊版一致', () => {
   }
 });
 
-test('地形 v3 FNV-1a 快照測試與決定性', () => {
+test('地形 v4 FNV-1a 快照測試與決定性', () => {
   const cases = [
-    ['horizon-08', 0, 0, 'bcfdec71'],
-    ['horizon-08', 5, -3, '22e284aa'],
+    ['horizon-08', 0, 0, 'fc5a4073'],
+    ['horizon-08', 5, -3, 'abcff070'],
     ['abc', 0, 0, '677f9228'],
   ];
   for (const [text, cx, cz, expected] of cases) {
@@ -74,7 +74,7 @@ test('海洋覆蓋率、深海與水域生成', () => {
   assert.ok(water > 0, 'horizon-08 出生點旁水域應實際生成 B.Water 方塊');
 });
 
-test('地形 v3 包含 14 種生態域、高山雪峰、寒帶結冰與深層礦脈', () => {
+test('地形 v4 包含 21 種生態域、高山雪峰、寒帶結冰與深層礦脈', () => {
   const s = seedOf('horizon-08');
   const seen = new Set();
   let maxH = 0;
@@ -88,6 +88,8 @@ test('地形 v3 包含 14 種生態域、高山雪峰、寒帶結冰與深層礦
   for (const b of [
     'deep_ocean', 'ocean', 'beach', 'swamp', 'taiga', 'mountain', 'badlands',
     'desert', 'savanna', 'jungle', 'cherry_grove', 'birch_forest', 'forest', 'plains',
+    'luminescent_mycelia', 'basalt_prism_coast', 'wind_spires', 'glass_salt_flats',
+    'sunken_ruins', 'crimson_bamboo', 'amber_canopy',
   ]) {
     assert.ok(seen.has(b), `缺少生態域：${b}`);
   }

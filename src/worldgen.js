@@ -1,9 +1,10 @@
-// 地形生成 v3（gen: 3）：14 種生態域、高山峽谷、深層洞穴、豐富礦脈與多樣植披（純邏輯，不碰 DOM）。
+// 地形生成 v4（gen: 4）：21 種生態域、奇幻地景、跨區塊遺跡與深層礦脈（純邏輯，不碰 DOM）。
 import { SIZE, HEIGHT, SEA, B, chunkCoord, index } from './constants.js';
 import { hash, fbm2, noise3, ridged2 } from './noise.js';
 import { isSolid } from './blocks.js';
+import { stampStructures } from './structures.js';
 
-const LOG_BLOCKS = new Set([B.Log, B.SpruceLog, B.JungleLog, B.BirchLog, B.CherryLog]);
+const LOG_BLOCKS = new Set([B.Log, B.SpruceLog, B.JungleLog, B.BirchLog, B.CherryLog, B.StarShroomStem, B.CrimsonBamboo, B.AmberLog]);
 
 function smoothstep(edge0, edge1, x) {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -65,16 +66,23 @@ export function sampleColumn(x, z, s) {
 
   let biome = 'plains';
   if (h <= SEA - 14) biome = 'deep_ocean';
+  else if (h < SEA - 5 && weird > 0.66) biome = 'sunken_ruins';
   else if (h < SEA) biome = 'ocean';
   else if (h <= SEA + 5 && moist > 0.64 && temp >= 0.32 && temp <= 0.68 && cont < 0.58) biome = 'swamp';
+  else if (h <= SEA + 5 && temp >= 0.28 && weird > 0.68 && cont < 0.56) biome = 'basalt_prism_coast';
   else if (h <= SEA + 2 && temp >= 0.28 && !(temp > 0.64 && moist < 0.34)) biome = 'beach';
   else if (temp < 0.28) biome = 'taiga';
   else if (temp > 0.64 && moist < 0.34 && h <= 118) biome = 'badlands';
+  else if ((h > 104 || (cont > 0.48 && ridge > 0.62)) && weird > 0.62) biome = 'wind_spires';
   else if (h > 104 || (cont > 0.48 && ridge > 0.62)) biome = 'mountain';
+  else if (temp > 0.58 && moist < 0.46 && weird > 0.62 && h <= 96) biome = 'glass_salt_flats';
   else if (temp > 0.58 && moist < 0.46) biome = 'desert';
   else if (temp > 0.54 && moist < 0.62) biome = 'savanna';
+  else if (temp > 0.52 && moist >= 0.62 && weird > 0.60) biome = 'amber_canopy';
   else if (temp > 0.52 && moist >= 0.62) biome = 'jungle';
-  else if (temp >= 0.34 && temp <= 0.56 && moist >= 0.38 && moist <= 0.64 && weird > 0.58) biome = 'cherry_grove';
+  else if (temp >= 0.34 && temp <= 0.58 && moist >= 0.46 && weird < 0.28) biome = 'crimson_bamboo';
+  else if (temp >= 0.34 && temp <= 0.56 && moist >= 0.38 && moist <= 0.64 && weird > 0.58 && weird <= 0.72) biome = 'cherry_grove';
+  else if (temp >= 0.28 && temp <= 0.58 && weird > 0.72) biome = 'luminescent_mycelia';
   else if (moist > 0.52 && weird <= 0.52) biome = 'birch_forest';
   else if (moist > 0.46) biome = 'forest';
 
@@ -102,6 +110,9 @@ function treeChance(x, z, s, biome, h) {
   if (biome === 'desert' && r > 0.991) return 'cactus';
   if (biome === 'plains' && r > 0.993) return 'oak';
   if (biome === 'badlands' && r > 0.994) return 'cactus';
+  if (biome === 'luminescent_mycelia' && r > 0.972) return 'star_shroom';
+  if (biome === 'crimson_bamboo' && r > 0.955) return 'crimson_bamboo';
+  if (biome === 'amber_canopy' && r > 0.978 && h < HEIGHT - 28) return 'amber_mega';
   return null;
 }
 
@@ -133,6 +144,20 @@ function surfaceBlock(col, wx, y, wz, s) {
     return B.Stone;
   }
   if (biome === 'taiga') return y === h ? B.Snow : y >= h - 3 ? B.Dirt : B.Stone;
+  if (biome === 'luminescent_mycelia') return y === h ? B.MyceliumGrass : y >= h - 3 ? B.Dirt : B.Stone;
+  if (biome === 'basalt_prism_coast') {
+    if (y === h && hash(wx, wz, s ^ 0x6123) > 0.90) return B.GlowCrystal;
+    return y >= h - 4 ? B.BasaltHex : B.Stone;
+  }
+  if (biome === 'wind_spires') return y === h && y > 122 ? B.Snow : y >= h - 2 ? B.FloatStone : B.Stone;
+  if (biome === 'glass_salt_flats') {
+    if (y === h && hash(wx, wz, s ^ 0x8811) > 0.93) return B.Glass;
+    return y >= h - 2 ? B.SaltCrust : y >= h - 5 ? B.Sandstone : B.Stone;
+  }
+  if (biome === 'sunken_ruins') {
+    if (y === h && hash(wx, wz, s ^ 0x7142) > 0.94) return B.SeaLanternBlock;
+    return y >= h - 2 ? B.DeepSlate : B.Stone;
+  }
   return y === h ? B.Grass : y >= h - 3 ? B.Dirt : B.Stone;
 }
 
@@ -195,6 +220,25 @@ export function generate(cx, cz, s) {
 
         blocks[index(x, y, z)] = b;
       }
+
+      if (col.biome === 'wind_spires') {
+        const skyIsland = fbm2(wx, wz, s ^ 0x9931, 34, 2);
+        if (skyIsland > 0.67) {
+          const iy = Math.min(HEIGHT - 12, Math.max(h + 18, 128));
+          const thick = 1 + Math.floor((skyIsland - 0.67) * 16);
+          for (let dy = -thick; dy <= 0; dy++) {
+            const yy = iy + dy;
+            if (yy >= 2 && yy < HEIGHT - 1) {
+              blocks[index(x, yy, z)] = dy === 0 ? (skyIsland > 0.78 ? B.GlowCrystal : B.Grass) : B.FloatStone;
+            }
+          }
+        }
+      } else if (col.biome === 'crimson_bamboo' && h >= SEA + 5) {
+        if (fbm2(wx, wz, s ^ 0x51c2, 22, 2) > 0.74) {
+          blocks[index(x, h, z)] = B.HotSpring;
+          blocks[index(x, h - 1, z)] = B.Stone;
+        }
+      }
     }
   }
 
@@ -218,7 +262,7 @@ export function generate(cx, cz, s) {
     for (let x = -3; x < SIZE + 3; x++) {
       const wx = ox + x, wz = oz + z;
       const inChunk = x >= 0 && x < SIZE && z >= 0 && z < SIZE;
-      if (!inChunk && hash(wx, wz, s ^ 0x9e3779b9) <= 0.962) continue;
+      if (!inChunk && hash(wx, wz, s ^ 0x9e3779b9) <= 0.955) continue;
       const col = inChunk ? cols[z * SIZE + x] : sampleColumn(wx, wz, s);
       const kind = treeChance(wx, wz, s, col.biome, col.h);
       if (!kind) continue;
@@ -281,13 +325,38 @@ export function generate(cx, cz, s) {
         continue;
       }
 
+      if (kind === 'star_shroom') {
+        const th = 5 + Math.floor(r1 * 4);
+        for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.StarShroomStem);
+        placeCanopy(x, col.h + th, z, [[1, 1], [0, 3], [-1, 3]], B.StarShroomCap);
+        continue;
+      }
+
+      if (kind === 'crimson_bamboo') {
+        const th = 10 + Math.floor(r1 * 7);
+        for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.CrimsonBamboo);
+        placeCanopy(x, col.h + th, z, [[1, 0], [0, 1], [-1, 1]], B.CrimsonLeaves);
+        continue;
+      }
+
+      if (kind === 'amber_mega') {
+        const th = 14 + Math.floor(r1 * 9);
+        const midY = Math.floor(th / 2);
+        for (let y = 1; y <= th; y++) {
+          set(x, col.h + y, z, y === midY && hash(wx, wz, s ^ 0x421) > 0.45 ? B.AmberBlock : B.AmberLog);
+        }
+        placeCanopy(x, col.h + th, z, [[2, 1], [1, 3], [0, 3], [-1, 3], [-2, 2]], B.Leaves);
+        continue;
+      }
+
       // 橡樹
       const th = 4 + Math.floor(r1 * 2);
       for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.Log);
       placeCanopy(x, col.h + th, z, [[1, 1], [0, 2], [-1, 2], [-2, 2]], B.Leaves);
     }
   }
-  return { cx, cz, blocks };
+  const chests = stampStructures(cx, cz, s, blocks, sampleColumn);
+  return { cx, cz, blocks, chests };
 }
 
 function hasWaterNear(x, z, seed, radii) {
@@ -334,7 +403,7 @@ export function findSpawn(seed) {
   for (const [maxH, radii] of [[SEA + 18, [14, 24]], [HEIGHT - 6, [32, 48]], [HEIGHT - 6, null]]) {
     for (const [x, z] of choices) {
       const col = sampleColumn(x, z, seed);
-      if (col.h <= SEA + 1 || col.h > maxH || col.biome === 'ocean' || col.biome === 'deep_ocean') continue;
+      if (col.h <= SEA + 1 || col.h > maxH || col.biome === 'ocean' || col.biome === 'deep_ocean' || col.biome === 'sunken_ruins') continue;
       if (radii && !hasWaterNear(x, z, seed, radii)) continue;
       if (isSafe(x, z, col)) return { x, y: col.h + 1, z };
     }

@@ -22,6 +22,7 @@ import { EntitySystem } from './entities.js';
 import { GliderGrappleController } from './glider.js';
 import { ResonanceNetwork } from './resonance.js';
 import { AudioEngine } from './audio.js';
+import { MusicEngine } from './music.js';
 import { skyState } from './renderer.js';
 import { t, localizedBlockName } from './i18n.js';
 import { Minimap } from './minimap.js';
@@ -70,6 +71,7 @@ export function start(factory) {
   state.lastAutoSave = state.lastStat;
 
   const audio = new AudioEngine(settings.volume);
+  const music = new MusicEngine(audio, settings.musicEnabled);
   const minimap = new Minimap($('minimap'));
   const particles = new ParticleSystem();
   const wildlife = new WildlifeManager();
@@ -102,7 +104,7 @@ export function start(factory) {
       if (m.genId !== state.worldGenId || (m.dim && m.dim !== state.world.activeDim)) return;
       if (!state.targets.some(tg => tg.cx === m.cx && tg.cz === m.cz)) return;
       const t0 = performance.now();
-      state.world.putChunk(m.cx, m.cz, m.blocks, m.light ?? null, m.meta ?? null);
+      state.world.putChunk(m.cx, m.cz, m.blocks, m.light ?? null, m.meta ?? null, m.chests ?? null);
       renderer.put(k, { cx: m.cx, cz: m.cz, opaque: m.opaque, water: m.water });
       state.streamed.add(k);
       state.lastJob = performance.now() - t0;
@@ -558,6 +560,7 @@ export function start(factory) {
     resize,
     unlockAudio() { audio.unlock(); },
     setVolume(v) { audio.setVolume(v); },
+    setMusicEnabled(yes) { music.setEnabled(yes); },
     applyVisualPack,
     applyShaderPreset,
     importCustomPack,
@@ -761,6 +764,7 @@ export function start(factory) {
     pack: settings.pack,
     texRes: settings.texRes,
     shaderPreset: settings.shaderPreset,
+    musicMood: music.mood,
     recipeCount: CRAFTING_RECIPES.length,
     drops: entities.drops.length,
     falling: falling.entities.length,
@@ -998,6 +1002,7 @@ export function start(factory) {
     if (weather.consumeThunder() && state.playing && !state.dead) audio.playThunder();
     audio.updateAmbient(dt, state.playing && !state.dead, daylight, activeWeather);
     const underwater = !state.preview && state.player.submerged(state.world);
+    music.step(dt, state.playing && !state.dead, { eyeY: eye.y, underwater, daylight, weather: activeWeather });
     const wildGeom = wildlife.buildGeometry(particles);
     const wGeom = weather.buildWeatherGeometry(eye, curBiome, state.worldTime, settings.weatherMode);
     const fGeom = falling.buildGeometry();

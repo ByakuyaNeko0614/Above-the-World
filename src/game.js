@@ -5,12 +5,12 @@ import { elevation, findSpawn, biomeAt } from './worldgen.js';
 import { DIMENSION_IDS, getDimension, findSafeDimLanding } from './dimensions.js';
 import { seedOf } from './noise.js';
 import { World } from './world.js';
-import { computeChunkLight, updateLightAround } from './lighting.js';
+import { computeChunkLight, updateLightAround, unpackSky } from './lighting.js';
 import { WeatherSystem } from './weather.js';
 import { meshChunk } from './mesh.js';
 import { buildAtlases } from './textures.js';
 import { CUSTOM_PACK_KEY, resolvePack, validateCustomPack, exportPackTemplate } from './pack.js';
-import { Player, collides, overlaps, ray, fallDamage, stepPhysiology } from './physics.js';
+import { Player, collides, overlaps, ray, fallDamage, stepPhysiology, blockCollisionBox } from './physics.js';
 import { loadSettings } from './settings.js';
 import { createWorldStorage } from './storage.js';
 import { itemOf, isBlockId, canHarvest, miningSpeed, damageTool, computeArmorStats } from './items.js';
@@ -604,6 +604,9 @@ export function start(factory) {
     state.regenAcc = 0;
     state.wasInWater = false;
     state.waypoints = [];
+    state.dayCount = 0;
+    state.nightVisionUntil = 0;
+    state.featherFallUntil = 0;
     particles.clear();
     wildlife.reset();
     falling.clear();
@@ -611,7 +614,7 @@ export function start(factory) {
     entities.clear();
     glider.reset();
     resonance.clear();
-    weather.reset(state.world.seed, state.worldTime);
+    weather.reset(state.world.seed, state.worldTime, 0);
     minimap.reset();
     hud.resetMining();
     syncWorkerReset();
@@ -630,6 +633,9 @@ export function start(factory) {
     state.currentSeedText = data.seedText;
     state.worldCreated = data.created;
     state.worldTime = data.time;
+    state.dayCount = Math.max(0, Math.floor(data.dayCount ?? 0));
+    state.nightVisionUntil = 0;
+    state.featherFallUntil = 0;
     state.mode = data.mode === 'survival' ? 'survival' : 'creative';
     state.health = (data.health ?? 20) <= 0 ? 20 : (data.health ?? 20);
     state.hunger = data.hunger ?? 20;
@@ -651,7 +657,7 @@ export function start(factory) {
     entities.clear();
     glider.reset();
     resonance.clear();
-    weather.reset(state.world.seed, state.worldTime);
+    weather.reset(state.world.seed, state.worldTime, state.dayCount);
     minimap.reset();
     $('deathOverlay').hidden = true;
     state.spawn = data.spawn
@@ -1158,12 +1164,18 @@ export function start(factory) {
     const { daylight } = skyState(state.worldTime);
     const curBiome = getCachedBiome(state.player.pos.x, state.player.pos.z);
     const activeWeather = weather.step(state.playing && !state.dead ? dt : 0, state.worldTime, curBiome, settings.weatherMode);
+    state.dayCount = weather.dayCount;
     if (weather.consumeThunder() && state.playing && !state.dead) audio.playThunder();
     audio.updateAmbient(dt, state.playing && !state.dead, daylight, activeWeather);
     const underwater = !state.preview && state.player.submerged(state.world);
+    const playerSkyLight = unpackSky(state.world.getLight(Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z)));
     music.step(dt, state.playing && !state.dead, { eyeY: eye.y, underwater, daylight, weather: activeWeather });
     const wildGeom = wildlife.buildGeometry(particles);
-    const wGeom = weather.buildWeatherGeometry(eye, curBiome, state.worldTime, settings.weatherMode);
+    const wGeom = weather.buildWeatherGeometry(eye, curBiome, state.worldTime, settings.weatherMode, {
+      world: state.world,
+      dimId: state.world.activeDim,
+      playerSkyLight,
+    });
     const fGeom = falling.buildGeometry();
     const eGeom = entities.buildGeometry();
     const gGeom = glider.buildGeometry(state.player.pos);
@@ -1186,6 +1198,9 @@ export function start(factory) {
       extraGeom = { positions: mergePosBuf.subarray(0, totalLen), colors: mergeColBuf.subarray(0, totalLen) };
     }
     const dimInfo = getDimension(state.world.activeDim);
+    const { passiveAcc: framePassive } = computeArmorStats(state.equipment);
+    const nightVision = (framePassive.has('NightCrystalLens') || (state.nightVisionUntil || 0) > now / 1000) ? 1.0 : 0.0;
+    const highlightBox = state.hit ? blockCollisionBox(state.hit.block, state.world.getMeta(state.hit.x, state.hit.y, state.hit.z)) : null;
     const env = {
       weather: activeWeather,
       season: weather.getSeason(),
@@ -1194,6 +1209,9 @@ export function start(factory) {
       aurora: dimInfo.aurora,
       worldChanges: state.world.changes,
       dim: dimInfo,
+      playerSkyLight,
+      nightVision,
+      highlightBox,
     };
     state.metrics = renderer.draw(eye, dir, state.hit, settings.radius, settings.fov, state.worldTime, now / 1000, settings.fog, underwater, extraGeom, env);
     if (state.wantScreenshot) {

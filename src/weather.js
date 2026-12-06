@@ -12,8 +12,8 @@ const SEASON_TINTS = Object.freeze({
   winter: [0.84, 0.92, 1.08],
 });
 
-const COLD_BIOMES = new Set(['taiga', 'mountain']);
-const ARID_BIOMES = new Set(['desert', 'badlands']);
+const COLD_BIOMES = new Set(['taiga', 'mountain', 'wind_spires']);
+const ARID_BIOMES = new Set(['desert', 'badlands', 'glass_salt_flats']);
 
 export class WeatherSystem {
   seed = 0;
@@ -30,9 +30,9 @@ export class WeatherSystem {
     this.dayCount = Math.max(0, Math.floor(dayCount) || 0);
   }
 
-  reset(seed = 0, worldTime = 0.22) {
+  reset(seed = 0, worldTime = 0.22, dayCount = 0) {
     this.seed = seed >>> 0;
-    this.dayCount = 0;
+    this.dayCount = Math.max(0, Math.floor(dayCount) || 0);
     this.lastWorldTime = worldTime;
     this.intensity = 0;
     this.lightningFlash = 0;
@@ -141,7 +141,14 @@ export class WeatherSystem {
     return true;
   }
 
-  buildWeatherGeometry(eye, biome = 'plains', timeOfDay = 0.25, weatherMode = 'auto') {
+  buildWeatherGeometry(eye, biome = 'plains', timeOfDay = 0.25, weatherMode = 'auto', opts = null) {
+    const dimId = opts?.dimId || 'overworld';
+    if (dimId === 'pyroclasm' || dimId === 'astral_rift') {
+      return { positions: new Float32Array(0), colors: new Float32Array(0) };
+    }
+    if (opts?.playerSkyLight !== undefined && opts.playerSkyLight < 2) {
+      return { positions: new Float32Array(0), colors: new Float32Array(0) };
+    }
     const w = this.effectiveWeather(biome, timeOfDay, weatherMode);
     if (w === 'clear' || w === 'mist') {
       return { positions: new Float32Array(0), colors: new Float32Array(0) };
@@ -154,6 +161,7 @@ export class WeatherSystem {
     const isRain = w === 'rain' || w === 'storm';
     const isSnow = w === 'snow';
     const isSand = w === 'sandstorm';
+    const checkWorld = opts?.world && typeof opts.world.getLight === 'function' ? opts.world : null;
 
     const spanXZ = 18;
     const spanY = 12;
@@ -175,6 +183,11 @@ export class WeatherSystem {
       const px = cx + ((((rawX + spanXZ) % (spanXZ * 2)) + spanXZ * 2) % (spanXZ * 2)) - spanXZ;
       const pz = cz + ((((rawZ + spanXZ) % (spanXZ * 2)) + spanXZ * 2) % (spanXZ * 2)) - spanXZ;
       const py = cy - 4 + (((rawY % (spanY * 2)) + spanY * 2) % (spanY * 2));
+
+      if (checkWorld) {
+        const sky = (checkWorld.getLight(Math.floor(px), Math.floor(py), Math.floor(pz)) >> 12) & 15;
+        if (sky < 11) continue;
+      }
 
       const wHalf = isRain ? 0.018 : isSnow ? 0.065 : isSand ? 0.075 : 0.055;
       const hSize = isRain ? 0.48 : isSnow ? 0.065 : isSand ? 0.045 : 0.075;

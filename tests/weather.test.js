@@ -51,5 +51,16 @@ test('WeatherSystem 生態域適配、強制天氣與幾何緩衝格式正確', 
     const effDesert = ws.effectiveWeather('desert', 0.25, 'auto');
     assert.notEqual(effDesert, 'rain');
     assert.notEqual(effDesert, 'snow');
+    const effSpire = ws.effectiveWeather('wind_spires', 0.25, 'auto');
+    assert.notEqual(effSpire, 'rain');
+    const effSalt = ws.effectiveWeather('glass_salt_flats', 0.25, 'auto');
+    assert.notEqual(effSalt, 'rain');
+    assert.notEqual(effSalt, 'snow');
   }
+
+  // 密閉／無天氣維度（pyroclasm / astral_rift）與天光遮蔽區不產生粒子幾何
+  assert.equal(ws.buildWeatherGeometry({ x: 0, y: 50, z: 0 }, 'plains', 0.25, 'rain', { dimId: 'pyroclasm' }).positions.length, 0);
+  assert.equal(ws.buildWeatherGeometry({ x: 0, y: 50, z: 0 }, 'plains', 0.25, 'storm', { dimId: 'astral_rift' }).positions.length, 0);
+  const darkWorld = { getLight: () => 0x0000 };
+  assert.equal(ws.buildWeatherGeometry({ x: 0, y: 50, z: 0 }, 'plains', 0.25, 'rain', { world: darkWorld, playerSkyLight: 15 }).positions.length, 0);
 });

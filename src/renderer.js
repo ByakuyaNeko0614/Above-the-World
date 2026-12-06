@@ -6,9 +6,11 @@ import { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, 
 export const SKY = [.72, .83, .86];
 const SHADOW_RES = 1024;
 
-export function highlight(h, out = new Float32Array(72)) {
-  const a = -.003, b = 1.003,
-    p = [a, a, a, b, a, a, b, b, a, a, b, a, a, a, b, b, a, b, b, b, b, a, b, b],
+export function highlight(h, out = new Float32Array(72), box = null) {
+  const pad = 0.003;
+  const x0 = (box ? box[0] : 0) - pad, y0 = (box ? box[1] : 0) - pad, z0 = (box ? box[2] : 0) - pad;
+  const x1 = (box ? box[3] : 1) + pad, y1 = (box ? box[4] : 1) + pad, z1 = (box ? box[5] : 1) + pad;
+  const p = [x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1],
     edges = [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7];
   for (let i = 0; i < edges.length; i++) {
     const k = edges[i] * 3;
@@ -93,9 +95,7 @@ function invMat4(m, inv = new Float32Array(16)) {
 }
 
 function shadowMatrix(eye, sunDir, out = null) {
-  const cx = Math.round(eye.x), cy = Math.round(eye.y), cz = Math.round(eye.z);
-  const lx = cx + sunDir.x * 84, ly = cy + sunDir.y * 84, lz = cz + sunDir.z * 84;
-  let fx = cx - lx, fy = cy - ly, fz = cz - lz;
+  let fx = -sunDir.x, fy = -sunDir.y, fz = -sunDir.z;
   const fl = Math.hypot(fx, fy, fz) || 1;
   fx /= fl; fy /= fl; fz /= fl;
   const up = Math.abs(fy) > 0.96 ? [0, 0, 1] : [0, 1, 0];
@@ -103,6 +103,19 @@ function shadowMatrix(eye, sunDir, out = null) {
   const rl = Math.hypot(rx, ry, rz) || 1;
   rx /= rl; ry /= rl; rz /= rl;
   const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+
+  const half = 48, near = 4, far = 200;
+  const texelWorld = (half * 2) / SHADOW_RES;
+  const px = rx * eye.x + ry * eye.y + rz * eye.z;
+  const py = ux * eye.x + uy * eye.y + uz * eye.z;
+  const sx = Math.round(px / texelWorld) * texelWorld;
+  const sy = Math.round(py / texelWorld) * texelWorld;
+  const pz = fx * eye.x + fy * eye.y + fz * eye.z;
+  const cx = rx * sx + ux * sy + fx * pz;
+  const cy = ry * sx + uy * sy + fy * pz;
+  const cz = rz * sx + uz * sy + fz * pz;
+  const lx = cx - fx * 90, ly = cy - fy * 90, lz = cz - fz * 90;
+
   const v = [
     rx, ux, -fx, 0,
     ry, uy, -fy, 0,
@@ -112,7 +125,6 @@ function shadowMatrix(eye, sunDir, out = null) {
     (fx * lx + fy * ly + fz * lz),
     1,
   ];
-  const half = 46, near = 4, far = 190;
   const invSpan = 1 / half, dz = -2 / (far - near), tz = -(far + near) / (far - near);
   const o = [invSpan, 0, 0, 0, 0, invSpan, 0, 0, 0, 0, dz, 0, 0, 0, tz, 1];
   return mulMat4(o, v, out || new Float32Array(16));
@@ -521,47 +533,53 @@ export class Renderer {
     if (this.postFbo && this.postW === w && this.postH === h) return true;
     this.freePostResources();
     const g = this.g;
-    const mkCol = (cw, ch) => {
-      const tx = g.createTexture();
-      g.bindTexture(g.TEXTURE_2D, tx);
-      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, cw, ch, 0, g.RGBA, g.UNSIGNED_BYTE, null);
-      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
-      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
-      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
-      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
-      return tx;
-    };
-    const sceneTex = mkCol(w, h);
-    const rb = g.createRenderbuffer();
-    g.bindRenderbuffer(g.RENDERBUFFER, rb);
-    g.renderbufferStorage(g.RENDERBUFFER, g.DEPTH_COMPONENT24, w, h);
-    const pf = g.createFramebuffer();
-    g.bindFramebuffer(g.FRAMEBUFFER, pf);
-    g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, sceneTex, 0);
-    g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, rb);
-    const ok1 = g.checkFramebufferStatus(g.FRAMEBUFFER) === g.FRAMEBUFFER_COMPLETE;
+    const hasFloat = !!(g.getExtension('EXT_color_buffer_float') || g.getExtension('EXT_color_buffer_half_float'));
+    const attempts = hasFloat ? [true, false] : [false];
+    for (const hdr of attempts) {
+      const intFmt = hdr ? g.RGBA16F : g.RGBA8;
+      const type = hdr ? g.HALF_FLOAT : g.UNSIGNED_BYTE;
+      const mkCol = (cw, ch) => {
+        const tx = g.createTexture();
+        g.bindTexture(g.TEXTURE_2D, tx);
+        g.texImage2D(g.TEXTURE_2D, 0, intFmt, cw, ch, 0, g.RGBA, type, null);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+        return tx;
+      };
+      const sceneTex = mkCol(w, h);
+      const rb = g.createRenderbuffer();
+      g.bindRenderbuffer(g.RENDERBUFFER, rb);
+      g.renderbufferStorage(g.RENDERBUFFER, g.DEPTH_COMPONENT24, w, h);
+      const pf = g.createFramebuffer();
+      g.bindFramebuffer(g.FRAMEBUFFER, pf);
+      g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, sceneTex, 0);
+      g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, rb);
+      const ok1 = g.checkFramebufferStatus(g.FRAMEBUFFER) === g.FRAMEBUFFER_COMPLETE;
 
-    const bw = Math.max(1, Math.floor(w / 4)), bh = Math.max(1, Math.floor(h / 4));
-    const bTex = mkCol(bw, bh);
-    const bf = g.createFramebuffer();
-    g.bindFramebuffer(g.FRAMEBUFFER, bf);
-    g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, bTex, 0);
-    const ok2 = g.checkFramebufferStatus(g.FRAMEBUFFER) === g.FRAMEBUFFER_COMPLETE;
+      const bw = Math.max(1, Math.floor(w / 4)), bh = Math.max(1, Math.floor(h / 4));
+      const bTex = mkCol(bw, bh);
+      const bf = g.createFramebuffer();
+      g.bindFramebuffer(g.FRAMEBUFFER, bf);
+      g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, bTex, 0);
+      const ok2 = g.checkFramebufferStatus(g.FRAMEBUFFER) === g.FRAMEBUFFER_COMPLETE;
 
-    g.bindFramebuffer(g.FRAMEBUFFER, null);
-    if (!ok1 || !ok2) {
+      g.bindFramebuffer(g.FRAMEBUFFER, null);
+      if (ok1 && ok2) {
+        this.postFbo = pf;
+        this.postColorTex = sceneTex;
+        this.postDepthRb = rb;
+        this.bloomFbo = bf;
+        this.bloomTex = bTex;
+        this.postW = w;
+        this.postH = h;
+        return true;
+      }
       g.deleteFramebuffer(pf); g.deleteTexture(sceneTex); g.deleteRenderbuffer(rb);
       g.deleteFramebuffer(bf); g.deleteTexture(bTex);
-      return false;
     }
-    this.postFbo = pf;
-    this.postColorTex = sceneTex;
-    this.postDepthRb = rb;
-    this.bloomFbo = bf;
-    this.bloomTex = bTex;
-    this.postW = w;
-    this.postH = h;
-    return true;
+    return false;
   }
 
   setPreset(preset) {
@@ -603,6 +621,7 @@ export class Renderer {
       wind: g.getUniformLocation(p, 'uWind'),
       shadowEnabled: g.getUniformLocation(p, 'uShadowEnabled'),
       dimAmbient: g.getUniformLocation(p, 'uDimAmbient'),
+      nightVision: g.getUniformLocation(p, 'uNightVision'),
     };
     const tier = SHADER_PRESETS.indexOf(clean);
     this._shadowDirty = true;
@@ -694,8 +713,9 @@ export class Renderer {
       sky = [Math.min(1, sky[0] + lightning * 0.45), Math.min(1, sky[1] + lightning * 0.5), Math.min(1, sky[2] + lightning * 0.65)];
     }
     let fogRange = computeFog(r, fogMode, underwater);
-    if (underwater !== true && dimCfg?.id !== 'pyroclasm' && dimCfg?.id !== 'astral_rift' && eye.y < 34) {
-      const caveBlend = Math.max(0, Math.min(1, (34 - eye.y) / 14));
+    const playerSky = env?.playerSkyLight ?? 15;
+    if (underwater !== true && (!dimCfg || dimCfg.id === 'overworld') && eye.y < 42 && playerSky < 5) {
+      const caveBlend = Math.min(1, Math.max(0, (42 - eye.y) / 14)) * Math.min(1, Math.max(0, (5 - playerSky) / 5));
       const caveSky = [0.04, 0.05, 0.08];
       sky = [
         sky[0] + (caveSky[0] - sky[0]) * caveBlend,
@@ -736,10 +756,11 @@ export class Renderer {
     g.activeTexture(g.TEXTURE5); g.bindTexture(g.TEXTURE_2D, this.dummyTex);
 
     // 0. High/Ultra：1024×1024 太陽單級聯深度陰影貼圖 Pass（位移／地形／日角變動才重繪）
-    let shadowActive = false;
+    const canShadow = hasSun && tier >= 2 && sunDir.y > 0.04 && (playerSky > 1 || eye.y > 24) && this.ensureShadowResources();
+    const shadowFade = canShadow ? Math.min(1, (sunDir.y - 0.04) / 0.14) : 0;
+    const shadowActive = shadowFade > 0.01;
     let lightVP = null;
-    if (hasSun && tier >= 2 && sunDir.y > 0.06 && eye.y > 24 && this.ensureShadowResources()) {
-      shadowActive = true;
+    if (shadowActive) {
       const ss = this._shadowMeta;
       const chg = env?.worldChanges ?? -1;
       const sunDot = ss ? (sunDir.x * ss.sx + sunDir.y * ss.sy + sunDir.z * ss.sz) : 0;
@@ -758,7 +779,9 @@ export class Renderer {
         g.uniform1f(this.shLoc.posScale, 0.1);
         g.uniform1i(this.shLoc.packUV, 1);
         g.uniform1f(this.shLoc.tileSize, this.tileSize);
-        g.cullFace(g.FRONT);
+        g.cullFace(g.BACK);
+        g.enable(g.POLYGON_OFFSET_FILL);
+        g.polygonOffset(2.0, 4.0);
         for (const c of this.chunks.values()) {
           if (!c.opaque.count) continue;
           if (Math.hypot(c.ox + 8 - eye.x, c.oz + 8 - eye.z) > 68) continue;
@@ -767,7 +790,7 @@ export class Renderer {
           g.drawElements(g.TRIANGLES, c.opaque.count, c.opaque.indexType, 0);
           calls++;
         }
-        g.cullFace(g.BACK);
+        g.disable(g.POLYGON_OFFSET_FILL);
         g.bindFramebuffer(g.FRAMEBUFFER, null);
         g.viewport(0, 0, this.canvas.width, this.canvas.height);
       } else {
@@ -827,7 +850,8 @@ export class Renderer {
     if (this.loc.lightning) g.uniform1f(this.loc.lightning, lightning);
     if (this.loc.rainMist) g.uniform1f(this.loc.rainMist, rainMist);
     if (this.loc.wind) g.uniform1f(this.loc.wind, 1.0 + rainMist * 1.4);
-    if (this.loc.shadowEnabled) g.uniform1f(this.loc.shadowEnabled, shadowActive ? 1.0 : 0.0);
+    if (this.loc.shadowEnabled) g.uniform1f(this.loc.shadowEnabled, shadowFade);
+    if (this.loc.nightVision) g.uniform1f(this.loc.nightVision, Math.max(0, Math.min(1, Number(env?.nightVision) || 0)));
     if (this.loc.lightVP) {
       g.uniformMatrix4fv(this.loc.lightVP, false, lightVP || this._ident);
     }
@@ -957,7 +981,7 @@ export class Renderer {
       g.uniform1i(this.loc.mode, 1);
       g.bindVertexArray(this.line);
       g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
-      g.bufferData(g.ARRAY_BUFFER, highlight(h, this._hl), g.DYNAMIC_DRAW);
+      g.bufferData(g.ARRAY_BUFFER, highlight(h, this._hl, env?.highlightBox ?? null), g.DYNAMIC_DRAW);
       g.drawArrays(g.LINES, 0, 24);
       calls++;
     }

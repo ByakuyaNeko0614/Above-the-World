@@ -17,8 +17,12 @@ test('SHADER_PRESETS 全 4 階主著色器均含合法 #version 300 es 與分段
   const med = buildMainShaders('medium');
   const high = buildMainShaders('high');
   assert.ok(!low.fs.includes('causticPattern(') || !low.fs.includes('shallowCol'));
+  assert.ok(low.fs.includes('uNightVision'));
   assert.ok(med.fs.includes('shallowCol') && med.fs.includes('fresnel'));
+  assert.ok(med.fs.includes('abs(vCtm - 2.0)'));
+  assert.ok(med.fs.includes('abs(vTile - 68.0)') && med.fs.includes('abs(vTile - 67.0)') && med.fs.includes('abs(vTile - 98.0)'));
   assert.ok(high.vs.includes('uLightVP') && high.vs.includes('uWind'));
+  assert.ok(high.vs.includes('packedHi4 < 1.5'));
   assert.ok(high.fs.includes('sampleShadow('));
 });
 

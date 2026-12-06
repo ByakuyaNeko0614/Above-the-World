@@ -49,6 +49,7 @@ export function createMenu(state, settings, storage, callbacks) {
       temperature: state.temperature,
       survivalDifficulty: state.survivalDifficulty,
       time: state.worldTime,
+      dayCount: state.dayCount ?? 0,
       world: state.world,
       hotbar: [...state.hotbar],
       inventory: state.mode === 'survival' ? state.inventory : null,

@@ -23,6 +23,7 @@ test('save roundtrip 保留 edits 與玩家狀態', () => {
     updated: 2000,
     player: { x: 3.5, y: y + 2, z: 3.5, yaw: 1.2, pitch: -0.3 },
     time: 0.25,
+    dayCount: 14,
     world: w,
     waypoints: [{ id: 'wp_home', name: '海岸基地', x: 12.5, y: 38, z: -4.2, color: '#8ad8ff' }],
   });
@@ -32,6 +33,7 @@ test('save roundtrip 保留 edits 與玩家狀態', () => {
   assert.equal(res.data.name, '測試世界');
   assert.equal(res.data.player.x, 3.5);
   assert.equal(res.data.time, 0.25);
+  assert.equal(res.data.dayCount, 14);
   assert.deepEqual(res.data.waypoints, [
     { id: 'wp_home', name: '海岸基地', x: 12.5, y: 38, z: -4.2, color: '#8ad8ff' },
   ]);

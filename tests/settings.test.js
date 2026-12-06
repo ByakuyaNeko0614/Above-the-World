@@ -5,10 +5,14 @@ import { clampSettings, loadSettings, saveSettings, DEFAULT_SETTINGS } from '../
 test('settings 預設值與範圍夾限正確', () => {
   assert.equal(DEFAULT_SETTINGS.radius, 4);
   assert.equal(DEFAULT_SETTINGS.fog, 'far');
+  assert.equal(DEFAULT_SETTINGS.pack, 'horizon_ink');
+  assert.equal(DEFAULT_SETTINGS.texRes, 32);
 
   const d = clampSettings({});
   assert.equal(d.radius, 4);
   assert.equal(d.fog, 'far');
+  assert.equal(d.pack, 'horizon_ink');
+  assert.equal(d.texRes, 32);
 
   const s = clampSettings({ radius: 99, fog: 'ultra', quality: 0.3, fov: 150, sensitivity: 0.01, volume: -2, invertY: 'yes', language: 'fr' });
   assert.equal(s.radius, 8);
@@ -32,6 +36,11 @@ test('settings 預設值與範圍夾限正確', () => {
   assert.equal(s2.reducedMotion, false);
   assert.equal(clampSettings({ reducedMotion: true }).reducedMotion, true);
   assert.equal(clampSettings({ fog: 'off' }).fog, 'off');
+  assert.equal(clampSettings({ pack: 'astral_poly', texRes: 16 }).pack, 'astral_poly');
+  assert.equal(clampSettings({ pack: 'terracotta_storybook', texRes: 16 }).texRes, 16);
+  assert.equal(clampSettings({ pack: 'unknown_pack', texRes: 64 }).pack, 'horizon_ink');
+  assert.equal(clampSettings({ pack: 'custom', texRes: 64 }).pack, 'custom');
+  assert.equal(clampSettings({ pack: 'custom', texRes: 64 }).texRes, 32);
 });
 
 test('settings 讀取壞掉或缺少的 storage 不會崩潰', () => {

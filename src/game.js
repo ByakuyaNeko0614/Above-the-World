@@ -5,7 +5,8 @@ import { elevation, findSpawn, biomeAt } from './worldgen.js';
 import { seedOf } from './noise.js';
 import { World } from './world.js';
 import { meshChunk } from './mesh.js';
-import { atlas } from './textures.js';
+import { buildAtlases } from './textures.js';
+import { CUSTOM_PACK_KEY, resolvePack, validateCustomPack, exportPackTemplate } from './pack.js';
 import { Player, collides, overlaps, ray, fallDamage } from './physics.js';
 import { loadSettings } from './settings.js';
 import { createWorldStorage } from './storage.js';
@@ -176,7 +177,57 @@ export function start(factory) {
       return menu?.autosave(n) ?? false;
     },
   });
-  hud.setAtlasCanvas(atlas());
+  function readCustomPack() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_PACK_KEY);
+      if (!raw) return null;
+      const check = validateCustomPack(raw);
+      return check.ok ? check.pack : null;
+    } catch {
+      return null;
+    }
+  }
+
+  let customPackData = readCustomPack();
+
+  function applyVisualPack() {
+    const packObj = resolvePack(settings.pack, customPackData);
+    const atl = buildAtlases(packObj, settings.texRes);
+    renderer.setAtlases(atl);
+    hud.setAtlasCanvas(atl.albedo);
+    hud.renderHotbar();
+    return packObj;
+  }
+
+  function importCustomPack(rawText) {
+    const check = validateCustomPack(rawText);
+    if (!check.ok) return { ok: false, error: check.error };
+    customPackData = check.pack;
+    try {
+      localStorage.setItem(CUSTOM_PACK_KEY, JSON.stringify(check.pack));
+    } catch { /* ignore quota error */ }
+    settings.pack = 'custom';
+    settings.texRes = check.pack.resolution;
+    applyVisualPack();
+    return { ok: true, name: check.pack.name };
+  }
+
+  function exportCustomPackJson() {
+    const baseStyle = settings.pack === 'custom' && customPackData ? customPackData.baseStyle : settings.pack;
+    return exportPackTemplate(baseStyle);
+  }
+
+  function resetCustomPack() {
+    customPackData = null;
+    try {
+      localStorage.removeItem(CUSTOM_PACK_KEY);
+    } catch { /* ignore */ }
+    settings.pack = 'horizon_ink';
+    settings.texRes = 32;
+    applyVisualPack();
+  }
+
+  applyVisualPack();
 
   if (!storage.storageOk) hud.show('無法使用本機儲存，進度不會保留');
 
@@ -352,6 +403,10 @@ export function start(factory) {
     resize,
     unlockAudio() { audio.unlock(); },
     setVolume(v) { audio.setVolume(v); },
+    applyVisualPack,
+    importCustomPack,
+    exportCustomPackJson,
+    resetCustomPack,
   });
 
   input = createInput(canvas, state, settings, {
@@ -519,6 +574,8 @@ export function start(factory) {
     renderer: renderer.name,
     selected: state.selected,
     fog: settings.fog,
+    pack: settings.pack,
+    texRes: settings.texRes,
     waypoints: state.waypoints.length,
     hit: state.hit ? { ...state.hit } : null,
   });
@@ -709,6 +766,7 @@ export function start(factory) {
   });
   canvas.addEventListener('webglcontextrestored', () => {
     renderer.restore();
+    applyVisualPack();
     resize();
     for (const c of state.world.chunks.values()) state.world.mark(c.cx, c.cz);
     state.ready = false;

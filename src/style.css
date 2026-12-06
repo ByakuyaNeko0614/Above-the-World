@@ -59,12 +59,14 @@ footer{display:flex;justify-content:space-between;max-width:420px;margin:22px 0 
 .hints{font-size:10px;color:#f4f5e6;text-shadow:0 1px 4px #000;margin-top:9px}
 #notice{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#17312adb;padding:8px 14px;border-radius:8px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
 #notice.on{opacity:1}
-dialog{width:min(430px,calc(100% - 30px));border-radius:14px;border:1px solid #92b19b50;background:#192d28;color:#eaf1de;padding:24px;box-shadow:0 20px 80px #0005}
+dialog{width:min(430px,calc(100% - 30px));max-height:88vh;overflow:auto;border-radius:14px;border:1px solid #92b19b50;background:#192d28;color:#eaf1de;padding:24px;box-shadow:0 20px 80px #0005}
 dialog::backdrop{background:#081a17aa}
 dialog h2{font-weight:600;margin:0 0 12px}
 dialog p{font-size:13px;line-height:1.7;color:#b4c6b7}
 dialog input[type=range]{width:100%;accent-color:#c8e6a4}
 .scale{display:flex;justify-content:space-between;font-size:10px;color:#a6bdb4}
+.pack-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#packStatus:not(:empty){margin-top:6px;color:#c8e6a4}
 .toggle{justify-content:flex-start;gap:8px;margin-top:18px}
 .toggle input{accent-color:#c8e6a4}
 .fixed{font-size:11px;color:#a6bdb4;margin:15px 0}

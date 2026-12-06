@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.0 — 原創風格化材質包與多通道貼圖圖集
+- **原創材質規範與多通道圖集（`pack.js`、`textures.js`）**：淘汰既有細碎寫實噪點貼圖，全面重繪為具手繪筆觸感之原創美術貼圖；新增 `buildAtlases(pack, resolution)` 同步產出 **Albedo（漫反射）**、**Emissive（自發光遮罩）** 與 **Material（粗糙度／微浮雕高度／高光強度）** 三通道圖集，並支援 `32×32`（精緻筆觸）與 `16×16`（流暢）雙解析度即時切換。
+- **3 套差異化內建風格包（`pack.js`、`menu.js`、`renderer.js`）**：新增 **青嵐水墨（`horizon_ink`，預設）**、**星塵幾何（`astral_poly`）** 與 **暖陶繪本（`terracotta_storybook`）**，於設定對話框切換立即觸發 GPU 貼圖與 HUD 圖示熱替換，無須重載世界。
+- **玻璃相鄰連紋（CTM）與自然紋理旋轉（`mesh.js`、`renderer.js`）**：在 `uv.y` 壓縮位元中納入相鄰玻璃 4-bit CTM 邊框遮罩（消除大面積玻璃窗格線）、自然表面座標雜湊 `90°` UV 旋轉、樹葉搖曳旗標與水深資訊。
+- **自訂材質包格式（`.horizon-pack.json`）**：支援匯出範本 JSON、於設定頁匯入套用色票與筆觸參數覆寫並持久化至本機儲存，亦可一鍵還原預設風格。
+
 ## v1.3.0 — 引擎架構重構與多維度資料層地基
 - **模組化拆分（`state.js`、`hud.js`、`menu.js`、`input.js`、`game.js`）**：將原本超過 1,500 行的 `game.js` 依單向 DAG 清楚拆分為狀態容器、HUD／對話框、主選單／設定與輸入橋接模組，零循環依賴且完整保留既有打包行為。
 - **多維度容器與平行區塊資料層（`world.js`、`constants.js`）**：`World` 新增 `activeDim` 與分維度 `dimensions` 桶位，各區塊支援延遲配置的 `meta`（`Uint8Array`）與 `light`（`Uint16Array`）資料層。

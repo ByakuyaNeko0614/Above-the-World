@@ -1,4 +1,4 @@
-// 區塊網格化：壓縮頂點（Int16 位置、Uint8 UV/顏色、Uint16/32 索引）＋ AO（純邏輯，不碰 DOM）。
+// 區塊網格化：壓縮頂點（Int16 位置、Uint8 UV/CTM/旋轉/顏色、Uint16/32 索引）＋ AO（純邏輯，不碰 DOM）。
 import { SIZE, HEIGHT, B, index } from './constants.js';
 import { hash } from './noise.js';
 import { blockOf, isOpaque, blockTile } from './blocks.js';
@@ -8,6 +8,14 @@ export const ATLAS_COLS = 8;
 export const ATLAS_ROWS = 6;
 
 const AO_CURVE = [0.48, 0.66, 0.83, 1.0];
+
+const ROTATE_ALL_FACES = new Set([
+  B.Dirt, B.Stone, B.Sand, B.RedSand, B.DeepSlate, B.Clay, B.Snow, B.Gravel,
+]);
+
+const SWAY_BLOCKS = new Set([
+  B.Leaves, B.SpruceLeaves, B.JungleLeaves, B.BirchLeaves, B.CherryLeaves,
+]);
 
 // CCW as viewed from the exterior; four vertices per visible face.
 const F = [
@@ -61,6 +69,18 @@ export function meshChunk(w, c) {
         const bucket = isLiquid ? wat : opq;
         const lowerTop = b === B.Water && at(x, y + 1, z) !== B.Water;
 
+        let waterDepth = 0;
+        if (b === B.Water) {
+          for (let wy = y - 1; wy >= 1 && waterDepth < 15; wy--) {
+            if (at(x, wy, z) !== B.Water) break;
+            waterDepth++;
+          }
+        }
+
+        const shouldRotateBase = ROTATE_ALL_FACES.has(b);
+        const isGrassTop = b === B.Grass || b === B.SavannaGrass;
+        const isLeaf = SWAY_BLOCKS.has(b);
+
         for (let f = 0; f < 6; f++) {
           const { d, a1, a2, v, light } = F[f];
           const nx = x + d[0], ny = y + d[1], nz = z + d[2];
@@ -76,8 +96,26 @@ export function meshChunk(w, c) {
 
           const t = blockTile(b, f);
           const shade = light * (.92 + .08 * hash(ox + x, oz + z, w.seed ^ y));
-          const aoVals = [1, 1, 1, 1];
+          const rot = (shouldRotateBase || (isGrassTop && f === 2))
+            ? (Math.floor(hash(ox + x, oz + z, (y * 7 + f) ^ w.seed) * 4) & 3)
+            : 0;
 
+          let hi4 = 0;
+          if (b === B.Glass) {
+            // CTM 4-bit 鄰邊連紋遮罩（bit0:上, bit1:右, bit2:下, bit3:左）
+            const td = [v[3][0] - v[0][0], v[3][1] - v[0][1], v[3][2] - v[0][2]];
+            const rd = [v[1][0] - v[0][0], v[1][1] - v[0][1], v[1][2] - v[0][2]];
+            if (at(x + td[0], y + td[1], z + td[2]) === B.Glass) hi4 |= 1;
+            if (at(x + rd[0], y + rd[1], z + rd[2]) === B.Glass) hi4 |= 2;
+            if (at(x - td[0], y - td[1], z - td[2]) === B.Glass) hi4 |= 4;
+            if (at(x - rd[0], y - rd[1], z - rd[2]) === B.Glass) hi4 |= 8;
+          } else if (isLeaf) {
+            hi4 = 1;
+          } else if (b === B.Water) {
+            hi4 = waterDepth & 15;
+          }
+
+          const aoVals = [1, 1, 1, 1];
           for (let j = 0; j < 4; j++) {
             const q = v[j];
             let ao = 1;
@@ -98,7 +136,7 @@ export function meshChunk(w, c) {
             const qy10 = lowerTop && q[1] === 1 ? 9 : q[1] * 10;
             bucket.p.push((x + q[0]) * 10, y * 10 + qy10, (z + q[2]) * 10);
             const u = j === 1 || j === 2 ? 1 : 0, vv = j >= 2 ? 1 : 0;
-            bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0));
+            bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0) | (rot << 2) | (hi4 << 4));
             const cByte = Math.max(0, Math.min(255, Math.round(shade * ao * 255)));
             bucket.co.push(cByte, cByte, cByte);
           }

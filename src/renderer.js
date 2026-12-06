@@ -1,7 +1,7 @@
-// WebGL 2 渲染器：支援壓縮頂點、不透明/cutout、半透明水體波光、日夜循環/星空、水下/深層洞穴霧效與動態幾何。
+// WebGL 2 渲染器：支援多解析度與三通道原創材質圖集（Albedo/Emissive/Material）、CTM 連紋、自然旋轉、水面波光與深層洞穴霧效。
 import { SIZE, HEIGHT } from './constants.js';
-import { TILE, ATLAS_COLS, ATLAS_ROWS } from './mesh.js';
-import { atlas } from './textures.js';
+import { ATLAS_COLS, ATLAS_ROWS } from './mesh.js';
+import { buildAtlases } from './textures.js';
 
 export const SKY = [.72, .83, .86];
 
@@ -206,7 +206,10 @@ export class Renderer {
   g;
   program;
   tex;
+  emissiveTex;
+  materialTex;
   cloudTex;
+  tileSize = 32;
   chunks = new Map();
   line;
   lineBuffer;
@@ -239,8 +242,8 @@ export class Renderer {
     };
     const vs = compile(g.VERTEX_SHADER, `#version 300 es
  layout(location=0) in vec3 p; layout(location=1) in vec2 uv; layout(location=2) in vec3 color;
- uniform mat4 vp; uniform vec3 eye; uniform vec3 uOrigin; uniform float uPosScale; uniform int uPackUV;
- out vec2 vUV; out vec3 vColor; out float dist; out vec3 vWorldPos;
+ uniform mat4 vp; uniform vec3 eye; uniform vec3 uOrigin; uniform float uPosScale; uniform int uPackUV; uniform float uTileSize;
+ out vec2 vUV; out vec2 vLocalUV; out vec3 vColor; out float dist; out vec3 vWorldPos; flat out float vTile; flat out float vCtm;
  void main(){
    vec3 wp=p*uPosScale+uOrigin;
    vWorldPos=wp;
@@ -249,18 +252,30 @@ export class Renderer {
      float col=mod(uv.x,${ATLAS_COLS}.0);
      float row=floor(uv.x/${ATLAS_COLS}.0);
      float u=mod(uv.y,2.0);
-     float vv=floor(uv.y/2.0);
-     vUV=vec2((col*${TILE}.0+0.5+u*${TILE - 1}.0)/${ATLAS_COLS * TILE}.0,(row*${TILE}.0+0.5+(1.0-vv)*${TILE - 1}.0)/${ATLAS_ROWS * TILE}.0);
+     float vv=mod(floor(uv.y/2.0),2.0);
+     float rot=mod(floor(uv.y/4.0),4.0);
+     float hi4=floor(uv.y/16.0);
+     float ru=rot<0.5?u:(rot<1.5?1.0-vv:(rot<2.5?1.0-u:vv));
+     float rvv=rot<0.5?vv:(rot<1.5?u:(rot<2.5?1.0-vv:1.0-u));
+     float aw=uTileSize*${ATLAS_COLS}.0;
+     float ah=uTileSize*${ATLAS_ROWS}.0;
+     vUV=vec2((col*uTileSize+0.5+ru*(uTileSize-1.0))/aw,(row*uTileSize+0.5+(1.0-rvv)*(uTileSize-1.0))/ah);
+     vLocalUV=vec2(u,1.0-vv);
+     vTile=uv.x;
+     vCtm=hi4;
    }else{
      vUV=uv;
+     vLocalUV=vec2(0.5);
+     vTile=-1.0;
+     vCtm=0.0;
    }
    vColor=color;
    dist=length(wp-eye);
  }`),
       fs = compile(g.FRAGMENT_SHADER, `#version 300 es
  precision mediump float;
- in vec2 vUV; in vec3 vColor; in float dist; in highp vec3 vWorldPos;
- uniform sampler2D tex; uniform vec2 fog; uniform int mode; uniform float daylight; uniform vec3 sky; uniform vec3 flatColor; uniform highp float uTime;
+ in vec2 vUV; in vec2 vLocalUV; in vec3 vColor; in float dist; in highp vec3 vWorldPos; flat in float vTile; flat in float vCtm;
+ uniform sampler2D tex; uniform sampler2D uEmissiveTex; uniform vec2 fog; uniform int mode; uniform float daylight; uniform vec3 sky; uniform vec3 flatColor; uniform highp float uTime; uniform float uTileSize;
  out vec4 outColor;
  void main(){
    if(mode==2){ outColor=vec4(flatColor,1.); return; }
@@ -282,12 +297,21 @@ export class Renderer {
      return;
    }
    if(mode==0 && t.a<.5) discard;
+   if(mode==0 && abs(vTile-12.0)<0.5 && vCtm>0.5){
+     float bw=1.02/uTileSize;
+     float mTop=mod(vCtm,2.0);
+     float mRight=mod(floor(vCtm/2.0),2.0);
+     float mBot=mod(floor(vCtm/4.0),2.0);
+     float mLeft=floor(vCtm/8.0);
+     if((mTop>0.5 && vLocalUV.y<bw)||(mRight>0.5 && vLocalUV.x>1.0-bw)||(mBot>0.5 && vLocalUV.y>1.0-bw)||(mLeft>0.5 && vLocalUV.x<bw)) discard;
+   }
    vec3 lit=vColor*daylight;
    if(mode==3){
      float shimmer=sin(vWorldPos.x*1.4+uTime*2.1)*cos(vWorldPos.z*1.3-uTime*1.7)*0.06;
      lit=clamp(lit+shimmer,0.0,1.2);
    }
-   vec3 c=min(vec3(1.0),t.rgb*lit);
+   vec3 em=mode==0?texture(uEmissiveTex,vUV).rgb:vec3(0.0);
+   vec3 c=min(vec3(1.0),t.rgb*lit+em*0.95);
    outColor=vec4(mix(c,sky,smoothstep(fog.x,fog.y,dist)),t.a);
  }`);
     const p = g.createProgram();
@@ -305,6 +329,7 @@ export class Renderer {
       origin: g.getUniformLocation(p, 'uOrigin'),
       posScale: g.getUniformLocation(p, 'uPosScale'),
       packUV: g.getUniformLocation(p, 'uPackUV'),
+      tileSize: g.getUniformLocation(p, 'uTileSize'),
       fog: g.getUniformLocation(p, 'fog'),
       mode: g.getUniformLocation(p, 'mode'),
       daylight: g.getUniformLocation(p, 'daylight'),
@@ -312,12 +337,18 @@ export class Renderer {
       flatColor: g.getUniformLocation(p, 'flatColor'),
       time: g.getUniformLocation(p, 'uTime'),
     };
-    this.tex = g.createTexture();
-    g.bindTexture(g.TEXTURE_2D, this.tex);
-    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, atlas());
-    for (const param of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, param, g.NEAREST);
-    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
-    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    const mkAtlasTex = () => {
+      const tx = g.createTexture();
+      g.bindTexture(g.TEXTURE_2D, tx);
+      for (const param of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, param, g.NEAREST);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+      return tx;
+    };
+    this.tex = mkAtlasTex();
+    this.emissiveTex = mkAtlasTex();
+    this.materialTex = mkAtlasTex();
+    this.setAtlases(buildAtlases());
 
     this.cloudTex = g.createTexture();
     g.bindTexture(g.TEXTURE_2D, this.cloudTex);
@@ -326,8 +357,10 @@ export class Renderer {
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT);
 
+    g.activeTexture(g.TEXTURE0);
     g.bindTexture(g.TEXTURE_2D, this.tex);
     g.uniform1i(g.getUniformLocation(p, 'tex'), 0);
+    g.uniform1i(g.getUniformLocation(p, 'uEmissiveTex'), 1);
     g.enable(g.DEPTH_TEST);
     g.enable(g.CULL_FACE);
     g.clearColor(...SKY, 1);
@@ -370,6 +403,28 @@ export class Renderer {
     g.enableVertexAttribArray(2);
     g.vertexAttribPointer(2, 3, g.FLOAT, false, 0, 0);
     g.bindVertexArray(null);
+  }
+
+  setAtlases(atlases) {
+    if (!atlases) return;
+    const g = this.g;
+    this.tileSize = Number(atlases.tileSize) || 32;
+    if (atlases.albedo) {
+      g.activeTexture(g.TEXTURE0);
+      g.bindTexture(g.TEXTURE_2D, this.tex);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, atlases.albedo);
+    }
+    if (atlases.emissive) {
+      g.activeTexture(g.TEXTURE1);
+      g.bindTexture(g.TEXTURE_2D, this.emissiveTex);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, atlases.emissive);
+    }
+    if (atlases.material) {
+      g.activeTexture(g.TEXTURE2);
+      g.bindTexture(g.TEXTURE_2D, this.materialTex);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, atlases.material);
+    }
+    g.activeTexture(g.TEXTURE0);
   }
 
   restore() {
@@ -439,6 +494,7 @@ export class Renderer {
     g.uniform1f(this.loc.daylight, daylight);
     g.uniform3f(this.loc.sky, sky[0], sky[1], sky[2]);
     g.uniform1f(this.loc.time, tWrap);
+    g.uniform1f(this.loc.tileSize, this.tileSize);
 
     let calls = 0, triangles = 0, bytes = 0;
 
@@ -487,6 +543,9 @@ export class Renderer {
       p[0] * b.bounds[p[0] >= 0 ? 3 : 0] + p[1] * b.bounds[p[1] >= 0 ? 4 : 1] + p[2] * b.bounds[p[2] >= 0 ? 5 : 2] + p[3] < 0);
 
     // 1. 不透明 / cutout（壓縮頂點）
+    g.activeTexture(g.TEXTURE1);
+    g.bindTexture(g.TEXTURE_2D, this.emissiveTex);
+    g.activeTexture(g.TEXTURE0);
     g.bindTexture(g.TEXTURE_2D, this.tex);
     g.uniform1i(this.loc.mode, 0);
     g.uniform1f(this.loc.posScale, 0.1);
@@ -588,6 +647,8 @@ export class Renderer {
     g.deleteBuffer(this.cloudBuffer);
     g.deleteVertexArray(this.cloudVao);
     g.deleteTexture(this.cloudTex);
+    g.deleteTexture(this.materialTex);
+    g.deleteTexture(this.emissiveTex);
     g.deleteTexture(this.tex);
     g.deleteProgram(this.program);
   }

@@ -1,195 +1,381 @@
-// 程式繪製貼圖圖集（8×6 網格，128×96，含透明像素；需要 DOM canvas）。
+// 多解析度（16×16 / 32×32）與三通道原創風格貼圖圖集生成器（Albedo + Emissive + Material/Height；需要 DOM canvas）。
 import { hash } from './noise.js';
-import { TILE, ATLAS_COLS, ATLAS_ROWS } from './mesh.js';
+import { ATLAS_COLS, ATLAS_ROWS } from './mesh.js';
+import { resolvePack } from './pack.js';
 
-const BASE = [
-  [119, 153, 76],  // 0 草頂
-  [133, 101, 67],  // 1 草側
-  [137, 99, 67],   // 2 泥土
-  [126, 139, 143], // 3 石頭
-  [222, 193, 130], // 4 沙子
-  [125, 88, 54],   // 5 原木側
-  [171, 128, 76],  // 6 原木頂
-  [76, 125, 74],   // 7 樹葉 (cutout)
-  [65, 138, 175],  // 8 水 (半透明)
-  [64, 68, 72],    // 9 基岩
-  [120, 127, 130], // 10 鵝卵石
-  [178, 137, 86],  // 11 木板
-  [196, 232, 240], // 12 玻璃 (cutout)
-  [238, 244, 248], // 13 雪塊
-  [138, 134, 130], // 14 礫石
-  [126, 139, 143], // 15 煤礦
-  [126, 139, 143], // 16 鐵礦
-  [72, 138, 74],   // 17 仙人掌側
-  [92, 158, 86],   // 18 仙人掌頂
-  [214, 184, 126], // 19 砂岩側
-  [224, 196, 140], // 20 砂岩頂
-  [168, 86, 68],   // 21 紅磚
-  [158, 208, 232], // 22 冰 (半透明)
-  [78, 54, 36],    // 23 雲杉原木側
-  [134, 98, 62],   // 24 雲杉原木頂
-  [48, 88, 62],    // 25 雲杉葉 (cutout)
-  [66, 70, 78],    // 26 深板岩
-  [74, 78, 86],    // 27 金礦
-  [66, 70, 78],    // 28 鑽石礦
-  [182, 104, 70],  // 29 陶瓦
-  [204, 112, 64],  // 30 紅沙
-  [102, 78, 48],   // 31 叢林原木側
-  [146, 112, 66],  // 32 叢林原木頂
-  [48, 126, 54],   // 33 叢林葉 (cutout)
-  [226, 224, 214], // 34 樺木原木側
-  [198, 182, 142], // 35 樺木原木頂
-  [118, 168, 72],  // 36 樺木葉 (cutout)
-  [66, 46, 54],    // 37 櫻花原木側
-  [196, 134, 142], // 38 櫻花原木頂
-  [240, 164, 188], // 39 櫻花葉 (cutout)
-  [156, 164, 178], // 40 黏土
-  [166, 162, 74],  // 41 莽原草頂
-  [137, 99, 67],   // 42 莽原草側
-  [120, 232, 218], // 43 發光晶石
-];
+const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
 
-const clamp = (v) => Math.max(0, Math.min(255, v));
-
-export function atlas() {
+function makeCanvas(w, h) {
   const c = document.createElement('canvas');
-  c.width = TILE * ATLAS_COLS;
-  c.height = TILE * ATLAS_ROWS;
-  const ctx = c.getContext('2d');
+  c.width = w;
+  c.height = h;
+  return c;
+}
 
-  for (let t = 0; t < BASE.length; t++) {
-    const ox = (t % ATLAS_COLS) * TILE, oy = Math.floor(t / ATLAS_COLS) * TILE;
-    for (let y = 0; y < 16; y++) {
-      for (let x = 0; x < 16; x++) {
-        let rgb = BASE[t], alpha = 1;
-        const r = hash(x + t * 18, y, 12345);
-        let delta = Math.floor((r - .5) * 26);
+function smoothNoise2(u, v, seed, scale) {
+  const gx = u * scale, gy = v * scale;
+  const ix = Math.floor(gx), iy = Math.floor(gy);
+  const fx = gx - ix, fy = gy - iy;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = hash(ix, iy, seed);
+  const b = hash(ix + 1, iy, seed);
+  const c = hash(ix, iy + 1, seed);
+  const d = hash(ix + 1, iy + 1, seed);
+  return (a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy;
+}
 
-        if (t === 1 && y < 4 + Math.floor(hash(x, 0, 55) * 3)) {
-          rgb = BASE[0];
-          delta += 5;
-        }
-        if (t === 3 && r > .86) delta -= 17;
-        if (t === 5 || t === 23) delta += x % 5 === 0 ? -21 : 7;
-        if (t === 6 || t === 24 || t === 32 || t === 35 || t === 38) {
-          const ring = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
-          delta += Math.floor(ring) % 3 === 0 ? -23 : 4;
-        }
-        if (t === 7 || t === 25 || t === 36) {
-          if (r < 0.24) alpha = 0;
-          else delta += r > .75 ? 18 : -6;
-        }
-        if (t === 8) {
-          delta += y % 5 === 0 && hash(x >> 2, y, 17) > .48 ? 24 : -2;
-          alpha = 0.72;
-        }
-        if (t === 9) delta = Math.floor((r - .5) * 58);
-        if (t === 10) {
-          const seam = (x % 6 === 0 && y % 5 !== 2) || (y % 5 === 0 && x % 4 !== 1);
-          delta += seam ? -34 : Math.floor((r - .5) * 20);
-        }
-        if (t === 11) {
-          delta += y % 4 === 0 ? -28 : ((x + (y >> 2) * 5) % 8 === 0 ? -14 : 6);
-        }
-        if (t === 12) {
-          const border = x === 0 || x === 15 || y === 0 || y === 15;
-          const glint = (x === 3 && y === 3) || (x === 4 && y === 4) || (x === 11 && y === 11);
-          if (!border && !glint) alpha = 0;
-          else delta = border ? 18 : 35;
-        }
-        if (t === 13) delta = Math.floor((r - .5) * 12);
-        if (t === 14) delta = Math.floor((r - .5) * 44);
-        if (t === 15 && ((x - 5) ** 2 + (y - 6) ** 2 < 7 || (x - 11) ** 2 + (y - 11) ** 2 < 6)) {
-          rgb = [34, 38, 42];
-          delta = Math.floor((r - .5) * 14);
-        }
-        if (t === 16 && ((x - 5) ** 2 + (y - 5) ** 2 < 6 || (x - 10) ** 2 + (y - 11) ** 2 < 7)) {
-          rgb = [196, 152, 122];
-          delta = Math.floor((r - .5) * 18);
-        }
-        if (t === 17) delta += x % 4 === 0 ? -24 : (r > 0.9 ? 28 : 4);
-        if (t === 19) delta += y === 4 || y === 11 ? -22 : 4;
-        if (t === 21) {
-          const mortar = y % 4 === 0 || (x + (y >> 2) * 4) % 8 === 0;
-          if (mortar) {
-            rgb = [212, 206, 194];
-            delta = 0;
-          }
-        }
-        if (t === 22) {
-          delta += (x + y) % 7 === 0 ? 28 : -4;
-          alpha = 0.78;
-        }
-        if (t === 26) {
-          delta += y % 4 === 0 ? -18 : (y % 4 === 2 ? 10 : 0);
-        }
-        if (t === 27 && ((x - 4) ** 2 + (y - 5) ** 2 < 6 || (x - 11) ** 2 + (y - 10) ** 2 < 7 || (x - 7) ** 2 + (y - 12) ** 2 < 4)) {
-          rgb = [235, 196, 62];
-          delta = Math.floor((r - .5) * 18);
-        }
-        if (t === 28 && ((x - 5) ** 2 + (y - 4) ** 2 < 5 || (x - 10) ** 2 + (y - 9) ** 2 < 6 || (x - 4) ** 2 + (y - 12) ** 2 < 4)) {
-          rgb = [92, 232, 238];
-          delta = Math.floor((r - .5) * 20);
-        }
-        if (t === 29) {
-          delta = Math.floor((r - .5) * 14) + ((y >> 1) % 3 === 0 ? -10 : 6);
-        }
-        if (t === 30) {
-          delta = Math.floor((r - .5) * 32);
-        }
-        if (t === 31) {
-          delta += x % 4 === 0 ? -18 : 6;
-          if (r > 0.84) {
-            rgb = [72, 118, 56];
-            delta = Math.floor((r - .5) * 16);
-          }
-        }
-        if (t === 33) {
-          if (r < 0.22) alpha = 0;
-          else delta += r > .75 ? 18 : -6;
-        }
-        if (t === 34) {
-          const mark = (y % 5 === 1 && ((x >= 2 && x <= 5) || (x >= 10 && x <= 13))) || (y % 7 === 4 && x >= 6 && x <= 9);
-          if (mark) {
-            rgb = [56, 56, 58];
-            delta = Math.floor((r - .5) * 12);
-          } else {
-            delta = Math.floor((r - .5) * 12);
-          }
-        }
-        if (t === 37) {
-          delta += x % 5 === 0 ? -16 : (x % 3 === 1 ? 8 : 0);
-        }
-        if (t === 39) {
-          if (r < 0.24) alpha = 0;
-          else if (r > 0.72) {
-            rgb = [252, 206, 220];
-            delta = Math.floor((r - .5) * 16);
-          }
-        }
-        if (t === 40) {
-          delta = Math.floor((r - .5) * 12);
-        }
-        if (t === 42 && y < 4 + Math.floor(hash(x, 0, 55) * 3)) {
-          rgb = BASE[41];
-          delta += 5;
-        }
-        if (t === 43) {
-          const border = x === 0 || x === 15 || y === 0 || y === 15;
-          const facet = (x + y) % 5 === 0 || (x - y + 16) % 7 === 0 || r > 0.78;
-          if (border || facet) {
-            rgb = [215, 255, 248];
-            delta = border ? 15 : Math.floor((r - .5) * 14);
-          } else {
-            delta = Math.floor((r - .5) * 20);
-          }
-        }
+function paintTilePixel(t, u, v, pack, resolution) {
+  const base = pack.palette[t] ?? pack.palette[3];
+  const acc = pack.accents;
+  const { grain, bevel, stroke, emissive: emStrength } = pack.brush;
+  const poly = pack.mode === 'poly';
+  const story = pack.mode === 'storybook';
 
-        if (alpha === 0) continue;
-        ctx.fillStyle = `rgba(${rgb.map(a => clamp(a + delta)).join(',')},${alpha})`;
-        ctx.fillRect(ox + x, oy + y, 1, 1);
+  let r = base[0], g = base[1], b = base[2], alpha = 1;
+  let er = 0, eg = 0, eb = 0; // Emissive
+  let rough = 205, height = 128, spec = 20; // Material (R=rough, G=height, B=spec)
+
+  const nLow = smoothNoise2(u, v, t * 97 + 13, 6);
+  const nMid = smoothNoise2(u, v, t * 151 + 41, 12);
+  const nFine = hash(Math.floor(u * 32) + t * 37, Math.floor(v * 32), 7919);
+
+  // 原創風格筆觸基底：水平／斜向柔和色階而非尖銳隨機雜訊
+  const wave = poly
+    ? ((Math.floor(u * 4) + Math.floor(v * 4)) & 1 ? 6 : -6)
+    : (nLow - 0.5) * 20 * stroke + (nFine - 0.5) * 14 * grain;
+  let delta = wave;
+
+  const edgeDist = Math.min(u, 1 - u, v, 1 - v);
+  const borderWidth = 1.05 / resolution;
+  const isBorder = edgeDist < borderWidth;
+
+  // 草頂 & 莽原草頂（手繪草葉簇筆觸）
+  if (t === 0 || t === 41) {
+    const blade = smoothNoise2(u * 1.4, v * 0.7, t * 53 + 9, 8);
+    delta = (blade - 0.5) * 24 * stroke + (nFine - 0.5) * 10 * grain;
+    if (blade > 0.72) delta += 10;
+    height = 120 + blade * 50;
+    rough = 225;
+  }
+
+  // 草側 & 莽原草側（自然垂覆草簾邊緣）
+  if (t === 1 || t === 42) {
+    const overhang = 0.22 + 0.14 * smoothNoise2(u, 0.2, 55, 8);
+    if (v < overhang) {
+      const topRgb = pack.palette[t === 42 ? 41 : 0];
+      r = topRgb[0]; g = topRgb[1]; b = topRgb[2];
+      delta += v > overhang - 0.05 ? -10 : 6;
+      height = 155;
+    } else {
+      const dirt = smoothNoise2(u, v, 811, 7);
+      delta = (dirt - 0.5) * 20;
+      if (v > overhang && v < overhang + 0.06) delta -= 12;
+      height = 115 + dirt * 28;
+    }
+  }
+
+  // 泥土 & 紅沙 & 沙子 & 礫石 & 黏土
+  if (t === 2 || t === 14 || t === 40) {
+    delta = (nLow - 0.5) * 22 * stroke + (nMid - 0.5) * 14 * grain;
+    if (t === 14 && nMid > 0.68) delta += 16;
+    if (t === 40) delta *= 0.65;
+    height = 110 + nMid * 48;
+  }
+  if (t === 4 || t === 30) {
+    const ripple = Math.sin((u * 3.0 + v * 6.5) * Math.PI) * 7 * stroke;
+    delta = ripple + (nFine - 0.5) * 14 * grain;
+    height = 118 + ripple * 2;
+    rough = 215;
+  }
+
+  // 石頭、鵝卵石、深板岩、砂岩、陶瓦
+  if (t === 3 || t === 10 || t === 15 || t === 16 || t === 26 || t === 27 || t === 28) {
+    if (poly) {
+      const diag = Math.abs(u + v - 1.0) < 0.06 || isBorder;
+      delta = diag ? -16 * bevel : ((u + v > 1 ? 6 : -4) + (nLow - 0.5) * 10);
+    } else {
+      const strata = smoothNoise2(u * 0.55, v * 1.8, t * 17 + 5, 6);
+      delta = (strata - 0.5) * 24 * stroke + (nFine - 0.5) * 8 * grain;
+      if (isBorder) delta -= 10 * bevel;
+    }
+    if (t === 10) {
+      const su = (u * 3) % 1, sv = ((v + Math.floor(u * 3) * 0.35) * 3) % 1;
+      const seam = su < 0.14 || su > 0.86 || sv < 0.14 || sv > 0.86;
+      if (seam) {
+        delta -= 26 * bevel;
+        height = 85;
+      } else {
+        delta += 6;
+        height = 155;
+      }
+    }
+    if (t === 26) {
+      const layer = Math.sin(v * Math.PI * 6) * 8;
+      delta += layer;
+    }
+    rough = 175;
+    spec = 42;
+  }
+
+  // 礦物脈（煤礦、鐵礦、金礦、鑽石礦）+ Emissive 結晶
+  if (t === 15 || t === 16 || t === 27 || t === 28) {
+    const d1 = Math.hypot(u - 0.32, v - 0.34);
+    const d2 = Math.hypot(u - 0.70, v - 0.66);
+    const d3 = Math.hypot(u - 0.36, v - 0.76);
+    const vein = d1 < 0.14 || d2 < 0.15 || (t >= 27 && d3 < 0.11);
+    if (vein) {
+      const vc = t === 15 ? acc.coal : t === 16 ? acc.iron : t === 27 ? acc.gold : acc.diamond;
+      r = vc[0]; g = vc[1]; b = vc[2];
+      const core = d1 < 0.07 || d2 < 0.07 || (t >= 27 && d3 < 0.06);
+      delta = core ? 18 : -4;
+      height = 190;
+      rough = t === 15 ? 160 : 75;
+      spec = t === 15 ? 40 : 185;
+      if (t === 28) {
+        er = vc[0] * (core ? 0.55 : 0.25) * emStrength;
+        eg = vc[1] * (core ? 0.65 : 0.30) * emStrength;
+        eb = vc[2] * (core ? 0.75 : 0.35) * emStrength;
+      } else if (t === 27 && core) {
+        er = 55 * emStrength; eg = 38 * emStrength; eb = 6 * emStrength;
       }
     }
   }
-  return c;
+
+  // 原木側（縱向樹皮紋理與樺木斑痕、叢林青苔）
+  if (t === 5 || t === 23 || t === 31 || t === 34 || t === 37) {
+    if (t === 34) {
+      const m1 = v > 0.16 && v < 0.26 && u > 0.14 && u < 0.48;
+      const m2 = v > 0.56 && v < 0.65 && u > 0.50 && u < 0.86;
+      const m3 = v > 0.80 && v < 0.87 && u > 0.24 && u < 0.52;
+      if (m1 || m2 || m3) {
+        r = acc.birchMark[0]; g = acc.birchMark[1]; b = acc.birchMark[2];
+        delta = (nFine - 0.5) * 10;
+        height = 95;
+      } else {
+        delta = (nLow - 0.5) * 12;
+      }
+    } else {
+      const bark = smoothNoise2(u * 2.8, v * 0.45, t * 23, 8);
+      delta = (bark - 0.5) * 32 * stroke + (Math.sin(u * Math.PI * 10) * 6);
+      if (t === 31 && bark > 0.74) {
+        r = acc.moss[0]; g = acc.moss[1]; b = acc.moss[2];
+      }
+    }
+    rough = 220;
+  }
+
+  // 原木頂（柔和同心年輪）
+  if (t === 6 || t === 24 || t === 32 || t === 35 || t === 38) {
+    const distC = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) * 2;
+    if (distC > 0.82) {
+      const sideRgb = pack.palette[t - 1];
+      r = sideRgb[0]; g = sideRgb[1]; b = sideRgb[2];
+      delta = -10 * bevel;
+    } else {
+      const ring = Math.sin(distC * Math.PI * 6);
+      delta = ring * 14 * stroke + (nFine - 0.5) * 8 * grain;
+    }
+  }
+
+  // 原創風格樹葉／櫻花葉（團簇葉片輪廓，透明鏤空僅在柔和弧邊）
+  if (t === 7 || t === 25 || t === 33 || t === 36 || t === 39) {
+    const cluster = smoothNoise2(u, v, t * 71 + 19, 7);
+    const curl = Math.sin((u + v) * Math.PI * 4) * 0.08 + Math.cos((u - v) * Math.PI * 4) * 0.06;
+    const leafMask = cluster + curl;
+    if (leafMask < 0.27) {
+      alpha = 0;
+    } else if (t === 39 && leafMask > 0.70) {
+      r = acc.blossom[0]; g = acc.blossom[1]; b = acc.blossom[2];
+      delta = 10;
+    } else {
+      delta = (leafMask - 0.55) * 42 * stroke + (isBorder ? -8 : 0);
+    }
+    height = leafMask * 220;
+  }
+
+  // 半透明水與冰
+  if (t === 8) {
+    const ripple = Math.sin((u * 2 + v * 3) * Math.PI) * 0.5 + Math.cos((u * 3 - v * 2) * Math.PI) * 0.5;
+    delta = ripple * 16 + (nLow - 0.5) * 12;
+    alpha = 0.72;
+    rough = 24;
+    spec = 220;
+  }
+  if (t === 22) {
+    const streak = Math.abs((u - v) % 0.5) < 0.08 ? 22 : (nLow - 0.5) * 14;
+    delta = streak;
+    alpha = 0.78;
+    rough = 40;
+    spec = 200;
+  }
+
+  // 基岩
+  if (t === 9) {
+    const crack = smoothNoise2(u, v, 99, 9);
+    delta = crack < 0.36 ? -26 : crack > 0.74 ? 18 : (nFine - 0.5) * 18;
+    height = crack * 210;
+  }
+
+  // 木板
+  if (t === 11) {
+    const plankEdge = (v * 4) % 1 < 0.09 || ((u + Math.floor(v * 4) * 0.5) % 1) < 0.04;
+    delta = plankEdge ? -26 * bevel : (smoothNoise2(u * 0.4, v * 2.5, 111, 8) - 0.5) * 16;
+    height = plankEdge ? 90 : 145;
+  }
+
+  // 玻璃（清晰畫框＋高光反射＋支援 CTM 連片去內框）
+  if (t === 12) {
+    const glint1 = Math.abs((u - 0.24) + (v - 0.24)) < 0.09 && u > 0.14 && u < 0.42;
+    const glint2 = Math.abs((u - 0.72) + (v - 0.72)) < 0.07 && u > 0.62 && u < 0.82;
+    if (!isBorder && !glint1 && !glint2) {
+      alpha = 0;
+    } else {
+      delta = isBorder ? 16 * bevel : 34;
+      rough = 20;
+      spec = 240;
+      if (poly && isBorder) {
+        er = 42 * emStrength; eg = 78 * emStrength; eb = 98 * emStrength;
+      }
+    }
+  }
+
+  // 雪塊
+  if (t === 13) {
+    const drift = smoothNoise2(u, v, 133, 5);
+    delta = (drift - 0.5) * 12;
+    rough = 190;
+    spec = 60;
+  }
+
+  // 仙人掌
+  if (t === 17 || t === 18) {
+    const rib = Math.sin(u * Math.PI * 8);
+    delta = t === 17 ? rib * 16 + (nFine > 0.92 ? 32 : 0) : (nLow - 0.5) * 18;
+  }
+
+  // 砂岩與陶瓦
+  if (t === 19 || t === 20 || t === 29) {
+    const band = t === 29 ? Math.sin(v * Math.PI * 8) * 12 : (v > 0.24 && v < 0.32 ? -18 : (nLow - 0.5) * 16);
+    delta = band + (isBorder ? -6 * bevel : 0);
+  }
+
+  // 紅磚
+  if (t === 21) {
+    const row = Math.floor(v * 4);
+    const stagger = (row & 1) * 0.5;
+    const mortar = (v * 4) % 1 < 0.14 || ((u * 2 + stagger) % 1) < 0.08;
+    if (mortar) {
+      r = acc.mortar[0]; g = acc.mortar[1]; b = acc.mortar[2];
+      delta = (nFine - 0.5) * 8;
+      height = 80;
+    } else {
+      delta = (nLow - 0.5) * 16 + (story ? 4 : 0);
+      height = 175;
+    }
+  }
+
+  // 發光晶石（多角晶面切割＋強 Emissive 自發光）
+  if (t === 43) {
+    const radial = Math.hypot(u - 0.5, v - 0.5);
+    const facet = ((Math.floor((u + v) * 3) + Math.floor((u - v + 1) * 3)) & 1) === 0;
+    const highlightCore = radial < 0.24 || isBorder;
+    if (highlightCore) {
+      r = acc.glow[0]; g = acc.glow[1]; b = acc.glow[2];
+      delta = isBorder ? 12 : 16;
+    } else if (facet) {
+      delta = 14;
+    } else {
+      delta = -14;
+    }
+    const glowMul = highlightCore ? 1.0 : facet ? 0.72 : 0.45;
+    er = r * glowMul * 0.85 * emStrength;
+    eg = g * glowMul * 0.92 * emStrength;
+    eb = b * glowMul * 0.90 * emStrength;
+    rough = 36;
+    height = 230;
+    spec = 245;
+  }
+
+  return {
+    r: clamp(r + delta),
+    g: clamp(g + delta),
+    b: clamp(b + delta),
+    alpha,
+    er: clamp(er),
+    eg: clamp(eg),
+    eb: clamp(eb),
+    rough: clamp(rough),
+    height: clamp(height),
+    spec: clamp(spec),
+  };
+}
+
+export function buildAtlases(packOrId = null, resolution = 32) {
+  const tileSize = Number(resolution) === 16 ? 16 : 32;
+  const pack = packOrId && Array.isArray(packOrId.palette) ? packOrId : resolvePack(packOrId);
+  const w = tileSize * ATLAS_COLS;
+  const h = tileSize * ATLAS_ROWS;
+
+  const albedo = makeCanvas(w, h);
+  const emissive = makeCanvas(w, h);
+  const material = makeCanvas(w, h);
+
+  const aCtx = albedo.getContext('2d');
+  const eCtx = emissive.getContext('2d');
+  const mCtx = material.getContext('2d');
+
+  const aImg = aCtx.createImageData(w, h);
+  const eImg = eCtx.createImageData(w, h);
+  const mImg = mCtx.createImageData(w, h);
+
+  const aData = aImg.data;
+  const eData = eImg.data;
+  const mData = mImg.data;
+
+  // Emissive / Material 預填預設不透明黑與中性材質
+  for (let i = 0; i < eData.length; i += 4) {
+    eData[i + 3] = 255;
+    mData[i] = 205;
+    mData[i + 1] = 128;
+    mData[i + 2] = 20;
+    mData[i + 3] = 255;
+  }
+
+  for (let t = 0; t < pack.palette.length; t++) {
+    const ox = (t % ATLAS_COLS) * tileSize;
+    const oy = Math.floor(t / ATLAS_COLS) * tileSize;
+    for (let py = 0; py < tileSize; py++) {
+      const v = (py + 0.5) / tileSize;
+      for (let px = 0; px < tileSize; px++) {
+        const u = (px + 0.5) / tileSize;
+        const p = paintTilePixel(t, u, v, pack, tileSize);
+        const off = ((oy + py) * w + (ox + px)) * 4;
+        if (p.alpha > 0) {
+          aData[off] = p.r;
+          aData[off + 1] = p.g;
+          aData[off + 2] = p.b;
+          aData[off + 3] = Math.round(p.alpha * 255);
+        }
+        eData[off] = p.er;
+        eData[off + 1] = p.eg;
+        eData[off + 2] = p.eb;
+        eData[off + 3] = 255;
+
+        mData[off] = p.rough;
+        mData[off + 1] = p.height;
+        mData[off + 2] = p.spec;
+        mData[off + 3] = 255;
+      }
+    }
+  }
+
+  aCtx.putImageData(aImg, 0, 0);
+  eCtx.putImageData(eImg, 0, 0);
+  mCtx.putImageData(mImg, 0, 0);
+
+  return { albedo, emissive, material, tileSize, cols: ATLAS_COLS, rows: ATLAS_ROWS };
+}
+
+export function atlas(packOrId = null, resolution = 32) {
+  return buildAtlases(packOrId, resolution).albedo;
 }

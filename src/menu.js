@@ -348,6 +348,8 @@ export function createMenu(state, settings, storage, callbacks) {
     $('radius').value = String(settings.radius);
     $('radOut').textContent = String(settings.radius);
     $('fog').value = settings.fog;
+    $('pack').value = settings.pack;
+    $('texRes').value = String(settings.texRes);
     $('quality').value = String(settings.quality);
     $('showstats').checked = settings.showStats;
     $('stats').hidden = !settings.showStats;
@@ -380,6 +382,61 @@ export function createMenu(state, settings, storage, callbacks) {
       const v = $('fog').value;
       settings.fog = v === 'normal' || v === 'off' ? v : 'far';
       saveSettings(settings);
+    };
+    $('pack').onchange = () => {
+      const v = $('pack').value;
+      settings.pack = (v === 'astral_poly' || v === 'terracotta_storybook' || v === 'custom') ? v : 'horizon_ink';
+      saveSettings(settings);
+      callbacks.applyVisualPack?.();
+    };
+    $('texRes').onchange = () => {
+      settings.texRes = Number($('texRes').value) === 16 ? 16 : 32;
+      saveSettings(settings);
+      callbacks.applyVisualPack?.();
+    };
+    $('importPack').onclick = () => $('importPackFile').click();
+    $('importPackFile').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const res = callbacks.importCustomPack?.(text);
+        if (!res?.ok) {
+          const msg = tr('packInvalid', { err: res?.error || '?' });
+          $('packStatus').textContent = msg;
+          callbacks.show(msg);
+          return;
+        }
+        saveSettings(settings);
+        syncSettingsInputs();
+        const msg = tr('packImported', { name: res.name });
+        $('packStatus').textContent = msg;
+        callbacks.show(msg);
+      } catch {
+        const msg = tr('packInvalid', { err: 'read failed' });
+        $('packStatus').textContent = msg;
+        callbacks.show(msg);
+      }
+    };
+    $('exportPack').onclick = () => {
+      const json = callbacks.exportCustomPackJson?.();
+      if (!json) return;
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${settings.pack}.horizon-pack.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    $('resetPack').onclick = () => {
+      callbacks.resetCustomPack?.();
+      saveSettings(settings);
+      syncSettingsInputs();
+      const msg = tr('packReset');
+      $('packStatus').textContent = msg;
+      callbacks.show(msg);
     };
     $('fov').oninput = () => {
       settings.fov = Number($('fov').value);

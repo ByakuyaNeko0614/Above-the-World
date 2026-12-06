@@ -4,7 +4,30 @@ import { World } from './world.js';
 import { computeChunkLight, updateLightAround } from './lighting.js';
 import { meshChunk } from './mesh.js';
 
+export const MAX_WORKER_CHUNKS = 144;
+
 let world = new World(0);
+
+function touchLru(cx, cz) {
+  const k = key(cx, cz);
+  const ch = world.chunks.get(k);
+  if (ch) {
+    world.chunks.delete(k);
+    world.chunks.set(k, ch);
+  }
+  while (world.chunks.size > MAX_WORKER_CHUNKS) {
+    const oldest = world.chunks.values().next().value;
+    if (!oldest) break;
+    world.unload(oldest.cx, oldest.cz);
+  }
+}
+
+function ensureChunk(cx, cz) {
+  const k = key(cx, cz);
+  if (!world.chunks.has(k)) world.load(cx, cz);
+  touchLru(cx, cz);
+  return world.chunks.get(k);
+}
 
 self.onmessage = (e) => {
   const msg = e.data;
@@ -25,18 +48,21 @@ self.onmessage = (e) => {
   if (msg.type === 'edit') {
     const prevDim = world.activeDim;
     if (typeof msg.dim === 'string') world.setDimension(msg.dim);
-    world.load(chunkCoord(msg.x), chunkCoord(msg.z));
-    if (world.set(msg.x, msg.y, msg.z, msg.b)) {
+    const cx = chunkCoord(msg.x), cz = chunkCoord(msg.z);
+    const loaded = world.chunks.has(key(cx, cz));
+    if (world.setOrRecord(msg.x, msg.y, msg.z, msg.b) && loaded) {
       updateLightAround(world, msg.x, msg.y, msg.z);
     }
+    if (loaded) touchLru(cx, cz);
     world.setDimension(prevDim);
     return;
   }
   if (msg.type === 'meta') {
     const prevDim = world.activeDim;
     if (typeof msg.dim === 'string') world.setDimension(msg.dim);
-    world.load(chunkCoord(msg.x), chunkCoord(msg.z));
-    world.setMeta(msg.x, msg.y, msg.z, msg.v);
+    const cx = chunkCoord(msg.x), cz = chunkCoord(msg.z);
+    world.setMetaOrRecord(msg.x, msg.y, msg.z, msg.v);
+    if (world.chunks.has(key(cx, cz))) touchLru(cx, cz);
     world.setDimension(prevDim);
     return;
   }
@@ -52,12 +78,10 @@ self.onmessage = (e) => {
     if (typeof dim === 'string' && dim !== world.activeDim) world.setDimension(dim);
     // 先確保四鄰與自身區塊都載入並備齊體素光照，跨區塊 AO 與照明才無接縫
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      world.load(cx + dx, cz + dz);
-      const ch = world.chunks.get(key(cx + dx, cz + dz));
+      const ch = ensureChunk(cx + dx, cz + dz);
       if (ch && !ch.light) computeChunkLight(world, ch);
     }
-    world.load(cx, cz);
-    const c = world.chunks.get(key(cx, cz));
+    const c = ensureChunk(cx, cz);
     computeChunkLight(world, c);
     const mesh = meshChunk(world, c);
     const blocks = new Uint8Array(c.blocks);

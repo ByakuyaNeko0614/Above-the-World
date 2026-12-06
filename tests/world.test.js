@@ -94,3 +94,19 @@ test('多維度切換隔離區塊與修改紀錄，且支援延遲 meta／light 
   w.load(0, 0);
   assert.equal(w.getMeta(2, y, 2), 0x25);
 });
+
+test('setOrRecord 與 setMetaOrRecord 在未載入區塊寫入並在載入後還原', () => {
+  const w = new World(seedOf('write-through'));
+  const y = HEIGHT - 15;
+  assert.equal(w.chunks.has('2,-1'), false);
+  assert.equal(w.setOrRecord(35, y, -12, B.Bricks), true);
+  assert.equal(w.setMetaOrRecord(35, y, -12, 0x13), true);
+  assert.equal(w.editCount, 1);
+
+  w.load(2, -1);
+  assert.equal(w.get(35, y, -12), B.Bricks);
+  assert.equal(w.getMeta(35, y, -12), 0x13);
+
+  assert.equal(w.setOrRecord(35, 0, -12, B.Air), false, '最底層基岩不可寫入');
+  assert.equal(w.setOrRecord(35, y, -12, 999), false, '無效方塊 ID 不可寫入');
+});

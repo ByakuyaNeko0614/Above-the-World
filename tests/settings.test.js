@@ -60,6 +60,8 @@ test('settings 預設值與範圍夾限正確', () => {
   assert.equal(clampSettings({ looseCaveCeiling: true, directPickup: true }).looseCaveCeiling, true);
   assert.equal(clampSettings({ looseCaveCeiling: true, directPickup: true }).directPickup, true);
   assert.equal(clampSettings({ musicEnabled: false }).musicEnabled, false);
+  assert.equal(clampSettings({ quality: 1.5 }).quality, 1.5);
+  assert.equal(clampSettings({ quality: 2 }).quality, DEFAULT_SETTINGS.quality);
 
   const mem = new Map();
   const mockStore = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };

@@ -49,6 +49,24 @@ export function createInput(canvas, state, settings, callbacks) {
         callbacks.show(tr(state.player.flying ? 'flyOn' : 'flyOff'));
       }
     },
+    jumpDown() {
+      if (state.playing && !state.player.grounded && !state.player.flying) {
+        callbacks.onSpaceAir?.();
+      }
+    },
+    grapple() {
+      if (state.playing) callbacks.onGrapple?.();
+    },
+    map() {
+      if (!state.playing) return;
+      const wrap = $('mapWrap');
+      wrap.hidden = !wrap.hidden;
+      if (!wrap.hidden) callbacks.resetMinimap();
+      callbacks.show(tr(wrap.hidden ? 'mapHidden' : 'mapShown'));
+    },
+    wp() {
+      if (state.playing) callbacks.openWpDialog();
+    },
     inv() {
       if (state.playing) callbacks.openInventory();
     },
@@ -64,12 +82,12 @@ export function createInput(canvas, state, settings, callbacks) {
       const p = canvas.requestPointerLock();
       if (p && typeof p.catch === 'function') {
         p.catch(() => {
-          $('error').textContent = '無法鎖定滑鼠，請再次點擊開始。';
+          $('error').textContent = tr('pointerLockRetry');
           if (fallbackPause) callbacks.pause();
         });
       }
     } catch {
-      $('error').textContent = '瀏覽器不支援滑鼠鎖定。';
+      $('error').textContent = tr('pointerLockUnsupported');
       if (fallbackPause) callbacks.pause();
     }
   }
@@ -118,7 +136,7 @@ export function createInput(canvas, state, settings, callbacks) {
     });
 
     document.addEventListener('pointerlockerror', () => {
-      $('error').textContent = '滑鼠鎖定失敗；請再次點擊開始。';
+      $('error').textContent = tr('pointerLockError');
       if (state.started && !state.playing && !state.modalMode) callbacks.pause();
     });
 
@@ -126,7 +144,10 @@ export function createInput(canvas, state, settings, callbacks) {
       state.keys.clear();
       state.mouseHeld = false;
       callbacks.resetMining();
-      if (state.playing) document.exitPointerLock();
+      if (state.playing) {
+        if (document.pointerLockElement === canvas) document.exitPointerLock();
+        else if (touch.enabled) callbacks.pause();
+      }
     });
 
     document.addEventListener('visibilitychange', () => {

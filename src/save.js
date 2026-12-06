@@ -72,7 +72,6 @@ export function serialize(state) {
     };
   }
 
-  const edits = dimensions[activeDim]?.edits ?? {};
   const blockEntities = state.world?.blockEntities?.toJSON?.()
     ?? BlockEntityStore.fromJSON(state.blockEntities).toJSON();
 
@@ -108,7 +107,6 @@ export function serialize(state) {
           ? { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z, dim: state.spawn.dim.trim() }
           : { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z })
       : null,
-    edits,
     dimensions,
     blockEntities,
     hotbar: Array.isArray(state.hotbar) ? state.hotbar.slice(0, 9) : [1, 2, 3, 4, 5, 6, 7],

@@ -53,7 +53,7 @@ export function clampSettings(raw) {
     looseCaveCeiling: typeof s.looseCaveCeiling === 'boolean' ? s.looseCaveCeiling : DEFAULT_SETTINGS.looseCaveCeiling,
     directPickup: typeof s.directPickup === 'boolean' ? s.directPickup : DEFAULT_SETTINGS.directPickup,
     musicEnabled: typeof s.musicEnabled === 'boolean' ? s.musicEnabled : DEFAULT_SETTINGS.musicEnabled,
-    quality: q === 0.5 || q === 0.75 || q === 1 ? q : DEFAULT_SETTINGS.quality,
+    quality: q === 0.5 || q === 0.75 || q === 1 || q === 1.5 ? q : DEFAULT_SETTINGS.quality,
     showStats: typeof s.showStats === 'boolean' ? s.showStats : DEFAULT_SETTINGS.showStats,
     fov: Math.round(clamp(s.fov, 50, 100, DEFAULT_SETTINGS.fov)),
     sensitivity: Math.round(clamp(s.sensitivity, 0.2, 3, DEFAULT_SETTINGS.sensitivity) * 10) / 10,

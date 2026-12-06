@@ -167,9 +167,13 @@ footer{margin:12px 0}
 #touchLook{position:fixed;right:0;top:70px;bottom:110px;left:45%;pointer-events:auto}
 #touchStick{position:fixed;left:22px;bottom:112px;width:116px;height:116px;border-radius:50%;background:#152b2788;border:2px solid #d7e8d144;pointer-events:auto;display:flex;align-items:center;justify-content:center}
 #touchKnob{width:46px;height:46px;border-radius:50%;background:#d5e8a3bb;box-shadow:0 2px 8px #0006}
-.touch-acts{position:fixed;right:18px;bottom:112px;display:grid;grid-template-columns:repeat(2,62px);gap:8px;pointer-events:auto}
-.tbtn{padding:11px 6px;font-size:12px;font-weight:600;background:#152b27c7;border:1px solid #d7e8d155;border-radius:10px;user-select:none}
+.touch-acts{position:fixed;right:18px;bottom:112px;display:grid;grid-template-columns:repeat(3,56px);gap:7px;pointer-events:auto}
+.tbtn{padding:11px 4px;font-size:11px;font-weight:600;background:#152b27c7;border:1px solid #d7e8d155;border-radius:10px;user-select:none}
 .tbtn:active{background:#6e865baa}
+.prompt-dialog{width:min(380px,calc(100% - 24px))}
+.prompt-dialog h3{margin:0 0 8px;font-size:15px;color:#eef3e0}
+.prompt-dialog p{margin:0 0 12px;font-size:13px;color:#c9dec4}
+.prompt-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 #mapWrap{position:fixed;right:22px;top:76px;padding:7px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:2}
 #minimap{display:block;width:128px;height:128px;border-radius:5px;border:1px solid #d7e8d138;background:#10211f}
 #mapHint{font:10px/1.2 ui-monospace,monospace;color:#c9dec4;letter-spacing:.4px}

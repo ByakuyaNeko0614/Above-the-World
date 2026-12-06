@@ -335,12 +335,12 @@ export class Renderer {
   _shadowDirty = true;
   _shadowMeta = null;
 
-  constructor(canvas) {
+  constructor(canvas, opts = null) {
     this.canvas = canvas;
     const g = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'default' });
     if (!g) throw Error('此裝置無法建立 WebGL 2。請開啟瀏覽器硬體加速。');
     this.g = g;
-    this.init();
+    this.init(opts);
   }
 
   compileProgram(vsSrc, fsSrc) {
@@ -364,7 +364,7 @@ export class Renderer {
     return p;
   }
 
-  init() {
+  init(opts = null) {
     const g = this.g;
     const mkAtlasTex = () => {
       const tx = g.createTexture();
@@ -385,7 +385,9 @@ export class Renderer {
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST);
 
-    this.setAtlases(buildAtlases());
+    if (!opts?.deferAtlas) {
+      this.setAtlases(buildAtlases());
+    }
 
     this.cloudTex = g.createTexture();
     g.bindTexture(g.TEXTURE_2D, this.cloudTex);

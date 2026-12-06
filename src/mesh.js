@@ -121,11 +121,29 @@ function pushCrossQuad(bucket, bx, by, bz, blkId, shadeSeed, packedLight, hi4 = 
 export function meshChunk(w, c) {
   const opq = makeBucket(), wat = makeBucket();
   const ox = c.cx * SIZE, oz = c.cz * SIZE;
+  const cPX = w.chunks.get(key(c.cx + 1, c.cz));
+  const cNX = w.chunks.get(key(c.cx - 1, c.cz));
+  const cPZ = w.chunks.get(key(c.cx, c.cz + 1));
+  const cNZ = w.chunks.get(key(c.cx, c.cz - 1));
+
+  const neighborChunk = (lx, lz) => {
+    if (lx >= SIZE && lx < SIZE * 2 && lz >= 0 && lz < SIZE) return cPX;
+    if (lx < 0 && lx >= -SIZE && lz >= 0 && lz < SIZE) return cNX;
+    if (lz >= SIZE && lz < SIZE * 2 && lx >= 0 && lx < SIZE) return cPZ;
+    if (lz < 0 && lz >= -SIZE && lx >= 0 && lx < SIZE) return cNZ;
+    return w.chunks.get(key(c.cx + Math.floor(lx / SIZE), c.cz + Math.floor(lz / SIZE)));
+  };
 
   const at = (lx, ly, lz) => {
     if (ly < 0) return w.get(ox + lx, ly, oz + lz);
     if (ly >= HEIGHT) return B.Air;
     if (lx >= 0 && lx < SIZE && lz >= 0 && lz < SIZE) return c.blocks[index(lx, ly, lz)];
+    const nb = neighborChunk(lx, lz);
+    if (nb && nb.blocks) {
+      const nlx = lx - Math.floor(lx / SIZE) * SIZE;
+      const nlz = lz - Math.floor(lz / SIZE) * SIZE;
+      return nb.blocks[index(nlx, ly, nlz)];
+    }
     return w.get(ox + lx, ly, oz + lz);
   };
 
@@ -136,9 +154,8 @@ export function meshChunk(w, c) {
     if (lx >= 0 && lx < SIZE && lz >= 0 && lz < SIZE) {
       return c.light ? c.light[index(lx, ly, lz)] : fb;
     }
-    const dcx = Math.floor(lx / SIZE), dcz = Math.floor(lz / SIZE);
-    const nb = w.chunks.get(key(c.cx + dcx, c.cz + dcz));
-    if (nb && nb.light) return nb.light[index(lx - dcx * SIZE, ly, lz - dcz * SIZE)];
+    const nb = neighborChunk(lx, lz);
+    if (nb && nb.light) return nb.light[index(lx - Math.floor(lx / SIZE) * SIZE, ly, lz - Math.floor(lz / SIZE) * SIZE)];
     return fb;
   };
 

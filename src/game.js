@@ -38,17 +38,25 @@ const $ = (id) => document.getElementById(id);
 
 function spawnWorkers(count) {
   const pool = [];
+  let blobUrl = null;
+  if (typeof window.__BTH_WORKER_SRC__ === 'string') {
+    blobUrl = URL.createObjectURL(new Blob([window.__BTH_WORKER_SRC__], { type: 'text/javascript' }));
+  }
   for (let i = 0; i < count; i++) {
     try {
-      const w = typeof window.__BTH_WORKER_SRC__ === 'string'
-        ? new Worker(URL.createObjectURL(new Blob([window.__BTH_WORKER_SRC__], { type: 'text/javascript' })))
+      const w = blobUrl
+        ? new Worker(blobUrl)
         : new Worker('worker.js', { type: 'module' });
       pool.push({ w, busy: 0 });
     } catch {
+      if (blobUrl && i === 0) {
+        URL.revokeObjectURL(blobUrl);
+        blobUrl = null;
+      }
       break;
     }
   }
-  return pool;
+  return { pool, blobUrl };
 }
 
 export function start(factory) {
@@ -57,7 +65,7 @@ export function start(factory) {
 
   let renderer;
   try {
-    renderer = factory(canvas);
+    renderer = factory(canvas, { deferAtlas: true });
   } catch (e) {
     $('error').textContent = String(e);
     play.disabled = true;
@@ -87,7 +95,13 @@ export function start(factory) {
   const bName = (id) => localizedBlockName(id, settings.language);
 
   const desiredPool = Math.max(1, Math.min(3, ((typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : 2) || 2) - 1));
-  const workerPool = spawnWorkers(desiredPool);
+  const { pool: workerPool, blobUrl: workerBlobUrl } = spawnWorkers(desiredPool);
+  addEventListener('beforeunload', () => {
+    for (const slot of workerPool) {
+      try { slot.w.terminate(); } catch { /* noop */ }
+    }
+    if (workerBlobUrl) URL.revokeObjectURL(workerBlobUrl);
+  });
   const inFlightWorker = new Map();
   const pendingUploads = [];
   let cachedBiomeKey = '';
@@ -183,7 +197,12 @@ export function start(factory) {
     }
   }
 
-  const resize = () => renderer.resize(innerWidth, innerHeight, Math.min(1, devicePixelRatio || 1) * settings.quality);
+  const resize = () => {
+    const dprScale = settings.quality > 1
+      ? Math.min(2, (devicePixelRatio || 1) * settings.quality)
+      : Math.min(1, devicePixelRatio || 1) * settings.quality;
+    renderer.resize(innerWidth, innerHeight, dprScale);
+  };
   addEventListener('resize', resize);
   resize();
 
@@ -274,7 +293,7 @@ export function start(factory) {
   applyVisualPack();
   applyShaderPreset();
 
-  if (!storage.storageOk) hud.show('無法使用本機儲存，進度不會保留');
+  if (!storage.storageOk) hud.show(tr('noStorageWarning'));
 
   function applyDamage(amount, reason) {
     if (state.mode !== 'survival' || state.dead || amount <= 0) return;

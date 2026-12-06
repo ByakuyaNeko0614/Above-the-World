@@ -265,6 +265,45 @@ export class World {
     return true;
   }
 
+  setOrRecord(x, y, z, b) {
+    if (y <= 0 || y >= HEIGHT || b < 0 || b >= BLOCKS.length) return false;
+    const cx = chunkCoord(x), cz = chunkCoord(z), k = key(cx, cz);
+    if (this.chunks.has(k)) return this.set(x, y, z, b);
+    const lx = x - cx * SIZE, lz = z - cz * SIZE, i = index(lx, y, lz);
+    let e = this.edits.get(k);
+    if (!e?.has(i) && this.editCount >= this.editLimit) return false;
+    if (!e) {
+      e = new Map();
+      this.edits.set(k, e);
+    }
+    if (!e.has(i)) this.editCount++;
+    e.set(i, b);
+    this.metaEdits.get(k)?.delete(i);
+    this.changes++;
+    this.blockChanges++;
+    return true;
+  }
+
+  setMetaOrRecord(x, y, z, val) {
+    if (y <= 0 || y >= HEIGHT) return false;
+    const cx = chunkCoord(x), cz = chunkCoord(z), k = key(cx, cz);
+    if (this.chunks.has(k)) return this.setMeta(x, y, z, val);
+    const lx = x - cx * SIZE, lz = z - cz * SIZE, i = index(lx, y, lz);
+    const v = val & 0xff;
+    let m = this.metaEdits.get(k);
+    if (!m) {
+      if (v === 0) return false;
+      m = new Map();
+      this.metaEdits.set(k, m);
+    }
+    if (m.get(i) === v) return false;
+    if (v === 0) m.delete(i);
+    else m.set(i, v);
+    this.changes++;
+    this.blockChanges++;
+    return true;
+  }
+
   target(x, z, r) {
     const cx = chunkCoord(x), cz = chunkCoord(z), out = [];
     for (let dz = -r; dz <= r; dz++)

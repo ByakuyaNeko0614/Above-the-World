@@ -4,19 +4,41 @@ import { WORLDS_KEY, worldKey } from './save.js';
 const IDB_NAME = 'bth_db';
 const IDB_STORE = 'worlds';
 
+let dbPromise = null;
+
 function openDb() {
-  return new Promise((resolve) => {
-    if (typeof indexedDB === 'undefined') {
-      resolve(null);
-      return;
-    }
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve) => {
     try {
       const req = indexedDB.open(IDB_NAME, 1);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onclose = () => { dbPromise = null; };
+        resolve(db);
+      };
+      req.onerror = () => { dbPromise = null; resolve(null); };
+      req.onblocked = () => { dbPromise = null; resolve(null); };
+    } catch {
+      dbPromise = null;
+      resolve(null);
+    }
+  });
+  return dbPromise;
+}
+
+async function idbGet(key) {
+  const db = await openDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => resolve(typeof req.result === 'string' ? req.result : null);
       req.onerror = () => resolve(null);
     } catch {
       resolve(null);
@@ -61,10 +83,8 @@ export function createWorldStorage() {
 
   const memCache = new Map();
 
-  function readIndex() {
-    if (!storageOk) return [];
+  function parseIndexJson(raw) {
     try {
-      const raw = localStorage.getItem(WORLDS_KEY);
       const arr = raw ? JSON.parse(raw) : [];
       return Array.isArray(arr) ? arr : [];
     } catch {
@@ -72,14 +92,33 @@ export function createWorldStorage() {
     }
   }
 
-  function writeIndex(list) {
-    if (!storageOk) return false;
-    try {
-      localStorage.setItem(WORLDS_KEY, JSON.stringify(list));
-      return true;
-    } catch {
-      return false;
+  function readIndex() {
+    if (storageOk) {
+      try {
+        const raw = localStorage.getItem(WORLDS_KEY);
+        if (raw) return parseIndexJson(raw);
+      } catch {
+        // 忽略讀取錯誤並嘗試記憶體快取
+      }
     }
+    return Array.isArray(memCache.get(WORLDS_KEY)) ? [...memCache.get(WORLDS_KEY)] : [];
+  }
+
+  function writeIndex(list) {
+    const clean = Array.isArray(list) ? list : [];
+    memCache.set(WORLDS_KEY, clean);
+    const json = JSON.stringify(clean);
+    let lsOk = false;
+    if (storageOk) {
+      try {
+        localStorage.setItem(WORLDS_KEY, json);
+        lsOk = true;
+      } catch {
+        lsOk = false;
+      }
+    }
+    idbPut(WORLDS_KEY, json);
+    return lsOk || typeof indexedDB !== 'undefined';
   }
 
   function getWorld(id) {
@@ -91,6 +130,15 @@ export function createWorldStorage() {
     } catch {
       return null;
     }
+  }
+
+  async function getWorldAsync(id) {
+    const syncVal = getWorld(id);
+    if (syncVal) return syncVal;
+    const k = worldKey(id);
+    const raw = await idbGet(k);
+    if (typeof raw === 'string') memCache.set(k, raw);
+    return raw;
   }
 
   function putWorld(id, json) {
@@ -133,15 +181,41 @@ export function createWorldStorage() {
         const store = tx.objectStore(IDB_STORE);
         const req = store.openCursor();
         let count = 0;
+        let idbIndexRaw = null;
         req.onsuccess = (e) => {
           const cursor = e.target.result;
           if (cursor) {
-            if (typeof cursor.key === 'string' && typeof cursor.value === 'string') {
+            if (cursor.key === WORLDS_KEY && typeof cursor.value === 'string') {
+              idbIndexRaw = cursor.value;
+            } else if (typeof cursor.key === 'string' && typeof cursor.value === 'string') {
               memCache.set(cursor.key, cursor.value);
               count++;
             }
             cursor.continue();
           } else {
+            if (idbIndexRaw) {
+              const idbList = parseIndexJson(idbIndexRaw);
+              const lsList = readIndex();
+              const byId = new Map();
+              for (const item of lsList) {
+                if (item && item.id) byId.set(item.id, item);
+              }
+              for (const item of idbList) {
+                if (!item || !item.id) continue;
+                const prev = byId.get(item.id);
+                if (!prev || (item.updated || 0) > (prev.updated || 0)) {
+                  byId.set(item.id, item);
+                }
+              }
+              const merged = [...byId.values()].sort((a, b) => (b.updated || 0) - (a.updated || 0));
+              memCache.set(WORLDS_KEY, merged);
+              if (storageOk) {
+                try {
+                  localStorage.setItem(WORLDS_KEY, JSON.stringify(merged));
+                } catch { /* ignore */ }
+              }
+              count++;
+            }
             if (count > 0 && typeof onHydrated === 'function') onHydrated(count);
             resolve(count);
           }
@@ -153,5 +227,5 @@ export function createWorldStorage() {
     });
   }
 
-  return { storageOk, readIndex, writeIndex, getWorld, putWorld, deleteWorld, hydrateFromIdb };
+  return { storageOk, readIndex, writeIndex, getWorld, getWorldAsync, putWorld, deleteWorld, hydrateFromIdb };
 }

@@ -99,6 +99,9 @@ test('v1 舊存檔無損遷移至 v2，且保留多維度編輯、metaEdits 與 
     player: { x: 0, y: y + 1, z: 0 },
     spawn: { x: 12.5, y: 52, z: -3.5, dim: 'pyroclasm' },
   });
+  const parsed2 = JSON.parse(json2);
+  assert.equal(parsed2.edits, undefined);
+  assert.ok(parsed2.dimensions?.overworld?.edits?.['0,0']);
   const res2 = deserialize(json2);
   assert.equal(res2.ok, true);
   assert.equal(res2.data.activeDim, 'aetheris');

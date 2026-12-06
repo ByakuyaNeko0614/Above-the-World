@@ -33,6 +33,7 @@ export function initTouch(handlers) {
     handlers.setKey('KeyS', ny > 0.25);
     handlers.setKey('KeyA', nx < -0.25);
     handlers.setKey('KeyD', nx > 0.25);
+    handlers.setKey('ShiftLeft', dist > maxR * 0.86 && ny < -0.35);
   };
 
   const resetStick = () => {
@@ -42,6 +43,7 @@ export function initTouch(handlers) {
     handlers.setKey('KeyS', false);
     handlers.setKey('KeyA', false);
     handlers.setKey('KeyD', false);
+    handlers.setKey('ShiftLeft', false);
   };
 
   stick.addEventListener('pointerdown', (e) => {
@@ -73,29 +75,34 @@ export function initTouch(handlers) {
   lookPad.addEventListener('pointerup', endLook);
   lookPad.addEventListener('pointercancel', endLook);
 
-  const holdKey = (id, keyCode) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.addEventListener('pointerdown', (e) => { e.preventDefault(); handlers.setKey(keyCode, true); });
-    el.addEventListener('pointerup', () => handlers.setKey(keyCode, false));
-    el.addEventListener('pointercancel', () => handlers.setKey(keyCode, false));
-  };
-  holdKey('tJump', 'Space');
+  const jumpBtn = document.getElementById('tJump');
+  if (jumpBtn) {
+    jumpBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handlers.jumpDown?.();
+      handlers.setKey('Space', true);
+    });
+    jumpBtn.addEventListener('pointerup', () => handlers.setKey('Space', false));
+    jumpBtn.addEventListener('pointercancel', () => handlers.setKey('Space', false));
+  }
 
   const brk = document.getElementById('tBreak');
-  brk.addEventListener('pointerdown', (e) => { e.preventDefault(); handlers.breakStart(); });
-  brk.addEventListener('pointerup', () => handlers.breakEnd());
-  brk.addEventListener('pointercancel', () => handlers.breakEnd());
+  brk?.addEventListener('pointerdown', (e) => { e.preventDefault(); handlers.breakStart(); });
+  brk?.addEventListener('pointerup', () => handlers.breakEnd());
+  brk?.addEventListener('pointercancel', () => handlers.breakEnd());
 
-  document.getElementById('tPlace').addEventListener('pointerdown', (e) => { e.preventDefault(); handlers.place(); });
-  flyBtn.onclick = () => handlers.fly();
-  document.getElementById('tInv').onclick = () => handlers.inv();
-  document.getElementById('tPause').onclick = () => handlers.pause();
+  document.getElementById('tPlace')?.addEventListener('pointerdown', (e) => { e.preventDefault(); handlers.place(); });
+  if (flyBtn) flyBtn.onclick = () => handlers.fly();
+  document.getElementById('tGrapple')?.addEventListener('pointerdown', (e) => { e.preventDefault(); handlers.grapple?.(); });
+  document.getElementById('tMap')?.addEventListener('click', () => handlers.map?.());
+  document.getElementById('tWp')?.addEventListener('click', () => handlers.wp?.());
+  document.getElementById('tInv')?.addEventListener('click', () => handlers.inv());
+  document.getElementById('tPause')?.addEventListener('click', () => handlers.pause());
 
   return {
     enabled: true,
     setCreative(isCreative) {
-      flyBtn.hidden = !isCreative;
+      if (flyBtn) flyBtn.hidden = !isCreative;
     },
   };
 }

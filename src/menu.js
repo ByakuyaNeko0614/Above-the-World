@@ -23,6 +23,55 @@ export function createMenu(state, settings, storage, callbacks) {
     first?.focus?.();
   }
 
+  function showModalPrompt({ message, title = '', inputValue = null }) {
+    const dlg = $('modalPrompt');
+    if (!dlg) {
+      if (inputValue !== null) return Promise.resolve(globalThis.prompt?.(message, inputValue) ?? null);
+      return Promise.resolve(globalThis.confirm?.(message) ?? true);
+    }
+    const prevFocus = document.activeElement;
+    $('promptTitle').textContent = title;
+    $('promptTitle').hidden = !title;
+    $('promptMsg').textContent = message;
+    const inp = $('promptInput');
+    const isPrompt = inputValue !== null;
+    inp.hidden = !isPrompt;
+    inp.value = isPrompt ? String(inputValue) : '';
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (val) => {
+        if (settled) return;
+        settled = true;
+        dlg.removeEventListener('cancel', onCancel);
+        $('promptOk').onclick = null;
+        $('promptCancel').onclick = null;
+        inp.onkeydown = null;
+        if (dlg.open) dlg.close();
+        if (prevFocus?.isConnected) prevFocus.focus();
+        resolve(val);
+      };
+      const onCancel = (e) => {
+        e.preventDefault();
+        done(isPrompt ? null : false);
+      };
+      dlg.addEventListener('cancel', onCancel);
+      $('promptCancel').onclick = () => done(isPrompt ? null : false);
+      $('promptOk').onclick = () => done(isPrompt ? inp.value : true);
+      inp.onkeydown = (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          done(inp.value);
+        }
+      };
+      dlg.showModal();
+      (isPrompt ? inp : $('promptOk')).focus();
+      if (isPrompt) inp.select();
+    });
+  }
+
+  const confirmModal = (message) => showModalPrompt({ message, inputValue: null });
+  const promptModal = (message, defVal = '') => showModalPrompt({ message, inputValue: defVal });
+
   function writeCurrentWorld() {
     if (!state.started || !state.currentWorldId) return false;
     const now = Date.now();
@@ -60,11 +109,11 @@ export function createMenu(state, settings, storage, callbacks) {
     const json = serialize(data);
     const saved = storage.putWorld(state.currentWorldId, json);
     if (!saved) {
-      callbacks.show('儲存失敗（空間不足或無法寫入本機儲存）');
+      callbacks.show(tr('saveError'));
       return false;
     }
     const list = storage.readIndex().filter(w => w.id !== state.currentWorldId);
-    list.unshift(summaryOf(JSON.parse(json)));
+    list.unshift(summaryOf(data));
     storage.writeIndex(list);
     return true;
   }
@@ -94,10 +143,10 @@ export function createMenu(state, settings, storage, callbacks) {
     modeSelect.disabled = true;
   }
 
-  function loadSavedWorld(id) {
-    const raw = storage.getWorld(id);
+  async function loadSavedWorld(id) {
+    const raw = storage.getWorld(id) ?? (await storage.getWorldAsync?.(id));
     if (!raw) {
-      callbacks.show('找不到該世界存檔');
+      callbacks.show(tr('worldNotFound'));
       return;
     }
     const res = deserialize(raw);
@@ -106,7 +155,7 @@ export function createMenu(state, settings, storage, callbacks) {
       return;
     }
     const data = res.data;
-    if ((data.gen ?? 1) < 3 && !confirm(tr('oldGenConfirm'))) return;
+    if ((data.gen ?? 1) < 3 && !(await confirmModal(tr('oldGenConfirm')))) return;
 
     callbacks.applyLoadedWorld(data);
 
@@ -166,14 +215,14 @@ export function createMenu(state, settings, storage, callbacks) {
 
       const go = document.createElement('button');
       go.textContent = tr('contBtn');
-      go.onclick = () => loadSavedWorld(item.id);
+      go.onclick = () => { loadSavedWorld(item.id); };
 
       const ren = document.createElement('button');
       ren.textContent = tr('renBtn');
-      ren.onclick = () => {
-        const next = prompt(tr('renPrompt'), item.name)?.trim();
+      ren.onclick = async () => {
+        const next = (await promptModal(tr('renPrompt'), item.name))?.trim();
         if (!next) return;
-        const raw = storage.getWorld(item.id);
+        const raw = storage.getWorld(item.id) ?? (await storage.getWorldAsync?.(item.id));
         if (raw) {
           const parsed = deserialize(raw);
           if (parsed.ok) {
@@ -194,8 +243,8 @@ export function createMenu(state, settings, storage, callbacks) {
 
       const exp = document.createElement('button');
       exp.textContent = tr('expBtn');
-      exp.onclick = () => {
-        const raw = storage.getWorld(item.id);
+      exp.onclick = async () => {
+        const raw = storage.getWorld(item.id) ?? (await storage.getWorldAsync?.(item.id));
         if (!raw) return;
         const blob = new Blob([raw], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -208,8 +257,8 @@ export function createMenu(state, settings, storage, callbacks) {
 
       const del = document.createElement('button');
       del.textContent = tr('delBtn');
-      del.onclick = () => {
-        if (!confirm(tr('delConfirm', { name: item.name }))) return;
+      del.onclick = async () => {
+        if (!(await confirmModal(tr('delConfirm', { name: item.name })))) return;
         storage.deleteWorld(item.id);
         storage.writeIndex(storage.readIndex().filter(w => w.id !== item.id));
         if (state.currentWorldId === item.id) {
@@ -279,13 +328,13 @@ export function createMenu(state, settings, storage, callbacks) {
         const json = serialize(data);
         storage.putWorld(newId, json);
         const list = storage.readIndex();
-        list.unshift(summaryOf(JSON.parse(json)));
+        list.unshift(summaryOf(data));
         storage.writeIndex(list);
         $('error').textContent = '';
         renderWorlds();
         callbacks.show(tr('imported', { name: data.name }));
       } catch {
-        $('error').textContent = '匯入失敗（檔案無法讀取或儲存空間不足）';
+        $('error').textContent = tr('importError');
       }
     };
 
@@ -296,7 +345,7 @@ export function createMenu(state, settings, storage, callbacks) {
         state.mode = modeSelect.value === 'survival' ? 'survival' : 'creative';
         const idx = storage.readIndex();
         state.currentWorldId = `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-        state.currentWorldName = worldname.value.trim() || `世界 ${idx.length + 1}`;
+        state.currentWorldName = worldname.value.trim() || tr('defaultWorldName', { n: idx.length + 1 });
         state.currentSeedText = seed.value;
         state.worldCreated = Date.now();
         state.worldTime = 0.14;
@@ -313,8 +362,8 @@ export function createMenu(state, settings, storage, callbacks) {
       callbacks.enterPlay();
     };
 
-    newworld.onclick = () => {
-      if (!confirm(tr('newWorldConfirm'))) return;
+    newworld.onclick = async () => {
+      if (!(await confirmModal(tr('newWorldConfirm')))) return;
       autosave(false);
       state.started = false;
       state.currentWorldId = null;

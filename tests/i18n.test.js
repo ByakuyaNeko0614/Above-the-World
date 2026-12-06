@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { BLOCKS } from '../src/blocks.js';
 import { RECIPES } from '../src/inventory.js';
 import { STRINGS, COMPASS, BIOMES, t, localizedBlockName, localizedRecipeName, localizedBiomeName } from '../src/i18n.js';
@@ -32,5 +35,16 @@ test('所有生態域皆有繁中／英文名稱', () => {
   for (const id of zhBiomes) {
     assert.ok(localizedBiomeName(id, 'zh-Hant').length > 0);
     assert.ok(localizedBiomeName(id, 'en').length > 0);
+  }
+});
+
+test('src/index.html 所有 data-i18n 鍵值皆存在於繁中與英文字典', () => {
+  const htmlPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'index.html');
+  const html = readFileSync(htmlPath, 'utf8');
+  const keys = [...html.matchAll(/data-i18n="([A-Za-z0-9_]+)"/g)].map(m => m[1]);
+  assert.ok(keys.length > 0, 'src/index.html 應包含 data-i18n 屬性');
+  for (const k of keys) {
+    assert.ok(Object.hasOwn(STRINGS['zh-Hant'], k), `STRINGS['zh-Hant'] 缺少鍵值 ${k}`);
+    assert.ok(Object.hasOwn(STRINGS.en, k), `STRINGS.en 缺少鍵值 ${k}`);
   }
 });

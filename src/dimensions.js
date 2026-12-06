@@ -1,5 +1,5 @@
 // 原創多維度核心引擎與三大異界地形生成器（雲穹浮界 Aetheris / 熾核地淵 Pyroclasm / 星淵裂境 Astral Rift；純邏輯，不碰 DOM）。
-import { SIZE, HEIGHT, SEA, B, chunkCoord, index } from './constants.js';
+import { SIZE, HEIGHT, SEA, B, chunkCoord, key, index } from './constants.js';
 import { hash, fbm2, noise3, ridged2 } from './noise.js';
 import { isSolid } from './blocks.js';
 import { generate } from './worldgen.js';
@@ -292,7 +292,9 @@ export function findSafeDimLanding(world, dimId, targetX = 0, targetZ = 0) {
   const loY = dimId === 'pyroclasm' ? 43 : dimId === 'overworld' ? SEA + 1 : 40;
   const hiY = Math.min(dim.height - 6, HEIGHT - 6);
   const scanColumn = (sx, sz) => {
-    world.load(chunkCoord(sx), chunkCoord(sz));
+    const cx = chunkCoord(sx), cz = chunkCoord(sz), ck = key(cx, cz);
+    const wasLoaded = world.chunks.has(ck);
+    if (!wasLoaded) world.load(cx, cz);
     for (let y = hiY; y >= loY; y--) {
       const ground = world.get(sx, y, sz);
       const a1 = world.get(sx, y + 1, sz);
@@ -301,6 +303,7 @@ export function findSafeDimLanding(world, dimId, targetX = 0, targetZ = 0) {
         return y;
       }
     }
+    if (!wasLoaded) world.unload(cx, cz);
     return -1;
   };
 

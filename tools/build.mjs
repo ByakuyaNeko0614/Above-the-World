@@ -8,7 +8,7 @@ const SRC = join(ROOT, 'src');
 const IMPORT_RE = /^import\s*\{([^}]*)\}\s*from\s*['"](\.\/[^'"]+)['"];?[ \t]*$/gm;
 const EXPORT_RE = /^export\s+(?:async\s+)?(?:function\*?|class|const|let)\s+([A-Za-z_$][\w$]*)/gm;
 
-export function bundle(entry = 'main.js', readSource = (f) => readFileSync(join(SRC, f), 'utf8')) {
+function analyzeGraph(entry = 'main.js', readSource = (f) => readFileSync(join(SRC, f), 'utf8')) {
   const order = [], state = new Map(), info = new Map();
 
   function visit(file, stack) {
@@ -34,32 +34,66 @@ export function bundle(entry = 'main.js', readSource = (f) => readFileSync(join(
     order.push(file);
   }
   visit(entry, []);
+  return { order, info };
+}
 
-  const id = new Map(order.map((f, i) => [f, `__m${i}`]));
-  const parts = order.map(file => {
-    const { code, imports, exportsList } = info.get(file);
-    const body = code.replace(IMPORT_RE, '').replace(/^export\s+/gm, '');
-    const head = imports.map(i => `const { ${i.names.join(', ')} } = ${id.get(i.dep)};`).join('\n');
-    return `// ---- ${file} ----\nconst ${id.get(file)} = (() => {\n${head}\n${body}\nreturn { ${exportsList.join(', ')} };\n})();`;
-  });
+function emitModule(file, info, idMap) {
+  const { code, imports, exportsList } = info.get(file);
+  const body = code.replace(IMPORT_RE, '').replace(/^export\s+/gm, '');
+  const head = imports.map(i => `const { ${i.names.join(', ')} } = ${idMap.get(i.dep)};`).join('\n');
+  return `// ---- ${file} ----\nconst ${idMap.get(file)} = (() => {\n${head}\n${body}\nreturn { ${exportsList.join(', ')} };\n})();`;
+}
+
+export function bundle(entry = 'main.js', readSource = (f) => readFileSync(join(SRC, f), 'utf8')) {
+  const { order, info } = analyzeGraph(entry, readSource);
+  const idMap = new Map(order.map((f, i) => [f, `__m${i}`]));
+  const parts = order.map(file => emitModule(file, info, idMap));
   const js = `(() => {\n"use strict";\n${parts.join('\n\n')}\n})();\n`;
   new Function(js); // 語法檢查（不執行）
   return { js, order };
 }
 
 export function buildHtml() {
-  const { js, order } = bundle();
-  let workerPrefix = '';
-  if (existsSync(join(SRC, 'worker.js'))) {
-    const w = bundle('worker.js');
-    workerPrefix = `window.__BTH_WORKER_SRC__=${JSON.stringify(w.js)};\n`;
+  const mainGraph = analyzeGraph('main.js');
+  const order = mainGraph.order;
+  const hasWorker = existsSync(join(SRC, 'worker.js'));
+  let fullJs = '';
+
+  if (hasWorker) {
+    const workerGraph = analyzeGraph('worker.js');
+    const mainSet = new Set(mainGraph.order);
+    const sharedOrder = workerGraph.order.filter(f => mainSet.has(f));
+    const sharedSet = new Set(sharedOrder);
+    const mainOnlyOrder = mainGraph.order.filter(f => !sharedSet.has(f));
+    const workerOnlyOrder = workerGraph.order.filter(f => !sharedSet.has(f));
+
+    const sharedKeys = sharedOrder.map((_, i) => `__s${i}`);
+    const sharedIdMap = new Map(sharedOrder.map((f, i) => [f, sharedKeys[i]]));
+    const mainIdMap = new Map([...sharedIdMap]);
+    mainOnlyOrder.forEach((f, i) => mainIdMap.set(f, `__m${i}`));
+    const workerIdMap = new Map([...sharedIdMap]);
+    workerOnlyOrder.forEach((f, i) => workerIdMap.set(f, `__w${i}`));
+
+    const sharedInfo = new Map([...mainGraph.info, ...workerGraph.info]);
+    const sharedBody = sharedOrder.map(f => emitModule(f, sharedInfo, sharedIdMap)).join('\n\n');
+    const sharedFnSrc = `function __bthShared() {\n"use strict";\n${sharedBody}\nreturn { ${sharedKeys.join(', ')} };\n}`;
+    const mainBody = mainOnlyOrder.map(f => emitModule(f, mainGraph.info, mainIdMap)).join('\n\n');
+    const workerTail = `(() => {\nconst { ${sharedKeys.join(', ')} } = __bthShared();\n${workerOnlyOrder.map(f => emitModule(f, workerGraph.info, workerIdMap)).join('\n\n')}\n})();\n`;
+
+    // 驗證還原出的 Worker 與主程式腳本皆可通過語法檢查
+    new Function(`"use strict";\n${sharedFnSrc}\n${workerTail}`);
+    fullJs = `(() => {\n"use strict";\n${sharedFnSrc}\nwindow.__BTH_WORKER_SRC__ = '"use strict";\\n' + __bthShared.toString() + '\\n' + ${JSON.stringify(workerTail)};\nconst { ${sharedKeys.join(', ')} } = __bthShared();\n${mainBody}\n})();\n`;
+    new Function(fullJs);
+  } else {
+    fullJs = bundle().js;
   }
+
   const css = readFileSync(join(SRC, 'style.css'), 'utf8');
   let html = readFileSync(join(SRC, 'index.html'), 'utf8');
   const link = '<link rel="stylesheet" href="style.css">', script = '<script type="module" src="main.js"></script>';
   if (!html.includes(link) || !html.includes(script)) throw new Error('src/index.html 缺少 style.css 或 main.js 的引用標籤');
-  const fullJs = `${workerPrefix}${js}`.replace(/<\/script/gi, '<\\/script');
-  html = html.replace(link, () => `<style>\n${css}</style>`).replace(script, () => `<script>\n${fullJs}</script>`);
+  const safeJs = fullJs.replace(/<\/script/gi, '<\\/script');
+  html = html.replace(link, () => `<style>\n${css}</style>`).replace(script, () => `<script>\n${safeJs}</script>`);
   return { html, order };
 }
 

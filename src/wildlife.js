@@ -88,6 +88,14 @@ const PARTICLE_COLORS = Object.freeze({
   [B.CrimsonLeaves]: [0.73, 0.44, 0.37],
   [B.AmberLog]: [0.45, 0.32, 0.22],
   [B.AmberBlock]: [0.82, 0.59, 0.27],
+  [B.AetherGrass]: [0.49, 0.75, 0.60],
+  [B.AetherStone]: [0.85, 0.88, 0.85],
+  [B.AetheriumOre]: [0.52, 0.88, 0.85],
+  [B.PyroStone]: [0.30, 0.24, 0.25],
+  [B.PyriteOre]: [0.89, 0.53, 0.20],
+  [B.AstralStone]: [0.33, 0.35, 0.50],
+  [B.AstraliteOre]: [0.65, 0.49, 0.91],
+  [B.DimensionPortal]: [0.41, 0.81, 0.94],
 });
 
 const BIRD_PALETTES = Object.freeze([

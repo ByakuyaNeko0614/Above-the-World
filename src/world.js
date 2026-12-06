@@ -1,7 +1,7 @@
 // World：多維度區塊容器、方塊修改紀錄、延遲 meta／light 資料層與 dirty 標記（純邏輯，不碰 DOM）。
 import { SIZE, HEIGHT, DEFAULT_DIM, B, key, chunkCoord, index } from './constants.js';
 import { BLOCKS } from './blocks.js';
-import { generate } from './worldgen.js';
+import { generateDimensionChunk } from './dimensions.js';
 import { BlockEntityStore } from './blockEntities.js';
 
 const DEFAULT_SKY_LIGHT = 0xf000;
@@ -109,7 +109,7 @@ export class World {
   }
 
   get(x, y, z, missing = 0) {
-    if (y < 0) return B.Bedrock;
+    if (y < 0) return (this.activeDim === 'aetheris' || this.activeDim === 'astral_rift') ? B.Air : B.Bedrock;
     if (y >= HEIGHT) return B.Air;
     const cx = chunkCoord(x), cz = chunkCoord(z), c = this.chunks.get(key(cx, cz));
     return c ? c.blocks[index(x - cx * SIZE, y, z - cz * SIZE)] : missing;
@@ -189,7 +189,7 @@ export class World {
   load(cx, cz) {
     const k = key(cx, cz);
     if (this.chunks.has(k)) return;
-    const c = generate(cx, cz, this.seed);
+    const c = generateDimensionChunk(this.activeDim, cx, cz, this.seed);
     this.edits.get(k)?.forEach((b, i) => c.blocks[i] = b);
     const me = this.metaEdits.get(k);
     if (me && me.size > 0) {

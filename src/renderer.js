@@ -602,6 +602,7 @@ export class Renderer {
       lightVP: g.getUniformLocation(p, 'uLightVP'),
       wind: g.getUniformLocation(p, 'uWind'),
       shadowEnabled: g.getUniformLocation(p, 'uShadowEnabled'),
+      dimAmbient: g.getUniformLocation(p, 'uDimAmbient'),
     };
     const tier = SHADER_PRESETS.indexOf(clean);
     this._shadowDirty = true;
@@ -668,19 +669,32 @@ export class Renderer {
   draw(eye, d, h, r, fov = 70, time = 0.25, cloudSec = 0, fogMode = 'far', underwater = false, extraGeom = null, env = null) {
     const g = this.g;
     const tier = SHADER_PRESETS.indexOf(this.preset);
+    const dimCfg = env?.dim ?? null;
+    const hasSun = dimCfg ? dimCfg.hasSun !== false : true;
+    const cloudY = dimCfg?.cloudY ?? (HEIGHT - 16);
     const { sky: baseSky, daylight: baseDaylight } = skyState(time);
     const lightning = Math.max(0, Math.min(1, Number(env?.lightning) || 0));
     const rainMist = Math.max(0, Math.min(1, Number(env?.rainMist) || 0));
     const seasonTint = env?.season?.tint ?? [1, 1, 1];
-    const auroraStrength = env?.aurora ?? 0.65;
+    const auroraStrength = dimCfg ? dimCfg.aurora : (env?.aurora ?? 0.65);
 
     let sky = underwater === true ? [0.09, 0.32, 0.42] : [...baseSky];
+    let daylight = baseDaylight;
+    if (underwater !== true && dimCfg?.skyColor) {
+      const dc = dimCfg.skyColor;
+      if (!hasSun) {
+        sky = [dc[0], dc[1], dc[2]];
+        daylight = dimCfg.id === 'pyroclasm' ? 0.30 : 0.24;
+      } else {
+        const sc = 0.28 + 0.72 * baseDaylight;
+        sky = [dc[0] * sc, dc[1] * sc, dc[2] * sc];
+      }
+    }
     if (underwater !== true && lightning > 0) {
       sky = [Math.min(1, sky[0] + lightning * 0.45), Math.min(1, sky[1] + lightning * 0.5), Math.min(1, sky[2] + lightning * 0.65)];
     }
-    let daylight = baseDaylight;
     let fogRange = computeFog(r, fogMode, underwater);
-    if (underwater !== true && eye.y < 34) {
+    if (underwater !== true && dimCfg?.id !== 'pyroclasm' && dimCfg?.id !== 'astral_rift' && eye.y < 34) {
       const caveBlend = Math.max(0, Math.min(1, (34 - eye.y) / 14));
       const caveSky = [0.04, 0.05, 0.08];
       sky = [
@@ -709,7 +723,9 @@ export class Renderer {
     const skyDist = Math.min(far * 0.72, 260);
     const theta = time * Math.PI * 2;
     const sl = Math.hypot(Math.cos(theta), Math.sin(theta), 0.42);
-    const sunDir = { x: Math.cos(theta) / sl, y: Math.sin(theta) / sl, z: 0.42 / sl };
+    const sunDir = hasSun
+      ? { x: Math.cos(theta) / sl, y: Math.sin(theta) / sl, z: 0.42 / sl }
+      : { x: 0, y: -1, z: 0 };
     const moonDir = { x: -sunDir.x, y: -sunDir.y, z: -sunDir.z };
 
     let calls = 0, triangles = 0, bytes = 0;
@@ -722,7 +738,7 @@ export class Renderer {
     // 0. High/Ultra：1024×1024 太陽單級聯深度陰影貼圖 Pass（位移／地形／日角變動才重繪）
     let shadowActive = false;
     let lightVP = null;
-    if (tier >= 2 && sunDir.y > 0.06 && eye.y > 24 && this.ensureShadowResources()) {
+    if (hasSun && tier >= 2 && sunDir.y > 0.06 && eye.y > 24 && this.ensureShadowResources()) {
       shadowActive = true;
       const ss = this._shadowMeta;
       const chg = env?.worldChanges ?? -1;
@@ -769,8 +785,8 @@ export class Renderer {
     g.clearColor(sky[0], sky[1], sky[2], 1);
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
 
-    // Medium+：大氣 Sky Dome（Rayleigh/Mie 散射 + 雙月 + 極光）
-    if (tier >= 1 && underwater !== true) {
+    // Medium+：大氣 Sky Dome（熾核地淵為密閉熔洞不繪製室外天空）
+    if (tier >= 1 && underwater !== true && dimCfg?.id !== 'pyroclasm') {
       g.disable(g.DEPTH_TEST);
       g.depthMask(false);
       g.useProgram(this.skyProgram);
@@ -797,8 +813,16 @@ export class Renderer {
     g.uniform3f(this.loc.sky, sky[0], sky[1], sky[2]);
     g.uniform1f(this.loc.time, tWrap);
     g.uniform1f(this.loc.tileSize, this.tileSize);
-    if (this.loc.sea) g.uniform1f(this.loc.sea, SEA);
+    if (this.loc.sea) g.uniform1f(this.loc.sea, dimCfg ? dimCfg.sea : SEA);
     if (this.loc.sunDir) g.uniform3f(this.loc.sunDir, sunDir.x, sunDir.y, sunDir.z);
+    if (this.loc.dimAmbient) {
+      const da = dimCfg?.id === 'pyroclasm'
+        ? [0.24, 0.10, 0.06]
+        : dimCfg?.id === 'astral_rift'
+          ? [0.10, 0.14, 0.28]
+          : [0.0, 0.0, 0.0];
+      g.uniform3f(this.loc.dimAmbient, da[0], da[1], da[2]);
+    }
     if (this.loc.seasonTint) g.uniform3f(this.loc.seasonTint, seasonTint[0], seasonTint[1], seasonTint[2]);
     if (this.loc.lightning) g.uniform1f(this.loc.lightning, lightning);
     if (this.loc.rainMist) g.uniform1f(this.loc.rainMist, rainMist);
@@ -812,7 +836,7 @@ export class Renderer {
     g.disable(g.DEPTH_TEST);
     g.disable(g.CULL_FACE);
     g.depthMask(false);
-    if (!underwater && baseDaylight < 0.45 && this.starVertCount > 0) {
+    if (!underwater && (!hasSun || baseDaylight < 0.45) && dimCfg?.id !== 'pyroclasm' && this.starVertCount > 0) {
       g.uniform3f(this.loc.origin, eye.x, eye.y, eye.z);
       g.uniform1f(this.loc.posScale, skyDist);
       g.uniform1i(this.loc.packUV, 0);
@@ -828,13 +852,13 @@ export class Renderer {
     g.uniform1i(this.loc.mode, 2);
     g.bindVertexArray(this.line);
     g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
-    if (sunDir.y > -0.2) {
+    if (hasSun && sunDir.y > -0.2) {
       g.uniform3f(this.loc.flatColor, 1.0, 0.95, 0.76);
       g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, sunDir, skyDist, 9 * skyDist / 180, this._billboard), g.DYNAMIC_DRAW);
       g.drawArrays(g.TRIANGLES, 0, 6);
       calls++;
     }
-    if (moonDir.y > -0.2) {
+    if (hasSun && moonDir.y > -0.2) {
       g.uniform3f(this.loc.flatColor, 0.84, 0.90, 0.98);
       g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, moonDir, skyDist, 7 * skyDist / 180, this._billboard), g.DYNAMIC_DRAW);
       g.drawArrays(g.TRIANGLES, 0, 6);
@@ -888,23 +912,25 @@ export class Renderer {
       }
     }
 
-    // 2. 高空雲層
-    g.uniform3f(this.loc.origin, 0, 0, 0);
-    g.uniform1f(this.loc.posScale, 1);
-    g.uniform1i(this.loc.packUV, 0);
-    g.uniform1i(this.loc.mode, 4);
-    g.bindTexture(g.TEXTURE_2D, this.cloudTex);
+    // 2. 高空雲層（雲穹浮界位於下方雲海 y=18；封閉地底與星淵裂境關閉雲層）
     g.enable(g.BLEND);
     g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
     g.depthMask(false);
-    g.disable(g.CULL_FACE);
-    g.bindVertexArray(this.cloudVao);
-    g.bindBuffer(g.ARRAY_BUFFER, this.cloudBuffer);
-    g.bufferData(g.ARRAY_BUFFER, cloudQuad(eye.x, eye.z, HEIGHT - 16, Math.max(260, r * 24), cloudSec * 0.005 + eye.x / 200, cloudSec * 0.002 + eye.z / 200, this._cloud), g.DYNAMIC_DRAW);
-    g.drawArrays(g.TRIANGLES, 0, 6);
-    calls++;
-    triangles += 2;
-    g.enable(g.CULL_FACE);
+    if (cloudY > 0) {
+      g.uniform3f(this.loc.origin, 0, 0, 0);
+      g.uniform1f(this.loc.posScale, 1);
+      g.uniform1i(this.loc.packUV, 0);
+      g.uniform1i(this.loc.mode, 4);
+      g.bindTexture(g.TEXTURE_2D, this.cloudTex);
+      g.disable(g.CULL_FACE);
+      g.bindVertexArray(this.cloudVao);
+      g.bindBuffer(g.ARRAY_BUFFER, this.cloudBuffer);
+      g.bufferData(g.ARRAY_BUFFER, cloudQuad(eye.x, eye.z, cloudY, Math.max(260, r * 24), cloudSec * 0.005 + eye.x / 200, cloudSec * 0.002 + eye.z / 200, this._cloud), g.DYNAMIC_DRAW);
+      g.drawArrays(g.TRIANGLES, 0, 6);
+      calls++;
+      triangles += 2;
+      g.enable(g.CULL_FACE);
+    }
 
     // 3. 半透明水體與冰（雙面繪製）
     g.bindTexture(g.TEXTURE_2D, this.tex);

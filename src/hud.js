@@ -2,6 +2,7 @@
 import { B } from './constants.js';
 import { BLOCKS, blockTile } from './blocks.js';
 import { biomeAt } from './worldgen.js';
+import { DIMENSION_IDS, getDimension } from './dimensions.js';
 import { createIconFactory, createTooltipController } from './icons.js';
 import { ITEM_LIST, AFFIXES, itemOf } from './items.js';
 import { addItem, countItem, MAX_STACK } from './inventory.js';
@@ -276,28 +277,58 @@ export function createHud(state, settings, callbacks) {
         list.append(b);
       }
       box.append(list);
-    } else if (st.kind === 'astrolabe') {
-      const h = document.createElement('div');
-      h.className = 'inv-sep';
-      h.textContent = tr('astrolabeTitle');
-      box.append(h);
-      const clueBtn = document.createElement('button');
-      clueBtn.className = 'primary';
-      clueBtn.textContent = tr('wpAddBtn') + ' (星象推算)';
-      clueBtn.onclick = () => {
-        const clue = computeAstrolabeClue(state.player.pos, state.world.seed);
-        state.waypoints = addWaypoint(state.waypoints, {
-          name: clue.name,
-          x: clue.x,
-          y: clue.y,
-          z: clue.z,
-          color: WAYPOINT_COLORS[2] || '#8ad8ff',
-          dim: state.world.activeDim,
-        });
-        callbacks.resetMinimap();
-        show(clue.name);
+    } else if (st.kind === 'astrolabe' || st.kind === 'portal') {
+      const renderDimTransit = (parent) => {
+        const dh = document.createElement('div');
+        dh.className = 'inv-sep';
+        dh.textContent = tr('dimTravelHead');
+        parent.append(dh);
+        const grid = document.createElement('div');
+        grid.className = 'dim-grid';
+        for (const dimId of DIMENSION_IDS) {
+          const btn = document.createElement('button');
+          btn.className = 'craft-btn' + (state.world.activeDim === dimId ? ' active' : '');
+          const cfg = getDimension(dimId);
+          const gTag = cfg.gravityScale < 1 ? ` · ${cfg.gravityScale}g` : '';
+          btn.textContent = `${tr(`dim_${dimId}`)}${gTag}`;
+          btn.disabled = state.world.activeDim === dimId;
+          btn.onclick = () => {
+            if (typeof callbacks.travelToDimension === 'function') {
+              callbacks.travelToDimension(dimId);
+              closeInventory(true);
+            }
+          };
+          grid.append(btn);
+        }
+        parent.append(grid);
       };
-      box.append(clueBtn);
+
+      if (st.kind === 'astrolabe') {
+        const h = document.createElement('div');
+        h.className = 'inv-sep';
+        h.textContent = tr('astrolabeTitle');
+        box.append(h);
+        const clueBtn = document.createElement('button');
+        clueBtn.className = 'primary';
+        clueBtn.textContent = tr('wpAddBtn') + ' (星象推算)';
+        clueBtn.onclick = () => {
+          const clue = computeAstrolabeClue(state.player.pos, state.world.seed);
+          state.waypoints = addWaypoint(state.waypoints, {
+            name: clue.name,
+            x: clue.x,
+            y: clue.y,
+            z: clue.z,
+            color: WAYPOINT_COLORS[2] || '#8ad8ff',
+            dim: state.world.activeDim,
+          });
+          callbacks.resetMinimap();
+          show(clue.name);
+        };
+        box.append(clueBtn);
+      } else {
+        $('invTitle').textContent = tr('dimTravelHead');
+      }
+      renderDimTransit(box);
     } else if (st.kind === 'chest') {
       const chest = ensureChestEntity(state.world.blockEntities, dim, st.x, st.y, st.z);
       const head = document.createElement('div');
@@ -371,22 +402,27 @@ export function createHud(state, settings, callbacks) {
 
     if (state.activeStation) {
       renderStationSection(body, state.activeStation);
-      if (state.activeStation.kind === 'sign') return;
+      if (state.activeStation.kind === 'sign' || state.activeStation.kind === 'portal') return;
     }
 
     tooltip.hide();
     if (state.mode === 'creative' && !state.activeStation) {
       $('invTitle').textContent = tr('blockPickerTitle');
-      const pCat = state.pickerCat || 'all';
-      const pQuery = (state.pickerQuery || '').trim().toLowerCase();
+      state.pickerCat = state.pickerCat || 'all';
 
       const tabs = document.createElement('div');
       tabs.className = 'craft-tabs';
+      const tabBtns = [];
       for (const [cid, lbl] of [['all', tr('pickerAll')], ['blocks', tr('pickerBlocks')], ['stations', tr('pickerStations')], ['items', tr('pickerItems')]]) {
         const tb = document.createElement('button');
-        tb.className = 'tab-btn' + (pCat === cid ? ' active' : '');
+        tb.className = 'tab-btn' + (state.pickerCat === cid ? ' active' : '');
         tb.textContent = lbl;
-        tb.onclick = () => { state.pickerCat = cid; renderInvModal(); };
+        tb.onclick = () => {
+          state.pickerCat = cid;
+          for (const [id2, b2] of tabBtns) b2.classList.toggle('active', id2 === cid);
+          populatePicker();
+        };
+        tabBtns.push([cid, tb]);
         tabs.append(tb);
       }
       const sInp = document.createElement('input');
@@ -394,40 +430,47 @@ export function createHud(state, settings, callbacks) {
       sInp.style.marginBottom = '10px';
       sInp.placeholder = tr('pickerSearchPlaceholder');
       sInp.value = state.pickerQuery || '';
-      sInp.oninput = () => { state.pickerQuery = sInp.value; renderInvModal(); };
-      body.append(tabs, sInp);
-
       const grid = document.createElement('div');
       grid.className = 'inv-grid';
-      const addPickerEntry = (id) => {
-        const nm = bName(id);
-        if (pQuery && !nm.toLowerCase().includes(pQuery)) return;
-        const btn = document.createElement('button');
-        btn.className = 'inv-slot';
-        if (state.hotbar[state.selected - 1] === id) btn.classList.add('pick');
-        btn.setAttribute('aria-label', nm);
-        btn.append(makeIcon(id, 28));
-        bindTooltip(btn, id, null);
-        btn.onclick = () => {
-          state.hotbar[state.selected - 1] = id;
-          renderHotbar();
-          closeInventory(true);
-          show(tr('pickedSlot', { slot: state.selected, name: nm }));
+
+      const populatePicker = () => {
+        tooltip.hide();
+        grid.innerHTML = '';
+        const pCat = state.pickerCat || 'all';
+        const pQuery = (state.pickerQuery || '').trim().toLowerCase();
+        const addPickerEntry = (id) => {
+          const nm = bName(id);
+          if (pQuery && !nm.toLowerCase().includes(pQuery)) return;
+          const btn = document.createElement('button');
+          btn.className = 'inv-slot';
+          if (state.hotbar[state.selected - 1] === id) btn.classList.add('pick');
+          btn.setAttribute('aria-label', nm);
+          btn.append(makeIcon(id, 28));
+          bindTooltip(btn, id, null);
+          btn.onclick = () => {
+            state.hotbar[state.selected - 1] = id;
+            renderHotbar();
+            closeInventory(true);
+            show(tr('pickedSlot', { slot: state.selected, name: nm }));
+          };
+          grid.append(btn);
         };
-        grid.append(btn);
+
+        for (const blk of BLOCKS.filter(b => b.placeable)) {
+          const isTech = Boolean(blk.station) || (blk.id >= 59 && blk.id <= 65) || blk.id === B.GlowCrystal || blk.id === B.Torch || blk.id === B.Lantern;
+          if (pCat === 'items') continue;
+          if (pCat === 'stations' && !isTech) continue;
+          if (pCat === 'blocks' && isTech) continue;
+          addPickerEntry(blk.id);
+        }
+        if (pCat === 'all' || pCat === 'items') {
+          for (const it of ITEM_LIST) addPickerEntry(it.id);
+        }
       };
 
-      for (const blk of BLOCKS.filter(b => b.placeable)) {
-        const isTech = Boolean(blk.station) || (blk.id >= 59 && blk.id <= 65) || blk.id === B.GlowCrystal || blk.id === B.Torch || blk.id === B.Lantern;
-        if (pCat === 'items') continue;
-        if (pCat === 'stations' && !isTech) continue;
-        if (pCat === 'blocks' && isTech) continue;
-        addPickerEntry(blk.id);
-      }
-      if (pCat === 'all' || pCat === 'items') {
-        for (const it of ITEM_LIST) addPickerEntry(it.id);
-      }
-      body.append(grid);
+      sInp.oninput = () => { state.pickerQuery = sInp.value; populatePicker(); };
+      body.append(tabs, sInp, grid);
+      populatePicker();
       return;
     }
 
@@ -589,11 +632,17 @@ export function createHud(state, settings, callbacks) {
       smelting: tr('tabSmelting'), resonance: tr('tabResonance'), armor: tr('tabArmor'),
       alchemy: tr('tabAlchemy'), dimensional: tr('tabDimensional'),
     };
+    const rTabBtns = [];
     for (const cat of ['all', ...RECIPE_CATEGORIES]) {
       const tb = document.createElement('button');
       tb.className = 'tab-btn' + (state.recipeCat === cat ? ' active' : '');
       tb.textContent = tabMap[cat] || cat;
-      tb.onclick = () => { state.recipeCat = cat; renderInvModal(); };
+      tb.onclick = () => {
+        state.recipeCat = cat;
+        for (const [c2, b2] of rTabBtns) b2.classList.toggle('active', c2 === cat);
+        populateRecipes();
+      };
+      rTabBtns.push([cat, tb]);
       tabs.append(tb);
     }
     body.append(tabs);
@@ -604,90 +653,96 @@ export function createHud(state, settings, callbacks) {
     sInp.className = 'field';
     sInp.placeholder = tr('searchPlaceholder');
     sInp.value = state.recipeQuery || '';
-    sInp.oninput = () => { state.recipeQuery = sInp.value; renderInvModal(); };
     const fChkLabel = document.createElement('label');
     fChkLabel.style.margin = '0';
     fChkLabel.style.fontSize = '11px';
     const fChk = document.createElement('input');
     fChk.type = 'checkbox';
     fChk.checked = Boolean(state.recipeCraftableOnly);
-    fChk.onchange = () => { state.recipeCraftableOnly = fChk.checked; renderInvModal(); };
     fChkLabel.append(fChk, ` ${tr('craftableOnly')}`);
     toolsRow.append(sInp, fChkLabel);
     body.append(toolsRow);
 
-    const filtered = filterRecipes({
-      category: state.recipeCat,
-      query: state.recipeQuery,
-      inv: state.inventory,
-      discovered: state.discoveredRecipes,
-      craftableOnly: state.recipeCraftableOnly,
-      showAll: settings.showAllRecipes,
-      lang: settings.language,
-    });
-
     const cList = document.createElement('div');
     cList.className = 'craft-list';
-    for (const r of filtered.slice(0, 40)) {
-      const row = document.createElement('div');
-      row.className = 'craft-item';
-      const left = document.createElement('div');
-      left.className = 'craft-row-main';
-      left.append(makeIcon(r.out[0], 24));
-      const textWrap = document.createElement('div');
-      textWrap.style.minWidth = '0';
-      const title = document.createElement('div');
-      title.textContent = `${bName(r.out[0])} ×${r.out[1]}`;
-      const costLine = document.createElement('div');
-      costLine.className = 'craft-cost';
-      costLine.textContent = r.cost.map(([id, q]) => `${bName(id)} ${countItem(state.inventory, id)}/${q}`).join(' + ');
-      textWrap.append(title, costLine);
-      left.append(textWrap);
-      bindTooltip(left, r.out[0], null);
+    const populateRecipes = () => {
+      tooltip.hide();
+      cList.innerHTML = '';
+      const filtered = filterRecipes({
+        category: state.recipeCat,
+        query: state.recipeQuery,
+        inv: state.inventory,
+        discovered: state.discoveredRecipes,
+        craftableOnly: state.recipeCraftableOnly,
+        showAll: settings.showAllRecipes,
+        lang: settings.language,
+      });
 
-      const acts = document.createElement('div');
-      acts.className = 'craft-item-acts';
-      const can = canCraftRecipe(state.inventory, r);
-      const fillBtn = document.createElement('button');
-      fillBtn.textContent = tr('fillGridBtn');
-      fillBtn.disabled = !can;
-      fillBtn.onclick = () => {
-        const filled = autoFillGrid(state.inventory, r, gSize);
-        if (filled.some(Boolean)) {
-          for (let i = 0; i < gSize * gSize; i++) {
-            if (state.craftGrid[i]) addItem(state.inventory, state.craftGrid[i].id, 1);
-            state.craftGrid[i] = filled[i];
-            if (filled[i]) {
-              for (let k = 0; k < state.inventory.length; k++) {
-                if (state.inventory[k] && state.inventory[k].id === filled[i].id) {
-                  state.inventory[k].count--;
-                  if (state.inventory[k].count <= 0) state.inventory[k] = null;
-                  break;
+      for (const r of filtered.slice(0, 40)) {
+        const row = document.createElement('div');
+        row.className = 'craft-item';
+        const left = document.createElement('div');
+        left.className = 'craft-row-main';
+        left.append(makeIcon(r.out[0], 24));
+        const textWrap = document.createElement('div');
+        textWrap.style.minWidth = '0';
+        const title = document.createElement('div');
+        title.textContent = `${bName(r.out[0])} ×${r.out[1]}`;
+        const costLine = document.createElement('div');
+        costLine.className = 'craft-cost';
+        costLine.textContent = r.cost.map(([id, q]) => `${bName(id)} ${countItem(state.inventory, id)}/${q}`).join(' + ');
+        textWrap.append(title, costLine);
+        left.append(textWrap);
+        bindTooltip(left, r.out[0], null);
+
+        const acts = document.createElement('div');
+        acts.className = 'craft-item-acts';
+        const can = canCraftRecipe(state.inventory, r);
+        const fillBtn = document.createElement('button');
+        fillBtn.textContent = tr('fillGridBtn');
+        fillBtn.disabled = !can;
+        fillBtn.onclick = () => {
+          const filled = autoFillGrid(state.inventory, r, gSize);
+          if (filled.some(Boolean)) {
+            for (let i = 0; i < gSize * gSize; i++) {
+              if (state.craftGrid[i]) addItem(state.inventory, state.craftGrid[i].id, 1);
+              state.craftGrid[i] = filled[i];
+              if (filled[i]) {
+                for (let k = 0; k < state.inventory.length; k++) {
+                  if (state.inventory[k] && state.inventory[k].id === filled[i].id) {
+                    state.inventory[k].count--;
+                    if (state.inventory[k].count <= 0) state.inventory[k] = null;
+                    break;
+                  }
                 }
               }
             }
-          }
-          renderHotbar();
-          renderInvModal();
-        }
-      };
-      acts.append(fillBtn);
-      for (const [lbl, cnt] of [['×1', 1], ['×5', 5], ['Max', 64]]) {
-        const cb = document.createElement('button');
-        cb.textContent = lbl;
-        cb.disabled = !can;
-        cb.onclick = () => {
-          if (craftBatch(state.inventory, r, cnt) > 0) {
             renderHotbar();
             renderInvModal();
           }
         };
-        acts.append(cb);
+        acts.append(fillBtn);
+        for (const [lbl, cnt] of [['×1', 1], ['×5', 5], ['Max', 64]]) {
+          const cb = document.createElement('button');
+          cb.textContent = lbl;
+          cb.disabled = !can;
+          cb.onclick = () => {
+            if (craftBatch(state.inventory, r, cnt) > 0) {
+              renderHotbar();
+              renderInvModal();
+            }
+          };
+          acts.append(cb);
+        }
+        row.append(left, acts);
+        cList.append(row);
       }
-      row.append(left, acts);
-      cList.append(row);
-    }
+    };
+
+    sInp.oninput = () => { state.recipeQuery = sInp.value; populateRecipes(); };
+    fChk.onchange = () => { state.recipeCraftableOnly = fChk.checked; populateRecipes(); };
     body.append(cList);
+    populateRecipes();
   }
 
   function openInventory(station = null) {
@@ -767,10 +822,12 @@ export function createHud(state, settings, callbacks) {
       const name = document.createElement('div');
       name.className = 'wp-name';
       name.textContent = wp.name;
+      const wpDim = wp.dim || 'overworld';
+      const dimShort = tr(`dim_${wpDim}`).split(' · ')[0];
       const { dist } = waypointBearing(state.player.pos.x, state.player.pos.z, state.player.yaw, wp);
       const coords = document.createElement('div');
       coords.className = 'wp-coords';
-      coords.textContent = `X ${Math.round(wp.x)} · Y ${Math.round(wp.y)} · Z ${Math.round(wp.z)} · ${Math.round(dist)}m`;
+      coords.textContent = `[${dimShort}] · X ${Math.round(wp.x)} · Y ${Math.round(wp.y)} · Z ${Math.round(wp.z)} · ${Math.round(dist)}m`;
       meta.append(name, coords);
 
       const btns = document.createElement('div');
@@ -785,6 +842,9 @@ export function createHud(state, settings, callbacks) {
       }
       tp.onclick = () => {
         if (state.mode !== 'creative') return;
+        if (wpDim !== state.world.activeDim && typeof callbacks.travelToDimension === 'function') {
+          callbacks.travelToDimension(wpDim, wp.x, wp.z);
+        }
         state.player.pos = { x: wp.x, y: wp.y, z: wp.z };
         state.player.vy = 0;
         state.player.fallStartY = null;
@@ -863,11 +923,17 @@ export function createHud(state, settings, callbacks) {
     }
   });
 
+  function activePlaceLabel(x, z) {
+    const dimId = state.world.activeDim || 'overworld';
+    if (dimId !== 'overworld') return tr(`dim_${dimId}`).split(' · ')[0];
+    return localizedBiomeName(biomeAt(Math.floor(x), Math.floor(z), state.world.seed), settings.language);
+  }
+
   function updateStats(rendererName, workerCount) {
     const pos = state.player.pos;
-    const statBiome = localizedBiomeName(biomeAt(Math.floor(pos.x), Math.floor(pos.z), state.world.seed), settings.language);
+    const statPlace = activePlaceLabel(pos.x, pos.z);
     const wTag = workerCount > 0 ? ` (W:${state.inFlight.size}/${workerCount})` : '';
-    $('stats').textContent = `${state.fps.toFixed(0)} FPS  ·  ${state.frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)} · ${statBiome}\n區塊  ${state.world.chunks.size}/${state.targets.length}  ·  待更新 ${state.world.dirty.size}${wTag}\nDraw  ${state.metrics.calls}  ·  Tri ${state.metrics.triangles.toLocaleString()}\nMesh  ${(state.metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${state.lastJob.toFixed(1)} / peak ${state.maxJob.toFixed(1)} ms\n${rendererName}`;
+    $('stats').textContent = `${state.fps.toFixed(0)} FPS  ·  ${state.frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)} · ${statPlace}\n區塊  ${state.world.chunks.size}/${state.targets.length}  ·  待更新 ${state.world.dirty.size}${wTag}\nDraw  ${state.metrics.calls}  ·  Tri ${state.metrics.triangles.toLocaleString()}\nMesh  ${(state.metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${state.lastJob.toFixed(1)} / peak ${state.maxJob.toFixed(1)} ms\n${rendererName}`;
   }
 
   function updateCompassAndTarget() {
@@ -876,10 +942,9 @@ export function createHud(state, settings, callbacks) {
       $('target').textContent = name;
       state.lastHitName = name;
     }
-    const curBiome = biomeAt(Math.floor(state.player.pos.x), Math.floor(state.player.pos.z), state.world.seed);
     const deg = (((-state.player.yaw * 180 / Math.PI) % 360) + 360) % 360;
     const dirs = COMPASS[settings.language] ?? COMPASS['zh-Hant'];
-    const compassText = `${dirs[Math.round(deg / 45) % 8]} · ${localizedBiomeName(curBiome, settings.language)}`;
+    const compassText = `${dirs[Math.round(deg / 45) % 8]} · ${activePlaceLabel(state.player.pos.x, state.player.pos.z)}`;
     if (compassText !== state.lastCompassText) {
       $('compass').textContent = compassText;
       state.lastCompassText = compassText;

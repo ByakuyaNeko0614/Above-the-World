@@ -43,7 +43,10 @@ export function materialOf(blockId) {
     case B.WarpPad:
     case B.SeaLanternBlock:
     case B.AmberBlock:
+    case B.DimensionPortal:
       return 'glass';
+    case B.AetherGrass:
+      return 'dirt';
     case B.Windmill:
     case B.CrimsonBamboo:
     case B.AmberLog:

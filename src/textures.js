@@ -539,6 +539,53 @@ function paintTilePixel(t, u, v, pack, resolution) {
     rough = 48; spec = 210;
   }
 
+  // Phase 18：三大原創異界維度方塊 (91..98)
+  if (t === 91) {
+    // 雲穹青金草：青綠夾淡金柔潤草瓣筆觸
+    const tuft = smoothNoise2(u * 1.4, v * 0.8, 911, 7);
+    delta = (tuft - 0.5) * 18 * stroke;
+    if (tuft > 0.74) { r = 216; g = 210; b = 132; }
+  }
+  if (t === 92 || t === 93) {
+    // 雲穹白石 & 天穹秘銀礦
+    const marble = smoothNoise2(u * 0.6, v * 1.5, 921, 6);
+    delta = (marble - 0.5) * 18 + (isBorder ? -8 * bevel : 0);
+    if (t === 93 && (Math.hypot(u - 0.34, v - 0.38) < 0.14 || Math.hypot(u - 0.70, v - 0.64) < 0.13)) {
+      r = 126; g = 236; b = 226;
+      er = 54 * emStrength; eg = 132 * emStrength; eb = 132 * emStrength;
+      rough = 60; spec = 210;
+    }
+  }
+  if (t === 94 || t === 95) {
+    // 熾核玄岩 & 熾核炎鋼礦
+    const strata = smoothNoise2(u * 1.3, v * 0.7, 941, 7);
+    delta = (strata - 0.5) * 20;
+    if (t === 95 && (Math.hypot(u - 0.32, v - 0.64) < 0.14 || Math.hypot(u - 0.68, v - 0.34) < 0.14)) {
+      r = 242; g = 148; b = 52;
+      er = 186 * emStrength; eg = 88 * emStrength; eb = 22 * emStrength;
+      rough = 72; spec = 195;
+    }
+  }
+  if (t === 96 || t === 97) {
+    // 星淵晶岩 & 星界耀石礦
+    const neb = smoothNoise2(u, v, 961, 5);
+    delta = (neb - 0.5) * 18;
+    if (t === 97 && (Math.hypot(u - 0.35, v - 0.35) < 0.13 || Math.hypot(u - 0.66, v - 0.68) < 0.13)) {
+      r = 178; g = 136; b = 246;
+      er = 112 * emStrength; eg = 76 * emStrength; eb = 184 * emStrength;
+      rough = 48; spec = 230;
+    }
+  }
+  if (t === 98) {
+    // 異界星門：流動藍紫星環能量膜
+    const distR = Math.hypot(u - 0.5, v - 0.5);
+    const swirl = Math.sin(distR * 20 + Math.atan2(v - 0.5, u - 0.5) * 3);
+    delta = swirl * 18;
+    alpha = 0.78;
+    er = 92 * emStrength; eg = 176 * emStrength; eb = 224 * emStrength;
+    rough = 24; spec = 240;
+  }
+
   return {
     r: clamp(r + delta),
     g: clamp(g + delta),

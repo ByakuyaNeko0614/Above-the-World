@@ -102,6 +102,7 @@ uniform vec3 uSunDir;
 uniform vec3 uSeasonTint;
 uniform float uLightning;
 uniform float uRainMist;
+uniform vec3 uDimAmbient;
 
 out vec4 outColor;
 
@@ -170,7 +171,7 @@ void main(){
   float sunVis = smoothstep(0.0, 0.22, L.y);
   float skyVal = vLight.x;
   vec3 blockGlow = vLight.yzw * 1.30;
-  vec3 ambientFloor = vec3(0.025 + skyVal * 0.03);
+  vec3 ambientFloor = vec3(0.025 + skyVal * 0.03) + uDimAmbient;
   ${hasHigh ? 'float shadow = (mode == 0) ? sampleShadow(vShadowCoord, dist, NdotL) : 1.0;' : 'float shadow = 1.0;'}
   vec3 sunCol = mix(vec3(1.24, 0.72, 0.38), vec3(1.18, 1.08, 0.90), smoothstep(0.28, 0.82, daylight));
 
@@ -219,7 +220,7 @@ void main(){
   if (isFoliage) albedo *= uSeasonTint;
   ` : ''}
 
-  vec3 em = (mode == 0) ? texture(uEmissiveTex, vUV).rgb : vec3(0.0);
+  vec3 em = (mode == 0 || mode == 3) ? texture(uEmissiveTex, vUV).rgb : vec3(0.0);
   ${hasMed ? `
   vec4 mat = (mode == 0) ? texture(uMaterialTex, vUV) : vec4(0.8, 0.5, 0.05, 1.0);
   if (mode == 0 && vWorldPos.y < uSea - 0.1 && skyVal > 0.15) {

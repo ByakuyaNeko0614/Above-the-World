@@ -148,13 +148,17 @@ export class Player {
       this.fallStartY = this.fallStartY === null ? this.pos.y : Math.max(this.fallStartY, this.pos.y);
     }
 
+    const gravScale = Number.isFinite(envOpts?.gravityScale) && envOpts.gravityScale > 0 ? envOpts.gravityScale : 1.0;
+    const gravity = 20 * gravScale;
+    const maxFall = -28 * Math.sqrt(gravScale);
+
     if (keys.has('Space') && this.grounded) {
       this.vy = 7.2;
       this.grounded = false;
       this.fallStartY = this.pos.y;
     }
     if (water && keys.has('Space')) this.vy = Math.min(3.3, this.vy + 18 * dt);
-    else this.vy = Math.max(water ? -2.4 : -28, this.vy - (water ? 5 : 20) * dt);
+    else this.vy = Math.max(water ? -2.4 : maxFall, this.vy - (water ? 5 : gravity) * dt);
 
     const canStep = this.grounded && !water;
     this.move(w, 'x', dx, canStep);

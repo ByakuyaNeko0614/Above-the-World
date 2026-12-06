@@ -19,6 +19,7 @@ const I = {
   Diamond: 1005, CrystalShard: 1006, StarSteel: 1007, AstralIngot: 1008,
   GlassBottle: 1009, Fiber: 1010, Leather: 1011, ClayBrick: 1012,
   StarEssence: 1013, RawFish: 1014, CookedFish: 1015, AncientKeyShard: 1016,
+  Aetherium: 1017, Pyrite: 1018, Astralite: 1019,
   WoodPick: 1020, WoodAxe: 1021, WoodShovel: 1022,
   StonePick: 1023, StoneAxe: 1024, StoneShovel: 1025,
   IronPick: 1026, IronAxe: 1027, IronShovel: 1028,
@@ -34,6 +35,7 @@ const I = {
   Glider: 1062, Lens: 1063, AquaTalisman: 1064, MagnetRing: 1065, Grapple: 1066,
   Soup: 1070, FrostDew: 1071, WarmBrew: 1072, SightElixir: 1073, VitalElixir: 1074, FeatherDew: 1075,
   MapScroll: 1076, RecallScroll: 1077,
+  AetherKey: 1078, PyroKey: 1079, AstralKey: 1080,
 };
 
 function compileRecipe(spec) {
@@ -186,8 +188,13 @@ const RAW_RECIPES = [
   { id: 'astrolabe_craft',category: 'dimensional', pattern: [' G ', 'CCC', 'P P'], key: { G: I.GoldIngot, C: I.CrystalShard, P: B.Planks }, out: [B.AstrolabeTable, 1] },
   { id: 'map_scroll',     category: 'dimensional', pattern: [' F ', 'FCF', ' F '], key: { F: I.Fiber, C: I.CrystalShard }, out: [I.MapScroll, 1] },
   { id: 'recall_scroll',  category: 'dimensional', pattern: [' S ', 'FEF', ' G '], key: { S: I.StarEssence, F: I.Fiber, E: B.GlowCrystal, G: I.GoldIngot }, out: [I.RecallScroll, 1] },
-  { id: 'key_shard',      category: 'dimensional', pattern: ['G G', ' S ', 'C C'], key: { G: I.GoldIngot, S: I.Diamond, C: I.StarEssence }, out: [I.AncientKeyShard, 1] },
-  { id: 'fish_bait',      category: 'dimensional', ingredients: [[I.Fiber, 2], [I.Stick, 1]], out: [I.RawFish, 1] },
+  { id: 'key_shard',       category: 'dimensional', pattern: ['G G', ' S ', 'C C'], key: { G: I.GoldIngot, S: I.Diamond, C: I.StarEssence }, out: [I.AncientKeyShard, 1] },
+  { id: 'fish_bait',       category: 'dimensional', ingredients: [[I.Fiber, 2], [I.Stick, 1]], out: [I.RawFish, 1] },
+  { id: 'aether_key',      category: 'dimensional', ingredients: [[I.AncientKeyShard, 1], [I.CrystalShard, 2], [B.FloatStone, 1]], out: [I.AetherKey, 1] },
+  { id: 'pyro_key',        category: 'dimensional', ingredients: [[I.AncientKeyShard, 1], [I.Aetherium, 2], [B.Obsidian, 2]], out: [I.PyroKey, 1] },
+  { id: 'astral_key',      category: 'dimensional', ingredients: [[I.AncientKeyShard, 1], [I.Aetherium, 2], [I.Pyrite, 2], [I.StarEssence, 1]], out: [I.AstralKey, 1] },
+  { id: 'dimension_portal',category: 'dimensional', pattern: ['OGO', 'CSC', 'OGO'], key: { O: B.Obsidian, G: I.GoldIngot, C: B.GlowCrystal, S: I.StarEssence }, out: [B.DimensionPortal, 2] },
+  { id: 'astral_core_ingot',category: 'dimensional', ingredients: [[I.Aetherium, 1], [I.Pyrite, 1], [I.Astralite, 1], [I.StarSteel, 1]], out: [I.AstralIngot, 2] },
 ];
 
 export const CRAFTING_RECIPES = Object.freeze(RAW_RECIPES.map(compileRecipe));

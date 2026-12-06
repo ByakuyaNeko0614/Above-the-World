@@ -6,7 +6,7 @@ import { unpackSky, unpackR, unpackG, unpackB, blockEmission } from './lighting.
 
 export const TILE = 16;
 export const ATLAS_COLS = 8;
-export const ATLAS_ROWS = 12;
+export const ATLAS_ROWS = 13;
 
 const AO_CURVE = [0.48, 0.66, 0.83, 1.0];
 

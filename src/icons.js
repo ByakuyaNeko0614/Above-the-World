@@ -334,8 +334,14 @@ function drawItemGlyph(ctx, it) {
     } else if (it.armorSlot === 'legs') {
       strokeOutlinedPoly(ctx, [[7, 6], [25, 6], [24, 26], [18, 26], [16, 15], [14, 26], [8, 26]], c, dark);
     } else {
-      strokeOutlinedPoly(ctx, [[6, 9], [13, 9], [13, 20], [16, 20], [16, 25], [6, 25]], c, dark);
-      strokeOutlinedPoly(ctx, [[17, 9], [24, 9], [24, 20], [27, 20], [27, 25], [17, 25]], c, dark);
+      strokeOutlinedPoly(ctx, [[5, 7], [12, 7], [12, 18], [17, 19], [17, 25], [4, 25]], c, dark);
+      strokeOutlinedPoly(ctx, [[17, 9], [24, 9], [24, 19], [29, 20], [29, 25], [16, 25]], c, dark);
+      ctx.fillStyle = '#20242a';
+      ctx.fillRect(4, 23, 13, 3);
+      ctx.fillRect(16, 23, 13, 3);
+      ctx.fillStyle = '#ffffff60';
+      ctx.fillRect(6, 8, 5, 2.5);
+      ctx.fillRect(18, 10, 5, 2.5);
     }
     return;
   }

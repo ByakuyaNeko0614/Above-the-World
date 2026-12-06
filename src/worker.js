@@ -50,12 +50,13 @@ self.onmessage = (e) => {
   if (msg.type === 'build') {
     const { genId, cx, cz, dim } = msg;
     if (typeof dim === 'string' && dim !== world.activeDim) world.setDimension(dim);
-    // 先確保自身與四鄰區塊都載入並備齊體素光照，跨區塊 AO 與照明才無接縫
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]) {
+    // 先確保四鄰與自身區塊都載入並備齊體素光照，跨區塊 AO 與照明才無接縫
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       world.load(cx + dx, cz + dz);
       const ch = world.chunks.get(key(cx + dx, cz + dz));
       if (ch && !ch.light) computeChunkLight(world, ch);
     }
+    world.load(cx, cz);
     const c = world.chunks.get(key(cx, cz));
     computeChunkLight(world, c);
     const mesh = meshChunk(world, c);

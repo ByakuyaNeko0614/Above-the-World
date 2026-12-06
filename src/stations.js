@@ -9,6 +9,9 @@ export const CHEST_SIZE = 27;
 export const SMELT_MAP = Object.freeze({
   [B.IronOre]: { out: 1003, qty: 1, time: 4.0 },
   [B.GoldOre]: { out: 1004, qty: 1, time: 4.5 },
+  [B.AetheriumOre]: { out: 1017, qty: 1, time: 4.5 },
+  [B.PyriteOre]: { out: 1018, qty: 1, time: 5.0 },
+  [B.AstraliteOre]: { out: 1019, qty: 1, time: 5.5 },
   [B.Sand]: { out: B.Glass, qty: 1, time: 2.5 },
   [B.Clay]: { out: 1012, qty: 2, time: 3.0 },
   [B.Cobblestone]: { out: B.Stone, qty: 1, time: 3.0 },

@@ -80,6 +80,14 @@ const EN_BLOCKS = {
   CrimsonLeaves: 'Crimson Foliage',
   AmberLog: 'Amberwood Trunk',
   AmberBlock: 'Ancient Amber Block',
+  AetherGrass: 'Aetheris Turf',
+  AetherStone: 'Cloudstone',
+  AetheriumOre: 'Aetherium Ore',
+  PyroStone: 'Pyroclasm Basalt',
+  PyriteOre: 'Pyrite Core Ore',
+  AstralStone: 'Astral Stone',
+  AstraliteOre: 'Astralite Ore',
+  DimensionPortal: 'Dimension Gate',
 };
 
 const EN_RECIPES = {
@@ -96,6 +104,11 @@ const EN_RECIPES = {
   stone: 'Stone ×2',
   sand_gravel: 'Sand ×1',
   ice_snow: 'Ice ×1',
+  aether_key: 'Aether Gale Core ×1',
+  pyro_key: 'Pyroclasm Rift Sigil ×1',
+  astral_key: 'Astral Tri-Core ×1',
+  dimension_portal: 'Dimension Gate ×2',
+  astral_core_ingot: 'Astral Core Alloy ×2',
 };
 
 export const BIOMES = Object.freeze({
@@ -332,6 +345,14 @@ export const STRINGS = Object.freeze({
     fallDeath: '從高處墜落',
     drownDeath: '在水中溺水',
     deathNote: '{reason}。你的物品欄與世界進度皆已保留。',
+    dim_overworld: '主世界 · 無盡大陸',
+    dim_aetheris: '雲穹浮界 · Aetheris',
+    dim_pyroclasm: '熾核地淵 · Pyroclasm Core',
+    dim_astral_rift: '星淵裂境 · Astral Rift',
+    dimTravelHead: '異界傳送星陣（切換維度）',
+    dimArrivedNotice: '已降臨「{dim}」',
+    dimAetherFallNotice: '穿破雲穹雲海墜回主世界！展開滑翔翼或落水保命！',
+    dimPyroWaterNotice: '熾核地淵高溫瞬間汽化了清水！',
   },
   en: {
     subtitle: 'BEYOND THE HORIZON',
@@ -512,6 +533,14 @@ export const STRINGS = Object.freeze({
     fallDeath: 'Fell from a high place',
     drownDeath: 'Drowned underwater',
     deathNote: '{reason}. Your inventory and world were kept.',
+    dim_overworld: 'Overworld · Endless Lands',
+    dim_aetheris: 'Aetheris · Sky Archipelago',
+    dim_pyroclasm: 'Pyroclasm Core · Molten Depths',
+    dim_astral_rift: 'Astral Rift · Starlit Void',
+    dimTravelHead: 'Dimensional Transit (Choose Realm)',
+    dimArrivedNotice: 'Entered "{dim}"',
+    dimAetherFallNotice: 'Fell through Aetheris clouds back into Overworld sky!',
+    dimPyroWaterNotice: 'Water vaporized instantly in Pyroclasm heat!',
   },
 });
 

@@ -34,6 +34,9 @@ export const ITEMS = Object.freeze({
   1014: Object.freeze({ id: 1014, key: 'RawFish',         name: '新鮮海魚',     enName: 'Fresh Catch',      cat: 'food', maxStack: 32, color: '#6ea8c8', food: 2, desc: '右鍵可直接生食充飢（+2 飽食），建議放進熔煉窯或鍋具烹調。', enDesc: 'Use (RMB) to eat raw (+2 food), or cook for much better nutrition.' }),
   1015: Object.freeze({ id: 1015, key: 'CookedFish',      name: '香煎海魚',     enName: 'Seared Fillet',    cat: 'food', maxStack: 32, color: '#e2a266', food: 6, desc: '右鍵食用可恢復 6 點飽食度，長途探索的可靠乾糧。', enDesc: 'Use (RMB) to eat and restore 6 food.' }),
   1016: Object.freeze({ id: 1016, key: 'AncientKeyShard', name: '古星鑰碎片',   enName: 'Astrolabe Key',    cat: 'mat', maxStack: 16, color: '#e6c87a', desc: '失落星象儀遺跡的鑰匙部件，用來合成各維度傳送鑰匙。', enDesc: 'Ancient artifact fragment used to forge Dimension Gate Keys.' }),
+  1017: Object.freeze({ id: 1017, key: 'AetheriumIngot',  name: '天穹秘銀錠',   enName: 'Aetherium Ingot',  cat: 'mat', maxStack: 64, color: '#96e8dc', desc: '雲穹浮界專屬冶煉金屬，輕盈堅韌，用來鑄造高階星核合金與熾核鑰匙。', enDesc: 'Refined sky-metal smelted from Aetherium Ore in Aetheris.' }),
+  1018: Object.freeze({ id: 1018, key: 'PyriteIngot',     name: '熾核炎鋼錠',   enName: 'Pyrite Core Ingot',cat: 'mat', maxStack: 64, color: '#ee9a48', desc: '熾核地淵熔岩鍛造的超耐熱金屬，合成異界星核錠的必備素材。', enDesc: 'Heat-forged core ingot smelted from Pyroclasm Pyrite Ore.' }),
+  1019: Object.freeze({ id: 1019, key: 'AstraliteGem',    name: '星界耀石晶',   enName: 'Astralite Crystal',cat: 'mat', maxStack: 64, color: '#b488f6', desc: '來自星淵裂境的璀璨終階晶石，驅動頂級異界科技與裝備。', enDesc: 'Luminous crystal refined from Astralite Ore in Astral Rift.' }),
 
   // 五階採集工具 (1020..1038)
   1020: Object.freeze({ id: 1020, key: 'WoodPickaxe',     name: '木質十字鎬',   enName: 'Wooden Pickaxe',   cat: 'tool', maxStack: 1, maxDurability: 59,   tier: 1, toolType: 'pickaxe', speed: 2.2, color: '#a87f52', desc: '一階開採工具：可挖掘石頭、鵝卵石、煤礦與基礎石材。', enDesc: 'Tier 1 mining tool for Stone, Cobblestone, and Coal Ore.' }),
@@ -95,6 +98,9 @@ export const ITEMS = Object.freeze({
   1075: Object.freeze({ id: 1075, key: 'FeatherDew',      name: '緩降羽露',     enName: 'Featherfall Dew',  cat: 'alchemy', maxStack: 16, color: '#f2f0d4', desc: '輕盈煉金藥水，探索浮石風谷與雲穹群島的經典備藥。', enDesc: 'Lightweight tonic brewed for aerial island expeditions.' }),
   1076: Object.freeze({ id: 1076, key: 'AstrolabeMapScroll',name:'星象遺跡捲軸',enName:'Astrolabe Chart',  cat: 'scroll',  maxStack: 16, color: '#ecdca8', desc: '記錄失落星盤遺跡方位的古老海圖捲軸（右鍵使用／或搭配製圖星盤桌定位）。', enDesc: 'Ancient chart inscribed with lost astrolabe coordinates.' }),
   1077: Object.freeze({ id: 1077, key: 'HomeRecallScroll',name: '返鄉星盤捲軸', enName: 'Recall Scroll',    cat: 'scroll',  maxStack: 16, color: '#a8e8f8', desc: '右鍵使用：立即將你傳送回個人設定的重生點！', enDesc: 'Use (RMB) to teleport straight back to your Spawn point.' }),
+  1078: Object.freeze({ id: 1078, key: 'AetherGateKey',   name: '風穹星門鑰匙', enName: 'Aetheris Gate Key',cat: 'scroll',  maxStack: 8,  color: '#96f2e2', desc: '右鍵對準異界星門或星盤桌使用（或直接右鍵施放），立即開啟前往「雲穹浮界 Aetheris」的通道！', enDesc: 'Use (RMB) on a Portal or in hand to travel to Aetheris.' }),
+  1079: Object.freeze({ id: 1079, key: 'PyroGateKey',     name: '熾核裂隙鑰匙', enName: 'Pyroclasm Gate Key',cat:'scroll',  maxStack: 8,  color: '#f28a46', desc: '右鍵使用：開啟前往地下熔洞「熾核地淵 Pyroclasm」的傳送裂隙！', enDesc: 'Use (RMB) to enter the molten subterranean Pyroclasm Core.' }),
+  1080: Object.freeze({ id: 1080, key: 'AstralGateKey',   name: '星淵鑰匙',     enName: 'Astral Rift Key',  cat: 'scroll',  maxStack: 8,  color: '#c298ff', desc: '融合秘銀與炎鋼鍛造的星界鑰匙；右鍵踏入終局空域「星淵裂境 Astral Rift」。', enDesc: 'Use (RMB) to cross into the starlit Astral Rift.' }),
 });
 
 export const ITEM_LIST = Object.freeze(Object.values(ITEMS));
@@ -221,6 +227,14 @@ const BLOCK_SPECIAL_DESC = Object.freeze({
   FloatStone: ['含反重力磁晶的浮谷礦石，點綴建築並散發柔青輝光。', 'Anti-gravity mineral rock native to floating sky islands and spires.'],
   SeaLanternBlock: ['古代海底神殿遺留的高亮度淨水照明結晶磚。', 'Radiant ancient ocean-temple lantern lighting underwater ruins.'],
   AmberBlock: ['封存遠古微光的澄淨天然琥珀晶塊，高階照明與裝飾珍品。', 'Translucent fossilized golden amber radiating warm light.'],
+  AetherGrass: ['雲穹浮界特有的青金柔草土表，散發清爽天風氣息。', 'Celadon-gold sky turf native to the Aetheris floating islands.'],
+  AetherStone: ['構成浮空群島的白玉浮岩，堅實且可塑為雲穹神殿磚柱。', 'Pale sky-island limestone abundant in the Aetheris dimension.'],
+  AetheriumOre: ['僅產於雲穹浮界（二階鎬以上），於熔煉窯燒製成天穹秘銀錠。', 'Rare ore in Aetheris (Tier 2+ Pickaxe); smelts into Aetherium Ingot.'],
+  PyroStone: ['熾核地淵極高溫鍛出的玄紅火岩，抗熔爆破性能極佳。', 'Deep volcanic stone forming the caverns of Pyroclasm Core.'],
+  PyriteOre: ['熾核地淵專產高能礦脈（三階鑽石鎬以上），燒成熾核炎鋼錠。', 'Volatile core ore in Pyroclasm (Tier 3+ Pickaxe); smelts into Pyrite Ingot.'],
+  AstralStone: ['星淵裂境失重碎島的星晶基底岩，深沉靜謐泛著藍紫波光。', 'Starlit bedrock stone of the Astral Rift floating shards.'],
+  AstraliteOre: ['終局維度最珍稀星礦（四階星鋼鎬以上），用於提煉星核晶。', 'Apex crystal ore in Astral Rift (Tier 4+ Pickaxe).'],
+  DimensionPortal: ['異界星門：放置並右鍵觸碰即可切換穿梭四大維度，或以星門鑰匙直接導向指定界別！', 'Dimension Gate: right-click after placing to travel across Overworld, Aetheris, Pyroclasm & Astral Rift.'],
 });
 
 export function describeEntry(entryId, slot = null, lang = 'zh-Hant', displayName = '') {

@@ -1,5 +1,5 @@
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-export const VERSION = '1.9.0';
+export const VERSION = '2.0.0';
 export const SIZE = 16;
 export const HEIGHT = 192;
 export const SEA = 64;
@@ -85,6 +85,14 @@ export const B = Object.freeze({
   CrimsonLeaves: 74,
   AmberLog: 75,
   AmberBlock: 76,
+  AetherGrass: 77,
+  AetherStone: 78,
+  AetheriumOre: 79,
+  PyroStone: 80,
+  PyriteOre: 81,
+  AstralStone: 82,
+  AstraliteOre: 83,
+  DimensionPortal: 84,
 });
 
 export const key = (x, z) => `${x},${z}`;

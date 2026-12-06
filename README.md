@@ -19,18 +19,20 @@ A lightweight, zero-dependency procedural voxel sandbox exploration game for the
 ## 功能亮點 / Features
 
 - **地形生成 v4（`gen: 4`）**：世界高度 192、海平面 64，共 **21 種生態域**（14 種自然生態域＋星螢蕈林、玄武晶柱海灣、浮石風谷、琉璃鹽漠、沉沒古星城、緋紅竹海溫泉、琥珀巨樹冠層）、`12×12` 區域跨區塊地表遺跡與地下試煉迷宮地城、蜿蜒河流、深板岩層與深層拱形洞窟。
-- **原創材質風格與四段 WebGL 2 光影**：**77 種方塊（ID `0..76`）**搭配 `8×12` Albedo／Emissive／Material 三通道程序圖集、3 套內建風格（青嵐水墨／星塵幾何／暖陶繪本）與 `.horizon-pack.json` 匯入；支援 **Low／Medium／High／Ultra** 四段光影（16-bit 真體素天光＋RGB 彩色光照、大氣 Sky Dome／雙月極光、水深焦散與 Fresnel 反光、1024×1024 PCF 軟陰影、Bloom 泛光與 God Rays）以及四季天候（晴朗／山嵐／雨雪／雷暴／沙塵暴／星塵雨）。
-- **深度合成、物理與共鳴晶能自動化**：獨立道具樹（ID `1000..1077`）、**94 組配方**（2×2／3×3 自由合成與 7 頁籤配方書）、5 大工藝工作站＋27 格儲物箱／告示牌／床鋪；重砂坍塌、節流流體（水遇熔岩生黑曜石）、3D 物理掉落物／拋射物、地平線滑翔翼＋24 格鉤索與無線光束共鳴邏輯網路。
-- **HUD 生態標示、小地圖與地標導航**：羅盤與效能面板即時顯示雙語生態域與音樂狀態；右上角 128×128 即時俯視小地圖（`M` 隱藏／顯示）支援高程、坡度與 24 格水深著色；按 `B` 管理最多 32 個自訂顏色地標（自由創造可傳送），隨 v2 存檔保留。
+- **原創多維度架構（4 大探索界別）**：支援 **主世界（`overworld`）**、**雲穹浮界（`aetheris`，`0.55×` 微重力浮空群島＋雲海墜回主世界高空 `y=196`）**、**熾核地淵（`pyroclasm`，`0..127` 雙端基岩封頂熔洞＋高溫汽化清水＋切面小地圖）** 與 **星淵裂境（`astral_rift`，`0.68×` 微重力永恆極光深空）**，含異界鑰匙／星門／製圖星盤桌跨界傳送、專屬礦物（天穹秘銀／熾核炎鋼／星界耀石）與安全落點回程星門。
+- **原創材質風格與四段 WebGL 2 光影**：**85 種方塊（ID `0..84`）**搭配 `8×13` Albedo／Emissive／Material 三通道程序圖集、3 套內建風格（青嵐水墨／星塵幾何／暖陶繪本）與 `.horizon-pack.json` 匯入；支援 **Low／Medium／High（預設）／Ultra** 四段光影（16-bit 真體素天光＋RGB 彩色光照、方向性法線照明與 3×3 PCF 軟陰影、大氣 Sky Dome／雙月極光、水深焦散與 Fresnel 反光、Bloom 泛光與 God Rays）以及四季天候（晴朗／山嵐／雨雪／雷暴／沙塵暴／星塵雨）。
+- **高辨識度圖示、深度合成與共鳴自動化**：32×32 立體方塊與武器／工具／護甲／藥水專屬剪影＋懸停工具提示（`#itemTooltip`），獨立道具樹（ID `1000..1080`）、**99 組配方**（2×2／3×3 自由合成與 7 頁籤配方書）、5 大工藝工作站＋27 格儲物箱／告示牌／床鋪；重砂坍塌、節流流體（水遇熔岩生黑曜石）、3D 物理掉落物／拋射物、地平線滑翔翼＋24 格鉤索與無線光束共鳴邏輯網路。
+- **HUD 維度／生態標示、小地圖與地標導航**：羅盤與效能面板即時顯示雙語生態域或當前維度；右上角 128×128 即時俯視小地圖（`M` 隱藏／顯示；熾核地淵自動切面掃描內部熔洞）支援高程、坡度與 24 格水深著色；按 `B` 管理最多 32 個依維度標註的自訂顏色地標（自由創造可跨界傳送），隨 v2 存檔保留。
 - **雙遊玩模式與生理生存**：支援自由創造（飛行 `F`/`Space`/`C`、方塊選擇器）與經典／完整生理生存（生命、飽食度、冷暖體溫、氧氣、工具階級與裝備強化詞條）。
 - **存檔、音效與適應配樂**：localStorage＋IndexedDB 鏡像備援與 `v1→v2` 自動遷移、`.horizon.json` 世界匯出入、WebAudio 即時合成音效與五聲音階適應配樂（含洞窟延遲混響）、觸控介面（`?touch=1`）與 1–4 執行緒 Web Worker 視錐優先串流。
 
 ### English Summary
 
 - **Terrain v4 (`gen: 4`)**: `192`-block height and `SEA = 64` across **21 biomes** (14 natural biomes + 7 original fantasy biomes including Luminescent Mycelia, Basalt Prism Coast, Wind-Carved Spires, Glass Salt Flats, Sunken Astrolabe Ruins, Crimson Bamboo Springs, and Amber Canopy), cross-chunk ruins & underground dungeons (`12×12` region grid) with procedural loot chests.
-- **Stylized Texture Packs & Tiered WebGL 2 Shaders**: **77 blocks** on an `8×12` Albedo/Emissive/Material atlas with 3 built-in styles (`16×16` / `32×32`) + `.horizon-pack.json` import, **16-bit RGB voxel lighting**, and **Low / Medium / High / Ultra** shader tiers (Sky Dome, Twin Moons, Aurora, stylized water caustics, 1024×1024 PCF sun shadows, Bloom & God Rays) plus 7 dynamic weather modes across a 4-season cycle.
-- **Deep Crafting, Physics & Resonance Automation**: Separate items (`1000..1077`), **94 recipes** (2×2 & 3×3 crafting, 7-tab blueprint book), 5 crafting stations, falling blocks, water/lava Obsidian chemistry, 3D pickups & projectiles, Horizon Glider + 24-block Grapple, and wireless beam Resonance logic networks.
-- **Audio, Navigation & Zero-Dependency Build**: Procedural WebAudio SFX + adaptive pentatonic music with cave reverb, bilingual `zh-Hant`/`en` HUD, `128×128` minimap (`M`), colored waypoints (`B`), Creative & Survival physiology, v2 IndexedDB-backed saves, touch UI, and a 1–4 worker streaming pool bundled into a single offline `index.html`.
+- **Multi-Dimension Architecture (4 Realms)**: **Overworld**, **Aetheris** (`0.55×` low-gravity sky archipelago where falling below `y < -16` drops back into Overworld sky), **Pyroclasm Core** (`0..127` bedrock-capped molten cavern that vaporizes placed water), and **Astral Rift** (`0.68×` aurora starlit void), linked via Dimension Gates, Gate Keys, and the Cartographer Astrolabe.
+- **Stylized Texture Packs & Tiered WebGL 2 Shaders**: **85 blocks (`0..84`)** on an `8×13` Albedo/Emissive/Material atlas with 3 built-in styles (`16×16` / `32×32`) + `.horizon-pack.json` import, **16-bit RGB voxel lighting**, directional `dFdx/dFdy` sun shading + `3×3` PCF soft shadows (`High` default), Sky Dome, Twin Moons, Aurora, stylized water caustics, Bloom & God Rays across a 4-season cycle.
+- **High-Contrast Silhouettes, Deep Crafting & Resonance**: 32×32 isometric block & tool/gear icons with hover tooltips, separate items (`1000..1080`), **99 recipes** (2×2 & 3×3 crafting, 7-tab blueprint book), 5 crafting stations, falling blocks, obsidian fluid chemistry, 3D pickups & projectiles, Horizon Glider + 24-block Grapple, and wireless beam Resonance networks.
+- **Audio, Navigation & Zero-Dependency Build**: Procedural WebAudio SFX + adaptive pentatonic music with cave reverb, bilingual `zh-Hant`/`en` HUD, `128×128` dimension-aware minimap (`M`, cavern slice in Pyroclasm), dimension-tagged waypoints (`B`), Creative & Survival physiology, v2 IndexedDB-backed saves, touch UI, and a 1–4 worker pool bundled into a single offline `index.html`.
 
 ---
 
@@ -74,8 +76,9 @@ node tools/serve.mjs      # 啟動開發伺服器：
 ```
 index.html                     打包產物（直接離線遊玩，亦為 GitHub Pages 入口）
 src/                           原始碼（ES modules）
-  constants.js / blocks.js     版本、世界常數（192 高度／64 海平面）與 77 種方塊登錄表
-  items.js / crafting.js       獨立道具樹、5 階工具護甲與 94 組 2×2/3×3 配方書
+  constants.js / blocks.js     版本、世界常數（192 高度／64 海平面）與 85 種方塊登錄表
+  dimensions.js                原創 4 維度註冊與雲穹／熾核／星淵地形生成器
+  items.js / crafting.js       獨立道具樹、5 階工具護甲與 99 組 2×2/3×3 配方書
   stations.js / blockEntities.js 五大工藝工作站、27 格儲物箱與區塊方塊實體儲存
   noise.js / worldgen.js       2D/3D 雜訊、21 種生態域、奇幻地景與出生點搜尋
   structures.js / loot.js      12×12 區域網格跨區塊遺跡地城與分級寶箱戰利品表

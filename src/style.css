@@ -182,3 +182,6 @@ footer{margin:12px 0}
 .wp-btns{display:flex;gap:5px}
 .wp-btns button{font-size:11px;padding:4px 8px;border-radius:5px}
 .wp-empty{font-size:12px;color:#9bb6a9;margin:4px 0}
+#portalFlash{position:fixed;inset:0;pointer-events:none;z-index:40;background:radial-gradient(circle,#9af0ff88 0%,#263668cc 65%,#0a0c18 100%);opacity:0;transition:opacity .45s ease}
+#portalFlash.on{opacity:1}
+.dim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-top:8px}

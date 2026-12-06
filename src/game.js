@@ -2,6 +2,7 @@
 import { SIZE, HEIGHT, SEA, B, key, chunkCoord } from './constants.js';
 import { blockOf, blockShape } from './blocks.js';
 import { elevation, findSpawn, biomeAt } from './worldgen.js';
+import { DIMENSION_IDS, getDimension, findSafeDimLanding } from './dimensions.js';
 import { seedOf } from './noise.js';
 import { World } from './world.js';
 import { computeChunkLight, updateLightAround } from './lighting.js';
@@ -85,7 +86,7 @@ export function start(factory) {
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
-  const desiredPool = Math.max(1, Math.min(4, ((typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : 2) || 2) - 1));
+  const desiredPool = Math.max(1, Math.min(3, ((typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : 2) || 2) - 1));
   const workerPool = spawnWorkers(desiredPool);
   const inFlightWorker = new Map();
   const pendingUploads = [];
@@ -96,8 +97,10 @@ export function start(factory) {
   let mergeColBuf = new Float32Array(2048);
 
   const getCachedBiome = (wx, wz) => {
+    const dim = state.world.activeDim || 'overworld';
+    if (dim !== 'overworld') return getDimension(dim).biomeId;
     const bx = Math.floor(wx), bz = Math.floor(wz);
-    const bk = `${state.world.activeDim}:${bx},${bz}`;
+    const bk = `${dim}:${bx},${bz}`;
     if (bk !== cachedBiomeKey) {
       cachedBiomeKey = bk;
       cachedBiome = biomeAt(bx, bz, state.world.seed);
@@ -204,6 +207,9 @@ export function start(factory) {
     },
     autosave(n) {
       return menu?.autosave(n) ?? false;
+    },
+    travelToDimension(dimId, tx = null, tz = null) {
+      return travelToDimension(dimId, tx, tz);
     },
   });
   function readCustomPack() {
@@ -371,16 +377,40 @@ export function start(factory) {
       }
     }
 
-    if (heldItem && state.mode === 'survival' && (heldItem.food || heldItem.heal || heldItem.heatBuff || heldItem.coldBuff || heldItem.key === 'HomeRecallScroll' || heldItem.key === 'AstrolabeMapScroll')) {
-      if (heldItem.food) state.hunger = Math.min(20, (state.hunger ?? 20) + heldItem.food);
-      if (heldItem.heal) state.health = Math.min(20, state.health + heldItem.heal);
-      if (heldItem.heatBuff) state.temperature = Math.max(40, (state.temperature ?? 50) - heldItem.heatBuff);
-      if (heldItem.coldBuff) state.temperature = Math.min(60, (state.temperature ?? 50) + heldItem.coldBuff);
+    if (heldItem && (heldItem.key === 'AetherGateKey' || heldItem.key === 'PyroGateKey' || heldItem.key === 'AstralGateKey')) {
+      const targetDim = heldItem.key === 'AetherGateKey' ? 'aetheris' : heldItem.key === 'PyroGateKey' ? 'pyroclasm' : 'astral_rift';
+      const nextDim = state.world.activeDim === targetDim ? 'overworld' : targetDim;
+      if (state.mode === 'survival') {
+        removeItem(state.inventory, state.selected - 1, 1);
+        hud.renderHotbar();
+      }
+      travelToDimension(nextDim);
+      return true;
+    }
+
+    if (heldItem && (heldItem.key === 'HomeRecallScroll' || heldItem.key === 'AstrolabeMapScroll')) {
       if (heldItem.key === 'HomeRecallScroll') {
+        if (state.world.activeDim !== 'overworld') {
+          travelToDimension('overworld', state.spawn.x, state.spawn.z);
+        }
         state.player.pos = { ...state.spawn };
         state.player.vy = 0;
         updateTargets();
       }
+      if (state.mode === 'survival') {
+        removeItem(state.inventory, state.selected - 1, 1);
+        hud.renderHotbar();
+        hud.renderVitals();
+      }
+      audio.playSplash();
+      return true;
+    }
+
+    if (heldItem && state.mode === 'survival' && (heldItem.food || heldItem.heal || heldItem.heatBuff || heldItem.coldBuff)) {
+      if (heldItem.food) state.hunger = Math.min(20, (state.hunger ?? 20) + heldItem.food);
+      if (heldItem.heal) state.health = Math.min(20, state.health + heldItem.heal);
+      if (heldItem.heatBuff) state.temperature = Math.max(40, (state.temperature ?? 50) - heldItem.heatBuff);
+      if (heldItem.coldBuff) state.temperature = Math.min(60, (state.temperature ?? 50) + heldItem.coldBuff);
       removeItem(state.inventory, state.selected - 1, 1);
       audio.playSplash();
       hud.renderHotbar();
@@ -431,6 +461,12 @@ export function start(factory) {
 
     const blkId = isBlockId(heldId) ? heldId : 0;
     if (!blkId) return false;
+    if (getDimension(state.world.activeDim).vaporizeWater && (blkId === B.Water || blkId === B.HotSpring)) {
+      particles.spawnSteam(p.x + 0.5, p.y + 0.5, p.z + 0.5, 4);
+      audio.playSplash();
+      hud.show(tr('dimPyroWaterNotice'));
+      return false;
+    }
 
     const ok = state.world.set(p.x, p.y, p.z, blkId);
     if (!ok) {
@@ -453,6 +489,48 @@ export function start(factory) {
       hud.renderHotbar();
     }
     return true;
+  }
+
+  function travelToDimension(targetDim, targetX = null, targetZ = null, customNotice = null, skipPad = false) {
+    const dest = DIMENSION_IDS.includes(targetDim) ? targetDim : 'overworld';
+    const flash = $('portalFlash');
+    if (flash) {
+      flash.hidden = false;
+      flash.classList.add('on');
+      setTimeout(() => { flash.classList.remove('on'); setTimeout(() => { flash.hidden = true; }, 450); }, 220);
+    }
+    for (const k of state.world.chunks.keys()) renderer.remove(k);
+    state.world.setDimension(dest);
+    if (!workerPool.length) {
+      for (const k of state.world.chunks.keys()) state.world.dirty.add(k);
+    }
+    const tx = targetX ?? Math.floor(state.player.pos.x);
+    const tz = targetZ ?? Math.floor(state.player.pos.z);
+    if (skipPad) {
+      state.player.pos = { x: tx, y: 196, z: tz };
+    } else {
+      const land = findSafeDimLanding(state.world, dest, tx, tz);
+      state.player.pos = { x: land.x, y: land.y, z: land.z };
+      state.player.vy = 0;
+    }
+    state.player.fallStartY = state.player.pos.y;
+    particles.clear();
+    wildlife.reset();
+    falling.clear();
+    fluid.clear();
+    entities.clear();
+    glider.reset();
+    resonance.clear();
+    minimap.reset();
+    state.targetKey = '';
+    state.lastCompassText = '';
+    state.ready = false;
+    syncWorkerReset();
+    updateTargets();
+    hud.updateCompassAndTarget();
+    audio.playPlace(B.GlowCrystal);
+    hud.show(customNotice || tr('dimArrivedNotice', { dim: tr(`dim_${dest}`) }));
+    return dest;
   }
 
   function resetWorld(s) {
@@ -661,7 +739,7 @@ export function start(factory) {
     const t0 = performance.now();
     let didWork = false;
     if (workerPool.length > 0) {
-      const maxUploads = state.playing ? 2 : 4;
+      const maxUploads = !state.ready ? 4 : 2;
       for (let u = 0; u < maxUploads && pendingUploads.length > 0; u++) {
         const job = pendingUploads.shift();
         const m = job.m;
@@ -837,6 +915,9 @@ export function start(factory) {
           settings.weatherMode = w || 'auto';
           return settings.weatherMode;
         },
+        setDimension(dimId) {
+          return travelToDimension(dimId, 0, 0);
+        },
         save() {
           return menu.autosave(true);
         },
@@ -859,16 +940,23 @@ export function start(factory) {
       const frameArmor = state.mode === 'survival' ? computeArmorStats(state.equipment) : null;
       const featherLvl = frameArmor?.passiveAcc?.has('feather_fall') ? 1 : 0;
       const canSprint = state.mode !== 'survival' || settings.survivalDifficulty !== 'full' || (state.hunger ?? 20) >= 6;
+      const dimCfg = getDimension(state.world.activeDim);
       state.acc += dt;
       while (state.acc >= 1 / 120) {
         if (!glider.stepGlide(state.world, state.player, 1 / 120) && !glider.stepGrapple(state.world, state.player, 1 / 120)) {
-          state.player.step(state.world, 1 / 120, state.keys, { canSprint, pushVec });
+          state.player.step(state.world, 1 / 120, state.keys, { canSprint, pushVec, gravityScale: dimCfg.gravityScale });
         }
         if (state.mode === 'survival' && !state.dead) {
           const dmg = fallDamage(state.player.lastFallDist, featherLvl);
           if (dmg > 0) applyDamage(dmg, tr('fallDeath'));
         }
         state.acc -= 1 / 120;
+      }
+
+      if (state.world.activeDim === 'aetheris' && state.player.pos.y < -16) {
+        travelToDimension('overworld', state.player.pos.x, state.player.pos.z, tr('dimAetherFallNotice'), true);
+      } else if (state.world.activeDim === 'astral_rift' && state.player.pos.y < -20) {
+        travelToDimension('astral_rift', 0, 0);
       }
 
       const haz = fluid.fluidHazardAt(state.world, state.player.pos);
@@ -1057,13 +1145,15 @@ export function start(factory) {
       }
       extraGeom = { positions: mergePosBuf.subarray(0, totalLen), colors: mergeColBuf.subarray(0, totalLen) };
     }
+    const dimInfo = getDimension(state.world.activeDim);
     const env = {
       weather: activeWeather,
       season: weather.getSeason(),
       lightning: weather.getLightningFlash(),
       rainMist: weather.intensity,
-      aurora: curBiome === 'taiga' || curBiome === 'mountain' || weather.getSeason().id === 'winter' ? 0.9 : 0.45,
+      aurora: dimInfo.aurora,
       worldChanges: state.world.changes,
+      dim: dimInfo,
     };
     state.metrics = renderer.draw(eye, dir, state.hit, settings.radius, settings.fov, state.worldTime, now / 1000, settings.fog, underwater, extraGeom, env);
     if (state.wantScreenshot) {

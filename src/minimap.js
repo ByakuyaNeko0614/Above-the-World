@@ -1,6 +1,7 @@
 // 2D 俯視小地圖與路標標記繪製（純 Canvas 2D，支援 node 無 DOM 匯入與 null canvas 防護）。
 import { SIZE, HEIGHT, SEA, B, chunkCoord, key, index } from './constants.js';
 import { BLOCKS } from './blocks.js';
+import { getDimension } from './dimensions.js';
 import { waypointBearing } from './waypoints.js';
 
 const DEFAULT_MAP_SIZE = 128;
@@ -86,6 +87,14 @@ const BLOCK_MAP_RGB = Object.freeze([
   Object.freeze([186, 112, 94]),  // 74 CrimsonLeaves
   Object.freeze([116, 82, 56]),   // 75 AmberLog
   Object.freeze([208, 150, 68]),  // 76 AmberBlock
+  Object.freeze([124, 190, 152]), // 77 AetherGrass
+  Object.freeze([218, 224, 218]), // 78 AetherStone
+  Object.freeze([132, 224, 216]), // 79 AetheriumOre
+  Object.freeze([76, 62, 64]),    // 80 PyroStone
+  Object.freeze([226, 134, 52]),  // 81 PyriteOre
+  Object.freeze([84, 88, 128]),   // 82 AstralStone
+  Object.freeze([166, 124, 232]), // 83 AstraliteOre
+  Object.freeze([104, 206, 240]), // 84 DimensionPortal
 ]);
 
 const clampByte = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
@@ -105,7 +114,35 @@ function nowMs() {
     : Date.now();
 }
 
-function sampleColumn(world, wx, wz, chunkCache) {
+function findColumnSample(readBlock, startY) {
+  const top = Math.min(HEIGHT - 1, startY);
+  const scanSlice = startY < HEIGHT - 1;
+  let seenAir = !scanSlice;
+  for (let y = top; y >= 0; y--) {
+    const b = readBlock(y);
+    if (b === B.Air) {
+      seenAir = true;
+      continue;
+    }
+    if (!seenAir) continue;
+    let waterDepth = 0;
+    if (b === B.Water) {
+      for (let wy = y - 1; wy >= 0 && waterDepth < 24; wy--) {
+        if (readBlock(wy) !== B.Water) break;
+        waterDepth++;
+      }
+    }
+    return { block: b, y, waterDepth };
+  }
+  if (scanSlice) {
+    const midY = Math.min(top, 64);
+    const midB = readBlock(midY);
+    if (midB !== B.Air) return { block: midB, y: midY, waterDepth: 0 };
+  }
+  return { block: B.Air, y: 0, waterDepth: 0 };
+}
+
+function sampleColumn(world, wx, wz, chunkCache, startY = HEIGHT - 1) {
   const cx = chunkCoord(wx);
   const cz = chunkCoord(wz);
   const ck = key(cx, cz);
@@ -120,37 +157,11 @@ function sampleColumn(world, wx, wz, chunkCache) {
     const lx = wx - cx * SIZE;
     const lz = wz - cz * SIZE;
     const blocks = chunk.blocks;
-    for (let y = HEIGHT - 1; y >= 0; y--) {
-      const b = blocks[index(lx, y, lz)];
-      if (b !== B.Air) {
-        let waterDepth = 0;
-        if (b === B.Water) {
-          for (let wy = y - 1; wy >= 0 && waterDepth < 24; wy--) {
-            if (blocks[index(lx, wy, lz)] !== B.Water) break;
-            waterDepth++;
-          }
-        }
-        return { block: b, y, waterDepth };
-      }
-    }
-    return { block: B.Air, y: 0, waterDepth: 0 };
+    return findColumnSample((y) => blocks[index(lx, y, lz)], startY);
   }
 
   if (world && typeof world.get === 'function') {
-    for (let y = HEIGHT - 1; y >= 0; y--) {
-      const b = world.get(wx, y, wz);
-      if (b !== B.Air) {
-        let waterDepth = 0;
-        if (b === B.Water) {
-          for (let wy = y - 1; wy >= 0 && waterDepth < 24; wy--) {
-            if (world.get(wx, wy, wz) !== B.Water) break;
-            waterDepth++;
-          }
-        }
-        return { block: b, y, waterDepth };
-      }
-    }
-    return { block: B.Air, y: 0, waterDepth: 0 };
+    return findColumnSample((y) => world.get(wx, y, wz), startY);
   }
 
   return null;
@@ -189,9 +200,13 @@ export class Minimap {
     const pz = Number.isFinite(pos?.z) ? pos.z : 0;
     const yaw = Number.isFinite(player?.yaw) ? player.yaw : 0;
 
+    const activeDim = world?.activeDim || 'overworld';
+    const visibleWps = Array.isArray(waypoints)
+      ? waypoints.filter(wp => !wp?.dim || wp.dim === activeDim)
+      : [];
     this._drawTerrain(ctx, w, h, world, px, pz);
     this._drawNorthBadge(ctx, w);
-    this._drawWaypoints(ctx, w, h, px, pz, yaw, waypoints);
+    this._drawWaypoints(ctx, w, h, px, pz, yaw, visibleWps);
     this._drawPlayerArrow(ctx, w / 2, h / 2, yaw);
     return true;
   }
@@ -217,6 +232,7 @@ export class Minimap {
     const scaleX = w / SCAN_BLOCKS;
     const scaleY = h / SCAN_BLOCKS;
 
+    const startY = getDimension(world?.activeDim).minimapStartY ?? (HEIGHT - 1);
     for (let gz = 0; gz < SCAN_BLOCKS; gz++) {
       const wz = baseZ + gz;
       const py0 = Math.floor(gz * scaleY);
@@ -224,7 +240,7 @@ export class Minimap {
       for (let gx = 0; gx < SCAN_BLOCKS; gx++) {
         const wx = baseX + gx;
         const cellIdx = gz * SCAN_BLOCKS + gx;
-        const sample = sampleColumn(world, wx, wz, chunkCache);
+        const sample = sampleColumn(world, wx, wz, chunkCache, startY);
         let r, g, b;
         if (!sample) {
           heights[cellIdx] = -1;

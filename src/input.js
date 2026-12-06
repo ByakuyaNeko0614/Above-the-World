@@ -1,0 +1,270 @@
+// 輸入系統：鍵盤、滑鼠、指標鎖定、觸控橋接與視窗焦點事件。
+import { blockOf } from './blocks.js';
+import { ray } from './physics.js';
+import { saveSettings } from './settings.js';
+import { t, localizedBlockName } from './i18n.js';
+import { initTouch } from './touch.js';
+
+const $ = (id) => document.getElementById(id);
+
+export function createInput(canvas, state, settings, callbacks) {
+  const tr = (k, vars) => t(settings.language, k, vars);
+  const bName = (id) => localizedBlockName(id, settings.language);
+
+  const touch = initTouch({
+    setKey(code, down) {
+      if (down) state.keys.add(code);
+      else state.keys.delete(code);
+    },
+    look(dx, dy) {
+      if (!state.playing) return;
+      const sens = settings.sensitivity * .0045;
+      state.player.yaw = (state.player.yaw - dx * sens) % (Math.PI * 2);
+      state.player.pitch = Math.max(-1.53, Math.min(1.53, state.player.pitch - dy * sens * (settings.invertY ? -1 : 1)));
+    },
+    breakStart() {
+      if (!state.playing) return;
+      callbacks.unlockAudio();
+      if (state.mode === 'creative') {
+        state.hit = ray(state.world, state.player.eye(), state.player.direction());
+        if (state.hit) callbacks.breakBlock(state.hit);
+      } else {
+        state.mouseHeld = true;
+      }
+    },
+    breakEnd() {
+      state.mouseHeld = false;
+      callbacks.resetMining();
+    },
+    place() {
+      if (state.playing) {
+        callbacks.unlockAudio();
+        callbacks.placeBlock();
+      }
+    },
+    fly() {
+      if (state.playing && state.mode === 'creative') {
+        state.player.flying = !state.player.flying;
+        state.player.vy = 0;
+        callbacks.show(tr(state.player.flying ? 'flyOn' : 'flyOff'));
+      }
+    },
+    inv() {
+      if (state.playing) callbacks.openInventory();
+    },
+    pause() {
+      if (!state.playing) return;
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+      else callbacks.pause();
+    },
+  });
+
+  function lock(fallbackPause = false) {
+    try {
+      const p = canvas.requestPointerLock();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          $('error').textContent = '無法鎖定滑鼠，請再次點擊開始。';
+          if (fallbackPause) callbacks.pause();
+        });
+      }
+    } catch {
+      $('error').textContent = '瀏覽器不支援滑鼠鎖定。';
+      if (fallbackPause) callbacks.pause();
+    }
+  }
+
+  function enterPlay(fallbackPause = false) {
+    if (touch.enabled) {
+      if ($('invDialog').open) $('invDialog').close();
+      if ($('wpDialog').open) $('wpDialog').close();
+      if (!state.dead) $('deathOverlay').hidden = true;
+      state.modalMode = null;
+      state.playing = true;
+      state.preview = false;
+      $('menu').hidden = true;
+      $('hud').hidden = false;
+      state.keys.clear();
+      $('error').textContent = '';
+      touch.setCreative(state.mode === 'creative');
+      return;
+    }
+    lock(fallbackPause);
+  }
+
+  function bindEvents() {
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement === canvas) {
+        if ($('invDialog').open) $('invDialog').close();
+        if ($('wpDialog').open) $('wpDialog').close();
+        if (!state.dead) $('deathOverlay').hidden = true;
+        state.modalMode = null;
+        state.playing = true;
+        state.preview = false;
+        $('menu').hidden = true;
+        $('hud').hidden = false;
+        state.keys.clear();
+        $('error').textContent = '';
+      } else if (state.started) {
+        if (state.modalMode !== null) {
+          state.playing = false;
+          state.keys.clear();
+          state.mouseHeld = false;
+          callbacks.resetMining();
+        } else {
+          callbacks.pause();
+        }
+      }
+    });
+
+    document.addEventListener('pointerlockerror', () => {
+      $('error').textContent = '滑鼠鎖定失敗；請再次點擊開始。';
+      if (state.started && !state.playing && !state.modalMode) callbacks.pause();
+    });
+
+    addEventListener('blur', () => {
+      state.keys.clear();
+      state.mouseHeld = false;
+      callbacks.resetMining();
+      if (state.playing) document.exitPointerLock();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') callbacks.autosave(false);
+    });
+    addEventListener('beforeunload', () => callbacks.autosave(false));
+
+    document.addEventListener('mousemove', e => {
+      if (!state.playing) return;
+      const sens = settings.sensitivity * .0024;
+      state.player.yaw = (state.player.yaw - e.movementX * sens) % (Math.PI * 2);
+      state.player.pitch = Math.max(-1.53, Math.min(1.53, state.player.pitch - e.movementY * sens * (settings.invertY ? -1 : 1)));
+    });
+
+    document.addEventListener('keydown', e => {
+      callbacks.unlockAudio();
+      if ($('invDialog').open) {
+        if (e.code === 'KeyE') {
+          e.preventDefault();
+          callbacks.closeInventory(true);
+        }
+        return;
+      }
+      if ($('wpDialog').open) {
+        if (e.code === 'KeyB' && document.activeElement !== $('wpName')) {
+          e.preventDefault();
+          callbacks.closeWpDialog(true);
+        }
+        return;
+      }
+      const el = document.activeElement;
+      const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
+      if (typing || document.querySelector('dialog[open]') || state.dead) return;
+
+      if (e.code === 'F1') {
+        e.preventDefault();
+        if (state.playing) {
+          $('hud').classList.toggle('hud-min');
+          if (!$('hud').classList.contains('hud-min')) callbacks.resetMinimap();
+        }
+        return;
+      }
+      if (e.code === 'F2') {
+        e.preventDefault();
+        state.wantScreenshot = true;
+        return;
+      }
+      if (e.code === 'F3') {
+        e.preventDefault();
+        settings.showStats = !settings.showStats;
+        $('showstats').checked = settings.showStats;
+        $('stats').hidden = !settings.showStats;
+        saveSettings(settings);
+        return;
+      }
+      if (!state.playing) return;
+
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) {
+        e.preventDefault();
+        state.keys.add(e.code);
+      }
+      if (e.code === 'KeyE') {
+        e.preventDefault();
+        callbacks.openInventory();
+        return;
+      }
+      if (e.code === 'KeyM') {
+        e.preventDefault();
+        const wrap = $('mapWrap');
+        wrap.hidden = !wrap.hidden;
+        if (!wrap.hidden) callbacks.resetMinimap();
+        callbacks.show(tr(wrap.hidden ? 'mapHidden' : 'mapShown'));
+        return;
+      }
+      if (e.code === 'KeyB') {
+        e.preventDefault();
+        callbacks.openWpDialog();
+        return;
+      }
+      if (e.code === 'KeyF' && state.mode === 'creative') {
+        state.player.flying = !state.player.flying;
+        state.player.vy = 0;
+        callbacks.show(tr(state.player.flying ? 'flyOn' : 'flyOff'));
+      }
+      if (/^Digit[1-9]$/.test(e.code)) callbacks.choose(Number(e.code.slice(-1)));
+    });
+
+    document.addEventListener('keyup', e => state.keys.delete(e.code));
+
+    document.addEventListener('wheel', e => {
+      if (state.playing) {
+        e.preventDefault();
+        callbacks.choose(state.selected + (e.deltaY > 0 ? 1 : -1));
+      }
+    }, { passive: false });
+
+    document.addEventListener('contextmenu', e => {
+      if (state.playing) e.preventDefault();
+    });
+
+    canvas.addEventListener('mousedown', e => {
+      callbacks.unlockAudio();
+      if (!state.playing) {
+        if (state.started && !state.dead && !state.modalMode && $('menu').hidden) lock(true);
+        return;
+      }
+      if (e.button === 0 || e.button === 1 || e.button === 2) e.preventDefault();
+      if (e.button === 0) {
+        if (state.mode === 'creative') {
+          state.hit = ray(state.world, state.player.eye(), state.player.direction());
+          if (state.hit) callbacks.breakBlock(state.hit);
+        } else {
+          state.mouseHeld = true;
+        }
+      } else if (e.button === 2) {
+        callbacks.placeBlock();
+      } else if (e.button === 1 && state.mode === 'creative') {
+        state.hit = ray(state.world, state.player.eye(), state.player.direction());
+        if (state.hit && blockOf(state.hit.block).placeable) {
+          state.hotbar[state.selected - 1] = state.hit.block;
+          callbacks.renderHotbar();
+          callbacks.show(tr('pickedBlock', { name: bName(state.hit.block) }));
+        }
+      }
+    });
+
+    addEventListener('mouseup', e => {
+      if (e.button === 0) {
+        state.mouseHeld = false;
+        callbacks.resetMining();
+      }
+    });
+  }
+
+  return {
+    touch,
+    lock,
+    enterPlay,
+    bindEvents,
+  };
+}

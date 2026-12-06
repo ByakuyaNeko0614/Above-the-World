@@ -1,29 +1,88 @@
-// 世界存檔序列化與驗證（純邏輯，不碰 DOM 與 localStorage）。
+// 世界存檔序列化、驗證與 v1 → v2 無損遷移（純邏輯，不碰 DOM 與儲存 API）。
+import { DEFAULT_DIM } from './constants.js';
+import { BlockEntityStore } from './blockEntities.js';
 import { normalizeWaypoints } from './waypoints.js';
+
 export const SAVE_FORMAT = 'beyond-the-horizon-save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const WORLDS_KEY = 'bth.worlds.v1';
 export const worldKey = (id) => `bth.world.${id}`;
 
 const finite = (v, fb = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fb);
 
-export function serialize(state) {
-  const edits = {};
-  if (state.world?.edits) {
-    for (const [ck, map] of state.world.edits) {
-      if (map.size > 0) edits[ck] = [...map.entries()];
+function serializeEditMap(mapObj) {
+  const out = {};
+  if (mapObj instanceof Map) {
+    for (const [ck, m] of mapObj) {
+      if (m.size > 0) out[ck] = [...m.entries()];
     }
-  } else if (state.edits && typeof state.edits === 'object') {
-    for (const [ck, arr] of Object.entries(state.edits)) {
-      if (Array.isArray(arr) && arr.length > 0) edits[ck] = arr;
+  } else if (mapObj && typeof mapObj === 'object' && !Array.isArray(mapObj)) {
+    for (const [ck, arr] of Object.entries(mapObj)) {
+      if (Array.isArray(arr) && arr.length > 0) out[ck] = arr;
     }
   }
+  return out;
+}
+
+function validatePairsMap(obj, label) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return { ok: false, error: `存檔${label}無效` };
+  }
+  for (const [ck, pairs] of Object.entries(obj)) {
+    if (!/^-?\d+,-?\d+$/.test(ck) || !Array.isArray(pairs)) {
+      return { ok: false, error: `存檔區塊鍵無效：${ck}` };
+    }
+    for (const pair of pairs) {
+      if (!Array.isArray(pair) || pair.length !== 2 || !Number.isInteger(pair[0]) || pair[0] < 0 || !Number.isInteger(pair[1]) || pair[1] < 0) {
+        return { ok: false, error: '存檔方塊紀錄項目無效' };
+      }
+    }
+  }
+  return { ok: true };
+}
+
+export function serialize(state) {
+  const activeDim = typeof state.activeDim === 'string' && state.activeDim.trim()
+    ? state.activeDim.trim()
+    : (state.world?.activeDim || DEFAULT_DIM);
+
+  const dimensions = {};
+  if (state.world?.dimensions instanceof Map) {
+    for (const [dimId, bucket] of state.world.dimensions) {
+      const edits = serializeEditMap(bucket.edits);
+      const metaEdits = serializeEditMap(bucket.metaEdits);
+      if (Object.keys(edits).length > 0 || Object.keys(metaEdits).length > 0 || dimId === activeDim) {
+        dimensions[dimId] = { edits, metaEdits };
+      }
+    }
+  } else if (state.dimensions && typeof state.dimensions === 'object') {
+    for (const [dimId, dimData] of Object.entries(state.dimensions)) {
+      if (!dimData || typeof dimData !== 'object') continue;
+      dimensions[dimId] = {
+        edits: serializeEditMap(dimData.edits),
+        metaEdits: serializeEditMap(dimData.metaEdits),
+      };
+    }
+  }
+
+  if (!dimensions[activeDim]) {
+    dimensions[activeDim] = {
+      edits: serializeEditMap(state.world?.edits ?? state.edits),
+      metaEdits: serializeEditMap(state.world?.metaEdits ?? state.metaEdits),
+    };
+  }
+
+  const edits = dimensions[activeDim]?.edits ?? {};
+  const blockEntities = state.world?.blockEntities?.toJSON?.()
+    ?? BlockEntityStore.fromJSON(state.blockEntities).toJSON();
+
   const now = Date.now();
-  const pos = state.player?.pos ?? state.player ?? { x: 0.5, y: 40, z: 0.5 };
+  const pos = state.player?.pos ?? state.player ?? { x: 0.5, y: 90, z: 0.5 };
   return JSON.stringify({
     format: SAVE_FORMAT,
     version: SAVE_VERSION,
-    gen: state.gen ?? 1,
+    gen: state.gen ?? 3,
+    activeDim,
     id: String(state.id),
     name: String(state.name || '未命名世界').slice(0, 60),
     seedText: String(state.seedText ?? ''),
@@ -33,7 +92,7 @@ export function serialize(state) {
     updated: finite(state.updated, now),
     player: {
       x: finite(pos.x, 0.5),
-      y: finite(pos.y, 40),
+      y: finite(pos.y, 90),
       z: finite(pos.z, 0.5),
       yaw: finite(state.player?.yaw, 0),
       pitch: finite(state.player?.pitch, 0),
@@ -44,6 +103,8 @@ export function serialize(state) {
       ? { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z }
       : null,
     edits,
+    dimensions,
+    blockEntities,
     hotbar: Array.isArray(state.hotbar) ? state.hotbar.slice(0, 9) : [1, 2, 3, 4, 5, 6, 7],
     inventory: state.inventory ?? null,
     waypoints: normalizeWaypoints(state.waypoints),
@@ -53,7 +114,7 @@ export function serialize(state) {
 export function validate(data) {
   if (!data || typeof data !== 'object') return { ok: false, error: '存檔格式無效' };
   if (data.format !== SAVE_FORMAT) return { ok: false, error: '這不是 Beyond the Horizon 存檔' };
-  if (data.version !== SAVE_VERSION) return { ok: false, error: `不支援的存檔版本（v${data.version}）` };
+  if (data.version !== 1 && data.version !== SAVE_VERSION) return { ok: false, error: `不支援的存檔版本（v${data.version}）` };
   if (typeof data.seed !== 'number' || !Number.isFinite(data.seed)) return { ok: false, error: '存檔缺少有效的世界種子' };
   if (!data.player || typeof data.player !== 'object') return { ok: false, error: '存檔缺少玩家資料' };
   for (const k of ['x', 'y', 'z']) {
@@ -61,35 +122,82 @@ export function validate(data) {
       return { ok: false, error: '存檔玩家座標無效' };
     }
   }
-  if (!data.edits || typeof data.edits !== 'object' || Array.isArray(data.edits)) {
-    return { ok: false, error: '存檔方塊修改資料無效' };
-  }
-  for (const [ck, pairs] of Object.entries(data.edits)) {
-    if (!/^-?\d+,-?\d+$/.test(ck) || !Array.isArray(pairs)) return { ok: false, error: `存檔區塊鍵無效：${ck}` };
-    for (const pair of pairs) {
-      if (!Array.isArray(pair) || pair.length !== 2 || !Number.isInteger(pair[0]) || pair[0] < 0 || !Number.isInteger(pair[1]) || pair[1] < 0) {
-        return { ok: false, error: '存檔方塊紀錄項目無效' };
+  const editsCheck = validatePairsMap(data.edits ?? (data.dimensions ? {} : null), '方塊修改資料');
+  if (!editsCheck.ok) return editsCheck;
+
+  if (data.dimensions !== undefined) {
+    if (!data.dimensions || typeof data.dimensions !== 'object' || Array.isArray(data.dimensions)) {
+      return { ok: false, error: '存檔多維度資料無效' };
+    }
+    for (const [dimId, dimObj] of Object.entries(data.dimensions)) {
+      if (!/^[a-z0-9_]+$/.test(dimId) || !dimObj || typeof dimObj !== 'object' || Array.isArray(dimObj)) {
+        return { ok: false, error: `存檔維度鍵無效：${dimId}` };
+      }
+      if (dimObj.edits !== undefined) {
+        const c = validatePairsMap(dimObj.edits, `維度 ${dimId} 方塊修改`);
+        if (!c.ok) return c;
+      }
+      if (dimObj.metaEdits !== undefined) {
+        const m = validatePairsMap(dimObj.metaEdits, `維度 ${dimId} 詮釋資料`);
+        if (!m.ok) return m;
       }
     }
   }
   return { ok: true };
 }
 
+export function migrateSave(data) {
+  if (!data || typeof data !== 'object') return data;
+  if (data.version === SAVE_VERSION && data.dimensions) return data;
+  const activeDim = typeof data.activeDim === 'string' && data.activeDim.trim() ? data.activeDim.trim() : DEFAULT_DIM;
+  const rawEdits = serializeEditMap(data.edits);
+  const dimensions = data.dimensions && typeof data.dimensions === 'object'
+    ? data.dimensions
+    : { [DEFAULT_DIM]: { edits: rawEdits, metaEdits: {} } };
+  const waypoints = normalizeWaypoints(data.waypoints).map(wp => (wp.dim ? wp : { ...wp, dim: DEFAULT_DIM }));
+  return {
+    ...data,
+    version: SAVE_VERSION,
+    activeDim,
+    edits: dimensions[activeDim]?.edits ?? rawEdits,
+    dimensions,
+    blockEntities: BlockEntityStore.fromJSON(data.blockEntities).toJSON(),
+    waypoints,
+  };
+}
+
 export function deserialize(json) {
-  let data;
+  let raw;
   try {
-    data = typeof json === 'string' ? JSON.parse(json) : json;
+    raw = typeof json === 'string' ? JSON.parse(json) : json;
   } catch {
     return { ok: false, error: 'JSON 解析失敗，存檔可能已損毀' };
   }
-  const check = validate(data);
+  const check = validate(raw);
   if (!check.ok) return check;
+  const wasV1 = raw.version === 1;
+  const data = wasV1 ? migrateSave(raw) : raw;
+  const activeDim = typeof data.activeDim === 'string' && data.activeDim.trim() ? data.activeDim.trim() : DEFAULT_DIM;
+  const dimensions = {};
+  if (data.dimensions && typeof data.dimensions === 'object') {
+    for (const [dimId, dimObj] of Object.entries(data.dimensions)) {
+      dimensions[dimId] = {
+        edits: serializeEditMap(dimObj?.edits),
+        metaEdits: serializeEditMap(dimObj?.metaEdits),
+      };
+    }
+  }
+  if (!dimensions[activeDim]) {
+    dimensions[activeDim] = { edits: serializeEditMap(data.edits), metaEdits: {} };
+  }
+
   return {
     ok: true,
     data: {
       format: SAVE_FORMAT,
       version: SAVE_VERSION,
       gen: Number.isInteger(data.gen) ? data.gen : 1,
+      activeDim,
       id: String(data.id || `w_${Date.now().toString(36)}`),
       name: String(data.name || '未命名世界').slice(0, 60),
       seedText: String(data.seedText ?? ''),
@@ -109,7 +217,9 @@ export function deserialize(json) {
       spawn: data.spawn && Number.isFinite(data.spawn.x) && Number.isFinite(data.spawn.y) && Number.isFinite(data.spawn.z)
         ? { x: data.spawn.x, y: data.spawn.y, z: data.spawn.z }
         : null,
-      edits: data.edits,
+      edits: dimensions[activeDim]?.edits ?? serializeEditMap(data.edits),
+      dimensions,
+      blockEntities: BlockEntityStore.fromJSON(data.blockEntities).toJSON(),
       hotbar: Array.isArray(data.hotbar) ? data.hotbar : [1, 2, 3, 4, 5, 6, 7],
       inventory: data.inventory ?? null,
       waypoints: normalizeWaypoints(data.waypoints),

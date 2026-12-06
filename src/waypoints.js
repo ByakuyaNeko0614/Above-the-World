@@ -38,7 +38,9 @@ function normalizeOne(raw, index, seen) {
   const nameRaw = typeof raw.name === 'string' ? raw.name.trim() : '';
   const name = nameRaw ? nameRaw.slice(0, 40) : `路標 ${index + 1}`;
   const color = validColor(raw.color, index);
-  return { id, name, x: raw.x, y, z: raw.z, color };
+  const wp = { id, name, x: raw.x, y, z: raw.z, color };
+  if (typeof raw.dim === 'string' && raw.dim.trim()) wp.dim = raw.dim.trim().slice(0, 32);
+  return wp;
 }
 
 /**

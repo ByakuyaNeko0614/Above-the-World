@@ -222,16 +222,16 @@ server/
 
 ### Phase 12 — 引擎架構重構與資料層地基（v1.3）
 > **目標**：替後續多維度、真光照、工作站、實體 AI 與 P2P 聯機打通資料通道，避免 `game.js` 繼續膨脹。
-- [ ] 12.1 拆分 `src/game.js`（現行已超過 1,500 行）為 `state.js`（遊戲階段與共用運行時狀態）、`input.js`（鍵盤／滑鼠／指標鎖定／觸控匯流）、`hud.js`（準心、血條氧氣、熱鍵、小地圖、指南針、對話框）、`menu.js`（主選單、世界清單、設定、地標、多人預備頁），`game.js` 僅保留主迴圈與 Worker 排程組裝；嚴格遵守 `§3.1` 零循環引用。
-- [ ] 12.2 多維度 `World` 容器與平行區塊資料層：
+- [x] 12.1 拆分 `src/game.js`（現行已超過 1,500 行）為 `state.js`（遊戲階段與共用運行時狀態）、`input.js`（鍵盤／滑鼠／指標鎖定／觸控匯流）、`hud.js`（準心、血條氧氣、熱鍵、小地圖、指南針、對話框）、`menu.js`（主選單、世界清單、設定、地標、多人預備頁），`game.js` 僅保留主迴圈與 Worker 排程組裝；嚴格遵守 `§3.1` 零循環引用。
+- [x] 12.2 多維度 `World` 容器與平行區塊資料層：
   - `World` 支援 `activeDim`（預設 `'overworld'`）與多維度 `chunks`／`edits` 映射（區塊鍵規範 `dim:cx,cz`）。
   - 每個已載入區塊除 `blocks: Uint8Array` 外，預留平行陣列 `meta: Uint8Array`（儲存 4-bit 朝向／階段＋4-bit 變體／水深）與 `light: Uint16Array`（高 4 bit 存天空光 0–15、低 12 bit 存 RGB 各 4 bit 方塊光 0–15），僅於實際使用時延遲配置以節省記憶體。
-- [ ] 12.3 `blockEntities.js`（純邏輯）：實作方塊實體登錄表（key 為 `dim:x,y,z`，隨所屬區塊存亡載入與清除），定義通用資料結構供儲物箱（`slots`）、熔爐／高爐（`in`, `fuel`, `out`, `progress`）、工作站、告示牌（`lines`）、晶能共鳴基座與傳送陣（`target`）使用。
-- [ ] 12.4 `save.js` 升級至 `SAVE_VERSION = 2` 與大容量存檔策略：
+- [x] 12.3 `blockEntities.js`（純邏輯）：實作方塊實體登錄表（key 為 `dim:x,y,z`，隨所屬區塊存亡載入與清除），定義通用資料結構供儲物箱（`slots`）、熔爐／高爐（`in`, `fuel`, `out`, `progress`）、工作站、告示牌（`lines`）、晶能共鳴基座與傳送陣（`target`）使用。
+- [x] 12.4 `save.js` 升級至 `SAVE_VERSION = 2` 與大容量存檔策略：
   - `deserialize()` 遇到 `version === 1` 舊存檔時自動執行**無損遷移**至 `v2`（將舊 `edits` 歸入 `dimensions.overworld.edits`、`metaEdits` 初始化、waypoints 附上 `dim: 'overworld'`）。
   - 新增 `IndexedDB` 非同步存檔介面（解決大型世界／多維度編輯超過瀏覽器 `localStorage` 5 MB 配額上限的問題），並保留 `localStorage` 自動降級與 `.horizon.json` 完整匯出／匯入。
-- [ ] 12.5 Web Worker 池與優先級排程（`worker.js`＋`game.js`）：改為依 CPU 核心數建立 `2..min(4, hardwareConcurrency - 1)` 組 Worker（無多執行緒環境仍退回單 Worker），排程優先處理玩家周邊與視錐內區塊、遠距離背景串流。
-- [ ] 12.6 測試：`tests/save.test.js` 補充 `v1 → v2` 自動遷移、`blockEntities` 與多維度區塊隔離 roundtrip；`tests/world.test.js` 驗證 `meta`/`light` 讀寫與跨區鄰接標記；既有 50 項測試與 `tools/build.mjs` 全過。
+- [x] 12.5 Web Worker 池與優先級排程（`worker.js`＋`game.js`）：改為依 CPU 核心數建立 `2..min(4, hardwareConcurrency - 1)` 組 Worker（無多執行緒環境仍退回單 Worker），排程優先處理玩家周邊與視錐內區塊、遠距離背景串流。
+- [x] 12.6 測試：`tests/save.test.js` 補充 `v1 → v2` 自動遷移、`blockEntities` 與多維度區塊隔離 roundtrip；`tests/world.test.js` 驗證 `meta`/`light` 讀寫與跨區鄰接標記；既有 50 項測試與 `tools/build.mjs` 全過。
 
 **驗收**：`node --test tests/` 全過；舊有 `v1` 存檔匯入可正常遊玩且位置與修改完整保留；4 Worker 並發載入半徑 6 的幀時間無卡頓峰值（主執行緒 `maxJob <= 6 ms`）。
 
@@ -501,3 +501,4 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 | 2026-12-05 | Swarm Integrator (Phase 10) | 完成 Phase 10.1–10.5（v1.1.0）：`worldgen.js` 深海與蜿蜒河流、`settings.js`/`renderer.js` 半徑預設 4／霧化三段／水下視野／水面波光／夜空繁星、`waypoints.js`/`minimap.js`/`save.js` 128×128 小地圖與地標系統（`M`/`B` + 存檔相容）、`wildlife.js` 破壞與濺水粒子／鳥群／魚群，以及 `i18n.js`、`index.html`、`style.css`、`game.js` 整合；48 項測試全過、`node tools/build.mjs` 打包成功（222.3 KiB）。 | 等待協調者驗收與瀏覽器煙霧測試（待 commit/push） |
 | 2026-12-05 | Swarm (Phase 11 / Wave 1–3) | 完成 Phase 11.1–11.5（v1.2.0）：`HEIGHT=192`/`SEA=64`、`gen=3` 地形與 14 種生態域、深層洞窟與發光晶石／鑽石礦／金礦、36 種方塊（8×6 貼圖圖集）與 13 組配方、洞窟渲染氛圍與雲層抬升至 176、36 色小地圖與高空鳥群／深海魚群、HUD 雙語生態域標示與重生保留地標修正、`settings.js` 舊版預設半徑 2→4 升級；瀏覽器煙霧與視覺驗證（`/`、`?debug`、`?debug&touch=1`、`/src/index.html?debug` 及高空水域視角皆無 console 錯誤、`ready:true`、`workerActive:true`、`height:192`、`sea:64`，8×6 圖集貼圖、藍色河川海面與遠距霧效畫面確認無誤）；50 項測試全過、`node tools/build.mjs` 打包成功（248.8 KiB）。 | Commit v1.2.0 並推送至 origin/main |
 | 2026-12-06 | Planner + Executor (Roadmap v1.3–v3.0) | 僅更新文件（未改動任何程式碼）：比對 Mojang 正版 Minecraft 與獨立體素沙盒，寫入「§1.5 原創差異化定位宣言（失落星象文明×青綠山水×晶石共鳴）」、「§1.6 12 面向競品補強對照表」，並擴充 **Phase 12–21（v1.3–v3.0）完整實作路線圖**，涵蓋：`game.js` 拆分與 `blockEntities`/`v2` 存檔（P12）、三套原創 32×32 自製風格材質包與三通道圖集／連紋／自訂匯入（P13）、RGB 真體素彩色光照／分級自製光影／水體焦散／天氣四季（P14）、重寫深度合成系統為 3×3＋80+ 配方書＋5 大工藝台與建築構件（P15）、重力坍塌／流體／3D 掉落物／滑翔鉤索／共鳴晶能自動化（P16）、7 大奇幻生態系／跨區遺跡／程序化配樂（P17）、三大原創異界雲穹浮界／熾核地淵／星淵裂境（P18）、統一骨骼 AI／馴服動物／敵怪／四大階段 Boss（P19）、聚落 NPC 作息／交易委託／同伴（P20）及 GitHub Pages 專用雙軌 WebRTC P2P 聯機架構（P21）。 | 依使用者優先順序從 Phase 12（架構重構）或指定階段開始實作 |
+| 2026-12-06 | Executor (Phase 12) | 完成 Phase 12.1–12.6（v1.3.0）：將 `game.js` 依零循環 DAG 拆分為 `state.js`、`hud.js`、`menu.js`、`input.js`、`game.js`；實作多維度 `World` 容器與延遲 `meta`/`light` 資料層；新增 `blockEntities.js` 與 `storage.js`（IndexedDB 大存檔鏡像備援）；`save.js` 升級至 `SAVE_VERSION=2` 含 `v1→v2` 自動無損遷移；實作 1–4 執行緒 Web Worker 池與鏡頭前視錐優先排程；53 項測試全過、`node tools/build.mjs` 打包成功（283.5 KiB）。 | Commit v1.3.0，接續 Phase 13（原創風格材質包與多通道圖集） |

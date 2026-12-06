@@ -1,8 +1,9 @@
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';
 export const SIZE = 16;
 export const HEIGHT = 192;
 export const SEA = 64;
+export const DEFAULT_DIM = 'overworld';
 
 // 方塊 ID 一旦定義就永不更改，只能往後新增。
 export const B = Object.freeze({
@@ -46,5 +47,6 @@ export const B = Object.freeze({
 });
 
 export const key = (x, z) => `${x},${z}`;
+export const dimKey = (dim, cx, cz) => `${dim}:${cx},${cz}`;
 export const chunkCoord = (x) => Math.floor(x / SIZE);
 export const index = (x, y, z) => x + SIZE * (z + SIZE * y);

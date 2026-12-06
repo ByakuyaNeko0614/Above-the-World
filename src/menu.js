@@ -1,0 +1,432 @@
+// 主選單、世界清單存讀（經 storage.js）、匯入匯出與設定 UI 綁定。
+import { blockOf, DEFAULT_HOTBAR } from './blocks.js';
+import { seedOf } from './noise.js';
+import { saveSettings } from './settings.js';
+import { serialize, deserialize, summaryOf } from './save.js';
+import { createInventory, normalizeInventory } from './inventory.js';
+import { t } from './i18n.js';
+import { normalizeWaypoints } from './waypoints.js';
+
+const $ = (id) => document.getElementById(id);
+
+export function createMenu(state, settings, storage, callbacks) {
+  const menu = $('menu'), play = $('play'), seed = $('seed'), worldname = $('worldname'),
+    modeSelect = $('mode'), newworld = $('newworld');
+
+  const tr = (k, vars) => t(settings.language, k, vars);
+
+  function openDialog(dlg) {
+    state.lastDialogFocus = document.activeElement;
+    dlg.showModal();
+    const first = dlg.querySelector('button, input, select');
+    first?.focus?.();
+  }
+
+  function writeCurrentWorld() {
+    if (!state.started || !state.currentWorldId) return false;
+    const now = Date.now();
+    const data = {
+      id: state.currentWorldId,
+      name: state.currentWorldName,
+      seedText: state.currentSeedText,
+      seed: state.world.seed,
+      activeDim: state.world.activeDim,
+      mode: state.mode,
+      gen: 3,
+      created: state.worldCreated || now,
+      updated: now,
+      player: {
+        x: state.player.pos.x,
+        y: state.player.pos.y,
+        z: state.player.pos.z,
+        yaw: state.player.yaw,
+        pitch: state.player.pitch,
+      },
+      spawn: { ...state.spawn },
+      health: state.health,
+      time: state.worldTime,
+      world: state.world,
+      hotbar: [...state.hotbar],
+      inventory: state.mode === 'survival' ? state.inventory : null,
+      waypoints: normalizeWaypoints(state.waypoints),
+    };
+    const json = serialize(data);
+    const saved = storage.putWorld(state.currentWorldId, json);
+    if (!saved) {
+      callbacks.show('儲存失敗（空間不足或無法寫入本機儲存）');
+      return false;
+    }
+    const list = storage.readIndex().filter(w => w.id !== state.currentWorldId);
+    list.unshift(summaryOf(JSON.parse(json)));
+    storage.writeIndex(list);
+    return true;
+  }
+
+  function autosave(notify = false) {
+    if (!state.started || !state.currentWorldId) return false;
+    const ok = writeCurrentWorld();
+    if (ok && notify) callbacks.show(tr('savedNotice'));
+    return ok;
+  }
+
+  function pause() {
+    state.playing = false;
+    state.keys.clear();
+    state.mouseHeld = false;
+    callbacks.resetMining();
+    autosave(false);
+    renderWorlds();
+    $('hud').hidden = true;
+    menu.hidden = false;
+    $('menu-label').textContent = state.currentWorldName || tr('pausedTitle');
+    play.innerHTML = `${tr('resumeBtn')} <span>→</span>`;
+    newworld.hidden = false;
+    seed.disabled = true;
+    $('random').disabled = true;
+    worldname.disabled = true;
+    modeSelect.disabled = true;
+  }
+
+  function loadSavedWorld(id) {
+    const raw = storage.getWorld(id);
+    if (!raw) {
+      callbacks.show('找不到該世界存檔');
+      return;
+    }
+    const res = deserialize(raw);
+    if (!res.ok) {
+      callbacks.show(res.error);
+      return;
+    }
+    const data = res.data;
+    if ((data.gen ?? 1) < 3 && !confirm(tr('oldGenConfirm'))) return;
+
+    callbacks.applyLoadedWorld(data);
+
+    const savedBar = Array.isArray(data.hotbar) && data.hotbar.length === 9 && data.hotbar.every(bid => blockOf(bid).placeable)
+      ? data.hotbar
+      : DEFAULT_HOTBAR;
+    state.hotbar.splice(0, 9, ...savedBar);
+    state.inventory = normalizeInventory(data.inventory);
+
+    modeSelect.value = state.mode;
+    modeSelect.disabled = true;
+    seed.value = data.seedText || String(data.seed);
+    worldname.value = data.name;
+    seed.disabled = true;
+    $('random').disabled = true;
+    worldname.disabled = true;
+    newworld.hidden = false;
+    $('menu-label').textContent = data.name;
+    play.innerHTML = `${tr('resumeBtn')} <span>→</span>`;
+    callbacks.syncModeUI();
+    callbacks.renderHotbar();
+    callbacks.enterPlay();
+  }
+
+  function renderWorlds() {
+    const box = $('worldsList');
+    box.innerHTML = '';
+    const list = storage.readIndex();
+    if (!list.length) {
+      const p = document.createElement('div');
+      p.className = 'world-empty';
+      p.textContent = storage.storageOk ? tr('noWorlds') : tr('noStorage');
+      box.append(p);
+      return;
+    }
+    for (const item of list) {
+      const row = document.createElement('div');
+      row.className = 'world-item';
+      const meta = document.createElement('div');
+      meta.className = 'world-meta';
+      const title = document.createElement('div');
+      title.className = 'world-name';
+      title.textContent = item.name;
+      const sub = document.createElement('div');
+      sub.className = 'world-sub';
+      const dt = item.updated ? new Date(item.updated).toLocaleString(settings.language, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      const mLabel = item.mode === 'survival' ? tr('modeSurvival') : tr('modeCreative');
+      sub.textContent = `${mLabel} · ${item.seedText || '-'} · ${dt}`;
+      meta.append(title, sub);
+
+      const btns = document.createElement('div');
+      btns.className = 'world-btns';
+
+      const go = document.createElement('button');
+      go.textContent = tr('contBtn');
+      go.onclick = () => loadSavedWorld(item.id);
+
+      const ren = document.createElement('button');
+      ren.textContent = tr('renBtn');
+      ren.onclick = () => {
+        const next = prompt(tr('renPrompt'), item.name)?.trim();
+        if (!next) return;
+        const raw = storage.getWorld(item.id);
+        if (raw) {
+          const parsed = deserialize(raw);
+          if (parsed.ok) {
+            parsed.data.name = next.slice(0, 60);
+            parsed.data.updated = Date.now();
+            storage.putWorld(item.id, serialize(parsed.data));
+          }
+        }
+        const updatedList = storage.readIndex().map(w => w.id === item.id ? { ...w, name: next.slice(0, 60), updated: Date.now() } : w);
+        storage.writeIndex(updatedList);
+        if (state.currentWorldId === item.id) {
+          state.currentWorldName = next.slice(0, 60);
+          $('menu-label').textContent = state.currentWorldName;
+          worldname.value = state.currentWorldName;
+        }
+        renderWorlds();
+      };
+
+      const exp = document.createElement('button');
+      exp.textContent = tr('expBtn');
+      exp.onclick = () => {
+        const raw = storage.getWorld(item.id);
+        if (!raw) return;
+        const blob = new Blob([raw], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${item.name.replace(/[\\/:*?"<>|]/g, '_')}.horizon.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+
+      const del = document.createElement('button');
+      del.textContent = tr('delBtn');
+      del.onclick = () => {
+        if (!confirm(tr('delConfirm', { name: item.name }))) return;
+        storage.deleteWorld(item.id);
+        storage.writeIndex(storage.readIndex().filter(w => w.id !== item.id));
+        if (state.currentWorldId === item.id) {
+          state.started = false;
+          state.currentWorldId = null;
+          seed.disabled = false;
+          $('random').disabled = false;
+          worldname.disabled = false;
+          modeSelect.disabled = false;
+          newworld.hidden = true;
+          play.innerHTML = `${tr('startBtn')} <span>→</span>`;
+          $('menu-label').textContent = tr('startTitle');
+        }
+        renderWorlds();
+      };
+
+      btns.append(go, ren, exp, del);
+      row.append(meta, btns);
+      box.append(row);
+    }
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = settings.language;
+    for (const el of document.querySelectorAll('[data-i18n]')) {
+      el.textContent = tr(el.dataset.i18n);
+    }
+    $('heroDesc').innerHTML = tr('heroDesc');
+    worldname.placeholder = tr('worldNamePlaceholder');
+    $('wpName').placeholder = tr('wpNamePlaceholder');
+    $('minimap').setAttribute('aria-label', tr('mapAria'));
+    $('pause').textContent = tr('pauseBtn');
+    $('menu-label').textContent = state.started ? (state.currentWorldName || tr('pausedTitle')) : tr('startTitle');
+    play.innerHTML = `${state.started ? tr('resumeBtn') : tr('startBtn')} <span>→</span>`;
+    callbacks.syncModeUI();
+    callbacks.renderHotbar();
+    renderWorlds();
+    state.lastCompassText = '';
+    if ($('wpDialog').open) callbacks.renderWpModal();
+  }
+
+  function bindMenuUI() {
+    modeSelect.onchange = () => {
+      if (!state.started) {
+        state.mode = modeSelect.value === 'survival' ? 'survival' : 'creative';
+        callbacks.syncModeUI();
+        callbacks.renderHotbar();
+      }
+    };
+
+    $('importWorld').onclick = () => $('importFile').click();
+    $('importFile').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const res = deserialize(text);
+        if (!res.ok) {
+          $('error').textContent = res.error;
+          return;
+        }
+        const data = res.data;
+        const newId = `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        data.id = newId;
+        data.updated = Date.now();
+        const json = serialize(data);
+        storage.putWorld(newId, json);
+        const list = storage.readIndex();
+        list.unshift(summaryOf(JSON.parse(json)));
+        storage.writeIndex(list);
+        $('error').textContent = '';
+        renderWorlds();
+        callbacks.show(tr('imported', { name: data.name }));
+      } catch {
+        $('error').textContent = '匯入失敗（檔案無法讀取或儲存空間不足）';
+      }
+    };
+
+    play.onclick = () => {
+      callbacks.unlockAudio();
+      if (!state.started) {
+        if (state.world.seed !== seedOf(seed.value)) callbacks.resetWorld(seed.value);
+        state.mode = modeSelect.value === 'survival' ? 'survival' : 'creative';
+        const idx = storage.readIndex();
+        state.currentWorldId = `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        state.currentWorldName = worldname.value.trim() || `世界 ${idx.length + 1}`;
+        state.currentSeedText = seed.value;
+        state.worldCreated = Date.now();
+        state.worldTime = 0.22;
+        state.health = 20;
+        state.oxygen = 10;
+        state.waypoints = [];
+        state.inventory = createInventory();
+        state.started = true;
+        callbacks.syncModeUI();
+        callbacks.renderHotbar();
+        writeCurrentWorld();
+        renderWorlds();
+      }
+      callbacks.enterPlay();
+    };
+
+    newworld.onclick = () => {
+      if (!confirm(tr('newWorldConfirm'))) return;
+      autosave(false);
+      state.started = false;
+      state.currentWorldId = null;
+      seed.disabled = false;
+      $('random').disabled = false;
+      worldname.disabled = false;
+      modeSelect.disabled = false;
+      newworld.hidden = true;
+      play.innerHTML = `${tr('startBtn')} <span>→</span>`;
+      $('menu-label').textContent = tr('startTitle');
+      worldname.value = '';
+      callbacks.resetWorld(seed.value);
+      callbacks.syncModeUI();
+      callbacks.renderHotbar();
+      renderWorlds();
+    };
+
+    $('random').onclick = () => {
+      seed.value = 'horizon-' + Math.random().toString(36).slice(2, 9);
+      callbacks.resetWorld(seed.value);
+    };
+    seed.addEventListener('change', () => {
+      if (!state.started) callbacks.resetWorld(seed.value);
+    });
+    $('pause').onclick = () => {
+      if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
+      else pause();
+    };
+
+    for (const [b, d] of [['settings', 'settingsDialog'], ['help', 'helpDialog']]) {
+      $(b).onclick = () => openDialog($(d));
+    }
+    document.querySelectorAll('dialog .close').forEach(b => b.onclick = () => b.closest('dialog').close());
+    for (const d of [$('settingsDialog'), $('helpDialog')]) {
+      d.addEventListener('close', () => {
+        if (!menu.hidden && state.lastDialogFocus?.isConnected) state.lastDialogFocus.focus();
+      });
+    }
+  }
+
+  function syncSettingsInputs() {
+    $('radius').value = String(settings.radius);
+    $('radOut').textContent = String(settings.radius);
+    $('fog').value = settings.fog;
+    $('quality').value = String(settings.quality);
+    $('showstats').checked = settings.showStats;
+    $('stats').hidden = !settings.showStats;
+    $('fov').value = String(settings.fov);
+    $('fovOut').textContent = `${settings.fov}°`;
+    $('sensitivity').value = String(settings.sensitivity);
+    $('sensOut').textContent = `${settings.sensitivity.toFixed(1)}×`;
+    $('volume').value = String(Math.round(settings.volume * 100));
+    $('volOut').textContent = `${Math.round(settings.volume * 100)}%`;
+    $('language').value = settings.language;
+    $('invertY').checked = settings.invertY;
+    $('reducedMotion').checked = settings.reducedMotion;
+  }
+
+  function bindSettingsUI() {
+    syncSettingsInputs();
+
+    $('radius').oninput = () => {
+      settings.radius = Number($('radius').value);
+      $('radOut').textContent = String(settings.radius);
+      saveSettings(settings);
+      callbacks.updateTargets();
+    };
+    $('quality').onchange = () => {
+      settings.quality = Number($('quality').value);
+      saveSettings(settings);
+      callbacks.resize();
+    };
+    $('fog').onchange = () => {
+      const v = $('fog').value;
+      settings.fog = v === 'normal' || v === 'off' ? v : 'far';
+      saveSettings(settings);
+    };
+    $('fov').oninput = () => {
+      settings.fov = Number($('fov').value);
+      $('fovOut').textContent = `${settings.fov}°`;
+      saveSettings(settings);
+    };
+    $('sensitivity').oninput = () => {
+      settings.sensitivity = Number($('sensitivity').value);
+      $('sensOut').textContent = `${settings.sensitivity.toFixed(1)}×`;
+      saveSettings(settings);
+    };
+    $('volume').oninput = () => {
+      settings.volume = Number($('volume').value) / 100;
+      $('volOut').textContent = `${Math.round(settings.volume * 100)}%`;
+      callbacks.setVolume(settings.volume);
+      saveSettings(settings);
+    };
+    $('language').onchange = () => {
+      settings.language = $('language').value === 'en' ? 'en' : 'zh-Hant';
+      saveSettings(settings);
+      applyLanguage();
+    };
+    $('invertY').onchange = () => {
+      settings.invertY = $('invertY').checked;
+      saveSettings(settings);
+    };
+    $('showstats').onchange = () => {
+      settings.showStats = $('showstats').checked;
+      $('stats').hidden = !settings.showStats;
+      saveSettings(settings);
+    };
+    $('reducedMotion').onchange = () => {
+      settings.reducedMotion = $('reducedMotion').checked;
+      saveSettings(settings);
+    };
+  }
+
+  return {
+    openDialog,
+    writeCurrentWorld,
+    autosave,
+    pause,
+    loadSavedWorld,
+    renderWorlds,
+    applyLanguage,
+    bindMenuUI,
+    bindSettingsUI,
+    syncSettingsInputs,
+  };
+}

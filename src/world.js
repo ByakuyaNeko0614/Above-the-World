@@ -1,33 +1,108 @@
-// World：區塊、修改紀錄、dirty 標記（純邏輯，不碰 DOM）。
-import { SIZE, HEIGHT, B, key, chunkCoord, index } from './constants.js';
+// World：多維度區塊容器、方塊修改紀錄、延遲 meta／light 資料層與 dirty 標記（純邏輯，不碰 DOM）。
+import { SIZE, HEIGHT, DEFAULT_DIM, B, key, chunkCoord, index } from './constants.js';
 import { BLOCKS } from './blocks.js';
 import { generate } from './worldgen.js';
+import { BlockEntityStore } from './blockEntities.js';
+
+const DEFAULT_SKY_LIGHT = 0xf000;
+
+function makeBucket() {
+  return {
+    chunks: new Map(),
+    edits: new Map(),
+    metaEdits: new Map(),
+    dirty: new Set(),
+  };
+}
 
 export class World {
   seed;
-  chunks = new Map();
-  edits = new Map();
-  dirty = new Set();
+  activeDim = DEFAULT_DIM;
+  dimensions = new Map();
+  blockEntities = new BlockEntityStore();
   editCount = 0;
   changes = 0;
   editLimit = 24000;
 
   constructor(seed) {
     this.seed = seed;
+    this.dimensions.set(DEFAULT_DIM, makeBucket());
+  }
+
+  get chunks() {
+    return this.getDimensionBucket(this.activeDim).chunks;
+  }
+
+  get edits() {
+    return this.getDimensionBucket(this.activeDim).edits;
+  }
+
+  get metaEdits() {
+    return this.getDimensionBucket(this.activeDim).metaEdits;
+  }
+
+  get dirty() {
+    return this.getDimensionBucket(this.activeDim).dirty;
+  }
+
+  getDimensionBucket(dim = this.activeDim) {
+    const id = typeof dim === 'string' && dim.trim() ? dim.trim() : DEFAULT_DIM;
+    let b = this.dimensions.get(id);
+    if (!b) {
+      b = makeBucket();
+      this.dimensions.set(id, b);
+    }
+    return b;
+  }
+
+  setDimension(dim) {
+    const id = typeof dim === 'string' && dim.trim() ? dim.trim() : DEFAULT_DIM;
+    this.getDimensionBucket(id);
+    this.activeDim = id;
+    return id;
   }
 
   static fromSave(data) {
     const w = new World(data.seed >>> 0);
     let total = 0;
-    if (data.edits && typeof data.edits === 'object') {
-      for (const [ck, pairs] of Object.entries(data.edits)) {
-        const m = new Map();
-        for (const [i, b] of pairs) m.set(i, b);
-        if (m.size > 0) {
-          w.edits.set(ck, m);
-          total += m.size;
+
+    const loadEditsIntoBucket = (bucket, editsObj, metaObj) => {
+      if (editsObj && typeof editsObj === 'object') {
+        for (const [ck, pairs] of Object.entries(editsObj)) {
+          if (!Array.isArray(pairs)) continue;
+          const m = new Map();
+          for (const [i, b] of pairs) m.set(i, b);
+          if (m.size > 0) {
+            bucket.edits.set(ck, m);
+            total += m.size;
+          }
         }
       }
+      if (metaObj && typeof metaObj === 'object') {
+        for (const [ck, pairs] of Object.entries(metaObj)) {
+          if (!Array.isArray(pairs)) continue;
+          const m = new Map();
+          for (const [i, v] of pairs) m.set(i, v & 0xff);
+          if (m.size > 0) bucket.metaEdits.set(ck, m);
+        }
+      }
+    };
+
+    if (data.dimensions && typeof data.dimensions === 'object') {
+      for (const [dimId, dimData] of Object.entries(data.dimensions)) {
+        if (!dimData || typeof dimData !== 'object') continue;
+        const bucket = w.getDimensionBucket(dimId);
+        loadEditsIntoBucket(bucket, dimData.edits, dimData.metaEdits);
+      }
+    } else if (data.edits && typeof data.edits === 'object') {
+      loadEditsIntoBucket(w.getDimensionBucket(DEFAULT_DIM), data.edits, data.metaEdits);
+    }
+
+    if (typeof data.activeDim === 'string' && data.activeDim.trim()) {
+      w.setDimension(data.activeDim.trim());
+    }
+    if (data.blockEntities) {
+      w.blockEntities = BlockEntityStore.fromJSON(data.blockEntities);
     }
     w.editCount = total;
     return w;
@@ -40,19 +115,87 @@ export class World {
     return c ? c.blocks[index(x - cx * SIZE, y, z - cz * SIZE)] : missing;
   }
 
+  getMeta(x, y, z) {
+    if (y < 0 || y >= HEIGHT) return 0;
+    const cx = chunkCoord(x), cz = chunkCoord(z), c = this.chunks.get(key(cx, cz));
+    if (!c || !c.meta) return 0;
+    return c.meta[index(x - cx * SIZE, y, z - cz * SIZE)];
+  }
+
+  setMeta(x, y, z, val) {
+    if (y <= 0 || y >= HEIGHT) return false;
+    const cx = chunkCoord(x), cz = chunkCoord(z), k = key(cx, cz), c = this.chunks.get(k);
+    if (!c) return false;
+    const lx = x - cx * SIZE, lz = z - cz * SIZE, i = index(lx, y, lz);
+    const v = val & 0xff;
+    if (!c.meta) {
+      if (v === 0) return false;
+      c.meta = new Uint8Array(SIZE * SIZE * HEIGHT);
+    }
+    if (c.meta[i] === v) return false;
+    c.meta[i] = v;
+    const metaMap = this.metaEdits;
+    let m = metaMap.get(k);
+    if (!m) {
+      m = new Map();
+      metaMap.set(k, m);
+    }
+    m.set(i, v);
+    this.changes++;
+    this.dirty.add(k);
+    for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {
+      const n = key(cx + dx, cz + dz);
+      if (yes && this.chunks.has(n)) this.dirty.add(n);
+    }
+    return true;
+  }
+
+  ensureLight(c) {
+    if (!c) return null;
+    if (!c.light) c.light = new Uint16Array(SIZE * SIZE * HEIGHT);
+    return c.light;
+  }
+
+  getLight(x, y, z) {
+    if (y < 0) return 0;
+    if (y >= HEIGHT) return DEFAULT_SKY_LIGHT;
+    const cx = chunkCoord(x), cz = chunkCoord(z), c = this.chunks.get(key(cx, cz));
+    if (!c || !c.light) return DEFAULT_SKY_LIGHT;
+    return c.light[index(x - cx * SIZE, y, z - cz * SIZE)];
+  }
+
+  setLight(x, y, z, packed) {
+    if (y < 0 || y >= HEIGHT) return false;
+    const cx = chunkCoord(x), cz = chunkCoord(z), c = this.chunks.get(key(cx, cz));
+    if (!c) return false;
+    this.ensureLight(c)[index(x - cx * SIZE, y, z - cz * SIZE)] = packed & 0xffff;
+    return true;
+  }
+
   load(cx, cz) {
     const k = key(cx, cz);
     if (this.chunks.has(k)) return;
     const c = generate(cx, cz, this.seed);
     this.edits.get(k)?.forEach((b, i) => c.blocks[i] = b);
+    const me = this.metaEdits.get(k);
+    if (me && me.size > 0) {
+      c.meta = new Uint8Array(SIZE * SIZE * HEIGHT);
+      me.forEach((v, i) => c.meta[i] = v);
+    }
     this.chunks.set(k, c);
     this.mark(cx, cz);
   }
 
-  putChunk(cx, cz, blocks) {
+  putChunk(cx, cz, blocks, light = null, meta = null) {
     const k = key(cx, cz);
     this.edits.get(k)?.forEach((b, i) => blocks[i] = b);
-    this.chunks.set(k, { cx, cz, blocks });
+    let chunkMeta = meta;
+    const me = this.metaEdits.get(k);
+    if (me && me.size > 0) {
+      if (!chunkMeta) chunkMeta = new Uint8Array(SIZE * SIZE * HEIGHT);
+      me.forEach((v, i) => chunkMeta[i] = v);
+    }
+    this.chunks.set(k, { cx, cz, blocks, light: light ?? null, meta: chunkMeta ?? null });
     this.dirty.delete(k);
   }
 
@@ -84,6 +227,11 @@ export class World {
     }
     if (!e.has(i)) this.editCount++;
     e.set(i, b);
+    if (c.meta && c.meta[i] !== 0) {
+      c.meta[i] = 0;
+      const m = this.metaEdits.get(k);
+      m?.delete(i);
+    }
     this.changes++;
     c.blocks[i] = b;
     this.dirty.add(k);

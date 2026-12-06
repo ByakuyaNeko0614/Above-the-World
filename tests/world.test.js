@@ -64,3 +64,33 @@ test('target 依距離排序且包含中心', () => {
   assert.deepEqual([t[0].cx, t[0].cz], [0, 0]);
   for (let i = 1; i < t.length; i++) assert.ok(t[i - 1].d <= t[i].d);
 });
+
+test('多維度切換隔離區塊與修改紀錄，且支援延遲 meta／light 資料層', () => {
+  const w = new World(seedOf('multi-dim'));
+  w.load(0, 0);
+  const y = HEIGHT - 12;
+  assert.equal(w.activeDim, 'overworld');
+  assert.equal(w.set(2, y, 2, B.Bricks), true);
+  assert.equal(w.getMeta(2, y, 2), 0);
+  assert.equal(w.setMeta(2, y, 2, 0x25), true);
+  assert.equal(w.getMeta(2, y, 2), 0x25);
+  assert.equal(w.getLight(2, y, 2), 0xf000);
+  assert.equal(w.setLight(2, y, 2, 0x3abc), true);
+  assert.equal(w.getLight(2, y, 2), 0x3abc);
+
+  // 切換至異界維度不應影響主世界
+  assert.equal(w.setDimension('aetheris'), 'aetheris');
+  assert.equal(w.chunks.size, 0);
+  w.load(0, 0);
+  assert.notEqual(w.get(2, y, 2), B.Bricks);
+  assert.equal(w.getMeta(2, y, 2), 0);
+  assert.equal(w.set(4, y, 4, B.GlowCrystal), true);
+
+  // 切回主世界所有資料完整存在
+  w.setDimension('overworld');
+  assert.equal(w.get(2, y, 2), B.Bricks);
+  assert.equal(w.getMeta(2, y, 2), 0x25);
+  w.unload(0, 0);
+  w.load(0, 0);
+  assert.equal(w.getMeta(2, y, 2), 0x25);
+});

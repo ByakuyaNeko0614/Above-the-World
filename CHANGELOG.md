@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.0 — 引擎架構重構與多維度資料層地基
+- **模組化拆分（`state.js`、`hud.js`、`menu.js`、`input.js`、`game.js`）**：將原本超過 1,500 行的 `game.js` 依單向 DAG 清楚拆分為狀態容器、HUD／對話框、主選單／設定與輸入橋接模組，零循環依賴且完整保留既有打包行為。
+- **多維度容器與平行區塊資料層（`world.js`、`constants.js`）**：`World` 新增 `activeDim` 與分維度 `dimensions` 桶位，各區塊支援延遲配置的 `meta`（`Uint8Array`）與 `light`（`Uint16Array`）資料層。
+- **方塊實體與 v2 存檔遷移（`blockEntities.js`、`save.js`、`storage.js`）**：新增 `BlockEntityStore`（隨區塊存取箱子／工作站／告示牌等資料），存檔升級至 `SAVE_VERSION = 2` 且支援 `v1 → v2` 自動無損遷移，同時新增大存檔與配額滿溢時的 `IndexedDB` 鏡像備援。
+- **Web Worker 池與視野優先排程（`game.js`、`worker.js`）**：自動依硬體核心數啟動 `1–4` 組背景 Worker，優先計算鏡頭前方視錐內區塊。
+
 ## v1.2.0 — 世界深度／高度擴張與多元生態系
 - **世界尺度擴張（`constants.js`、`worldgen.js`）**：世界高度提升至 `192`、海平面提升至 `64`（地形版本 `gen: 3`），高山雪峰可達 `y = 160+`，地底延伸出深板岩層（`DeepSlate`）與大型拱形洞窟（`y = 5..30`）。
 - **14 種生態域與 7 種植披（`worldgen.js`、`i18n.js`）**：新增惡地階梯高台、熱帶雨林、熱帶莽原、櫻花林、白樺林、沼澤濕地等共 14 種生態域，並新增叢林木、樺木、櫻花木、金合歡等樹種；HUD 羅盤與效能面板即時顯示雙語生態域名稱。

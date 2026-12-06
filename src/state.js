@@ -1,0 +1,68 @@
+// 遊戲執行時期狀態容器與初始工廠（純邏輯，不碰 DOM）。
+import { SEA } from './constants.js';
+import { DEFAULT_HOTBAR } from './blocks.js';
+import { seedOf } from './noise.js';
+import { World } from './world.js';
+import { Player } from './physics.js';
+import { createInventory } from './inventory.js';
+import { WAYPOINT_COLORS } from './waypoints.js';
+
+export function createGameState(settings, seedText = 'horizon-08', initialMode = 'creative') {
+  const world = new World(seedOf(seedText));
+  const mode = initialMode === 'survival' ? 'survival' : 'creative';
+  return {
+    world,
+    player: new Player(),
+    selected: 1,
+    playing: false,
+    started: false,
+    ready: false,
+    hit: null,
+    metrics: { calls: 0, triangles: 0, bytes: 0 },
+    acc: 0,
+    noticeUntil: 0,
+    frames: 0,
+    fps: 0,
+    frameMs: 0,
+    lastStat: 0,
+    last: 0,
+    lastAutoSave: 0,
+    lastJob: 0,
+    maxJob: 0,
+    preview: true,
+    targets: world.target(0, 0, settings.radius),
+    targetKey: '',
+    lastHitName: '',
+    lastCompassText: '',
+    currentWorldId: null,
+    currentWorldName: '',
+    currentSeedText: seedText,
+    worldCreated: 0,
+    worldTime: 0.22,
+    mode,
+    inventory: createInventory(),
+    health: 20,
+    oxygen: 10,
+    lastDamageAgo: 99,
+    drownAcc: 0,
+    regenAcc: 0,
+    spawn: { x: 0.5, y: SEA + 12, z: 0.5 },
+    dead: false,
+    modalMode: null,
+    mouseHeld: false,
+    mineTarget: '',
+    mineProgress: 0,
+    invSwapIdx: -1,
+    hotbar: [...DEFAULT_HOTBAR],
+    keys: new Set(),
+    waypoints: [],
+    wpColor: WAYPOINT_COLORS[0],
+    stepDist: 0,
+    wasInWater: false,
+    wantScreenshot: false,
+    lastDialogFocus: null,
+    worldGenId: 0,
+    inFlight: new Set(),
+    streamed: new Set(),
+  };
+}

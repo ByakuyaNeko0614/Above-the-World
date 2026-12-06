@@ -33,8 +33,8 @@ test('seedOf / hash 與舊版一致', () => {
 
 test('地形 v4 FNV-1a 快照測試與決定性', () => {
   const cases = [
-    ['horizon-08', 0, 0, 'db6ff9f2'],
-    ['horizon-08', 5, -3, 'c6b02804'],
+    ['horizon-08', 0, 0, '28198b06'],
+    ['horizon-08', 5, -3, '37aa733f'],
     ['abc', 0, 0, '677f9228'],
   ];
   for (const [text, cx, cz, expected] of cases) {

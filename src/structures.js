@@ -35,6 +35,37 @@ function getRegionAnchor(rx, rz, seed, sampleColFn) {
   };
 }
 
+function isSurfaceValid(anchor) {
+  const { ay, surfaceKind } = anchor;
+  if (surfaceKind === 'sunken_astrolabe') return ay < SEA - 5;
+  if (surfaceKind === 'wind_watchtower') return ay >= SEA + 5 && ay < HEIGHT - 22;
+  if (surfaceKind === 'moss_workshop') return ay >= SEA + 5 && ay < HEIGHT - 14;
+  return ay >= SEA + 5 && ay < HEIGHT - 16;
+}
+
+export function findNearestStructure(px, pz, seed, sampleColFn) {
+  const regionW = SIZE * REGION_CHUNKS;
+  const rx0 = Math.floor(px / regionW);
+  const rz0 = Math.floor(pz / regionW);
+  let best = null;
+  for (let drz = -1; drz <= 1; drz++) {
+    for (let drx = -1; drx <= 1; drx++) {
+      const a = getRegionAnchor(rx0 + drx, rz0 + drz, seed, sampleColFn);
+      const candidates = [{ type: 'underground_dungeon', x: a.dungeonX, y: a.dungeonY + 1, z: a.dungeonZ }];
+      if (isSurfaceValid(a)) {
+        candidates.push({ type: a.surfaceKind, x: a.ax, y: a.ay + 1, z: a.az });
+      }
+      for (const c of candidates) {
+        const dist = Math.hypot(c.x - px, c.z - pz);
+        if (!best || dist < best.dist) {
+          best = { ...c, dist: Math.round(dist) };
+        }
+      }
+    }
+  }
+  return best;
+}
+
 export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
   const rx = Math.floor(cx / REGION_CHUNKS);
   const rz = Math.floor(cz / REGION_CHUNKS);
@@ -47,6 +78,18 @@ export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
     blocks[index(wx - ox, wy, wz - oz)] = b;
   };
 
+  const fillFoundation = (wx, wy, wz, mat, maxDepth = 10) => {
+    if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
+    const lx = wx - ox, lz = wz - oz;
+    for (let d = 1; d <= maxDepth; d++) {
+      const yy = wy - d;
+      if (yy <= 1) break;
+      const cur = blocks[index(lx, yy, lz)];
+      if (cur !== B.Air && cur !== B.Water && cur !== B.HotSpring && cur !== B.Ice) break;
+      blocks[index(lx, yy, lz)] = mat;
+    }
+  };
+
   const addChest = (wx, wy, wz, tier, biome) => {
     if (wy <= 0 || wy >= HEIGHT - 1) return;
     if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
@@ -56,7 +99,7 @@ export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
 
   const anchor = getRegionAnchor(rx, rz, seed, sampleColFn);
 
-  // 1. 地上／海底遺跡
+  // 1. 地上／海底遺跡（含山坡柱基延伸填補，避免懸空）
   const dxA = Math.abs(ox + 8 - anchor.ax);
   const dzA = Math.abs(oz + 8 - anchor.az);
   if (dxA <= 20 && dzA <= 20) {
@@ -67,7 +110,9 @@ export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
         for (let dx = -5; dx <= 5; dx++) {
           const d2 = dx * dx + dz * dz;
           if (d2 > 26) continue;
-          put(ax + dx, ay, az + dz, d2 < 6 ? B.DeepSlate : B.Cobblestone);
+          const floorMat = d2 < 6 ? B.DeepSlate : B.Cobblestone;
+          put(ax + dx, ay, az + dz, floorMat);
+          fillFoundation(ax + dx, ay, az + dz, B.Cobblestone, 9);
           for (let h = 1; h <= 5; h++) put(ax + dx, ay + h, az + dz, B.Air);
           if (d2 >= 18 && d2 <= 25 && (Math.abs(dx) === 4 || Math.abs(dz) === 4 || (Math.abs(dx) === 0 && Math.abs(dz) === 4) || (Math.abs(dz) === 0 && Math.abs(dx) === 4))) {
             for (let p = 1; p <= 4; p++) put(ax + dx, ay + p, az + dz, B.BasaltPillar);
@@ -81,6 +126,7 @@ export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
       for (let dz = -3; dz <= 3; dz++) {
         for (let dx = -3; dx <= 3; dx++) {
           put(ax + dx, ay, az + dz, B.Cobblestone);
+          fillFoundation(ax + dx, ay, az + dz, B.Cobblestone, 8);
           const wall = Math.abs(dx) === 3 || Math.abs(dz) === 3;
           for (let h = 1; h <= 4; h++) {
             if (h === 4) put(ax + dx, ay + h, az + dz, B.Planks);
@@ -99,32 +145,43 @@ export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
       put(ax + 2, ay + 1, az - 2, B.Torch);
       addChest(ax + 2, ay + 1, az + 1, 2, biome);
     } else if (surfaceKind === 'wind_watchtower' && ay >= SEA + 5 && ay < HEIGHT - 22) {
+      const stairPath = [[-2, 1], [-2, 0], [-2, -2], [0, -2], [2, -2], [2, 0], [2, 2], [0, 2]];
       for (let dz = -3; dz <= 3; dz++) {
         for (let dx = -3; dx <= 3; dx++) {
           put(ax + dx, ay, az + dz, B.DeepSlate);
+          fillFoundation(ax + dx, ay, az + dz, B.DeepSlate, 10);
           const edge = Math.abs(dx) === 3 || Math.abs(dz) === 3;
           for (let h = 1; h <= 12; h++) {
             if (h === 12) {
-              put(ax + dx, ay + h, az + dz, B.Cobblestone);
+              const roofHole = dx === 2 && dz >= 0 && dz <= 1;
+              put(ax + dx, ay + h, az + dz, roofHole ? B.Air : B.Cobblestone);
             } else if (edge) {
               const gap = (h === 1 || h === 2) && dx === 0 && dz === 3;
               const arrowSlit = (h === 5 || h === 9) && dx === 0;
               put(ax + dx, ay + h, az + dz, gap || arrowSlit ? B.Air : (Math.abs(dx) === 3 && Math.abs(dz) === 3 ? B.BasaltPillar : B.Cobblestone));
             } else {
-              put(ax + dx, ay + h, az + dz, h === 6 ? B.Planks : B.Air);
+              const midHole = dx === 2 && (dz === -1 || dz === 0);
+              put(ax + dx, ay + h, az + dz, (h === 6 && !midHole) ? B.Planks : B.Air);
             }
           }
         }
       }
+      // 塔內盤旋階梯直達二樓與屋頂風車平台
+      for (let step = 0; step < 11; step++) {
+        const [sx, sz] = stairPath[step % stairPath.length];
+        put(ax + sx, ay + 1 + step, az + sz, B.WoodSlab);
+        if (step > 0) put(ax + sx, ay + step, az + sz, B.Planks);
+      }
       put(ax, ay + 13, az, B.Windmill);
       put(ax + 2, ay + 13, az + 2, B.Lantern);
-      addChest(ax, ay + 7, az, 3, biome);
+      addChest(ax - 1, ay + 7, az - 1, 3, biome);
     } else if (surfaceKind === 'sunken_astrolabe' && ay < SEA - 5) {
       for (let dz = -4; dz <= 4; dz++) {
         for (let dx = -4; dx <= 4; dx++) {
           const d2 = dx * dx + dz * dz;
           if (d2 > 18) continue;
           put(ax + dx, ay, az + dz, B.DeepSlate);
+          fillFoundation(ax + dx, ay, az + dz, B.DeepSlate, 6);
           if (d2 >= 12 && (Math.abs(dx) === 3 || Math.abs(dz) === 3)) {
             for (let p = 1; p <= 4; p++) put(ax + dx, ay + p, az + dz, B.BasaltPillar);
             put(ax + dx, ay + 5, az + dz, B.SeaLanternBlock);
@@ -136,14 +193,15 @@ export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
     }
   }
 
-  // 2. 地下多房試煉迷宮地城（y = 16）
+  // 2. 地下多房試煉迷宮地城（y = 16，含中央主廳、東側寶庫、西側工坊與地表入口豎井）
   const dxD = Math.abs(ox + 8 - anchor.dungeonX);
   const dzD = Math.abs(oz + 8 - anchor.dungeonZ);
-  if (dxD <= 18 && dzD <= 18) {
+  if (dxD <= 22 && dzD <= 22) {
     const { dungeonX, dungeonY, dungeonZ, biome } = anchor;
-    for (let dz = -4; dz <= 4; dz++) {
-      for (let dx = -4; dx <= 4; dx++) {
-        const wall = Math.abs(dx) === 4 || Math.abs(dz) === 4;
+    // 中央主廳 (-5..5 × -5..5)
+    for (let dz = -5; dz <= 5; dz++) {
+      for (let dx = -5; dx <= 5; dx++) {
+        const wall = Math.abs(dx) === 5 || Math.abs(dz) === 5;
         for (let dy = 0; dy <= 5; dy++) {
           if (dy === 0 || dy === 5 || wall) {
             put(dungeonX + dx, dungeonY + dy, dungeonZ + dz, B.DeepSlate);
@@ -153,10 +211,70 @@ export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
         }
       }
     }
-    put(dungeonX - 3, dungeonY + 2, dungeonZ - 3, B.GlowCrystal);
-    put(dungeonX + 3, dungeonY + 2, dungeonZ - 3, B.GlowCrystal);
+    // 東側寶庫 (-2..2 × 6..10) 與西側鍛造間 (-2..2 × -10..-6)
+    for (const side of [-1, 1]) {
+      const startX = side > 0 ? 6 : -10;
+      const endX = side > 0 ? 10 : -6;
+      const doorX = side > 0 ? 5 : -5;
+      for (let dz = -2; dz <= 2; dz++) {
+        for (let dx = startX; dx <= endX; dx++) {
+          const wall = dx === startX || dx === endX || Math.abs(dz) === 2;
+          for (let dy = 0; dy <= 4; dy++) {
+            put(dungeonX + dx, dungeonY + dy, dungeonZ + dz, (dy === 0 || dy === 4 || wall) ? B.DeepSlate : B.Air);
+          }
+        }
+        if (Math.abs(dz) <= 1) {
+          for (let dy = 1; dy <= 3; dy++) put(dungeonX + doorX, dungeonY + dy, dungeonZ + dz, B.Air);
+        }
+      }
+    }
+    // 中廳陳設＋雙房功能台與寶箱
+    put(dungeonX - 4, dungeonY + 2, dungeonZ - 4, B.GlowCrystal);
+    put(dungeonX + 4, dungeonY + 2, dungeonZ - 4, B.GlowCrystal);
     put(dungeonX, dungeonY + 1, dungeonZ, B.ResonanceAltar);
-    addChest(dungeonX, dungeonY + 1, dungeonZ - 2, 4, biome);
+    addChest(dungeonX, dungeonY + 1, dungeonZ - 3, 4, biome);
+    put(dungeonX + 8, dungeonY + 3, dungeonZ, B.SeaLanternBlock);
+    addChest(dungeonX + 9, dungeonY + 1, dungeonZ, 3, biome);
+    put(dungeonX - 8, dungeonY + 1, dungeonZ - 1, B.Kiln);
+    put(dungeonX - 8, dungeonY + 1, dungeonZ + 1, B.ArtisanBench);
+    put(dungeonX - 8, dungeonY + 2, dungeonZ, B.Torch);
+
+    // 北側地表入口階梯豎井（連通地表與 y=16）
+    const shaftZ = dungeonZ - 7;
+    const shaftCol = sampleColFn(dungeonX, shaftZ, seed);
+    if (shaftCol.h > SEA + 2 && shaftCol.h < HEIGHT - 8) {
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const isCore = dx === 0 && dz === 0;
+          for (let y = dungeonY; y <= shaftCol.h; y++) {
+            if (isCore || (dz === 1 && y <= dungeonY + 3)) {
+              put(dungeonX + dx, y, shaftZ + dz, y === dungeonY ? B.DeepSlate : B.Air);
+            } else {
+              put(dungeonX + dx, y, shaftZ + dz, B.DeepSlate);
+            }
+          }
+          // 豎井內旋梯台階
+          if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && !(dx === 0 && dz === 0)) {
+            for (let y = dungeonY + 1; y < shaftCol.h; y++) {
+              const stepPhase = (y - dungeonY) & 3;
+              const match = (stepPhase === 0 && dx === -1 && dz === 0)
+                || (stepPhase === 1 && dx === 0 && dz === -1)
+                || (stepPhase === 2 && dx === 1 && dz === 0)
+                || (stepPhase === 3 && dx === 0 && dz === 1);
+              if (match) put(dungeonX + dx, y, shaftZ + dz, B.Cobblestone);
+            }
+          }
+        }
+      }
+      put(dungeonX, dungeonY + 1, shaftZ + 2, B.Air);
+      put(dungeonX, dungeonY + 2, shaftZ + 2, B.Air);
+      put(dungeonX, dungeonY + 3, shaftZ + 2, B.Air);
+      // 地表入口標誌石柱與燈籠
+      put(dungeonX - 2, shaftCol.h + 1, shaftZ - 1, B.BasaltPillar);
+      put(dungeonX - 2, shaftCol.h + 2, shaftZ - 1, B.Lantern);
+      put(dungeonX + 2, shaftCol.h + 1, shaftZ - 1, B.BasaltPillar);
+      put(dungeonX + 2, shaftCol.h + 2, shaftZ - 1, B.Lantern);
+    }
   }
 
   return chests;

@@ -88,15 +88,15 @@ function paintTilePixel(t, u, v, pack, resolution) {
     rough = 215;
   }
 
-  // 石頭、鵝卵石、深板岩、砂岩、陶瓦
+  // 石頭、鵝卵石、深板岩
   if (t === 3 || t === 10 || t === 15 || t === 16 || t === 26 || t === 27 || t === 28) {
     if (poly) {
-      const diag = Math.abs(u + v - 1.0) < 0.06 || isBorder;
-      delta = diag ? -16 * bevel : ((u + v > 1 ? 6 : -4) + (nLow - 0.5) * 10);
+      const diag = Math.abs(u + v - 1.0) < 0.055 || (t === 10 && isBorder);
+      delta = diag ? -14 * bevel : ((u + v > 1 ? 6 : -4) + (nLow - 0.5) * 10);
     } else {
       const strata = smoothNoise2(u * 0.55, v * 1.8, t * 17 + 5, 6);
       delta = (strata - 0.5) * 24 * stroke + (nFine - 0.5) * 8 * grain;
-      if (isBorder) delta -= 10 * bevel;
+      if (t === 10 && isBorder) delta -= 10 * bevel;
     }
     if (t === 10) {
       const su = (u * 3) % 1, sv = ((v + Math.floor(u * 3) * 0.35) * 3) % 1;
@@ -253,10 +253,20 @@ function paintTilePixel(t, u, v, pack, resolution) {
     delta = t === 17 ? rib * 16 + (nFine > 0.92 ? 32 : 0) : (nLow - 0.5) * 18;
   }
 
-  // 砂岩與陶瓦
+  // 砂岩與陶瓦（柔和沉積沙層，不繪製方框格線）
   if (t === 19 || t === 20 || t === 29) {
-    const band = t === 29 ? Math.sin(v * Math.PI * 8) * 12 : (v > 0.24 && v < 0.32 ? -18 : (nLow - 0.5) * 16);
-    delta = band + (isBorder ? -6 * bevel : 0);
+    if (t === 29) {
+      const waveV = v + smoothNoise2(u, v, 291, 4) * 0.14;
+      const band = Math.sin(waveV * Math.PI * 5) * 14 + (nLow - 0.5) * 10;
+      delta = band;
+      if (Math.sin(waveV * Math.PI * 2.5) > 0.45) {
+        r = clamp(r + 16); g = clamp(g - 4); b = clamp(b - 8);
+      }
+      rough = 185;
+    } else {
+      const band = v > 0.24 && v < 0.32 ? -14 : (nLow - 0.5) * 16;
+      delta = band;
+    }
   }
 
   // 紅磚
@@ -412,11 +422,12 @@ function paintTilePixel(t, u, v, pack, resolution) {
     }
   }
   if (t === 68) {
-    // 溫泉水：乳白氣泡圈
-    if (Math.hypot(u - 0.35, v - 0.42) < 0.12 || Math.hypot(u - 0.68, v - 0.65) < 0.09) {
-      r = 224; g = 250; b = 248;
-    }
-    alpha = 0.85;
+    // 溫泉水：柔和流轉玉霧泉流（無刺眼圓點）
+    const swirl = Math.sin((u * 2.4 + v * 1.8) * Math.PI + nLow * 3.2) * 12;
+    delta = swirl + (nMid - 0.5) * 10;
+    alpha = 0.78;
+    rough = 28;
+    spec = 195;
   }
   if (t === 69) {
     // 黑曜石：紫黑琉璃切面＋晶絲高光
@@ -437,109 +448,140 @@ function paintTilePixel(t, u, v, pack, resolution) {
 
   // Phase 17：原創奇幻生態系方塊 (77..90，柔和水彩／青綠山水筆觸)
   if (t === 77) {
-    // 星螢菌毯頂：柔潤藍青苔草＋纖細菌絲光紋
+    // 星螢菌毯頂：天鵝絨紫藍菌絲毯＋細小星光孢子點綴
     const filament = smoothNoise2(u * 1.5, v * 0.9, 771, 7);
     delta = (filament - 0.5) * 20 * stroke;
-    if (filament > 0.72) {
-      r = 128; g = 188; b = 186;
-      er = 36 * emStrength; eg = 76 * emStrength; eb = 84 * emStrength;
+    if (filament > 0.73 || (nMid > 0.72 && nFine > 0.78)) {
+      r = 128; g = 212; b = 226;
+      er = 44 * emStrength; eg = 96 * emStrength; eb = 118 * emStrength;
     }
     rough = 210;
   }
   if (t === 78) {
-    // 星螢菌毯側：頂部垂覆藍青苔邊
-    const overhang = 0.22 + 0.12 * smoothNoise2(u, 0.2, 781, 8);
+    // 星螢菌毯側：頂部垂覆紫藍菌毯＋暖褐泥壤
+    const overhang = 0.22 + 0.14 * smoothNoise2(u, 0.2, 781, 8);
     if (v < overhang) {
       const topRgb = pack.palette[77];
       r = topRgb[0]; g = topRgb[1]; b = topRgb[2];
       delta = v > overhang - 0.05 ? -8 : 4;
+    } else {
+      const dirtRgb = pack.palette[2];
+      r = dirtRgb[0]; g = dirtRgb[1]; b = dirtRgb[2];
+      delta = (nMid - 0.5) * 18;
     }
   }
   if (t === 79) {
-    // 星螢蕈柄：溫潤珠貝縱紋
+    // 星螢蕈柄：溫潤絲質淡紫珠貝縱紋
     delta = Math.sin(u * Math.PI * 6) * 5 + (nLow - 0.5) * 10;
   }
   if (t === 80) {
-    // 星螢蕈蓋：柔和漸層靛藍與薄青微光邊緣（不帶刺眼圓斑）
+    // 星螢蕈蓋：深邃紫羅蘭傘面＋柔散星芒孢子（不繪方框硬邊）
     const glowWave = smoothNoise2(u, v, 803, 5);
-    const rim = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) * 2;
-    delta = (glowWave - 0.5) * 18 * stroke + (rim > 0.78 ? 10 : 0);
-    if (glowWave > 0.62 || rim > 0.80) {
-      er = 34 * emStrength; eg = 74 * emStrength; eb = 104 * emStrength;
+    const starSpore = glowWave > 0.66 && nFine > 0.84;
+    delta = (glowWave - 0.5) * 18 * stroke;
+    if (starSpore) {
+      r = 152; g = 226; b = 244;
+      er = 84 * emStrength; eg = 136 * emStrength; eb = 186 * emStrength;
+    } else if (glowWave > 0.64) {
+      er = 28 * emStrength; eg = 62 * emStrength; eb = 98 * emStrength;
     }
-    rough = 145; spec = 70;
+    rough = 155; spec = 65;
   }
-  if (t === 81 || t === 82) {
-    // 六角玄武晶柱：沉穩火山青灰縱稜與石框
-    const groove = Math.abs((u * 3) % 1 - 0.5) < 0.07;
-    if (groove || isBorder) delta = -14 * bevel;
-    rough = 165; spec = 55;
+  if (t === 81) {
+    // 六角玄武晶柱側：立體火山岩柱縱槽紋理（無方框網格）
+    const colWave = Math.cos(u * Math.PI * 6);
+    const groove = Math.abs(((u * 3) % 1) - 0.5) < 0.06;
+    delta = groove ? -16 * bevel : colWave * 10 * bevel + (nLow - 0.5) * 10;
+    rough = 160; spec = 62;
+  }
+  if (t === 82) {
+    // 六角玄武晶柱頂：無縫蜂巢六角岩柱頂面與解理暗縫
+    let d1 = 9, d2 = 9;
+    for (let ry = -1; ry <= 2; ry++) {
+      for (let cx = -1; cx <= 2; cx++) {
+        const hx = cx * 0.5 + (ry & 1 ? 0.25 : 0);
+        const hy = ry * 0.5;
+        const dd = Math.hypot(u - hx, v - hy);
+        if (dd < d1) { d2 = d1; d1 = dd; }
+        else if (dd < d2) d2 = dd;
+      }
+    }
+    const hexSeam = (d2 - d1) < 0.048;
+    delta = hexSeam ? -18 * bevel : (0.26 - d1) * 20 + (nLow - 0.5) * 10;
+    rough = 145; spec = 80;
   }
   if (t === 83) {
-    // 浮空磁晶岩：溫潤石灰岩夾帶纖細玉青晶絲
-    const vein = Math.abs(u - v) < 0.045 || Math.abs(u + v - 1.15) < 0.035;
+    // 浮空磁晶岩：沉穩青靛岩層夾帶柔弧青光晶脈（無生硬十字）
+    const strata = smoothNoise2(u * 0.7, v * 1.6, 831, 6);
+    const vein = Math.abs(Math.sin((u * 1.4 + v * 0.9) * Math.PI * 2 + nLow * 1.6)) < 0.075 && nMid > 0.44;
+    delta = (strata - 0.5) * 20;
     if (vein) {
-      r = 122; g = 196; b = 188;
-      er = 28 * emStrength; eg = 82 * emStrength; eb = 84 * emStrength;
+      r = 112; g = 204; b = 198;
+      er = 32 * emStrength; eg = 92 * emStrength; eb = 96 * emStrength;
     }
     rough = 175; spec = 65;
   }
   if (t === 84) {
-    // 結晶琉璃鹽：大尺度多角結晶鹽盤龜裂，平滑護眼不閃爍
+    // 結晶琉璃鹽：柔白琉璃鹽盤多角紋理＋微光結晶閃點
     const pan = smoothNoise2(u, v, 841, 4);
-    const seam = Math.abs(pan - 0.52) < 0.038;
-    delta = seam ? -12 : (pan - 0.5) * 10;
-    rough = 42; spec = 200;
+    const seam = Math.abs(pan - 0.52) < 0.032;
+    delta = seam ? -10 : (pan - 0.5) * 10 + (nFine > 0.94 ? 14 : 0);
+    rough = 42; spec = 205;
   }
   if (t === 85) {
-    // 古代海晶燈：沉實石刻窗格與柔和翠玉內光
-    const inner = Math.abs(u - 0.5) < 0.34 && Math.abs(v - 0.5) < 0.34;
-    if (inner) {
-      er = 68 * emStrength; eg = 164 * emStrength; eb = 152 * emStrength;
-      rough = 55; spec = 165;
-    } else delta = -18 * bevel;
+    // 古代海晶燈：雕花海晶菱格紋框架與溫潤翠玉核心光輝
+    const lattice = Math.abs(Math.abs(u - 0.5) + Math.abs(v - 0.5) - 0.58) < 0.065 || edgeDist < 0.12;
+    if (!lattice) {
+      er = 74 * emStrength; eg = 172 * emStrength; eb = 160 * emStrength;
+      rough = 52; spec = 170;
+    } else {
+      delta = -18 * bevel;
+    }
   }
   if (t === 86) {
-    // 緋紅竹竿：立體圓柱陰影＋溫雅淡米色竹節環
-    const cyl = Math.cos((u - 0.5) * Math.PI) * 14 - 4;
+    // 緋紅竹竿：朱紅漆竹圓柱陰影＋溫雅金赭竹節環
+    const cyl = Math.cos((u - 0.5) * Math.PI) * 16 - 4;
     const node = Math.abs(((v + 0.16) * 3) % 1 - 0.5) < 0.06;
-    if (node) { r = 196; g = 162; b = 132; delta = -6; }
+    if (node) { r = 214; g = 178; b = 118; delta = -6; }
     else delta = cyl + (nLow - 0.5) * 10;
     rough = 150; spec = 60;
   }
   if (t === 87) {
-    // 緋紅竹葉：採柔潤團簇剪影＋暖楓漸層，消除雜訊噪點
+    // 緋紅竹葉：秋楓朱紅葉簇剪影＋葉尖暖金微光（不壓方框邊）
     const cluster = smoothNoise2(u, v, 871, 6);
     const curl = Math.sin((u + v) * Math.PI * 3.5) * 0.08 + Math.cos((u - v) * Math.PI * 3.5) * 0.06;
     const leafMask = cluster + curl;
-    if (leafMask < 0.31) {
+    if (leafMask < 0.30) {
       alpha = 0;
     } else {
-      delta = (leafMask - 0.55) * 34 * stroke + (isBorder ? -6 : 0);
+      delta = (leafMask - 0.55) * 36 * stroke;
+      if (leafMask > 0.76) { r = clamp(r + 22); g = clamp(g + 28); b = clamp(b - 10); }
     }
     height = leafMask * 210;
   }
   if (t === 88 || t === 89) {
-    // 琥珀古木：深栗樹皮紋理與金黃樹脂細脈
+    // 琥珀古木：深栗縱向古木樹皮＋金黃松脂細脈
     if (t === 88) {
-      const bark = smoothNoise2(u * 2.4, v * 0.5, 881, 7);
-      delta = (bark - 0.5) * 26 * stroke;
-      if (bark > 0.78) { r = 198; g = 136; b = 56; }
+      const bark = smoothNoise2(u * 2.6, v * 0.48, 881, 7);
+      delta = (bark - 0.5) * 28 * stroke + Math.sin(u * Math.PI * 8) * 5;
+      if (bark > 0.77) { r = 208; g = 142; b = 54; }
     } else {
       const distC = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) * 2;
       delta = distC > 0.82 ? -12 : Math.sin(distC * Math.PI * 6) * 10;
     }
   }
   if (t === 90) {
-    // 古代琥珀塊：溫潤半透蜜蠟漸層與柔和金邊
+    // 古代琥珀塊：蜜蠟透光漸層與封存金芒（無方框死線）
     const radial = Math.hypot(u - 0.5, v - 0.5);
-    const glint = radial < 0.24 || isBorder;
-    if (glint) { er = 128 * emStrength; eg = 82 * emStrength; eb = 22 * emStrength; }
-    delta = (0.4 - radial) * 22;
-    rough = 48; spec = 210;
+    const inner = smoothNoise2(u, v, 901, 5);
+    delta = (0.45 - radial) * 26 + (nFine > 0.96 ? 18 : 0);
+    if (radial < 0.32 || inner > 0.65) {
+      er = 128 * emStrength; eg = 82 * emStrength; eb = 22 * emStrength;
+    }
+    rough = 46; spec = 215;
   }
 
-  // Phase 18：三大原創異界維度方塊 (91..98)
+  // Phase 18：三大原創異界維度方塊 (91..99)
   if (t === 91) {
     // 雲穹青金草：青綠夾淡金柔潤草瓣筆觸
     const tuft = smoothNoise2(u * 1.4, v * 0.8, 911, 7);
@@ -549,7 +591,7 @@ function paintTilePixel(t, u, v, pack, resolution) {
   if (t === 92 || t === 93) {
     // 雲穹白石 & 天穹秘銀礦
     const marble = smoothNoise2(u * 0.6, v * 1.5, 921, 6);
-    delta = (marble - 0.5) * 18 + (isBorder ? -8 * bevel : 0);
+    delta = (marble - 0.5) * 18;
     if (t === 93 && (Math.hypot(u - 0.34, v - 0.38) < 0.14 || Math.hypot(u - 0.70, v - 0.64) < 0.13)) {
       r = 126; g = 236; b = 226;
       er = 54 * emStrength; eg = 132 * emStrength; eb = 132 * emStrength;
@@ -584,6 +626,21 @@ function paintTilePixel(t, u, v, pack, resolution) {
     alpha = 0.78;
     er = 92 * emStrength; eg = 176 * emStrength; eb = 224 * emStrength;
     rough = 24; spec = 240;
+  }
+  if (t === 99) {
+    // 雲穹青金草側：青金柔草垂覆＋雲穹白石岩底
+    const overhang = 0.24 + 0.14 * smoothNoise2(u, 0.2, 991, 8);
+    if (v < overhang) {
+      const topRgb = pack.palette[91];
+      r = topRgb[0]; g = topRgb[1]; b = topRgb[2];
+      delta = v > overhang - 0.05 ? -8 : 6;
+      if (nMid > 0.72) { r = clamp(r + 18); g = clamp(g + 12); }
+    } else {
+      const stoneRgb = pack.palette[92];
+      r = stoneRgb[0]; g = stoneRgb[1]; b = stoneRgb[2];
+      delta = (smoothNoise2(u * 0.6, v * 1.5, 921, 6) - 0.5) * 18;
+      if (v > overhang && v < overhang + 0.06) delta -= 10;
+    }
   }
 
   return {

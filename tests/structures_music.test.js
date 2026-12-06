@@ -6,7 +6,7 @@ import { itemOf } from '../src/items.js';
 import { seedOf } from '../src/noise.js';
 import { World } from '../src/world.js';
 import { generate, sampleColumn } from '../src/worldgen.js';
-import { REGION_CHUNKS } from '../src/structures.js';
+import { REGION_CHUNKS, findNearestStructure } from '../src/structures.js';
 import { generateChestLoot } from '../src/loot.js';
 import { MusicEngine } from '../src/music.js';
 
@@ -133,4 +133,12 @@ test('MusicEngine 依高度／水域／天候／晝夜偵測心情且在 Node �
     }
   }
   assert.equal(seen.size, 21);
+
+  // findNearestStructure 回傳真實遺跡座標，且對應區塊內確實有對應結構方塊
+  const clue = findNearestStructure(12, 12, s, sampleColumn);
+  assert.ok(clue && typeof clue.x === 'number' && typeof clue.z === 'number' && typeof clue.type === 'string');
+  const clueChunk = generate(chunkCoord(clue.x), chunkCoord(clue.z), s);
+  const lx = clue.x - clueChunk.cx * SIZE, lz = clue.z - clueChunk.cz * SIZE;
+  const centerBlock = clueChunk.blocks[lx + (lz << 4) + (clue.y << 8)];
+  assert.notEqual(centerBlock, B.Air, `findNearestStructure(${clue.type}) 中心應包含實際結構方塊`);
 });

@@ -145,19 +145,10 @@ function surfaceBlock(col, wx, y, wz, s) {
   }
   if (biome === 'taiga') return y === h ? B.Snow : y >= h - 3 ? B.Dirt : B.Stone;
   if (biome === 'luminescent_mycelia') return y === h ? B.MyceliumGrass : y >= h - 3 ? B.Dirt : B.Stone;
-  if (biome === 'basalt_prism_coast') {
-    if (y === h && hash(wx, wz, s ^ 0x6123) > 0.965) return B.GlowCrystal;
-    return y >= h - 4 ? B.BasaltHex : B.Stone;
-  }
+  if (biome === 'basalt_prism_coast') return y >= h - 4 ? B.BasaltHex : B.Stone;
   if (biome === 'wind_spires') return y === h && y > 122 ? B.Snow : y >= h - 2 ? B.FloatStone : B.Stone;
-  if (biome === 'glass_salt_flats') {
-    if (y === h && hash(wx, wz, s ^ 0x8811) > 0.93) return B.Glass;
-    return y >= h - 2 ? B.SaltCrust : y >= h - 5 ? B.Sandstone : B.Stone;
-  }
-  if (biome === 'sunken_ruins') {
-    if (y === h && hash(wx, wz, s ^ 0x7142) > 0.94) return B.SeaLanternBlock;
-    return y >= h - 2 ? B.DeepSlate : B.Stone;
-  }
+  if (biome === 'glass_salt_flats') return y >= h - 2 ? B.SaltCrust : y >= h - 5 ? B.Sandstone : B.Stone;
+  if (biome === 'sunken_ruins') return y >= h - 2 ? B.DeepSlate : B.Stone;
   return y === h ? B.Grass : y >= h - 3 ? B.Dirt : B.Stone;
 }
 
@@ -220,23 +211,71 @@ export function generate(cx, cz, s) {
 
         blocks[index(x, y, z)] = b;
       }
+    }
+  }
+
+  const colH = (nx, nz) => (nx >= 0 && nx < SIZE && nz >= 0 && nz < SIZE)
+    ? cols[nz * SIZE + nx].h
+    : sampleColumn(ox + nx, oz + nz, s).h;
+  const isFlatPool = (px, pz, curH) =>
+    colH(px + 1, pz) >= curH && colH(px - 1, pz) >= curH && colH(px, pz + 1) >= curH && colH(px, pz - 1) >= curH;
+
+  for (let z = 0; z < SIZE; z++) {
+    for (let x = 0; x < SIZE; x++) {
+      const wx = ox + x, wz = oz + z;
+      const col = cols[z * SIZE + x];
+      const { h } = col;
 
       if (col.biome === 'wind_spires') {
         const skyIsland = fbm2(wx, wz, s ^ 0x9931, 34, 2);
-        if (skyIsland > 0.67) {
-          const iy = Math.min(HEIGHT - 12, Math.max(h + 18, 128));
-          const thick = 1 + Math.floor((skyIsland - 0.67) * 16);
+        if (skyIsland > 0.665) {
+          const lift = skyIsland - 0.665;
+          const iy = Math.min(HEIGHT - 12, Math.max(h + 18, 126 + Math.floor(lift * 28)));
+          const thick = Math.max(1, Math.floor(lift * 32));
           for (let dy = -thick; dy <= 0; dy++) {
             const yy = iy + dy;
             if (yy >= 2 && yy < HEIGHT - 1) {
-              blocks[index(x, yy, z)] = dy === 0 ? (skyIsland > 0.78 ? B.GlowCrystal : B.Grass) : B.FloatStone;
+              blocks[index(x, yy, z)] = dy === 0 ? B.AetherGrass : (dy <= -thick + 1 ? B.FloatStone : B.Stone);
             }
           }
+          if (lift > 0.11 && iy - thick - 1 >= 3) blocks[index(x, iy - thick - 1, z)] = B.GlowCrystal;
+          if (iy + 1 < HEIGHT - 1 && hash(wx, wz, s ^ 0x9941) > 0.94) blocks[index(x, iy + 1, z)] = B.WildFlower;
         }
       } else if (col.biome === 'crimson_bamboo' && h >= SEA + 5) {
-        if (fbm2(wx, wz, s ^ 0x51c2, 22, 2) > 0.74) {
+        const pool = fbm2(wx, wz, s ^ 0x51c2, 22, 2);
+        if (pool > 0.73 && isFlatPool(x, z, h)) {
           blocks[index(x, h, z)] = B.HotSpring;
           blocks[index(x, h - 1, z)] = B.Stone;
+        } else if (pool > 0.68 && pool <= 0.73) {
+          blocks[index(x, h, z)] = hash(wx, wz, s ^ 0x912) > 0.45 ? B.Cobblestone : B.Stone;
+        }
+      } else if (col.biome === 'glass_salt_flats' && h >= SEA + 3) {
+        const brine = fbm2(wx, wz, s ^ 0x8811, 24, 2);
+        if (brine > 0.74 && isFlatPool(x, z, h)) {
+          blocks[index(x, h, z)] = B.Water;
+          blocks[index(x, h - 1, z)] = B.SaltCrust;
+        } else if (hash(wx, wz, s ^ 0x8822) > 0.994 && h + 3 < HEIGHT - 2) {
+          blocks[index(x, h + 1, z)] = B.SaltCrust;
+          blocks[index(x, h + 2, z)] = B.SaltCrust;
+          blocks[index(x, h + 3, z)] = B.Glass;
+        }
+      } else if (col.biome === 'basalt_prism_coast' && h >= SEA - 1 && h <= SEA + 7) {
+        const qx = Math.floor(wx / 2), qz = Math.floor(wz / 2);
+        const tierH = Math.floor(hash(qx, qz, s ^ 0x6123) * 4);
+        for (let dy = 1; dy <= tierH && h + dy < HEIGHT - 2; dy++) {
+          blocks[index(x, h + dy, z)] = B.BasaltHex;
+        }
+        if (tierH >= 3 && (wx & 1) === 0 && (wz & 1) === 0 && hash(qx, qz, s ^ 0x6199) > 0.72 && h + tierH < HEIGHT - 2) {
+          blocks[index(x, h + tierH, z)] = B.GlowCrystal;
+        }
+      } else if (col.biome === 'sunken_ruins' && h < SEA - 6) {
+        const ruinF = fbm2(wx, wz, s ^ 0x7142, 18, 2);
+        if (ruinF > 0.76) {
+          const rh = ruinF > 0.83 ? 3 : 2;
+          for (let dy = 1; dy <= rh && h + dy < SEA - 2; dy++) {
+            const topBeacon = dy === rh && hash(wx, wz, s ^ 0x7155) > 0.78;
+            blocks[index(x, h + dy, z)] = topBeacon ? B.SeaLanternBlock : ((wx ^ wz) & 1 ? B.BasaltPillar : B.DeepSlate);
+          }
         }
       }
     }
@@ -258,8 +297,8 @@ export function generate(cx, cz, s) {
     }
   };
 
-  for (let z = -3; z < SIZE + 3; z++) {
-    for (let x = -3; x < SIZE + 3; x++) {
+  for (let z = -4; z < SIZE + 4; z++) {
+    for (let x = -4; x < SIZE + 4; x++) {
       const wx = ox + x, wz = oz + z;
       const inChunk = x >= 0 && x < SIZE && z >= 0 && z < SIZE;
       if (!inChunk && hash(wx, wz, s ^ 0x9e3779b9) <= 0.955) continue;
@@ -328,24 +367,41 @@ export function generate(cx, cz, s) {
       if (kind === 'star_shroom') {
         const th = 5 + Math.floor(r1 * 4);
         for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.StarShroomStem);
-        placeCanopy(x, col.h + th, z, [[1, 1], [0, 3], [-1, 3]], B.StarShroomCap);
+        placeCanopy(x, col.h + th + 2, z, [[0, 1]], B.StarShroomCap);
+        placeCanopy(x, col.h + th + 1, z, [[0, 2]], B.StarShroomCap);
+        for (let dz = -3; dz <= 3; dz++) {
+          for (let dx = -3; dx <= 3; dx++) {
+            const d2 = dx * dx + dz * dz;
+            if (d2 >= 4 && d2 <= 10) set(x + dx, col.h + th, z + dz, B.StarShroomCap);
+          }
+        }
         continue;
       }
 
       if (kind === 'crimson_bamboo') {
-        const th = 10 + Math.floor(r1 * 7);
+        const th = 9 + Math.floor(r1 * 7);
         for (let y = 1; y <= th; y++) set(x, col.h + y, z, B.CrimsonBamboo);
         placeCanopy(x, col.h + th, z, [[1, 0], [0, 1], [-1, 1]], B.CrimsonLeaves);
         continue;
       }
 
       if (kind === 'amber_mega') {
-        const th = 14 + Math.floor(r1 * 9);
-        const midY = Math.floor(th / 2);
-        for (let y = 1; y <= th; y++) {
-          set(x, col.h + y, z, y === midY && hash(wx, wz, s ^ 0x421) > 0.45 ? B.AmberBlock : B.AmberLog);
+        const th = 14 + Math.floor(r1 * 8);
+        const midY = Math.floor(th * 0.55);
+        for (let y = 0; y <= th; y++) {
+          for (const [ox0, oz0] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+            const isHeart = y >= midY - 1 && y <= midY + 1 && ox0 === 0 && oz0 === 0 && hash(wx, wz, s ^ 0x421) > 0.35;
+            set(x + ox0, col.h + y, z + oz0, isHeart ? B.AmberBlock : B.AmberLog);
+          }
         }
-        placeCanopy(x, col.h + th, z, [[2, 1], [1, 3], [0, 3], [-1, 3], [-2, 2]], B.Leaves);
+        for (const [rx, rz] of [[-1, 0], [2, 0], [0, -1], [0, 2]]) {
+          set(x + rx, col.h + 1, z + rz, B.AmberLog);
+          set(x + rx, col.h, z + rz, B.AmberLog);
+        }
+        set(x + 2, col.h + th - 3, z, B.AmberBlock);
+        set(x - 1, col.h + th - 4, z + 1, B.AmberBlock);
+        placeCanopy(x, col.h + th, z, [[2, 2], [1, 4], [0, 4], [-1, 3]], B.Leaves);
+        placeCanopy(x + 1, col.h + th - 1, z + 1, [[1, 3], [0, 3]], B.CrimsonLeaves);
         continue;
       }
 

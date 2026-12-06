@@ -45,14 +45,14 @@ test('validateCustomPack 與 resolvePack 嚴格驗證並支援匯出範本 round
   const edited = JSON.parse(tpl);
   edited.name = '  My Watercolor  ';
   edited.resolution = 16;
-  edited.paletteOverrides = { 0: [250, 120, 999], 99: [1, 2, 3] };
+  edited.paletteOverrides = { 0: [250, 120, 999], 999: [1, 2, 3] };
   edited.brush.emissive = 5;
   const check2 = validateCustomPack(edited);
   assert.equal(check2.ok, true);
   assert.equal(check2.pack.name, 'My Watercolor');
   assert.equal(check2.pack.resolution, 16);
   assert.deepEqual(check2.pack.paletteOverrides[0], [250, 120, 255]);
-  assert.equal(check2.pack.paletteOverrides[99], undefined);
+  assert.equal(check2.pack.paletteOverrides[999], undefined);
   assert.equal(check2.pack.brush.emissive, 2.0);
 
   const resolved = resolvePack('custom', check2.pack);

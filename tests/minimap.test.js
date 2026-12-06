@@ -57,8 +57,8 @@ function makeMockCanvas(width = 128, height = 128) {
   };
 }
 
-test('blockMapColor 覆蓋所有 36 種方塊且符合視覺語意', () => {
-  assert.equal(BLOCKS.length, 36);
+test('blockMapColor 覆蓋所有 36+ 種方塊且符合視覺語意', () => {
+  assert.ok(BLOCKS.length >= 56);
   for (const blk of BLOCKS) {
     const rgb = blockMapColor(blk.id);
     assert.equal(rgb.length, 3, `方塊 ${blk.key} 應回傳 RGB 三元組`);

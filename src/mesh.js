@@ -1,12 +1,12 @@
-// 區塊網格化：壓縮頂點（Int16 位置、Uint8 UV/CTM/旋轉/顏色/四通道光照、Uint16/32 索引）＋ AO（純邏輯，不碰 DOM）。
+// 區塊網格化：壓縮頂點（Int16 位置、Uint8 UV/CTM/旋轉/顏色/四通道光照、Uint16/32 索引）＋ 非方塊幾何（半磚/階梯/柱/柵/門/植物）＋ AO（純邏輯，不碰 DOM）。
 import { SIZE, HEIGHT, B, key, index } from './constants.js';
 import { hash } from './noise.js';
-import { blockOf, isOpaque, blockTile } from './blocks.js';
+import { blockOf, isOpaque, isSolid, blockTile, blockShape } from './blocks.js';
 import { unpackSky, unpackR, unpackG, unpackB, blockEmission } from './lighting.js';
 
 export const TILE = 16;
 export const ATLAS_COLS = 8;
-export const ATLAS_ROWS = 6;
+export const ATLAS_ROWS = 12;
 
 const AO_CURVE = [0.48, 0.66, 0.83, 1.0];
 
@@ -15,7 +15,7 @@ const ROTATE_ALL_FACES = new Set([
 ]);
 
 const SWAY_BLOCKS = new Set([
-  B.Leaves, B.SpruceLeaves, B.JungleLeaves, B.BirchLeaves, B.CherryLeaves,
+  B.Leaves, B.SpruceLeaves, B.JungleLeaves, B.BirchLeaves, B.CherryLeaves, B.WildFlower,
 ]);
 
 // CCW as viewed from the exterior; four vertices per visible face.
@@ -40,6 +40,70 @@ function finishBucket(b) {
     light: new Uint8Array(b.lt),
     indices: b.n <= 65535 ? new Uint16Array(b.ind) : new Uint32Array(b.ind),
   };
+}
+
+function pushSubBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, blkId, shadeSeed, packedLight, selfEm, hi4 = 0) {
+  const ltBytes = packedLight === null
+    ? [255, 0, 0, 0]
+    : [
+        Math.min(255, Math.round(unpackSky(packedLight) * 17)),
+        Math.min(255, Math.round(Math.max(unpackR(packedLight), selfEm ? selfEm[0] : 0) * 17)),
+        Math.min(255, Math.round(Math.max(unpackG(packedLight), selfEm ? selfEm[1] : 0) * 17)),
+        Math.min(255, Math.round(Math.max(unpackB(packedLight), selfEm ? selfEm[2] : 0) * 17)),
+      ];
+
+  for (let f = 0; f < 6; f++) {
+    const { v, light } = F[f];
+    const t = blockTile(blkId, f);
+    const cByte = Math.max(0, Math.min(255, Math.round(light * shadeSeed * 255)));
+    const n = bucket.n;
+    for (let j = 0; j < 4; j++) {
+      const q = v[j];
+      const px = q[0] ? x1 : x0;
+      const py = q[1] ? y1 : y0;
+      const pz = q[2] ? z1 : z0;
+      bucket.p.push(Math.round((bx + px) * 10), Math.round((by + py) * 10), Math.round((bz + pz) * 10));
+      const u = j === 1 || j === 2 ? 1 : 0, vv = j >= 2 ? 1 : 0;
+      bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0) | (hi4 << 4));
+      bucket.co.push(cByte, cByte, cByte);
+      bucket.lt.push(ltBytes[0], ltBytes[1], ltBytes[2], ltBytes[3]);
+    }
+    bucket.ind.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    bucket.n += 4;
+  }
+}
+
+function pushCrossQuad(bucket, bx, by, bz, blkId, shadeSeed, packedLight, hi4 = 1) {
+  const t = blockTile(blkId, 0);
+  const cByte = Math.max(0, Math.min(255, Math.round(0.95 * shadeSeed * 255)));
+  const ltBytes = packedLight === null
+    ? [255, 0, 0, 0]
+    : [
+        Math.min(255, Math.round(unpackSky(packedLight) * 17)),
+        Math.min(255, Math.round(unpackR(packedLight) * 17)),
+        Math.min(255, Math.round(unpackG(packedLight) * 17)),
+        Math.min(255, Math.round(unpackB(packedLight) * 17)),
+      ];
+  const quads = [
+    [[0.15, 0, 0.15], [0.85, 0, 0.85], [0.85, 0.9, 0.85], [0.15, 0.9, 0.15]],
+    [[0.85, 0, 0.15], [0.15, 0, 0.85], [0.15, 0.9, 0.85], [0.85, 0.9, 0.15]],
+  ];
+  for (const pts of quads) {
+    for (const rev of [false, true]) {
+      const n = bucket.n;
+      const ord = rev ? [pts[3], pts[2], pts[1], pts[0]] : pts;
+      for (let j = 0; j < 4; j++) {
+        bucket.p.push(Math.round((bx + ord[j][0]) * 10), Math.round((by + ord[j][1]) * 10), Math.round((bz + ord[j][2]) * 10));
+        const u = j === 1 || j === 2 ? 1 : 0;
+        const vv = rev ? (j < 2 ? 1 : 0) : (j >= 2 ? 1 : 0);
+        bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0) | (hi4 << 4));
+        bucket.co.push(cByte, cByte, cByte);
+        bucket.lt.push(ltBytes[0], ltBytes[1], ltBytes[2], ltBytes[3]);
+      }
+      bucket.ind.push(n, n + 1, n + 2, n, n + 2, n + 3);
+      bucket.n += 4;
+    }
+  }
 }
 
 export function meshChunk(w, c) {
@@ -77,11 +141,58 @@ export function meshChunk(w, c) {
   for (let y = 0; y < maxY; y++) {
     for (let z = 0; z < SIZE; z++) {
       for (let x = 0; x < SIZE; x++) {
-        const b = c.blocks[index(x, y, z)];
+        const idx = index(x, y, z);
+        const b = c.blocks[idx];
         if (!b) continue;
         const info = blockOf(b);
+        const shape = blockShape(b);
         const isLiquid = info.render === 'liquid' || info.render === 'translucent';
         const bucket = isLiquid ? wat : opq;
+        const shadeSeed = .92 + .08 * hash(ox + x, oz + z, w.seed ^ y);
+        const selfEm = blockEmission(b);
+
+        if (shape !== 'cube') {
+          const meta = c.meta ? c.meta[idx] : 0;
+          const cellLt = hasChunkLight ? lightAt(x, y, z, 0xf000) : null;
+          if (shape === 'slab') {
+            const topHalf = (meta & 1) !== 0;
+            pushSubBox(bucket, x, y, z, 0, topHalf ? 0.5 : 0, 0, 1, topHalf ? 1 : 0.5, 1, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'stairs') {
+            pushSubBox(bucket, x, y, z, 0, 0, 0, 1, 0.5, 1, b, shadeSeed, cellLt, selfEm);
+            const dir = meta & 3;
+            const sBox = dir === 0 ? [0.5, 0.5, 0, 1, 1, 1] : dir === 1 ? [0, 0.5, 0, 0.5, 1, 1] : dir === 2 ? [0, 0.5, 0.5, 1, 1, 1] : [0, 0.5, 0, 1, 1, 0.5];
+            pushSubBox(bucket, x, y, z, sBox[0], sBox[1], sBox[2], sBox[3], sBox[4], sBox[5], b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'pillar') {
+            pushSubBox(bucket, x, y, z, 0.15, 0, 0.15, 0.85, 1.0, 0.85, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'fence') {
+            pushSubBox(bucket, x, y, z, 0.38, 0, 0.38, 0.62, 1.0, 0.62, b, shadeSeed, cellLt, selfEm);
+            if (isSolid(at(x + 1, y, z))) pushSubBox(bucket, x, y, z, 0.62, 0.38, 0.44, 1.0, 0.82, 0.56, b, shadeSeed, cellLt, selfEm);
+            if (isSolid(at(x - 1, y, z))) pushSubBox(bucket, x, y, z, 0.0, 0.38, 0.44, 0.38, 0.82, 0.56, b, shadeSeed, cellLt, selfEm);
+            if (isSolid(at(x, y, z + 1))) pushSubBox(bucket, x, y, z, 0.44, 0.38, 0.62, 0.56, 0.82, 1.0, b, shadeSeed, cellLt, selfEm);
+            if (isSolid(at(x, y, z - 1))) pushSubBox(bucket, x, y, z, 0.44, 0.38, 0.0, 0.56, 0.82, 0.38, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'door') {
+            const opened = (meta & 4) !== 0;
+            if (opened) pushSubBox(bucket, x, y, z, 0, 0, 0, 0.18, 1.0, 1.0, b, shadeSeed, cellLt, selfEm);
+            else pushSubBox(bucket, x, y, z, 0, 0, 0, 1.0, 1.0, 0.18, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'trapdoor') {
+            const opened = (meta & 4) !== 0;
+            if (opened) pushSubBox(bucket, x, y, z, 0, 0, 0, 1.0, 1.0, 0.18, b, shadeSeed, cellLt, selfEm);
+            else pushSubBox(bucket, x, y, z, 0, 0, 0, 1.0, 0.18, 1.0, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'cross_plant') {
+            pushCrossQuad(bucket, x, y, z, b, shadeSeed, cellLt, 1);
+          } else if (shape === 'torch') {
+            pushSubBox(bucket, x, y, z, 0.42, 0, 0.42, 0.58, 0.68, 0.58, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'lantern') {
+            pushSubBox(bucket, x, y, z, 0.25, 0.05, 0.25, 0.75, 0.72, 0.75, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'campfire') {
+            pushSubBox(bucket, x, y, z, 0.1, 0, 0.2, 0.9, 0.32, 0.8, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'sign') {
+            pushSubBox(bucket, x, y, z, 0.44, 0, 0.44, 0.56, 0.52, 0.56, b, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.08, 0.46, 0.43, 0.92, 0.94, 0.57, b, shadeSeed, cellLt, selfEm);
+          }
+          continue;
+        }
+
         const lowerTop = b === B.Water && at(x, y + 1, z) !== B.Water;
 
         let waterDepth = 0;
@@ -110,7 +221,7 @@ export function meshChunk(w, c) {
           }
 
           const t = blockTile(b, f);
-          const shade = light * (.92 + .08 * hash(ox + x, oz + z, w.seed ^ y));
+          const shade = light * shadeSeed;
           const rot = (shouldRotateBase || (isGrassTop && f === 2))
             ? (Math.floor(hash(ox + x, oz + z, (y * 7 + f) ^ w.seed) * 4) & 3)
             : 0;
@@ -130,7 +241,6 @@ export function meshChunk(w, c) {
             hi4 = waterDepth & 15;
           }
 
-          const selfEm = blockEmission(b);
           const airLight = hasChunkLight ? lightAt(nx, ny, nz, 0xf000) : 0xf000;
           const aoVals = [1, 1, 1, 1];
           for (let j = 0; j < 4; j++) {

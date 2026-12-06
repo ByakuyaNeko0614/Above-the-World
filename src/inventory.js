@@ -1,6 +1,6 @@
-// 物品欄與合成系統（純邏輯，不碰 DOM）。
+// 物品欄管理：支援方塊 (1..999) 與獨立道具/裝備 (1000+)、耐久度、詞條與舊版簡易合成配方保留（純邏輯，不碰 DOM）。
 import { B } from './constants.js';
-import { blockOf } from './blocks.js';
+import { itemOf, isValidEntryId, entryMaxStack } from './items.js';
 
 export const INV_SIZE = 36;
 export const MAX_STACK = 64;
@@ -17,41 +17,68 @@ export const RECIPES = Object.freeze([
   Object.freeze({ id: 'bricks_clay',    name: '紅磚 ×2（黏土）',     out: [B.Bricks, 2],     cost: [[B.Clay, 2], [B.CoalOre, 1]] }),
   Object.freeze({ id: 'terracotta_clay',name: '陶瓦 ×4',             out: [B.Terracotta, 4], cost: [[B.Clay, 2], [B.RedSand, 2]] }),
   Object.freeze({ id: 'stone',          name: '石頭 ×2',             out: [B.Stone, 2],      cost: [[B.Cobblestone, 4]] }),
-  Object.freeze({ id: 'sand_gravel',   name: '沙子 ×1',             out: [B.Sand, 1],      cost: [[B.Gravel, 2]] }),
-  Object.freeze({ id: 'ice_snow',      name: '冰 ×1',               out: [B.Ice, 1],       cost: [[B.Snow, 4]] }),
+  Object.freeze({ id: 'sand_gravel',    name: '沙子 ×1',             out: [B.Sand, 1],       cost: [[B.Gravel, 2]] }),
+  Object.freeze({ id: 'ice_snow',       name: '冰 ×1',               out: [B.Ice, 1],        cost: [[B.Snow, 4]] }),
 ]);
 
 export function createInventory() {
   return Array(INV_SIZE).fill(null);
 }
 
-export function normalizeInventory(raw) {
-  const out = createInventory();
-  if (!Array.isArray(raw)) return out;
-  for (let i = 0; i < INV_SIZE && i < raw.length; i++) {
-    const s = raw[i];
-    if (s && Number.isInteger(s.id) && blockOf(s.id).placeable && Number.isInteger(s.count) && s.count > 0) {
-      out[i] = { id: s.id, count: Math.min(MAX_STACK, s.count) };
-    }
+export function normalizeSlot(s) {
+  if (!s || !Number.isInteger(s.id) || !isValidEntryId(s.id) || !Number.isInteger(s.count) || s.count <= 0) {
+    return null;
+  }
+  const lim = entryMaxStack(s.id);
+  const out = { id: s.id, count: Math.min(lim, s.count) };
+  const it = itemOf(s.id);
+  if (it && it.maxDurability) {
+    out.maxDur = it.maxDurability;
+    out.dur = typeof s.dur === 'number' && s.dur > 0 ? Math.min(it.maxDurability, Math.round(s.dur)) : it.maxDurability;
+  }
+  if (Array.isArray(s.affixes) && s.affixes.length > 0) {
+    out.affixes = s.affixes.slice(0, 3);
   }
   return out;
 }
 
-export function addItem(inv, id, count = 1) {
-  if (!id || count <= 0 || !blockOf(id).placeable) return count;
+export function normalizeInventory(raw) {
+  const out = createInventory();
+  if (!Array.isArray(raw)) return out;
+  for (let i = 0; i < INV_SIZE && i < raw.length; i++) {
+    out[i] = normalizeSlot(raw[i]);
+  }
+  return out;
+}
+
+export function addItem(inv, id, count = 1, meta = null) {
+  if (!id || count <= 0 || !isValidEntryId(id)) return count;
+  const lim = entryMaxStack(id);
   let rem = count;
-  for (let i = 0; i < inv.length && rem > 0; i++) {
-    const s = inv[i];
-    if (s && s.id === id && s.count < MAX_STACK) {
-      const add = Math.min(rem, MAX_STACK - s.count);
-      s.count += add;
-      rem -= add;
+  const hasUniqueMeta = Boolean(meta && (typeof meta.dur === 'number' || (Array.isArray(meta.affixes) && meta.affixes.length)));
+  if (lim > 1 && !hasUniqueMeta) {
+    for (let i = 0; i < inv.length && rem > 0; i++) {
+      const s = inv[i];
+      if (s && s.id === id && s.count < lim && !(s.affixes?.length)) {
+        const add = Math.min(rem, lim - s.count);
+        s.count += add;
+        rem -= add;
+      }
     }
   }
   for (let i = 0; i < inv.length && rem > 0; i++) {
     if (!inv[i]) {
-      const add = Math.min(rem, MAX_STACK);
-      inv[i] = { id, count: add };
+      const add = Math.min(rem, lim);
+      const slot = { id, count: add };
+      const it = itemOf(id);
+      if (it && it.maxDurability) {
+        slot.maxDur = it.maxDurability;
+        slot.dur = typeof meta?.dur === 'number' ? Math.max(1, Math.min(it.maxDurability, meta.dur)) : it.maxDurability;
+      }
+      if (Array.isArray(meta?.affixes) && meta.affixes.length) {
+        slot.affixes = meta.affixes.slice(0, 3);
+      }
+      inv[i] = slot;
       rem -= add;
     }
   }
@@ -95,7 +122,6 @@ export function canCraft(inv, recipe) {
   for (const [id, qty] of recipe.cost) {
     if (countItem(inv, id) < qty) return false;
   }
-  // 模擬消耗後能否容納產出
   const copy = inv.map(s => (s ? { ...s } : null));
   consumeItems(copy, recipe.cost);
   return addItem(copy, recipe.out[0], recipe.out[1]) === 0;

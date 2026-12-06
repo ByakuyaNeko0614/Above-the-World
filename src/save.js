@@ -99,6 +99,9 @@ export function serialize(state) {
     },
     time: finite(state.time, 0),
     health: Math.max(0, Math.min(20, finite(state.health, 20))),
+    hunger: Math.max(0, Math.min(20, finite(state.hunger, 20))),
+    temperature: Math.max(0, Math.min(100, finite(state.temperature, 50))),
+    survivalDifficulty: state.survivalDifficulty === 'full' ? 'full' : 'classic',
     spawn: state.spawn && Number.isFinite(state.spawn.x) && Number.isFinite(state.spawn.y) && Number.isFinite(state.spawn.z)
       ? { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z }
       : null,
@@ -107,6 +110,8 @@ export function serialize(state) {
     blockEntities,
     hotbar: Array.isArray(state.hotbar) ? state.hotbar.slice(0, 9) : [1, 2, 3, 4, 5, 6, 7],
     inventory: state.inventory ?? null,
+    equipment: state.equipment ?? null,
+    discoveredRecipes: state.discoveredRecipes ? [...state.discoveredRecipes] : [],
     waypoints: normalizeWaypoints(state.waypoints),
   });
 }
@@ -214,6 +219,9 @@ export function deserialize(json) {
       },
       time: finite(data.time, 0),
       health: Math.max(0, Math.min(20, finite(data.health, 20))),
+      hunger: Math.max(0, Math.min(20, finite(data.hunger, 20))),
+      temperature: Math.max(0, Math.min(100, finite(data.temperature, 50))),
+      survivalDifficulty: data.survivalDifficulty === 'full' ? 'full' : 'classic',
       spawn: data.spawn && Number.isFinite(data.spawn.x) && Number.isFinite(data.spawn.y) && Number.isFinite(data.spawn.z)
         ? { x: data.spawn.x, y: data.spawn.y, z: data.spawn.z }
         : null,
@@ -222,6 +230,8 @@ export function deserialize(json) {
       blockEntities: BlockEntityStore.fromJSON(data.blockEntities).toJSON(),
       hotbar: Array.isArray(data.hotbar) ? data.hotbar : [1, 2, 3, 4, 5, 6, 7],
       inventory: data.inventory ?? null,
+      equipment: data.equipment && typeof data.equipment === 'object' ? data.equipment : null,
+      discoveredRecipes: Array.isArray(data.discoveredRecipes) ? data.discoveredRecipes.filter(x => typeof x === 'string') : [],
       waypoints: normalizeWaypoints(data.waypoints),
     },
   };

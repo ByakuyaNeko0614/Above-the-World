@@ -45,6 +45,26 @@ const BLOCK_MAP_RGB = Object.freeze([
   Object.freeze([156, 166, 180]), // 33 Clay
   Object.freeze([170, 164, 74]),  // 34 SavannaGrass
   Object.freeze([122, 232, 218]), // 35 GlowCrystal
+  Object.freeze([176, 134, 86]),  // 36 ArtisanBench
+  Object.freeze([102, 108, 114]), // 37 Kiln
+  Object.freeze([74, 112, 148]),  // 38 ResonanceAltar
+  Object.freeze([78, 152, 138]),  // 39 Cauldron
+  Object.freeze([168, 138, 92]),  // 40 AstrolabeTable
+  Object.freeze([164, 122, 68]),  // 41 Chest
+  Object.freeze([174, 138, 90]),  // 42 Sign
+  Object.freeze([236, 138, 48]),  // 43 Campfire
+  Object.freeze([88, 154, 142]),  // 44 Bed
+  Object.freeze([242, 204, 112]), // 45 Lantern
+  Object.freeze([176, 136, 84]),  // 46 WoodSlab
+  Object.freeze([126, 134, 138]), // 47 StoneSlab
+  Object.freeze([172, 132, 82]),  // 48 WoodStairs
+  Object.freeze([116, 122, 126]), // 49 StoneStairs
+  Object.freeze([72, 80, 90]),    // 50 BasaltPillar
+  Object.freeze([162, 124, 76]),  // 51 WoodFence
+  Object.freeze([156, 118, 74]),  // 52 WoodDoor
+  Object.freeze([148, 112, 70]),  // 53 Trapdoor
+  Object.freeze([132, 218, 188]), // 54 WildFlower
+  Object.freeze([248, 198, 92]),  // 55 Torch
 ]);
 
 const clampByte = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));

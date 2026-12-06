@@ -14,6 +14,18 @@ export function materialOf(blockId) {
     case B.JungleLog:
     case B.BirchLog:
     case B.CherryLog:
+    case B.ArtisanBench:
+    case B.AstrolabeTable:
+    case B.Chest:
+    case B.Sign:
+    case B.Campfire:
+    case B.Bed:
+    case B.WoodSlab:
+    case B.WoodStairs:
+    case B.WoodFence:
+    case B.WoodDoor:
+    case B.Trapdoor:
+    case B.Torch:
       return 'wood';
     case B.Sand:
     case B.Gravel:
@@ -22,6 +34,8 @@ export function materialOf(blockId) {
     case B.Glass:
     case B.Ice:
     case B.GlowCrystal:
+    case B.Lantern:
+    case B.ResonanceAltar:
       return 'glass';
     case B.Leaves:
     case B.SpruceLeaves:
@@ -29,6 +43,7 @@ export function materialOf(blockId) {
     case B.JungleLeaves:
     case B.BirchLeaves:
     case B.CherryLeaves:
+    case B.WildFlower:
       return 'leaves';
     case B.Snow:
       return 'snow';

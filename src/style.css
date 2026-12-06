@@ -107,7 +107,24 @@ footer{margin:12px 0}
 #hearts,#oxygen{letter-spacing:1px}
 #hearts{color:#ff7b7b}
 #oxygen{color:#8ad8ff;font-size:12px}
-.inv-dialog{width:min(540px,calc(100% - 24px));max-height:85vh;overflow:auto}
+.inv-dialog{width:min(720px,calc(100% - 24px));max-height:88vh;overflow:auto}
+.equip-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.craft-bench{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#10221d;padding:10px;border-radius:8px;border:1px solid #ffffff20;margin-bottom:10px}
+.craft-grid-2{display:grid;grid-template-columns:repeat(2,42px);gap:4px}
+.craft-grid-3{display:grid;grid-template-columns:repeat(3,42px);gap:4px}
+.craft-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.tab-btn{font-size:11px;padding:4px 8px;border-radius:6px;background:#132420;border:1px solid #ffffff20}
+.tab-btn.active{background:#6e865b77;border-color:#d5e8a3;color:#fff}
+.craft-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.craft-tools .field{flex:1;min-width:140px;padding:6px 8px;font-size:12px}
+.craft-item{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#132420;border:1px solid #ffffff20;border-radius:7px;padding:6px 8px;font-size:11px}
+.craft-item-acts{display:flex;gap:4px}
+.craft-item-acts button{font-size:10px;padding:3px 6px;border-radius:4px}
+.station-box{background:#10221d;border:1px solid #ffffff24;border-radius:8px;padding:12px;margin-bottom:12px}
+.dur-bar{position:absolute;left:4px;right:4px;bottom:2px;height:2px;background:#0008;border-radius:1px;overflow:hidden}
+.dur-fill{height:100%;background:#86e8a4}
+#hunger{color:#f0b86e;font-size:12px}
+#temp{color:#a8dcff;font-size:12px}
 .inv-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .inv-head h2{margin:0}
 .inv-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-bottom:14px}

@@ -1,0 +1,328 @@
+// 深度 2×2 / 3×3 合成系統與分類藍圖配方書（84+ 配方，支援形狀對齊、水平鏡像、無序合成、探索解鎖與批次製作；純邏輯，不碰 DOM）。
+import { B } from './constants.js';
+import { isValidEntryId, entryName } from './items.js';
+import { addItem, consumeItems, countItem } from './inventory.js';
+
+export const RECIPE_CATEGORIES = Object.freeze([
+  'tools',
+  'building',
+  'smelting',
+  'resonance',
+  'armor',
+  'alchemy',
+  'dimensional',
+]);
+
+// 工具 / 武器 / 裝備 ID 對照方便定義表格
+const I = {
+  Stick: 1000, Charcoal: 1001, Coal: 1002, IronIngot: 1003, GoldIngot: 1004,
+  Diamond: 1005, CrystalShard: 1006, StarSteel: 1007, AstralIngot: 1008,
+  GlassBottle: 1009, Fiber: 1010, Leather: 1011, ClayBrick: 1012,
+  StarEssence: 1013, RawFish: 1014, CookedFish: 1015, AncientKeyShard: 1016,
+  WoodPick: 1020, WoodAxe: 1021, WoodShovel: 1022,
+  StonePick: 1023, StoneAxe: 1024, StoneShovel: 1025,
+  IronPick: 1026, IronAxe: 1027, IronShovel: 1028,
+  DiaPick: 1029, DiaAxe: 1030, DiaShovel: 1031,
+  StarPick: 1032, StarAxe: 1033, StarShovel: 1034,
+  AstralPick: 1035, AstralAxe: 1036, AstralShovel: 1037,
+  Shears: 1038,
+  WoodSword: 1040, IronSword: 1041, StarSword: 1042, StoneSpear: 1043, StarSpear: 1044,
+  Bow: 1045, Arrow: 1046, Staff: 1047, FlareOrb: 1048,
+  HideHood: 1050, HideCoat: 1051, HideLegs: 1052, HideBoots: 1053,
+  IronHelm: 1054, IronChest: 1055, IronLegs: 1056, IronBoots: 1057,
+  StarHelm: 1058, StarChest: 1059, StarLegs: 1060, StarBoots: 1061,
+  Glider: 1062, Lens: 1063, AquaTalisman: 1064, MagnetRing: 1065, Grapple: 1066,
+  Soup: 1070, FrostDew: 1071, WarmBrew: 1072, SightElixir: 1073, VitalElixir: 1074, FeatherDew: 1075,
+  MapScroll: 1076, RecallScroll: 1077,
+};
+
+function compileRecipe(spec) {
+  const counts = new Map();
+  if (spec.pattern) {
+    const h = spec.pattern.length;
+    const w = spec.pattern[0].length;
+    for (let r = 0; r < h; r++) {
+      for (let c = 0; c < w; c++) {
+        const ch = spec.pattern[r][c];
+        if (ch === ' ' || ch === '.') continue;
+        const id = spec.key[ch];
+        if (!isValidEntryId(id)) throw new Error(`Invalid ingredient in ${spec.id}: ${ch}`);
+        counts.set(id, (counts.get(id) || 0) + 1);
+      }
+    }
+  } else if (spec.ingredients) {
+    for (const entry of spec.ingredients) {
+      const [id, qty] = Array.isArray(entry) ? entry : [entry, 1];
+      if (!isValidEntryId(id)) throw new Error(`Invalid shapeless ingredient in ${spec.id}: ${id}`);
+      counts.set(id, (counts.get(id) || 0) + qty);
+    }
+  }
+  const cost = [...counts.entries()].map(([id, qty]) => [id, qty]);
+  if (!isValidEntryId(spec.out[0])) throw new Error(`Invalid output in ${spec.id}`);
+  return Object.freeze({
+    ...spec,
+    station: spec.station || (spec.pattern && (spec.pattern.length > 2 || spec.pattern[0].length > 2) ? 'artisan' : 'pocket'),
+    cost: Object.freeze(cost),
+  });
+}
+
+function toolSet(prefix, matId, cat, pId, aId, sId) {
+  return [
+    { id: `${prefix}_pick`, category: cat, pattern: ['MMM', ' S ', ' S '], key: { M: matId, S: I.Stick }, out: [pId, 1] },
+    { id: `${prefix}_axe`,  category: cat, pattern: ['MM', 'MS', ' S'],   key: { M: matId, S: I.Stick }, out: [aId, 1] },
+    { id: `${prefix}_shov`, category: cat, pattern: ['M', 'S', 'S'],      key: { M: matId, S: I.Stick }, out: [sId, 1] },
+  ];
+}
+
+function armorSet(prefix, matId, hId, cId, lId, bId) {
+  return [
+    { id: `${prefix}_head`,  category: 'armor', pattern: ['MMM', 'M M'],           key: { M: matId }, out: [hId, 1] },
+    { id: `${prefix}_chest`, category: 'armor', pattern: ['M M', 'MMM', 'MMM'],    key: { M: matId }, out: [cId, 1] },
+    { id: `${prefix}_legs`,  category: 'armor', pattern: ['MMM', 'M M', 'M M'],    key: { M: matId }, out: [lId, 1] },
+    { id: `${prefix}_feet`,  category: 'armor', pattern: ['M M', 'M M'],           key: { M: matId }, out: [bId, 1] },
+  ];
+}
+
+const RAW_RECIPES = [
+  // ---- 1. tools (基礎、五階工具與武器: 28 組) ----
+  { id: 'planks_oak',     category: 'tools', ingredients: [[B.Log, 1]],         out: [B.Planks, 4] },
+  { id: 'planks_spruce',  category: 'tools', ingredients: [[B.SpruceLog, 1]],   out: [B.Planks, 4] },
+  { id: 'planks_jungle',  category: 'tools', ingredients: [[B.JungleLog, 1]],   out: [B.Planks, 4] },
+  { id: 'planks_birch',   category: 'tools', ingredients: [[B.BirchLog, 1]],    out: [B.Planks, 4] },
+  { id: 'planks_cherry',  category: 'tools', ingredients: [[B.CherryLog, 1]],   out: [B.Planks, 4] },
+  { id: 'sticks_planks',  category: 'tools', pattern: ['P', 'P'], key: { P: B.Planks }, out: [I.Stick, 4] },
+  { id: 'artisan_bench',  category: 'tools', pattern: ['PP', 'PP'], key: { P: B.Planks }, out: [B.ArtisanBench, 1] },
+  ...toolSet('wood', B.Planks, 'tools', I.WoodPick, I.WoodAxe, I.WoodShovel),
+  ...toolSet('stone', B.Cobblestone, 'tools', I.StonePick, I.StoneAxe, I.StoneShovel),
+  ...toolSet('iron', I.IronIngot, 'tools', I.IronPick, I.IronAxe, I.IronShovel),
+  ...toolSet('dia', I.Diamond, 'tools', I.DiaPick, I.DiaAxe, I.DiaShovel),
+  ...toolSet('star', I.StarSteel, 'tools', I.StarPick, I.StarAxe, I.StarShovel),
+  ...toolSet('astral', I.AstralIngot, 'tools', I.AstralPick, I.AstralAxe, I.AstralShovel),
+  { id: 'shears',         category: 'tools', pattern: [' I', 'I '], key: { I: I.IronIngot }, out: [I.Shears, 1] },
+  { id: 'wood_sword',     category: 'tools', pattern: ['M', 'M', 'S'], key: { M: B.Planks, S: I.Stick }, out: [I.WoodSword, 1] },
+  { id: 'iron_sword',     category: 'tools', pattern: ['M', 'M', 'S'], key: { M: I.IronIngot, S: I.Stick }, out: [I.IronSword, 1] },
+  { id: 'star_sword',     category: 'tools', pattern: ['M', 'M', 'S'], key: { M: I.StarSteel, S: I.Stick }, out: [I.StarSword, 1] },
+  { id: 'stone_spear',    category: 'tools', pattern: ['  M', ' S ', 'S  '], key: { M: B.Cobblestone, S: I.Stick }, out: [I.StoneSpear, 1] },
+  { id: 'star_spear',     category: 'tools', pattern: ['  M', ' S ', 'S  '], key: { M: I.StarSteel, S: I.Stick }, out: [I.StarSpear, 1] },
+  { id: 'recurve_bow',    category: 'tools', pattern: [' SF', 'S F', ' SF'], key: { S: I.Stick, F: I.Fiber }, out: [I.Bow, 1] },
+  { id: 'arrows_batch',   category: 'tools', pattern: ['C', 'S', 'F'], key: { C: B.Gravel, S: I.Stick, F: I.Fiber }, out: [I.Arrow, 6] },
+
+  // ---- 2. building (建築構件與實用家具: 24 組) ----
+  { id: 'torch_coal',     category: 'building', pattern: ['C', 'S'], key: { C: B.CoalOre, S: I.Stick }, out: [B.Torch, 4] },
+  { id: 'torch_char',     category: 'building', pattern: ['C', 'S'], key: { C: I.Charcoal, S: I.Stick }, out: [B.Torch, 4] },
+  { id: 'lantern_crystal',category: 'building', pattern: ['III', 'IGI', 'III'], key: { I: I.IronIngot, G: B.GlowCrystal }, out: [B.Lantern, 2] },
+  { id: 'campfire_craft', category: 'building', pattern: [' S ', 'SCS', 'LLL'], key: { S: I.Stick, C: B.CoalOre, L: B.Log }, out: [B.Campfire, 1] },
+  { id: 'chest_wood',     category: 'building', pattern: ['PPP', 'P P', 'PPP'], key: { P: B.Planks }, out: [B.Chest, 1] },
+  { id: 'sign_wood',      category: 'building', pattern: ['PPP', 'PPP', ' S '], key: { P: B.Planks, S: I.Stick }, out: [B.Sign, 2] },
+  { id: 'bed_camp',       category: 'building', pattern: ['FFF', 'PPP'], key: { F: I.Fiber, P: B.Planks }, out: [B.Bed, 1] },
+  { id: 'wood_slab',      category: 'building', pattern: ['PPP'], key: { P: B.Planks }, out: [B.WoodSlab, 6] },
+  { id: 'stone_slab',     category: 'building', pattern: ['SSS'], key: { S: B.Stone }, out: [B.StoneSlab, 6] },
+  { id: 'wood_stairs',    category: 'building', pattern: ['P  ', 'PP ', 'PPP'], key: { P: B.Planks }, out: [B.WoodStairs, 4] },
+  { id: 'stone_stairs',   category: 'building', pattern: ['C  ', 'CC ', 'CCC'], key: { C: B.Cobblestone }, out: [B.StoneStairs, 4] },
+  { id: 'basalt_pillar',  category: 'building', pattern: ['D', 'D'], key: { D: B.DeepSlate }, out: [B.BasaltPillar, 2] },
+  { id: 'wood_fence',     category: 'building', pattern: ['PSP', 'PSP'], key: { P: B.Planks, S: I.Stick }, out: [B.WoodFence, 4] },
+  { id: 'wood_door',      category: 'building', pattern: ['PP', 'PP', 'PP'], key: { P: B.Planks }, out: [B.WoodDoor, 2] },
+  { id: 'wood_trapdoor',  category: 'building', pattern: ['PPP', 'PPP'], key: { P: B.Planks }, out: [B.Trapdoor, 2] },
+  { id: 'sandstone_pack', category: 'building', pattern: ['SS', 'SS'], key: { S: B.Sand }, out: [B.Sandstone, 2] },
+  { id: 'bricks_clay',    category: 'building', pattern: ['BB', 'BB'], key: { B: I.ClayBrick }, out: [B.Bricks, 2] },
+  { id: 'bricks_coal',    category: 'building', ingredients: [[B.Clay, 2], [B.CoalOre, 1]], out: [B.Bricks, 2] },
+  { id: 'terracotta_pack',category: 'building', ingredients: [[B.Clay, 2], [B.RedSand, 2]], out: [B.Terracotta, 4] },
+  { id: 'glass_mix',      category: 'building', ingredients: [[B.Sand, 2], [B.CoalOre, 1]], out: [B.Glass, 2] },
+  { id: 'cobble_press',   category: 'building', pattern: ['CC', 'CC'], key: { C: B.Cobblestone }, out: [B.Stone, 4] },
+  { id: 'gravel_sift',    category: 'building', ingredients: [[B.Gravel, 2]], out: [B.Sand, 1] },
+  { id: 'ice_freeze',     category: 'building', pattern: ['SS', 'SS'], key: { S: B.Snow }, out: [B.Ice, 2] },
+  { id: 'clay_comp',      category: 'building', ingredients: [[B.Dirt, 2], [B.Sand, 1]], out: [B.Clay, 2] },
+
+  // ---- 3. smelting (工作站＋精煉熔鑄: 10 組) ----
+  { id: 'kiln_craft',     category: 'smelting', pattern: ['CCC', 'C C', 'CCC'], key: { C: B.Cobblestone }, out: [B.Kiln, 1] },
+  { id: 'coal_refine',    category: 'smelting', ingredients: [[B.CoalOre, 1]], out: [I.Coal, 2] },
+  { id: 'charcoal_burn',  category: 'smelting', station: 'kiln', ingredients: [[B.Log, 1]], out: [I.Charcoal, 2] },
+  { id: 'iron_smelt',     category: 'smelting', station: 'kiln', ingredients: [[B.IronOre, 1]], out: [I.IronIngot, 1] },
+  { id: 'gold_smelt',     category: 'smelting', station: 'kiln', ingredients: [[B.GoldOre, 1]], out: [I.GoldIngot, 1] },
+  { id: 'brick_bake',     category: 'smelting', station: 'kiln', ingredients: [[B.Clay, 1]], out: [I.ClayBrick, 2] },
+  { id: 'diamond_cut',    category: 'smelting', station: 'kiln', ingredients: [[B.DiamondOre, 1]], out: [I.Diamond, 1] },
+  { id: 'fish_cook',      category: 'smelting', station: 'kiln', ingredients: [[I.RawFish, 1]], out: [I.CookedFish, 1] },
+  { id: 'star_steel_cast',category: 'smelting', station: 'artisan', pattern: ['IGI', 'GSG', 'IGI'], key: { I: I.IronIngot, G: I.CrystalShard, S: B.GlowCrystal }, out: [I.StarSteel, 2] },
+  { id: 'astral_cast',    category: 'smelting', station: 'artisan', pattern: ['DED', 'ESE', 'DED'], key: { D: I.Diamond, E: I.StarEssence, S: I.StarSteel }, out: [I.AstralIngot, 1] },
+
+  // ---- 4. resonance (晶石共鳴設備、法杖與探索裝備: 11 組) ----
+  { id: 'shard_crush',    category: 'resonance', ingredients: [[B.GlowCrystal, 1]], out: [I.CrystalShard, 4] },
+  { id: 'star_dust_synth',category: 'resonance', ingredients: [[I.CrystalShard, 2], [I.GoldIngot, 1]], out: [I.StarEssence, 2] },
+  { id: 'altar_craft',    category: 'resonance', pattern: [' G ', 'DCD', 'SSS'], key: { G: B.GlowCrystal, D: I.Diamond, C: I.CrystalShard, S: B.DeepSlate }, out: [B.ResonanceAltar, 1] },
+  { id: 'resonance_staff',category: 'resonance', pattern: ['  G', ' S ', 'I  '], key: { G: B.GlowCrystal, S: I.StarSteel, I: I.Stick }, out: [I.Staff, 1] },
+  { id: 'flare_orb',      category: 'resonance', ingredients: [[I.CrystalShard, 1], [B.CoalOre, 1]], out: [I.FlareOrb, 4] },
+  { id: 'horizon_glider', category: 'resonance', pattern: ['F F', 'FLF', 'S S'], key: { F: I.Fiber, L: I.Leather, S: I.Stick }, out: [I.Glider, 1] },
+  { id: 'night_lens',     category: 'resonance', pattern: ['IGI', 'C C'], key: { I: I.IronIngot, G: B.Glass, C: I.CrystalShard }, out: [I.Lens, 1] },
+  { id: 'aqua_talisman',  category: 'resonance', pattern: [' C ', 'GSG', ' C '], key: { C: I.CrystalShard, G: I.GoldIngot, S: B.GlowCrystal }, out: [I.AquaTalisman, 1] },
+  { id: 'magnet_ring',    category: 'resonance', pattern: [' I ', 'I I', ' C '], key: { I: I.IronIngot, C: I.CrystalShard }, out: [I.MagnetRing, 1] },
+  { id: 'grapple_hook',   category: 'resonance', pattern: [' SI', ' FF', 'C  '], key: { S: I.StarSteel, I: I.IronIngot, F: I.Fiber, C: I.CrystalShard }, out: [I.Grapple, 1] },
+  { id: 'glow_restore',   category: 'resonance', pattern: ['CC', 'CC'], key: { C: I.CrystalShard }, out: [B.GlowCrystal, 1] },
+
+  // ---- 5. armor (纖維、獸皮與三套完整四部位護甲: 14 組) ----
+  { id: 'plant_fiber',    category: 'armor', ingredients: [[B.Leaves, 2]], out: [I.Fiber, 3] },
+  { id: 'tanned_leather', category: 'armor', ingredients: [[I.Fiber, 2], [B.Clay, 1]], out: [I.Leather, 2] },
+  ...armorSet('hide', I.Leather, I.HideHood, I.HideCoat, I.HideLegs, I.HideBoots),
+  ...armorSet('iron', I.IronIngot, I.IronHelm, I.IronChest, I.IronLegs, I.IronBoots),
+  ...armorSet('star', I.StarSteel, I.StarHelm, I.StarChest, I.StarLegs, I.StarBoots),
+
+  // ---- 6. alchemy (煉金鍋、料理與探索藥劑: 8 組) ----
+  { id: 'cauldron_craft', category: 'alchemy', pattern: ['I I', 'I I', 'III'], key: { I: I.IronIngot }, out: [B.Cauldron, 1] },
+  { id: 'glass_bottle',   category: 'alchemy', pattern: ['G G', ' G '], key: { G: B.Glass }, out: [I.GlassBottle, 3] },
+  { id: 'sea_soup',       category: 'alchemy', ingredients: [[I.RawFish, 1], [B.WildFlower, 1], [I.GlassBottle, 1]], out: [I.Soup, 1] },
+  { id: 'frost_dew',      category: 'alchemy', ingredients: [[B.Ice, 1], [I.CrystalShard, 1], [I.GlassBottle, 1]], out: [I.FrostDew, 1] },
+  { id: 'warm_brew',      category: 'alchemy', ingredients: [[I.Charcoal, 1], [B.WildFlower, 1], [I.GlassBottle, 1]], out: [I.WarmBrew, 1] },
+  { id: 'cave_sight',     category: 'alchemy', ingredients: [[B.GlowCrystal, 1], [I.GoldIngot, 1], [I.GlassBottle, 1]], out: [I.SightElixir, 1] },
+  { id: 'vital_elixir',   category: 'alchemy', ingredients: [[B.WildFlower, 2], [I.CrystalShard, 1], [I.GlassBottle, 1]], out: [I.VitalElixir, 1] },
+  { id: 'feather_dew',    category: 'alchemy', ingredients: [[I.Fiber, 2], [I.StarEssence, 1], [I.GlassBottle, 1]], out: [I.FeatherDew, 1] },
+
+  // ---- 7. dimensional (星盤製圖、捲軸與異界鑰匙前導: 5 組) ----
+  { id: 'astrolabe_craft',category: 'dimensional', pattern: [' G ', 'CCC', 'P P'], key: { G: I.GoldIngot, C: I.CrystalShard, P: B.Planks }, out: [B.AstrolabeTable, 1] },
+  { id: 'map_scroll',     category: 'dimensional', pattern: [' F ', 'FCF', ' F '], key: { F: I.Fiber, C: I.CrystalShard }, out: [I.MapScroll, 1] },
+  { id: 'recall_scroll',  category: 'dimensional', pattern: [' S ', 'FEF', ' G '], key: { S: I.StarEssence, F: I.Fiber, E: B.GlowCrystal, G: I.GoldIngot }, out: [I.RecallScroll, 1] },
+  { id: 'key_shard',      category: 'dimensional', pattern: ['G G', ' S ', 'C C'], key: { G: I.GoldIngot, S: I.Diamond, C: I.StarEssence }, out: [I.AncientKeyShard, 1] },
+  { id: 'fish_bait',      category: 'dimensional', ingredients: [[I.Fiber, 2], [I.Stick, 1]], out: [I.RawFish, 1] },
+];
+
+export const CRAFTING_RECIPES = Object.freeze(RAW_RECIPES.map(compileRecipe));
+
+function trimGrid(grid, gridSize) {
+  let minR = gridSize, maxR = -1, minC = gridSize, maxC = -1;
+  const counts = new Map();
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      const slot = grid[r * gridSize + c];
+      const id = slot?.id || 0;
+      if (!id) continue;
+      if (r < minR) minR = r;
+      if (r > maxR) maxR = r;
+      if (c < minC) minC = c;
+      if (c > maxC) maxC = c;
+      counts.set(id, (counts.get(id) || 0) + 1);
+    }
+  }
+  if (maxR < 0) return null;
+  const h = maxR - minR + 1, w = maxC - minC + 1;
+  const rows = [];
+  for (let r = 0; r < h; r++) {
+    const row = [];
+    for (let c = 0; c < w; c++) {
+      const s = grid[(minR + r) * gridSize + (minC + c)];
+      row.push(s?.id || 0);
+    }
+    rows.push(row);
+  }
+  return { h, w, rows, counts };
+}
+
+function matchPatternRows(trimmed, pattern, keyMap, mirrored) {
+  const ph = pattern.length, pw = pattern[0].length;
+  if (trimmed.h !== ph || trimmed.w !== pw) return false;
+  for (let r = 0; r < ph; r++) {
+    for (let c = 0; c < pw; c++) {
+      const ch = pattern[r][mirrored ? pw - 1 - c : c];
+      const want = ch === ' ' || ch === '.' ? 0 : keyMap[ch];
+      if (trimmed.rows[r][c] !== want) return false;
+    }
+  }
+  return true;
+}
+
+export function matchGrid(grid, gridSize = 2, allowArtisan = false) {
+  const trimmed = trimGrid(grid, gridSize);
+  if (!trimmed) return null;
+  for (const r of CRAFTING_RECIPES) {
+    if (r.station === 'artisan' && !allowArtisan && gridSize < 3) continue;
+    if (r.pattern) {
+      if (matchPatternRows(trimmed, r.pattern, r.key, false) || matchPatternRows(trimmed, r.pattern, r.key, true)) {
+        return r;
+      }
+    } else if (r.ingredients) {
+      // 無序合成：比對每個格子的數量總合（每格需 >= 1，符合簡易合成規則）
+      if (r.cost.length !== trimmed.counts.size) continue;
+      let ok = true;
+      for (const [id, qty] of r.cost) {
+        if ((trimmed.counts.get(id) || 0) !== qty) { ok = false; break; }
+      }
+      if (ok) return r;
+    }
+  }
+  return null;
+}
+
+export function canCraftRecipe(inv, recipe) {
+  if (!recipe) return false;
+  for (const [id, qty] of recipe.cost) {
+    if (countItem(inv, id) < qty) return false;
+  }
+  const sim = inv.map(s => (s ? { ...s } : null));
+  consumeItems(sim, recipe.cost);
+  return addItem(sim, recipe.out[0], recipe.out[1]) === 0;
+}
+
+export function craftBatch(inv, recipe, times = 1) {
+  if (!recipe || times <= 0) return 0;
+  let crafted = 0;
+  const maxRuns = Math.min(64, Math.floor(times));
+  for (let i = 0; i < maxRuns; i++) {
+    if (!canCraftRecipe(inv, recipe)) break;
+    consumeItems(inv, recipe.cost);
+    addItem(inv, recipe.out[0], recipe.out[1]);
+    crafted++;
+  }
+  return crafted;
+}
+
+export function autoFillGrid(inv, recipe, gridSize = 3) {
+  const grid = Array(gridSize * gridSize).fill(null);
+  if (!recipe) return grid;
+  const needMap = new Map();
+  if (recipe.pattern) {
+    const ph = recipe.pattern.length, pw = recipe.pattern[0].length;
+    if (ph > gridSize || pw > gridSize) return grid;
+    for (let r = 0; r < ph; r++) {
+      for (let c = 0; c < pw; c++) {
+        const ch = recipe.pattern[r][c];
+        if (ch === ' ' || ch === '.') continue;
+        const id = recipe.key[ch];
+        if (countItem(inv, id) < (needMap.get(id) || 0) + 1) return Array(gridSize * gridSize).fill(null);
+        needMap.set(id, (needMap.get(id) || 0) + 1);
+        grid[r * gridSize + c] = { id, count: 1 };
+      }
+    }
+    return grid;
+  }
+  let idx = 0;
+  for (const [id, qty] of recipe.cost) {
+    for (let q = 0; q < qty; q++) {
+      if (idx >= grid.length || countItem(inv, id) < qty) return Array(gridSize * gridSize).fill(null);
+      grid[idx++] = { id, count: 1 };
+    }
+  }
+  return grid;
+}
+
+export function unlockRecipesForItem(discovered, itemId) {
+  const newlyUnlocked = [];
+  for (const r of CRAFTING_RECIPES) {
+    if (discovered.has(r.id)) continue;
+    if (r.cost.some(([cid]) => cid === itemId)) {
+      discovered.add(r.id);
+      newlyUnlocked.push(r);
+    }
+  }
+  return newlyUnlocked;
+}
+
+export function filterRecipes({ category = 'all', query = '', inv = null, discovered = null, craftableOnly = false, showAll = false, lang = 'zh-Hant' } = {}) {
+  const q = String(query || '').trim().toLowerCase();
+  return CRAFTING_RECIPES.filter((r) => {
+    if (category && category !== 'all' && r.category !== category) return false;
+    if (!showAll && discovered && !discovered.has(r.id)) return false;
+    if (craftableOnly && inv && !canCraftRecipe(inv, r)) return false;
+    if (q) {
+      const nm = entryName(r.out[0], lang).toLowerCase();
+      if (!nm.includes(q) && !r.id.includes(q)) return false;
+    }
+    return true;
+  });
+}

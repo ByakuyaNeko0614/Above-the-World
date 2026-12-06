@@ -1,6 +1,6 @@
 // 遊戲主迴圈與各模組協調器（串接 state / hud / menu / input / worker pool / renderer）。
 import { SIZE, HEIGHT, SEA, B, key, chunkCoord } from './constants.js';
-import { blockOf } from './blocks.js';
+import { blockOf, blockShape } from './blocks.js';
 import { elevation, findSpawn, biomeAt } from './worldgen.js';
 import { seedOf } from './noise.js';
 import { World } from './world.js';
@@ -9,10 +9,13 @@ import { WeatherSystem } from './weather.js';
 import { meshChunk } from './mesh.js';
 import { buildAtlases } from './textures.js';
 import { CUSTOM_PACK_KEY, resolvePack, validateCustomPack, exportPackTemplate } from './pack.js';
-import { Player, collides, overlaps, ray, fallDamage } from './physics.js';
+import { Player, collides, overlaps, ray, fallDamage, stepPhysiology } from './physics.js';
 import { loadSettings } from './settings.js';
 import { createWorldStorage } from './storage.js';
+import { itemOf, isBlockId, canHarvest, miningSpeed, damageTool, computeArmorStats } from './items.js';
 import { addItem, removeItem } from './inventory.js';
+import { CRAFTING_RECIPES, unlockRecipesForItem } from './crafting.js';
+import { stepKilns } from './stations.js';
 import { AudioEngine } from './audio.js';
 import { skyState } from './renderer.js';
 import { t, localizedBlockName } from './i18n.js';
@@ -266,28 +269,102 @@ export function start(factory) {
       hud.show(tr('unbreakable', { name: bName(h.block) }));
       return false;
     }
-    const drop = blockOf(h.block).drop;
-    const ok = state.world.set(h.x, h.y, h.z, B.Air);
-    if (!ok) {
-      hud.show(tr('editLimit'));
-      return false;
+    const heldSlot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+    const harvested = state.mode !== 'survival' || canHarvest(h.block, heldSlot);
+    if (!harvested) hud.show(tr('tierTooLow', { name: bName(h.block) }));
+
+    const targets = [{ x: h.x, y: h.y, z: h.z, b: h.block }];
+    if (state.mode === 'survival' && heldSlot?.affixes?.includes('vein_mine')) {
+      const seen = new Set([`${h.x},${h.y},${h.z}`]);
+      for (let i = 0; i < targets.length && targets.length < 8; i++) {
+        const cur = targets[i];
+        for (const [dx, dy, dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
+          const nx = cur.x + dx, ny = cur.y + dy, nz = cur.z + dz;
+          const vk = `${nx},${ny},${nz}`;
+          if (seen.has(vk)) continue;
+          seen.add(vk);
+          if (state.world.get(nx, ny, nz) === h.block) targets.push({ x: nx, y: ny, z: nz, b: h.block });
+        }
+      }
     }
-    state.ready = false;
-    updateLightAround(state.world, h.x, h.y, h.z);
-    broadcastWorkers({ type: 'edit', dim: state.world.activeDim, x: h.x, y: h.y, z: h.z, b: B.Air });
+
+    let anyBroke = false;
+    for (const tb of targets) {
+      if (!state.world.set(tb.x, tb.y, tb.z, B.Air)) {
+        if (!anyBroke) hud.show(tr('editLimit'));
+        break;
+      }
+      anyBroke = true;
+      state.ready = false;
+      updateLightAround(state.world, tb.x, tb.y, tb.z);
+      broadcastWorkers({ type: 'edit', dim: state.world.activeDim, x: tb.x, y: tb.y, z: tb.z, b: B.Air });
+      const drop = blockOf(tb.b).drop;
+      if (state.mode === 'survival' && harvested && drop > 0) {
+        addItem(state.inventory, drop, 1);
+        const unlocked = unlockRecipesForItem(state.discoveredRecipes, drop);
+        if (!settings.showAllRecipes && unlocked.length > 0) {
+          hud.show(tr('blueprintFound', { name: bName(unlocked[0].out[0]) }));
+        }
+      }
+    }
+    if (!anyBroke) return false;
     audio.playBreak(h.block);
     particles.spawnBreak(h.x, h.y, h.z, h.block);
     minimap.reset();
-    if (state.mode === 'survival' && drop > 0) {
-      addItem(state.inventory, drop, 1);
+    if (state.mode === 'survival') {
+      if (heldSlot) state.inventory[state.selected - 1] = damageTool(heldSlot, targets.length);
       hud.renderHotbar();
     }
     return true;
   }
 
   function placeBlock() {
+    const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+    const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
+    const heldItem = heldId >= 1000 ? itemOf(heldId) : null;
+
+    if (heldItem && state.mode === 'survival' && (heldItem.food || heldItem.heal || heldItem.heatBuff || heldItem.coldBuff || heldItem.key === 'HomeRecallScroll' || heldItem.key === 'AstrolabeMapScroll')) {
+      if (heldItem.food) state.hunger = Math.min(20, (state.hunger ?? 20) + heldItem.food);
+      if (heldItem.heal) state.health = Math.min(20, state.health + heldItem.heal);
+      if (heldItem.heatBuff) state.temperature = Math.max(40, (state.temperature ?? 50) - heldItem.heatBuff);
+      if (heldItem.coldBuff) state.temperature = Math.min(60, (state.temperature ?? 50) + heldItem.coldBuff);
+      if (heldItem.key === 'HomeRecallScroll') {
+        state.player.pos = { ...state.spawn };
+        state.player.vy = 0;
+        updateTargets();
+      }
+      removeItem(state.inventory, state.selected - 1, 1);
+      audio.playSplash();
+      hud.renderHotbar();
+      hud.renderVitals();
+      return true;
+    }
+
     state.hit = ray(state.world, state.player.eye(), state.player.direction());
     if (!state.hit) return false;
+
+    const hitInfo = blockOf(state.hit.block);
+    if (hitInfo.station === 'door' || hitInfo.station === 'trapdoor') {
+      const m = state.world.getMeta(state.hit.x, state.hit.y, state.hit.z);
+      state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, m ^ 4);
+      broadcastWorkers({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: m ^ 4 });
+      state.ready = false;
+      audio.playPlace(state.hit.block);
+      return true;
+    }
+    if (hitInfo.station === 'bed') {
+      state.spawn = { x: state.hit.x + 0.5, y: state.hit.y + 0.6, z: state.hit.z + 0.5 };
+      state.worldTime = 0.22;
+      state.health = Math.min(20, state.health + 4);
+      hud.show(tr('bedSaved'));
+      hud.renderVitals();
+      return true;
+    }
+    if (hitInfo.station) {
+      hud.openInventory({ kind: hitInfo.station, x: state.hit.x, y: state.hit.y, z: state.hit.z });
+      return true;
+    }
+
     const p = state.hit.prev;
     if (overlaps(state.player.pos, p.x, p.y, p.z)) {
       hud.show(tr('cantPlaceSelf'));
@@ -296,14 +373,18 @@ export function start(factory) {
     const b = state.world.get(p.x, p.y, p.z);
     if (b !== B.Air && b !== B.Water) return false;
 
-    const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
-    const blkId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
+    const blkId = isBlockId(heldId) ? heldId : 0;
     if (!blkId) return false;
 
     const ok = state.world.set(p.x, p.y, p.z, blkId);
     if (!ok) {
       hud.show(tr('editLimit'));
       return false;
+    }
+    if (blockShape(blkId) === 'stairs') {
+      const dir = Math.floor(((-state.player.yaw * 2 / Math.PI) % 4 + 4) % 4) & 3;
+      state.world.setMeta(p.x, p.y, p.z, dir);
+      broadcastWorkers({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: dir });
     }
     state.ready = false;
     updateLightAround(state.world, p.x, p.y, p.z);
@@ -347,6 +428,10 @@ export function start(factory) {
     state.dead = false;
     state.modalMode = null;
     state.health = 20;
+    state.hunger = 20;
+    state.temperature = 50;
+    state.equipment = { head: null, chest: null, legs: null, feet: null, acc1: null, acc2: null };
+    state.discoveredRecipes = new Set();
     state.oxygen = 10;
     state.lastDamageAgo = 99;
     state.drownAcc = 0;
@@ -376,6 +461,10 @@ export function start(factory) {
     state.worldTime = data.time;
     state.mode = data.mode === 'survival' ? 'survival' : 'creative';
     state.health = (data.health ?? 20) <= 0 ? 20 : (data.health ?? 20);
+    state.hunger = data.hunger ?? 20;
+    state.temperature = data.temperature ?? 50;
+    state.survivalDifficulty = data.survivalDifficulty === 'full' ? 'full' : settings.survivalDifficulty;
+    state.discoveredRecipes = new Set(Array.isArray(data.discoveredRecipes) ? data.discoveredRecipes : []);
     state.oxygen = 10;
     state.lastDamageAgo = 99;
     state.drownAcc = 0;
@@ -441,6 +530,8 @@ export function start(factory) {
 
   $('respawn').onclick = () => {
     state.health = 20;
+    state.hunger = 20;
+    state.temperature = 50;
     state.oxygen = 10;
     state.lastDamageAgo = 99;
     state.drownAcc = 0;
@@ -600,6 +691,9 @@ export function start(factory) {
     pack: settings.pack,
     texRes: settings.texRes,
     shaderPreset: settings.shaderPreset,
+    recipeCount: CRAFTING_RECIPES.length,
+    hunger: state.hunger,
+    activeStation: state.activeStation?.kind || null,
     weather: weather.effectiveWeather(biomeAt(Math.floor(state.player.pos.x), Math.floor(state.player.pos.z), state.world.seed), state.worldTime, settings.weatherMode),
     season: weather.getSeason().id,
     day: weather.dayCount,
@@ -664,9 +758,12 @@ export function start(factory) {
       const pxBefore = state.player.pos.x, pzBefore = state.player.pos.z;
       state.acc += dt;
       while (state.acc >= 1 / 120) {
-        state.player.step(state.world, 1 / 120, state.keys);
+        const canSprint = state.mode !== 'survival' || settings.survivalDifficulty !== 'full' || (state.hunger ?? 20) >= 6;
+        state.player.step(state.world, 1 / 120, state.keys, { canSprint });
         if (state.mode === 'survival' && !state.dead) {
-          const dmg = fallDamage(state.player.lastFallDist);
+          const { passiveAcc } = computeArmorStats(state.equipment);
+          const featherLvl = passiveAcc.has('feather_fall') ? 1 : 0;
+          const dmg = fallDamage(state.player.lastFallDist, featherLvl);
           if (dmg > 0) applyDamage(dmg, tr('fallDeath'));
         }
         state.acc -= 1 / 120;
@@ -691,13 +788,15 @@ export function start(factory) {
       state.hit = ray(state.world, state.player.eye(), state.player.direction());
 
       if (state.mode === 'survival' && !state.dead) {
+        const heldSlot = state.inventory[state.selected - 1];
         if (state.mouseHeld && state.hit && blockOf(state.hit.block).breakable) {
           const tk = `${state.hit.x},${state.hit.y},${state.hit.z}`;
           if (tk !== state.mineTarget) {
             state.mineTarget = tk;
             state.mineProgress = 0;
           }
-          state.mineProgress += dt / Math.max(0.05, blockOf(state.hit.block).hardness);
+          const spd = miningSpeed(state.hit.block, heldSlot);
+          state.mineProgress += (dt * spd) / Math.max(0.05, blockOf(state.hit.block).hardness);
           hud.updateMineRing();
           if (state.mineProgress >= 1) {
             breakBlock(state.hit);
@@ -707,7 +806,9 @@ export function start(factory) {
           hud.resetMining();
         }
 
-        if (state.player.submerged(state.world)) {
+        const { passiveAcc } = computeArmorStats(state.equipment);
+        const aquaAir = passiveAcc.has('AquaTalisman') || passiveAcc.has('aqua_lung');
+        if (state.player.submerged(state.world) && !aquaAir) {
           state.oxygen = Math.max(0, state.oxygen - dt);
           if (state.oxygen === 0) {
             state.drownAcc += dt;
@@ -720,8 +821,22 @@ export function start(factory) {
           state.oxygen = Math.min(10, state.oxygen + dt * 2.5);
           state.drownAcc = 0;
         }
+        const curBio = biomeAt(Math.floor(state.player.pos.x), Math.floor(state.player.pos.z), state.world.seed);
+        const px0 = Math.floor(state.player.pos.x), py0 = Math.floor(state.player.pos.y), pz0 = Math.floor(state.player.pos.z);
+        let nearHeat = false;
+        for (let dy = -1; dy <= 1 && !nearHeat; dy++)
+          for (let dz = -2; dz <= 2 && !nearHeat; dz++)
+            for (let dx = -2; dx <= 2 && !nearHeat; dx++) {
+              const nb = state.world.get(px0 + dx, py0 + dy, pz0 + dz);
+              if (nb === B.Torch || nb === B.Campfire || nb === B.Kiln) nearHeat = true;
+            }
+        const physDmg = stepPhysiology(state, dt, curBio, skyState(state.worldTime).daylight, nearHeat);
+        if (physDmg.hungerDmg > 0) applyDamage(physDmg.hungerDmg, tr('fallDeath'));
+        if (physDmg.tempDmg > 0) applyDamage(physDmg.tempDmg, tr('fallDeath'));
+
         state.lastDamageAgo += dt;
-        if (state.lastDamageAgo >= 5 && state.health > 0 && state.health < 20) {
+        const canNaturalRegen = settings.survivalDifficulty !== 'full' || (state.hunger ?? 20) > 16;
+        if (canNaturalRegen && state.lastDamageAgo >= 5 && state.health > 0 && state.health < 20) {
           state.regenAcc += dt;
           if (state.regenAcc >= 4) {
             state.regenAcc -= 4;
@@ -732,6 +847,8 @@ export function start(factory) {
         }
         hud.renderVitals();
       }
+
+      stepKilns(state.world.blockEntities, dt);
 
       if (now - state.lastAutoSave >= 30000) {
         state.lastAutoSave = now;

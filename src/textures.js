@@ -296,6 +296,109 @@ function paintTilePixel(t, u, v, pack, resolution) {
     spec = 245;
   }
 
+  // Phase 15：工藝台／家具／建築構件（44..66）
+  if (t === 44) {
+    // 手藝台頂：工作格線＋刻度邊框
+    const gx = Math.floor(u * 4), gy = Math.floor(v * 4);
+    if (isBorder || (gx >= 1 && gx <= 2 && gy >= 1 && gy <= 2 && ((Math.floor(u * 12) % 4 === 0) || (Math.floor(v * 12) % 4 === 0)))) {
+      delta = -24;
+    } else if (u < 0.2 || v < 0.2) delta = 12;
+  }
+  if (t === 45 || t === 53) {
+    // 工藝台側／星盤桌側
+    if (v < 0.22) delta = 16;
+    else if (Math.abs(u - 0.5) < 0.14 && v > 0.32 && v < 0.78) {
+      r = acc.iron[0]; g = acc.iron[1]; b = acc.iron[2];
+    }
+  }
+  if (t === 46) {
+    // 熔窯側：爐口橘紅餘燼
+    const firebox = Math.abs(u - 0.5) < 0.24 && v > 0.48 && v < 0.86;
+    if (firebox) {
+      r = 250; g = 132; b = 42;
+      er = 245 * emStrength; eg = 112 * emStrength; eb = 32 * emStrength;
+      rough = 48; spec = 180;
+    } else if ((v * 4) % 1 < 0.12) delta = -16;
+  }
+  if (t === 48 || t === 49) {
+    // 共鳴台：發光青色符文幾何
+    const ring = Math.abs(Math.hypot(u - 0.5, v - 0.5) - 0.28) < 0.06;
+    if (ring || (t === 49 && Math.abs(v - 0.35) < 0.08 && Math.abs(u - 0.5) < 0.32)) {
+      r = acc.glow[0]; g = acc.glow[1]; b = acc.glow[2];
+      er = r * 0.9 * emStrength; eg = g * 0.95 * emStrength; eb = b * 0.95 * emStrength;
+    }
+  }
+  if (t === 50) {
+    // 煉金鍋頂：冒氣泡青綠藥液
+    const radial = Math.hypot(u - 0.5, v - 0.5);
+    if (radial > 0.38) { r = 64; g = 70; b = 76; }
+    else {
+      er = 70 * emStrength; eg = 165 * emStrength; eb = 120 * emStrength;
+      if (Math.hypot(u - 0.38, v - 0.44) < 0.07 || Math.hypot(u - 0.62, v - 0.58) < 0.06) delta = 28;
+    }
+  }
+  if (t === 52) {
+    // 星盤桌頂：金銅同心圓刻度
+    const distR = Math.hypot(u - 0.5, v - 0.5);
+    if (Math.abs(distR - 0.32) < 0.04 || Math.abs(u - 0.5) < 0.03 || Math.abs(v - 0.5) < 0.03) {
+      r = acc.gold[0]; g = acc.gold[1]; b = acc.gold[2];
+      spec = 220; rough = 70;
+    }
+  }
+  if (t === 54 || t === 55) {
+    // 儲物箱：深木框＋金銅扣鎖
+    if (isBorder) delta = -26;
+    else if (t === 54 && Math.abs(u - 0.5) < 0.09 && v > 0.28 && v < 0.52) {
+      r = acc.gold[0]; g = acc.gold[1]; b = acc.gold[2]; spec = 210;
+    }
+  }
+  if (t === 57 || t === 60 || t === 66) {
+    // 營火 / 燈籠 / 火把：暖琥珀發光核心
+    const rad = Math.hypot(u - 0.5, v - (t === 66 ? 0.28 : 0.5));
+    if (t === 66) {
+      if (Math.abs(u - 0.5) > 0.18 || v < 0.14) alpha = 0;
+      else if (v < 0.42) {
+        r = 255; g = 218; b = 104;
+        er = 255 * emStrength; eg = 185 * emStrength; eb = 72 * emStrength;
+      } else {
+        r = 128; g = 88; b = 52;
+      }
+    } else if (rad < 0.34) {
+      er = r * 0.92 * emStrength; eg = g * 0.86 * emStrength; eb = b * 0.72 * emStrength;
+      if (rad < 0.16) delta = 22;
+    } else if (isBorder) {
+      r = 68; g = 74; b = 82;
+    }
+  }
+  if (t === 58 && (u < 0.18 || isBorder)) {
+    r = 232; g = 236; b = 228; // 床枕
+  }
+  if (t === 61 || t === 62) {
+    // 玄武石柱：垂直凹槽紋理
+    const stripe = Math.floor(u * 8) & 1;
+    delta += stripe ? -12 : 10;
+  }
+  if (t === 63 || t === 64) {
+    // 木門 / 活板門：框格鏤空通透窗洞
+    const winA = Math.abs(u - 0.33) < 0.12 && v > 0.18 && v < 0.42;
+    const winB = Math.abs(u - 0.67) < 0.12 && v > 0.18 && v < 0.42;
+    const trapHole = t === 64 && Math.abs(u - 0.5) < 0.22 && Math.abs(v - 0.5) < 0.22 && (Math.abs(u - 0.5) > 0.05 && Math.abs(v - 0.5) > 0.05);
+    if ((t === 63 && (winA || winB)) || trapHole) alpha = 0;
+    else if (isBorder || (t === 63 && v > 0.48 && v < 0.56)) delta = -20;
+  }
+  if (t === 65) {
+    // 山野晶花（交叉斜片透明貼圖）
+    const petal = Math.hypot(u - 0.5, v - 0.32) < 0.22;
+    const stem = Math.abs(u - 0.5) < 0.07 && v >= 0.42 && v < 0.96;
+    const leaf = v > 0.58 && v < 0.74 && Math.abs(u - 0.5) < 0.22;
+    if (!petal && !stem && !leaf) alpha = 0;
+    else if (stem || leaf) { r = 68; g = 148; b = 78; }
+    else {
+      r = 142; g = 242; b = 224;
+      er = 86 * emStrength; eg = 188 * emStrength; eb = 172 * emStrength;
+    }
+  }
+
   return {
     r: clamp(r + delta),
     g: clamp(g + delta),

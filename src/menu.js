@@ -1,9 +1,10 @@
 // 主選單、世界清單存讀（經 storage.js）、匯入匯出與設定 UI 綁定。
-import { blockOf, DEFAULT_HOTBAR } from './blocks.js';
+import { DEFAULT_HOTBAR } from './blocks.js';
+import { isValidEntryId } from './items.js';
 import { seedOf } from './noise.js';
 import { saveSettings } from './settings.js';
 import { serialize, deserialize, summaryOf } from './save.js';
-import { createInventory, normalizeInventory } from './inventory.js';
+import { createInventory, normalizeInventory, normalizeSlot } from './inventory.js';
 import { t } from './i18n.js';
 import { normalizeWaypoints } from './waypoints.js';
 
@@ -44,10 +45,15 @@ export function createMenu(state, settings, storage, callbacks) {
       },
       spawn: { ...state.spawn },
       health: state.health,
+      hunger: state.hunger,
+      temperature: state.temperature,
+      survivalDifficulty: state.survivalDifficulty,
       time: state.worldTime,
       world: state.world,
       hotbar: [...state.hotbar],
       inventory: state.mode === 'survival' ? state.inventory : null,
+      equipment: state.equipment,
+      discoveredRecipes: [...state.discoveredRecipes],
       waypoints: normalizeWaypoints(state.waypoints),
     };
     const json = serialize(data);
@@ -103,11 +109,15 @@ export function createMenu(state, settings, storage, callbacks) {
 
     callbacks.applyLoadedWorld(data);
 
-    const savedBar = Array.isArray(data.hotbar) && data.hotbar.length === 9 && data.hotbar.every(bid => blockOf(bid).placeable)
+    const savedBar = Array.isArray(data.hotbar) && data.hotbar.length === 9 && data.hotbar.every(bid => isValidEntryId(bid))
       ? data.hotbar
       : DEFAULT_HOTBAR;
     state.hotbar.splice(0, 9, ...savedBar);
     state.inventory = normalizeInventory(data.inventory);
+    const eq = data.equipment && typeof data.equipment === 'object' ? data.equipment : {};
+    for (const k of ['head', 'chest', 'legs', 'feet', 'acc1', 'acc2']) {
+      state.equipment[k] = normalizeSlot(eq[k]);
+    }
 
     modeSelect.value = state.mode;
     modeSelect.disabled = true;
@@ -362,6 +372,8 @@ export function createMenu(state, settings, storage, callbacks) {
     $('volume').value = String(Math.round(settings.volume * 100));
     $('volOut').textContent = `${Math.round(settings.volume * 100)}%`;
     $('language').value = settings.language;
+    $('survivalDifficulty').value = settings.survivalDifficulty;
+    $('showAllRecipes').checked = settings.showAllRecipes;
     $('invertY').checked = settings.invertY;
     $('reducedMotion').checked = settings.reducedMotion;
   }
@@ -470,6 +482,15 @@ export function createMenu(state, settings, storage, callbacks) {
       settings.language = $('language').value === 'en' ? 'en' : 'zh-Hant';
       saveSettings(settings);
       applyLanguage();
+    };
+    $('survivalDifficulty').onchange = () => {
+      settings.survivalDifficulty = $('survivalDifficulty').value === 'full' ? 'full' : 'classic';
+      saveSettings(settings);
+      callbacks.syncModeUI();
+    };
+    $('showAllRecipes').onchange = () => {
+      settings.showAllRecipes = $('showAllRecipes').checked;
+      saveSettings(settings);
     };
     $('invertY').onchange = () => {
       settings.invertY = $('invertY').checked;

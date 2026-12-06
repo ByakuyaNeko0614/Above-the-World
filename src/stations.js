@@ -1,0 +1,164 @@
+// 五大工藝工作站、儲物箱、告示牌與營火/床鋪純邏輯系統（搭配 BlockEntityStore 持久化；不碰 DOM）。
+import { B } from './constants.js';
+import { addItem, consumeItems, normalizeSlot } from './inventory.js';
+import { AFFIXES, applyAffix } from './items.js';
+import { CRAFTING_RECIPES } from './crafting.js';
+
+export const CHEST_SIZE = 27;
+
+export const SMELT_MAP = Object.freeze({
+  [B.IronOre]: { out: 1003, qty: 1, time: 4.0 },
+  [B.GoldOre]: { out: 1004, qty: 1, time: 4.5 },
+  [B.Sand]: { out: B.Glass, qty: 1, time: 2.5 },
+  [B.Clay]: { out: 1012, qty: 2, time: 3.0 },
+  [B.Cobblestone]: { out: B.Stone, qty: 1, time: 3.0 },
+  [B.Log]: { out: 1001, qty: 1, time: 3.0 },
+  [B.SpruceLog]: { out: 1001, qty: 1, time: 3.0 },
+  [B.BirchLog]: { out: 1001, qty: 1, time: 3.0 },
+  [B.JungleLog]: { out: 1001, qty: 1, time: 3.0 },
+  [B.CherryLog]: { out: 1001, qty: 1, time: 3.0 },
+  1014: { out: 1015, qty: 1, time: 2.5 },
+});
+
+export const FUEL_BURN = Object.freeze({
+  [B.CoalOre]: 16,
+  1002: 24,
+  1001: 18,
+  [B.Log]: 8,
+  [B.Planks]: 6,
+  1000: 3,
+});
+
+export function ensureKilnEntity(store, dim, x, y, z) {
+  let e = store.get(dim, x, y, z);
+  if (!e || e.type !== 'kiln') {
+    e = { type: 'kiln', input: null, fuel: null, output: null, burnLeft: 0, burnMax: 1, progress: 0 };
+    store.set(dim, x, y, z, e);
+  }
+  return e;
+}
+
+export function stepKilns(store, dt) {
+  if (!store || dt <= 0) return false;
+  let changed = false;
+  for (const [k, ent] of store.map) {
+    if (!ent || ent.type !== 'kiln') continue;
+    let dirty = false;
+    const rule = ent.input ? SMELT_MAP[ent.input.id] : null;
+    const canOut = rule && (!ent.output || (ent.output.id === rule.out && ent.output.count + rule.qty <= 64));
+
+    if (ent.burnLeft > 0) {
+      ent.burnLeft = Math.max(0, ent.burnLeft - dt);
+      dirty = true;
+    }
+    if (ent.burnLeft <= 0 && rule && canOut && ent.fuel && FUEL_BURN[ent.fuel.id]) {
+      const burnDur = FUEL_BURN[ent.fuel.id];
+      ent.burnLeft = burnDur;
+      ent.burnMax = burnDur;
+      ent.fuel.count--;
+      if (ent.fuel.count <= 0) ent.fuel = null;
+      dirty = true;
+    }
+
+    if (ent.burnLeft > 0 && rule && canOut) {
+      ent.progress += dt;
+      if (ent.progress >= rule.time) {
+        ent.progress -= rule.time;
+        ent.input.count--;
+        if (ent.input.count <= 0) ent.input = null;
+        if (!ent.output) ent.output = { id: rule.out, count: rule.qty };
+        else ent.output.count += rule.qty;
+      }
+      dirty = true;
+    } else if (ent.progress > 0) {
+      ent.progress = 0;
+      dirty = true;
+    }
+
+    if (dirty) {
+      store.map.set(k, ent);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+export function infuseToolWithAffix(inv, targetSlotIdx, affixId) {
+  const slot = inv[targetSlotIdx];
+  const aff = AFFIXES[affixId];
+  if (!slot || !aff) return { ok: false, error: 'invalid' };
+  const sim = inv.map(s => (s ? { ...s, affixes: s.affixes ? [...s.affixes] : undefined } : null));
+  if (!consumeItems(sim, aff.cost)) return { ok: false, error: 'cost' };
+  if (!applyAffix(sim[targetSlotIdx], affixId)) return { ok: false, error: 'full' };
+  for (let i = 0; i < inv.length; i++) inv[i] = sim[i];
+  return { ok: true };
+}
+
+export const BREW_RECIPES = CRAFTING_RECIPES.filter(r => r.category === 'alchemy');
+
+export function brewAlchemyRecipe(inv, recipeId) {
+  const r = BREW_RECIPES.find(x => x.id === recipeId);
+  if (!r) return false;
+  if (!consumeItems(inv, r.cost)) return false;
+  addItem(inv, r.out[0], r.out[1]);
+  return true;
+}
+
+export function ensureChestEntity(store, dim, x, y, z) {
+  let e = store.get(dim, x, y, z);
+  if (!e || e.type !== 'chest') {
+    e = { type: 'chest', slots: Array(CHEST_SIZE).fill(null) };
+    store.set(dim, x, y, z, e);
+  }
+  while (e.slots.length < CHEST_SIZE) e.slots.push(null);
+  return e;
+}
+
+export function normalizeChestSlots(slots) {
+  const out = Array(CHEST_SIZE).fill(null);
+  if (!Array.isArray(slots)) return out;
+  for (let i = 0; i < CHEST_SIZE && i < slots.length; i++) out[i] = normalizeSlot(slots[i]);
+  return out;
+}
+
+export function quickTransferSlot(fromArr, fromIdx, toArr) {
+  const src = fromArr[fromIdx];
+  if (!src) return false;
+  const rem = addItem(toArr, src.id, src.count, src);
+  if (rem === src.count) return false;
+  if (rem <= 0) fromArr[fromIdx] = null;
+  else src.count = rem;
+  return true;
+}
+
+export function sortChestSlots(slots) {
+  const items = slots.filter(Boolean).sort((a, b) => a.id - b.id);
+  const fresh = Array(CHEST_SIZE).fill(null);
+  for (const s of items) addItem(fresh, s.id, s.count, s);
+  for (let i = 0; i < CHEST_SIZE; i++) slots[i] = fresh[i];
+}
+
+export function setSignLines(store, dim, x, y, z, lines) {
+  const clean = (Array.isArray(lines) ? lines : String(lines || '').split('\n'))
+    .slice(0, 3)
+    .map(l => String(l || '').slice(0, 24));
+  store.set(dim, x, y, z, { type: 'sign', lines: clean });
+  return clean;
+}
+
+export function getSignLines(store, dim, x, y, z) {
+  const e = store.get(dim, x, y, z);
+  return e && e.type === 'sign' && Array.isArray(e.lines) ? e.lines : ['', '', ''];
+}
+
+export function computeAstrolabeClue(playerPos, seed) {
+  // 對齊後續 Phase 17 區域網格，依玩家所在方位指向最近星象遺跡方位（12 區塊 = 192 格一區域）
+  const regionSpan = 192;
+  const rx = Math.round(playerPos.x / regionSpan);
+  const rz = Math.round(playerPos.z / regionSpan);
+  const h1 = Math.abs(Math.imul(rx * 73856093 ^ rz * 19349663 ^ seed, 2654435761)) % 120;
+  const h2 = Math.abs(Math.imul(rz * 83492791 ^ rx * 2971215073 ^ seed, 2246822519)) % 120;
+  const tx = rx * regionSpan + h1 - 60;
+  const tz = rz * regionSpan + h2 - 60;
+  return { x: tx, y: 74, z: tz, name: `星象線索 (${tx}, ${tz})` };
+}

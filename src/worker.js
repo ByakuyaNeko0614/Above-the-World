@@ -32,6 +32,14 @@ self.onmessage = (e) => {
     world.setDimension(prevDim);
     return;
   }
+  if (msg.type === 'meta') {
+    const prevDim = world.activeDim;
+    if (typeof msg.dim === 'string') world.setDimension(msg.dim);
+    world.load(chunkCoord(msg.x), chunkCoord(msg.z));
+    world.setMeta(msg.x, msg.y, msg.z, msg.v);
+    world.setDimension(prevDim);
+    return;
+  }
   if (msg.type === 'unload') {
     const prevDim = world.activeDim;
     if (typeof msg.dim === 'string') world.setDimension(msg.dim);

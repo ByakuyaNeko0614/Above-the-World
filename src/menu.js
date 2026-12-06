@@ -374,6 +374,8 @@ export function createMenu(state, settings, storage, callbacks) {
     $('language').value = settings.language;
     $('survivalDifficulty').value = settings.survivalDifficulty;
     $('showAllRecipes').checked = settings.showAllRecipes;
+    $('looseCaveCeiling').checked = settings.looseCaveCeiling;
+    $('directPickup').checked = settings.directPickup;
     $('invertY').checked = settings.invertY;
     $('reducedMotion').checked = settings.reducedMotion;
   }
@@ -490,6 +492,14 @@ export function createMenu(state, settings, storage, callbacks) {
     };
     $('showAllRecipes').onchange = () => {
       settings.showAllRecipes = $('showAllRecipes').checked;
+      saveSettings(settings);
+    };
+    $('looseCaveCeiling').onchange = () => {
+      settings.looseCaveCeiling = $('looseCaveCeiling').checked;
+      saveSettings(settings);
+    };
+    $('directPickup').onchange = () => {
+      settings.directPickup = $('directPickup').checked;
       saveSettings(settings);
     };
     $('invertY').onchange = () => {

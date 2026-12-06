@@ -157,6 +157,13 @@ const RAW_RECIPES = [
   { id: 'magnet_ring',    category: 'resonance', pattern: [' I ', 'I I', ' C '], key: { I: I.IronIngot, C: I.CrystalShard }, out: [I.MagnetRing, 1] },
   { id: 'grapple_hook',   category: 'resonance', pattern: [' SI', ' FF', 'C  '], key: { S: I.StarSteel, I: I.IronIngot, F: I.Fiber, C: I.CrystalShard }, out: [I.Grapple, 1] },
   { id: 'glow_restore',   category: 'resonance', pattern: ['CC', 'CC'], key: { C: I.CrystalShard }, out: [B.GlowCrystal, 1] },
+  { id: 'windmill_craft', category: 'resonance', pattern: [' P ', 'PIP', ' P '], key: { P: B.Planks, I: I.IronIngot }, out: [B.Windmill, 1] },
+  { id: 'solar_craft',    category: 'resonance', pattern: ['GGG', 'CDC', 'SSS'], key: { G: B.Glass, C: I.CrystalShard, D: I.Diamond, S: B.DeepSlate }, out: [B.SolarCrystal, 1] },
+  { id: 'pylon_craft',    category: 'resonance', pattern: ['C', 'S', 'I'], key: { C: I.CrystalShard, S: B.Stone, I: I.IronIngot }, out: [B.ResonancePillar, 2] },
+  { id: 'prism_craft',    category: 'resonance', pattern: [' G ', 'GCG', ' I '], key: { G: B.Glass, C: B.GlowCrystal, I: I.GoldIngot }, out: [B.ResonancePrism, 1] },
+  { id: 'lev_pad_craft',  category: 'resonance', pattern: ['CCC', 'SDS'], key: { C: I.CrystalShard, S: I.StarSteel, D: B.DeepSlate }, out: [B.LevitationPad, 1] },
+  { id: 'gate_craft',     category: 'resonance', pattern: ['ICI', 'ICI'], key: { I: I.IronIngot, C: I.CrystalShard }, out: [B.BeamGate, 1] },
+  { id: 'warp_craft',     category: 'resonance', pattern: ['OEO', 'SCS', 'OOO'], key: { O: B.Obsidian, E: I.StarEssence, S: I.StarSteel, C: B.GlowCrystal }, out: [B.WarpPad, 2] },
 
   // ---- 5. armor (纖維、獸皮與三套完整四部位護甲: 14 組) ----
   { id: 'plant_fiber',    category: 'armor', ingredients: [[B.Leaves, 2]], out: [I.Fiber, 3] },

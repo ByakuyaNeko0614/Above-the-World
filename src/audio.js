@@ -36,7 +36,14 @@ export function materialOf(blockId) {
     case B.GlowCrystal:
     case B.Lantern:
     case B.ResonanceAltar:
+    case B.SolarCrystal:
+    case B.ResonancePillar:
+    case B.ResonancePrism:
+    case B.BeamGate:
+    case B.WarpPad:
       return 'glass';
+    case B.Windmill:
+      return 'wood';
     case B.Leaves:
     case B.SpruceLeaves:
     case B.Cactus:

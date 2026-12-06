@@ -65,6 +65,16 @@ const BLOCK_MAP_RGB = Object.freeze([
   Object.freeze([148, 112, 70]),  // 53 Trapdoor
   Object.freeze([132, 218, 188]), // 54 WildFlower
   Object.freeze([248, 198, 92]),  // 55 Torch
+  Object.freeze([240, 94, 34]),   // 56 Lava
+  Object.freeze([94, 212, 206]),  // 57 HotSpring
+  Object.freeze([42, 32, 56]),    // 58 Obsidian
+  Object.freeze([212, 196, 168]), // 59 Windmill
+  Object.freeze([56, 98, 152]),   // 60 SolarCrystal
+  Object.freeze([82, 198, 216]),  // 61 ResonancePillar
+  Object.freeze([156, 228, 246]), // 62 ResonancePrism
+  Object.freeze([96, 206, 182]),  // 63 LevitationPad
+  Object.freeze([88, 178, 222]),  // 64 BeamGate
+  Object.freeze([166, 128, 242]), // 65 WarpPad
 ]);
 
 const clampByte = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));

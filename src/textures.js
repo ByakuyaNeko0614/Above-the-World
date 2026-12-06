@@ -399,6 +399,42 @@ function paintTilePixel(t, u, v, pack, resolution) {
     }
   }
 
+  // Phase 16：流體、黑曜石與共鳴晶能機械 (67..76)
+  if (t === 67) {
+    // 熔岩：橘紅熔漿＋深色凝固裂殼
+    const vein = Math.sin(u * 12 + nLow * 6) * Math.cos(v * 12 - nLow * 5);
+    if (vein > 0.15) {
+      r = 252; g = 132; b = 36;
+      er = 240 * emStrength; eg = 96 * emStrength; eb = 24 * emStrength;
+    } else {
+      r = 128; g = 34; b = 24;
+      er = 92 * emStrength; eg = 24 * emStrength; eb = 12 * emStrength;
+    }
+  }
+  if (t === 68) {
+    // 溫泉水：乳白氣泡圈
+    if (Math.hypot(u - 0.35, v - 0.42) < 0.12 || Math.hypot(u - 0.68, v - 0.65) < 0.09) {
+      r = 224; g = 250; b = 248;
+    }
+    alpha = 0.85;
+  }
+  if (t === 69) {
+    // 黑曜石：紫黑琉璃切面＋晶絲高光
+    if ((u + v) > 1.25 && (u + v) < 1.38) { r = 82; g = 58; b = 118; }
+    rough = 40; spec = 210;
+  }
+  if (t >= 71 && t <= 76) {
+    // 共鳴晶能方塊家族：發光符文環／能量線
+    const edgeRim = Math.abs(u - 0.5) > 0.36 || Math.abs(v - 0.5) > 0.36;
+    const center = Math.hypot(u - 0.5, v - 0.5) < 0.18;
+    if (edgeRim || center) {
+      r = acc.glow[0]; g = acc.glow[1]; b = acc.glow[2];
+      er = r * 0.85 * emStrength; eg = g * 0.9 * emStrength; eb = b * 0.95 * emStrength;
+      spec = 220;
+    }
+    if (t === 75 && Math.abs(u - 0.5) < 0.25 && Math.abs(v - 0.5) < 0.25) alpha = 0.35;
+  }
+
   return {
     r: clamp(r + delta),
     g: clamp(g + delta),

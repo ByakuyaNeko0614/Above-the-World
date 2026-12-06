@@ -13,9 +13,14 @@ import { Player, collides, overlaps, ray, fallDamage, stepPhysiology } from './p
 import { loadSettings } from './settings.js';
 import { createWorldStorage } from './storage.js';
 import { itemOf, isBlockId, canHarvest, miningSpeed, damageTool, computeArmorStats } from './items.js';
-import { addItem, removeItem } from './inventory.js';
+import { addItem, removeItem, consumeItems } from './inventory.js';
 import { CRAFTING_RECIPES, unlockRecipesForItem } from './crafting.js';
 import { stepKilns } from './stations.js';
+import { FallingBlockSystem } from './falling.js';
+import { FluidSystem } from './fluid.js';
+import { EntitySystem } from './entities.js';
+import { GliderGrappleController } from './glider.js';
+import { ResonanceNetwork } from './resonance.js';
 import { AudioEngine } from './audio.js';
 import { skyState } from './renderer.js';
 import { t, localizedBlockName } from './i18n.js';
@@ -69,6 +74,12 @@ export function start(factory) {
   const particles = new ParticleSystem();
   const wildlife = new WildlifeManager();
   const weather = new WeatherSystem(state.world.seed, 0);
+  const falling = new FallingBlockSystem();
+  const fluid = new FluidSystem();
+  const entities = new EntitySystem();
+  const glider = new GliderGrappleController();
+  const resonance = new ResonanceNetwork();
+  let resonanceAcc = 0;
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -264,6 +275,12 @@ export function start(factory) {
     menu.autosave(false);
   }
 
+  function onWorldBlockChanged(wx, wy, wz, bVal) {
+    state.ready = false;
+    updateLightAround(state.world, wx, wy, wz);
+    broadcastWorkers({ type: 'edit', dim: state.world.activeDim, x: wx, y: wy, z: wz, b: bVal });
+  }
+
   function breakBlock(h) {
     if (!blockOf(h.block).breakable) {
       hud.show(tr('unbreakable', { name: bName(h.block) }));
@@ -295,12 +312,18 @@ export function start(factory) {
         break;
       }
       anyBroke = true;
-      state.ready = false;
-      updateLightAround(state.world, tb.x, tb.y, tb.z);
-      broadcastWorkers({ type: 'edit', dim: state.world.activeDim, x: tb.x, y: tb.y, z: tb.z, b: B.Air });
+      onWorldBlockChanged(tb.x, tb.y, tb.z, B.Air);
+      falling.checkSupport(state.world, tb.x, tb.y + 1, tb.z, onWorldBlockChanged);
+      falling.triggerCaveCollapse(state.world, tb.x, tb.y, tb.z, settings.looseCaveCeiling);
+      fluid.scheduleAround(tb.x, tb.y, tb.z);
+
       const drop = blockOf(tb.b).drop;
       if (state.mode === 'survival' && harvested && drop > 0) {
-        addItem(state.inventory, drop, 1);
+        if (settings.directPickup) {
+          addItem(state.inventory, drop, 1);
+        } else {
+          entities.spawnDrop(drop, 1, tb.x + 0.5, tb.y + 0.4, tb.z + 0.5);
+        }
         const unlocked = unlockRecipesForItem(state.discoveredRecipes, drop);
         if (!settings.showAllRecipes && unlocked.length > 0) {
           hud.show(tr('blueprintFound', { name: bName(unlocked[0].out[0]) }));
@@ -323,6 +346,19 @@ export function start(factory) {
     const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
     const heldItem = heldId >= 1000 ? itemOf(heldId) : null;
 
+    if (heldItem && (heldItem.key === 'FlareOrb' || heldItem.key === 'ResonanceStaff' || heldItem.key === 'RecurveBow')) {
+      const kind = heldItem.key === 'FlareOrb' ? 'flare' : heldItem.key === 'ResonanceStaff' ? 'bolt' : 'arrow';
+      if (state.mode === 'creative' || kind !== 'arrow' || consumeItems(state.inventory, [[1046, 1]])) {
+        entities.spawnProjectile(kind, state.player.eye(), state.player.direction(), kind === 'bolt' ? 28 : 20);
+        if (state.mode === 'survival' && kind === 'flare') {
+          removeItem(state.inventory, state.selected - 1, 1);
+          hud.renderHotbar();
+        }
+        audio.playPlace(B.GlowCrystal);
+        return true;
+      }
+    }
+
     if (heldItem && state.mode === 'survival' && (heldItem.food || heldItem.heal || heldItem.heatBuff || heldItem.coldBuff || heldItem.key === 'HomeRecallScroll' || heldItem.key === 'AstrolabeMapScroll')) {
       if (heldItem.food) state.hunger = Math.min(20, (state.hunger ?? 20) + heldItem.food);
       if (heldItem.heal) state.health = Math.min(20, state.health + heldItem.heal);
@@ -344,6 +380,14 @@ export function start(factory) {
     if (!state.hit) return false;
 
     const hitInfo = blockOf(state.hit.block);
+    if (hitInfo.station === 'prism') {
+      const nextMode = ((state.world.getMeta(state.hit.x, state.hit.y, state.hit.z) & 3) + 1) & 3;
+      state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, nextMode);
+      broadcastWorkers({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: nextMode });
+      hud.show(['OR', 'AND', 'NOT', 'PULSE'][nextMode]);
+      audio.playPlace(B.GlowCrystal);
+      return true;
+    }
     if (hitInfo.station === 'door' || hitInfo.station === 'trapdoor') {
       const m = state.world.getMeta(state.hit.x, state.hit.y, state.hit.z);
       state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, m ^ 4);
@@ -371,7 +415,7 @@ export function start(factory) {
       return false;
     }
     const b = state.world.get(p.x, p.y, p.z);
-    if (b !== B.Air && b !== B.Water) return false;
+    if (b !== B.Air && b !== B.Water && b !== B.Lava && b !== B.HotSpring) return false;
 
     const blkId = isBlockId(heldId) ? heldId : 0;
     if (!blkId) return false;
@@ -386,9 +430,9 @@ export function start(factory) {
       state.world.setMeta(p.x, p.y, p.z, dir);
       broadcastWorkers({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: dir });
     }
-    state.ready = false;
-    updateLightAround(state.world, p.x, p.y, p.z);
-    broadcastWorkers({ type: 'edit', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, b: blkId });
+    onWorldBlockChanged(p.x, p.y, p.z, blkId);
+    falling.checkSupport(state.world, p.x, p.y, p.z, onWorldBlockChanged);
+    fluid.scheduleAround(p.x, p.y, p.z);
     audio.playPlace(blkId);
     if (b === B.Water || blkId === B.Water) particles.spawnSplash(p.x + 0.5, p.y + 0.9, p.z + 0.5);
     minimap.reset();
@@ -440,6 +484,11 @@ export function start(factory) {
     state.waypoints = [];
     particles.clear();
     wildlife.reset();
+    falling.clear();
+    fluid.clear();
+    entities.clear();
+    glider.reset();
+    resonance.clear();
     weather.reset(state.world.seed, state.worldTime);
     minimap.reset();
     hud.resetMining();
@@ -475,6 +524,11 @@ export function start(factory) {
     state.waypoints = normalizeWaypoints(data.waypoints);
     particles.clear();
     wildlife.reset();
+    falling.clear();
+    fluid.clear();
+    entities.clear();
+    glider.reset();
+    resonance.clear();
     weather.reset(state.world.seed, state.worldTime);
     minimap.reset();
     $('deathOverlay').hidden = true;
@@ -526,6 +580,17 @@ export function start(factory) {
     choose: hud.choose,
     renderHotbar: hud.renderHotbar,
     resetMinimap() { minimap.reset(); },
+    onSpaceAir() {
+      const { passiveAcc } = computeArmorStats(state.equipment);
+      const canGlide = state.mode === 'creative' || passiveAcc.has('HorizonGlider');
+      const on = glider.toggleGlide(state.player, canGlide);
+      if (canGlide) hud.show(tr(on ? 'gliderOn' : 'gliderOff'));
+    },
+    onGrapple() {
+      const { passiveAcc } = computeArmorStats(state.equipment);
+      const canGrapple = state.mode === 'creative' || passiveAcc.has('ResonanceGrapple');
+      glider.fireGrapple(state.world, state.player, canGrapple);
+    },
   });
 
   $('respawn').onclick = () => {
@@ -541,6 +606,11 @@ export function start(factory) {
     state.modalMode = null;
     particles.clear();
     wildlife.reset();
+    falling.clear();
+    fluid.clear();
+    entities.clear();
+    glider.reset();
+    resonance.clear();
     weather.reset(state.world.seed, state.worldTime);
     minimap.reset();
     $('deathOverlay').hidden = true;
@@ -692,6 +762,10 @@ export function start(factory) {
     texRes: settings.texRes,
     shaderPreset: settings.shaderPreset,
     recipeCount: CRAFTING_RECIPES.length,
+    drops: entities.drops.length,
+    falling: falling.entities.length,
+    beams: resonance.edges.length,
+    gliding: glider.gliding,
     hunger: state.hunger,
     activeStation: state.activeStation?.kind || null,
     weather: weather.effectiveWeather(biomeAt(Math.floor(state.player.pos.x), Math.floor(state.player.pos.z), state.world.seed), state.worldTime, settings.weatherMode),
@@ -756,10 +830,13 @@ export function start(factory) {
     if (state.playing && !state.dead) {
       state.worldTime = (state.worldTime + dt / 1200) % 1;
       const pxBefore = state.player.pos.x, pzBefore = state.player.pos.z;
+      const pushVec = fluid.flowVectorAt(state.world, state.player.pos.x, state.player.pos.y + 0.5, state.player.pos.z);
       state.acc += dt;
       while (state.acc >= 1 / 120) {
-        const canSprint = state.mode !== 'survival' || settings.survivalDifficulty !== 'full' || (state.hunger ?? 20) >= 6;
-        state.player.step(state.world, 1 / 120, state.keys, { canSprint });
+        if (!glider.stepGlide(state.world, state.player, 1 / 120) && !glider.stepGrapple(state.world, state.player, 1 / 120)) {
+          const canSprint = state.mode !== 'survival' || settings.survivalDifficulty !== 'full' || (state.hunger ?? 20) >= 6;
+          state.player.step(state.world, 1 / 120, state.keys, { canSprint, pushVec });
+        }
         if (state.mode === 'survival' && !state.dead) {
           const { passiveAcc } = computeArmorStats(state.equipment);
           const featherLvl = passiveAcc.has('feather_fall') ? 1 : 0;
@@ -768,6 +845,46 @@ export function start(factory) {
         }
         state.acc -= 1 / 120;
       }
+
+      const haz = fluid.fluidHazardAt(state.world, state.player.pos);
+      if (haz.inLava && state.mode === 'survival') {
+        state.burnAcc = (state.burnAcc || 0) + dt;
+        if (state.burnAcc >= 0.6) { state.burnAcc -= 0.6; applyDamage(2, tr('fallDeath')); }
+      } else if (haz.inHotSpring) {
+        particles.spawnSplash(state.player.pos.x, state.player.pos.y + 0.9, state.player.pos.z);
+        state.springAcc = (state.springAcc || 0) + dt;
+        if (state.springAcc >= 3.0) { state.springAcc -= 3.0; state.health = Math.min(20, state.health + 1); }
+      }
+
+      falling.step(state.world, dt, onWorldBlockChanged, (id, x, y, z) => {
+        if (state.mode === 'survival') entities.spawnDrop(id, 1, x, y, z);
+      });
+      fluid.step(state.world, dt, {
+        onChanged: onWorldBlockChanged,
+        onSteam: (x, y, z) => { particles.spawnSplash(x, y, z); audio.playSplash(); },
+        onWash: (id, x, y, z) => { if (state.mode === 'survival') entities.spawnDrop(id, 1, x, y, z); },
+      });
+      const { passiveAcc: pAcc } = computeArmorStats(state.equipment);
+      const magnetRadius = (pAcc.has('MagnetRing') || pAcc.has('magnet')) ? 4.4 : 1.85;
+      const picked = entities.step(state.world, dt, state.player.pos, state.mode === 'survival' ? state.inventory : null, {
+        magnetRadius,
+        flowVecFn: (w, wx, wy, wz) => fluid.flowVectorAt(w, wx, wy, wz),
+        onFlareLand: (posAir) => {
+          if (state.world.set(posAir.x, posAir.y, posAir.z, B.Torch)) onWorldBlockChanged(posAir.x, posAir.y, posAir.z, B.Torch);
+        },
+      });
+      if (picked.length > 0) hud.renderHotbar();
+
+      resonanceAcc += dt;
+      if (resonanceAcc >= 0.25) {
+        resonanceAcc = 0;
+        resonance.scanAndSolve(state.world, state.player.pos, {
+          daylight: skyState(state.worldTime).daylight,
+          weather: settings.weatherMode,
+          timeSec: now / 1000,
+        });
+      }
+      resonance.applyActuators(state.world, state.player, dt, () => hud.show(tr('warpNotice')));
       const inWater = state.world.get(Math.floor(state.player.pos.x), Math.floor(state.player.pos.y + 0.6), Math.floor(state.player.pos.z)) === B.Water;
       if (inWater && !state.wasInWater) {
         audio.playSplash();
@@ -883,14 +1000,21 @@ export function start(factory) {
     const underwater = !state.preview && state.player.submerged(state.world);
     const wildGeom = wildlife.buildGeometry(particles);
     const wGeom = weather.buildWeatherGeometry(eye, curBiome, state.worldTime, settings.weatherMode);
+    const fGeom = falling.buildGeometry();
+    const eGeom = entities.buildGeometry();
+    const gGeom = glider.buildGeometry(state.player.pos);
+    const rGeom = resonance.buildGeometry(now / 1000);
+    const parts = [wildGeom, wGeom, fGeom, eGeom, gGeom, rGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
-    if (wGeom.positions.length > 0) {
-      const mp = new Float32Array(wildGeom.positions.length + wGeom.positions.length);
-      mp.set(wildGeom.positions, 0);
-      mp.set(wGeom.positions, wildGeom.positions.length);
-      const mc = new Float32Array(wildGeom.colors.length + wGeom.colors.length);
-      mc.set(wildGeom.colors, 0);
-      mc.set(wGeom.colors, wildGeom.colors.length);
+    if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
+      const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);
+      const mp = new Float32Array(totalLen), mc = new Float32Array(totalLen);
+      let off = 0;
+      for (const p of parts) {
+        mp.set(p.positions, off);
+        mc.set(p.colors, off);
+        off += p.positions.length;
+      }
       extraGeom = { positions: mp, colors: mc };
     }
     const env = {

@@ -67,6 +67,16 @@ const PARTICLE_COLORS = Object.freeze({
   [B.Trapdoor]: [0.58, 0.44, 0.28],
   [B.WildFlower]: [0.52, 0.85, 0.74],
   [B.Torch]: [0.96, 0.78, 0.38],
+  [B.Lava]: [0.94, 0.38, 0.14],
+  [B.HotSpring]: [0.38, 0.84, 0.80],
+  [B.Obsidian]: [0.18, 0.14, 0.24],
+  [B.Windmill]: [0.83, 0.77, 0.66],
+  [B.SolarCrystal]: [0.22, 0.38, 0.60],
+  [B.ResonancePillar]: [0.32, 0.78, 0.85],
+  [B.ResonancePrism]: [0.60, 0.88, 0.96],
+  [B.LevitationPad]: [0.38, 0.81, 0.71],
+  [B.BeamGate]: [0.35, 0.70, 0.87],
+  [B.WarpPad]: [0.65, 0.50, 0.95],
 });
 
 const BIRD_PALETTES = Object.freeze([

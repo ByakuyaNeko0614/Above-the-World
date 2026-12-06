@@ -186,7 +186,13 @@ export function createInput(canvas, state, settings, callbacks) {
 
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) {
         e.preventDefault();
+        if (e.code === 'Space' && !e.repeat && !state.player.grounded && !state.player.flying) {
+          callbacks.onSpaceAir?.();
+        }
         state.keys.add(e.code);
+      }
+      if (e.code === 'KeyG' && !e.repeat) {
+        callbacks.onGrapple?.();
       }
       if (e.code === 'KeyE') {
         e.preventDefault();

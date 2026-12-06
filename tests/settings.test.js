@@ -11,6 +11,8 @@ test('settings 預設值與範圍夾限正確', () => {
   assert.equal(DEFAULT_SETTINGS.weatherMode, 'auto');
   assert.equal(DEFAULT_SETTINGS.survivalDifficulty, 'classic');
   assert.equal(DEFAULT_SETTINGS.showAllRecipes, true);
+  assert.equal(DEFAULT_SETTINGS.looseCaveCeiling, false);
+  assert.equal(DEFAULT_SETTINGS.directPickup, false);
 
   const d = clampSettings({});
   assert.equal(d.radius, 4);
@@ -53,6 +55,8 @@ test('settings 預設值與範圍夾限正確', () => {
   assert.equal(clampSettings({ shaderPreset: 'extreme', weatherMode: 'tornado' }).weatherMode, 'auto');
   assert.equal(clampSettings({ survivalDifficulty: 'full', showAllRecipes: false }).survivalDifficulty, 'full');
   assert.equal(clampSettings({ survivalDifficulty: 'full', showAllRecipes: false }).showAllRecipes, false);
+  assert.equal(clampSettings({ looseCaveCeiling: true, directPickup: true }).looseCaveCeiling, true);
+  assert.equal(clampSettings({ looseCaveCeiling: true, directPickup: true }).directPickup, true);
 });
 
 test('settings 讀取壞掉或缺少的 storage 不會崩潰', () => {

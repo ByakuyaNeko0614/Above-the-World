@@ -2,7 +2,7 @@
 import { B } from './constants.js';
 import { addItem, consumeItems, normalizeSlot } from './inventory.js';
 import { AFFIXES, applyAffix } from './items.js';
-import { CRAFTING_RECIPES } from './crafting.js';
+import { CRAFTING_RECIPES, canCraftRecipe } from './crafting.js';
 
 export const CHEST_SIZE = 27;
 
@@ -101,7 +101,7 @@ export const BREW_RECIPES = CRAFTING_RECIPES.filter(r => r.category === 'alchemy
 
 export function brewAlchemyRecipe(inv, recipeId) {
   const r = BREW_RECIPES.find(x => x.id === recipeId);
-  if (!r) return false;
+  if (!r || !canCraftRecipe(inv, r)) return false;
   if (!consumeItems(inv, r.cost)) return false;
   addItem(inv, r.out[0], r.out[1]);
   return true;

@@ -123,7 +123,7 @@ export function meshChunk(w, c) {
   const ox = c.cx * SIZE, oz = c.cz * SIZE;
 
   const at = (lx, ly, lz) => {
-    if (ly < 0) return B.Bedrock;
+    if (ly < 0) return w.get(ox + lx, ly, oz + lz);
     if (ly >= HEIGHT) return B.Air;
     if (lx >= 0 && lx < SIZE && lz >= 0 && lz < SIZE) return c.blocks[index(lx, ly, lz)];
     return w.get(ox + lx, ly, oz + lz);

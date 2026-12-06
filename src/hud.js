@@ -195,8 +195,10 @@ export function createHud(state, settings, callbacks) {
       };
       row.append(mkBtn('原料', kiln.input, () => {
         if (kiln.input) {
-          addItem(state.inventory, kiln.input.id, kiln.input.count);
-          kiln.input = null;
+          const rem = addItem(state.inventory, kiln.input.id, kiln.input.count, kiln.input);
+          if (rem === kiln.input.count) { show(tr('invFull')); return; }
+          if (rem > 0) { kiln.input.count = rem; show(tr('invFull')); }
+          else kiln.input = null;
         } else if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx] && SMELT_MAP[state.inventory[state.invSwapIdx].id]) {
           kiln.input = { id: state.inventory[state.invSwapIdx].id, count: state.inventory[state.invSwapIdx].count };
           state.inventory[state.invSwapIdx] = null;
@@ -208,8 +210,10 @@ export function createHud(state, settings, callbacks) {
       }));
       row.append(mkBtn('燃料', kiln.fuel, () => {
         if (kiln.fuel) {
-          addItem(state.inventory, kiln.fuel.id, kiln.fuel.count);
-          kiln.fuel = null;
+          const rem = addItem(state.inventory, kiln.fuel.id, kiln.fuel.count, kiln.fuel);
+          if (rem === kiln.fuel.count) { show(tr('invFull')); return; }
+          if (rem > 0) { kiln.fuel.count = rem; show(tr('invFull')); }
+          else kiln.fuel = null;
         } else if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx] && FUEL_BURN[state.inventory[state.invSwapIdx].id]) {
           kiln.fuel = { id: state.inventory[state.invSwapIdx].id, count: state.inventory[state.invSwapIdx].count };
           state.inventory[state.invSwapIdx] = null;
@@ -221,8 +225,10 @@ export function createHud(state, settings, callbacks) {
       }));
       row.append(mkBtn('產出', kiln.output, () => {
         if (kiln.output) {
-          addItem(state.inventory, kiln.output.id, kiln.output.count);
-          kiln.output = null;
+          const rem = addItem(state.inventory, kiln.output.id, kiln.output.count, kiln.output);
+          if (rem === kiln.output.count) { show(tr('invFull')); return; }
+          if (rem > 0) { kiln.output.count = rem; show(tr('invFull')); }
+          else kiln.output = null;
           state.world.blockEntities.set(dim, st.x, st.y, st.z, kiln);
           renderHotbar();
           renderInvModal();
@@ -513,10 +519,14 @@ export function createHud(state, settings, callbacks) {
             renderInvModal();
           }
         } else if (slot) {
-          addItem(state.inventory, slot.id, 1, slot);
-          state.equipment[keyName] = null;
-          renderHotbar();
-          renderInvModal();
+          const rem = addItem(state.inventory, slot.id, 1, slot);
+          if (rem === 0) {
+            state.equipment[keyName] = null;
+            renderHotbar();
+            renderInvModal();
+          } else {
+            show(tr('invFull'));
+          }
         }
       };
       eqRow.append(b);
@@ -587,11 +597,18 @@ export function createHud(state, settings, callbacks) {
         if (slot) decorateSlot(cellBtn, slot, 22);
         cellBtn.onclick = () => {
           if (slot) {
-            addItem(state.inventory, slot.id, 1);
+            const rem = addItem(state.inventory, slot.id, slot.count || 1, slot);
+            if (rem > 0) {
+              slot.count = rem;
+              show(tr('invFull'));
+              return;
+            }
             state.craftGrid[gIdx] = null;
           } else if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx]) {
             const src = state.inventory[state.invSwapIdx];
-            state.craftGrid[gIdx] = { id: src.id, count: 1 };
+            const taken = { ...src, count: 1 };
+            if (Array.isArray(src.affixes)) taken.affixes = [...src.affixes];
+            state.craftGrid[gIdx] = taken;
             src.count--;
             if (src.count <= 0) {
               state.inventory[state.invSwapIdx] = null;
@@ -612,10 +629,14 @@ export function createHud(state, settings, callbacks) {
     if (matched) {
       decorateSlot(outBtn, { id: matched.out[0], count: matched.out[1] }, 26);
       outBtn.onclick = () => {
-        if (addItem(state.inventory, matched.out[0], matched.out[1]) === 0) {
+        const sim = state.inventory.map(s => (s ? { ...s } : null));
+        if (addItem(sim, matched.out[0], matched.out[1]) === 0) {
+          addItem(state.inventory, matched.out[0], matched.out[1]);
           for (let i = 0; i < gSize * gSize; i++) state.craftGrid[i] = null;
           renderHotbar();
           renderInvModal();
+        } else {
+          show(tr('invFull'));
         }
       };
     } else {
@@ -705,7 +726,11 @@ export function createHud(state, settings, callbacks) {
           const filled = autoFillGrid(state.inventory, r, gSize);
           if (filled.some(Boolean)) {
             for (let i = 0; i < gSize * gSize; i++) {
-              if (state.craftGrid[i]) addItem(state.inventory, state.craftGrid[i].id, 1);
+              const old = state.craftGrid[i];
+              if (old) {
+                const rem = addItem(state.inventory, old.id, old.count || 1, old);
+                if (rem > 0) callbacks.onOverflowDrop?.({ ...old, count: rem });
+              }
               state.craftGrid[i] = filled[i];
               if (filled[i]) {
                 for (let k = 0; k < state.inventory.length; k++) {
@@ -761,10 +786,12 @@ export function createHud(state, settings, callbacks) {
 
   function closeInventory(resume = true) {
     tooltip.hide();
-    // 關閉時把未製作的合成格物品還回背包
+    // 關閉時把未製作的合成格物品還回背包，滿格則掉落於玩家腳邊
     for (let i = 0; i < state.craftGrid.length; i++) {
-      if (state.craftGrid[i]) {
-        addItem(state.inventory, state.craftGrid[i].id, 1);
+      const s = state.craftGrid[i];
+      if (s) {
+        const rem = addItem(state.inventory, s.id, s.count || 1, s);
+        if (rem > 0) callbacks.onOverflowDrop?.({ ...s, count: rem });
         state.craftGrid[i] = null;
       }
     }

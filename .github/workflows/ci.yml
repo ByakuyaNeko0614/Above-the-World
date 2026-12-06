@@ -14,6 +14,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/
+      - run: node --test "tests/*.test.js"
       - run: node tools/build.mjs
       - run: git diff --exit-code index.html

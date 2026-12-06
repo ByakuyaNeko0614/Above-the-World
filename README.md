@@ -60,7 +60,7 @@ A lightweight, zero-dependency procedural voxel sandbox exploration game for the
 本專案**零外部依賴、不需 `npm install`**，僅需 Node.js（內建 `node:test`、`node:fs`、`node:http`）：
 
 ```powershell
-node --test tests/        # 執行單元與快照測試
+node --test "tests/*.test.js"        # 執行單元與快照測試
 node tools/build.mjs      # 打包 src/ 與 src/worker.js → index.html
 node tools/serve.mjs      # 啟動開發伺服器：
                           #   http://localhost:5173/（打包版）

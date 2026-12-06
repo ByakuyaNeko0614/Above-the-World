@@ -103,7 +103,9 @@ export function serialize(state) {
     temperature: Math.max(0, Math.min(100, finite(state.temperature, 50))),
     survivalDifficulty: state.survivalDifficulty === 'full' ? 'full' : 'classic',
     spawn: state.spawn && Number.isFinite(state.spawn.x) && Number.isFinite(state.spawn.y) && Number.isFinite(state.spawn.z)
-      ? { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z }
+      ? (typeof state.spawn.dim === 'string' && state.spawn.dim.trim()
+          ? { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z, dim: state.spawn.dim.trim() }
+          : { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z })
       : null,
     edits,
     dimensions,
@@ -223,7 +225,9 @@ export function deserialize(json) {
       temperature: Math.max(0, Math.min(100, finite(data.temperature, 50))),
       survivalDifficulty: data.survivalDifficulty === 'full' ? 'full' : 'classic',
       spawn: data.spawn && Number.isFinite(data.spawn.x) && Number.isFinite(data.spawn.y) && Number.isFinite(data.spawn.z)
-        ? { x: data.spawn.x, y: data.spawn.y, z: data.spawn.z }
+        ? (typeof data.spawn.dim === 'string' && data.spawn.dim.trim()
+            ? { x: data.spawn.x, y: data.spawn.y, z: data.spawn.z, dim: data.spawn.dim.trim() }
+            : { x: data.spawn.x, y: data.spawn.y, z: data.spawn.z })
         : null,
       edits: dimensions[activeDim]?.edits ?? serializeEditMap(data.edits),
       dimensions,

@@ -34,7 +34,7 @@ export function clampSettings(raw) {
   const pack = s.pack === 'astral_poly' || s.pack === 'terracotta_storybook' || s.pack === 'custom'
     ? s.pack
     : DEFAULT_SETTINGS.pack;
-  const shaderPreset = s.shaderPreset === 'medium' || s.shaderPreset === 'high' || s.shaderPreset === 'ultra'
+  const shaderPreset = (s.shaderPreset === 'low' || s.shaderPreset === 'medium' || s.shaderPreset === 'high' || s.shaderPreset === 'ultra')
     ? s.shaderPreset
     : DEFAULT_SETTINGS.shaderPreset;
   const weatherMode = s.weatherMode === 'clear' || s.weatherMode === 'mist' || s.weatherMode === 'rain' ||

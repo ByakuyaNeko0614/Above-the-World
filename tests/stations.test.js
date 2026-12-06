@@ -47,6 +47,16 @@ test('晶石共鳴台定點附魔詞條與煉金營火鍋調劑', () => {
   addItem(inv, 1009, 1);
   assert.equal(brewAlchemyRecipe(inv, 'vital_elixir'), true);
   assert.equal(countItem(inv, 1074), 1);
+
+  // 滿包時煉金不可消耗原料（除非某樣原料剛好耗盡騰出空格）
+  const fullInv = createInventory();
+  for (let i = 0; i < fullInv.length; i++) fullInv[i] = { id: B.Stone, count: 64 };
+  fullInv[0] = { id: B.WildFlower, count: 10 };
+  fullInv[1] = { id: 1006, count: 5 };
+  fullInv[2] = { id: 1009, count: 5 };
+  assert.equal(brewAlchemyRecipe(fullInv, 'vital_elixir'), false);
+  assert.equal(countItem(fullInv, B.WildFlower), 10);
+  assert.equal(countItem(fullInv, 1009), 5);
 });
 
 test('儲物箱 27 格讀寫、快速移轉、告示牌 3 行文字經 v2 存檔完整持久化', () => {

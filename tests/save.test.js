@@ -89,10 +89,18 @@ test('v1 舊存檔無損遷移至 v2，且保留多維度編輯、metaEdits 與 
   w.load(0, 0);
   w.set(6, y, 6, B.GlowCrystal);
 
-  const json2 = serialize({ id: 'w_v2', name: '星象世界', seed: w.seed, world: w, player: { x: 0, y: y + 1, z: 0 } });
+  const json2 = serialize({
+    id: 'w_v2',
+    name: '星象世界',
+    seed: w.seed,
+    world: w,
+    player: { x: 0, y: y + 1, z: 0 },
+    spawn: { x: 12.5, y: 52, z: -3.5, dim: 'pyroclasm' },
+  });
   const res2 = deserialize(json2);
   assert.equal(res2.ok, true);
   assert.equal(res2.data.activeDim, 'aetheris');
+  assert.deepEqual(res2.data.spawn, { x: 12.5, y: 52, z: -3.5, dim: 'pyroclasm' });
 
   const wRestored = World.fromSave(res2.data);
   assert.equal(wRestored.activeDim, 'aetheris');

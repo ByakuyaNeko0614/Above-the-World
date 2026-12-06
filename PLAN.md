@@ -45,7 +45,7 @@
 3. **分級畫質與低硬體底線**：畫質預設為 `Low`（預設半徑 2–4、無即時陰影與後處理）時於內顯維持約 60 FPS；Phase 14 起的高畫質光影模組（`Medium`／`High`／`Ultra`）必須皆可獨立開關或降級，不強迫低配裝置負擔。
 4. **相容舊存檔與 ID 永久制**：方塊 ID（目前 `0..35`）、未來道具／生物／維度命名空間一旦定義就永不更改，只能往後新增；存檔格式需帶 `version` 與 `gen` 並提供自動無損遷移路徑。
 5. **雙語介面同步推進**：UI 文案支援繁體中文（預設）與英文，任何新功能與設定項需同步維護 `i18n.js` 兩語鍵值並通過一致性測試。
-6. **每階段驗收門檻**：每個階段結束時：`node --test tests/` 全過、`node tools/build.mjs` 成功、瀏覽器煙霧測試沒有 console 錯誤。
+6. **每階段驗收門檻**：每個階段結束時：`node --test "tests/*.test.js"` 全過、`node tools/build.mjs` 成功、瀏覽器煙霧測試沒有 console 錯誤。
 
 ## 3. 目標架構
 ```
@@ -450,7 +450,7 @@ server/
 
 ## 5. 標準指令與驗證流程
 ```powershell
-node --test tests/                 # 單元／回歸測試
+node --test "tests/*.test.js"       # 單元／回歸測試
 node tools/build.mjs               # 產生 index.html
 node tools/serve.mjs               # 開發伺服器（背景執行），開啟：
 #   http://localhost:5173/                   打包版（index.html）
@@ -503,3 +503,4 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 | 2026-12-06 | Executor (Phase 17) | 完成 Phase 17.1–17.4（v1.8.0）：`worldgen.js`（`gen: 4`）新增 7 大奇幻生態系（共 21 種生態域）與方塊 ID `66..76`（星螢菌絲、六角玄武柱、浮空磁晶岩、琉璃鹽、海晶燈、緋紅竹、古代琥珀等）；新增 `structures.js`（12×12 區域網格跨區塊星象觀測環／苔蘚工坊／風車塔／海底聖殿與地下試煉迷宮地城）與 `loot.js`（戰利品表，透過 `World.load` / `putChunk` 自動註冊寶箱實體）；新增 `music.js`（純 WebAudio 五聲音階適應配樂＋洞窟延遲混響，支援設定頁開關）；78 項測試全過、`node tools/build.mjs` 打包及瀏覽器煙霧驗證完成。 | Commit v1.8.0 並推送至 origin/main，回應玩家視覺／效能回饋並接續 Phase 18 |
 | 2026-12-06 | Executor (v1.9 Polish) | 解決玩家 5 大體驗回饋（v1.9.0）：新增 `icons.js`（等距稜柱 32×32 圖示、工具/護甲/藥水獨立剪影與可跨越 `<dialog>` Top Layer 之懸停工具提示 `#itemTooltip`）、調和奇幻生態系與低溫色盤／修長緋紅竹幹＋減緩溫泉蒸汽粒子、`shaders.js` 補強 `dFdx/dFdy` 方向性日光與 3×3 PCF 軟陰影（預設 `shaderPreset: 'high'`、`worldTime = 0.14`）及修正水體 Fresnel、並以 `resonance.js` `_resNodes` 快取／`mesh.js` Worker 預計算邊界框／`renderer.js` 複用緩衝＋陰影重繪快取與節流大幅優化幀率；83 項測試全過與 Chromium 實測無誤。 | 接續 Phase 18（多維度核心與三大異界） |
 | 2026-12-06 | Executor (Phase 18) | 完成 Phase 18.1–18.6（v2.0.0）：新增 `dimensions.js` 與方塊 ID `77..84`（`8×13` 圖集）、道具 `1017..1019`／`1078..1080` 及 5 組異界配方；實作雲穹浮界（`0.55×` 重力＋`y < -16` 穿雲墜落主世界 `y=196`）、熾核地淵（`0..127` 雙端基岩封頂熔洞＋高溫汽化清水＋切面小地圖＋暖紅洞窟補光）與星淵裂境（極光深空＋`0.68×` 微重力）；`hud.js` 支援星門／星盤桌跨界傳送、跨維度地標標籤傳送與背包/配方搜尋保留鍵盤焦點；撰寫 `dimensions.test.js` 並完成 Chromium 四維度視覺與 UI 實機驗證。 | Commit v2.0.0 並推送至 origin/main，下一步 Phase 19（骨骼動物／怪物／Boss） |
+| 2026-12-06 | Executor (Unit 1 — P0 Fixes) | 完成 Unit 1 P0 嚴重 Bug 與資料安全修正：修補 Node 22 測試腳本與 CI 指令為 `node --test "tests/*.test.js"`、允許 `settings.js` 保存 `low` 光影階級、修正 `input.js` 輸入框按 `E`/`B` 關閉視窗問題、`world.js` `seedChests` 檢查既有 `edits` 防止破壞遺跡寶箱重複刷取、`state.js`/`save.js`/`game.js` 重生點加入 `dim` 記錄與跨維度安全重生＋床鋪日間僅設重生點、`hud.js`/`stations.js`/`game.js` 滿格防吞道具（溢出掉落地面）、破壞儲物箱／窯爐自動噴裝與清除 `blockEntities`、`lighting.js` 修正局部 BFS 環狀佇列 wrap-around／`HotSpring`/`Lava` 透光與 `wy < 0` 負座標光照、及 `mesh.js` 修正懸空島 `ly < 0` 底面錯誤剔除；91 項測試全過、`node tools/build.mjs` 打包成功（695.3 KiB）。 | Commit Unit 1 並推送至 origin/main，接續 Unit 2（光影、陰影、水體與天氣重整） |

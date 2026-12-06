@@ -211,6 +211,11 @@ export function start(factory) {
     travelToDimension(dimId, tx = null, tz = null) {
       return travelToDimension(dimId, tx, tz);
     },
+    onOverflowDrop(slot) {
+      if (state.mode === 'survival' && slot && slot.id && slot.count > 0) {
+        entities.spawnDrop(slot.id, slot.count, state.player.pos.x, state.player.pos.y + 0.6, state.player.pos.z, slot);
+      }
+    },
   });
   function readCustomPack() {
     try {
@@ -324,13 +329,34 @@ export function start(factory) {
     }
 
     let anyBroke = false;
+    const activeDim = state.world.activeDim;
     for (const tb of targets) {
+      const ent = state.world.blockEntities.get(activeDim, tb.x, tb.y, tb.z);
       if (!state.world.set(tb.x, tb.y, tb.z, B.Air)) {
         if (!anyBroke) hud.show(tr('editLimit'));
         break;
       }
       anyBroke = true;
       onWorldBlockChanged(tb.x, tb.y, tb.z, B.Air);
+      if (ent) {
+        const contained = [];
+        if (ent.type === 'chest' && Array.isArray(ent.slots)) {
+          for (const cs of ent.slots) if (cs && cs.id && cs.count > 0) contained.push(cs);
+        } else if (ent.type === 'kiln') {
+          for (const ks of [ent.input, ent.fuel, ent.output]) if (ks && ks.id && ks.count > 0) contained.push(ks);
+        }
+        if (state.mode === 'survival') {
+          for (const cs of contained) {
+            if (settings.directPickup) {
+              const rem = addItem(state.inventory, cs.id, cs.count, cs);
+              if (rem > 0) entities.spawnDrop(cs.id, rem, tb.x + 0.5, tb.y + 0.45, tb.z + 0.5, cs);
+            } else {
+              entities.spawnDrop(cs.id, cs.count, tb.x + 0.5, tb.y + 0.45, tb.z + 0.5, cs);
+            }
+          }
+        }
+        state.world.blockEntities.delete(activeDim, tb.x, tb.y, tb.z);
+      }
       falling.checkSupport(state.world, tb.x, tb.y + 1, tb.z, onWorldBlockChanged);
       falling.triggerCaveCollapse(state.world, tb.x, tb.y, tb.z, settings.looseCaveCeiling);
       fluid.scheduleAround(tb.x, tb.y, tb.z);
@@ -338,7 +364,8 @@ export function start(factory) {
       const drop = blockOf(tb.b).drop;
       if (state.mode === 'survival' && harvested && drop > 0) {
         if (settings.directPickup) {
-          addItem(state.inventory, drop, 1);
+          const rem = addItem(state.inventory, drop, 1);
+          if (rem > 0) entities.spawnDrop(drop, rem, tb.x + 0.5, tb.y + 0.4, tb.z + 0.5);
         } else {
           entities.spawnDrop(drop, 1, tb.x + 0.5, tb.y + 0.4, tb.z + 0.5);
         }
@@ -439,10 +466,15 @@ export function start(factory) {
       return true;
     }
     if (hitInfo.station === 'bed') {
-      state.spawn = { x: state.hit.x + 0.5, y: state.hit.y + 0.6, z: state.hit.z + 0.5 };
-      state.worldTime = 0.22;
-      state.health = Math.min(20, state.health + 4);
-      hud.show(tr('bedSaved'));
+      state.spawn = { x: state.hit.x + 0.5, y: state.hit.y + 0.6, z: state.hit.z + 0.5, dim: state.world.activeDim };
+      const isNight = state.worldTime > 0.52 || state.worldTime < 0.05;
+      if (isNight) {
+        state.worldTime = 0.22;
+        state.health = Math.min(20, state.health + 4);
+        hud.show(tr('bedSaved'));
+      } else {
+        hud.show(tr('bedSpawnOnly'));
+      }
       hud.renderVitals();
       return true;
     }
@@ -541,7 +573,7 @@ export function start(factory) {
     state.world.load(chunkCoord(sp.x), chunkCoord(sp.z));
     state.player.pos = { x: sp.x + .5, y: sp.y, z: sp.z + .5 };
     while (collides(state.world, state.player.pos) && state.player.pos.y < HEIGHT + 1) state.player.pos.y++;
-    state.spawn = { ...state.player.pos };
+    state.spawn = { ...state.player.pos, dim: 'overworld' };
     state.player.pitch = -.08;
     let best = Infinity;
     state.player.yaw = .72;
@@ -622,7 +654,9 @@ export function start(factory) {
     weather.reset(state.world.seed, state.worldTime);
     minimap.reset();
     $('deathOverlay').hidden = true;
-    state.spawn = data.spawn ?? { x: data.player.x, y: data.player.y, z: data.player.z };
+    state.spawn = data.spawn
+      ? { x: data.spawn.x, y: data.spawn.y, z: data.spawn.z, dim: data.spawn.dim || 'overworld' }
+      : { x: data.player.x, y: data.player.y, z: data.player.z, dim: data.activeDim || 'overworld' };
     state.targetKey = '';
     state.lastCompassText = '';
     state.ready = false;
@@ -705,7 +739,13 @@ export function start(factory) {
     weather.reset(state.world.seed, state.worldTime);
     minimap.reset();
     $('deathOverlay').hidden = true;
-    state.player.pos = { ...state.spawn };
+    const spawnDim = state.spawn?.dim || 'overworld';
+    if (spawnDim !== state.world.activeDim) {
+      travelToDimension(spawnDim, state.spawn.x, state.spawn.z, tr('respawnBtn'), true);
+    }
+    state.world.load(chunkCoord(state.spawn.x), chunkCoord(state.spawn.z));
+    state.player.pos = { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z };
+    while (collides(state.world, state.player.pos) && state.player.pos.y < HEIGHT + 1) state.player.pos.y++;
     state.player.vy = 0;
     state.player.fallStartY = null;
     updateTargets();

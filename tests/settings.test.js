@@ -50,6 +50,7 @@ test('settings 預設值與範圍夾限正確', () => {
   assert.equal(clampSettings({ pack: 'unknown_pack', texRes: 64 }).pack, 'horizon_ink');
   assert.equal(clampSettings({ pack: 'custom', texRes: 64 }).pack, 'custom');
   assert.equal(clampSettings({ pack: 'custom', texRes: 64 }).texRes, 32);
+  assert.equal(clampSettings({ shaderPreset: 'low' }).shaderPreset, 'low');
   assert.equal(clampSettings({ shaderPreset: 'ultra', weatherMode: 'storm' }).shaderPreset, 'ultra');
   assert.equal(clampSettings({ shaderPreset: 'ultra', weatherMode: 'storm' }).weatherMode, 'storm');
   assert.equal(clampSettings({ shaderPreset: 'extreme', weatherMode: 'tornado' }).shaderPreset, 'high');
@@ -59,6 +60,11 @@ test('settings 預設值與範圍夾限正確', () => {
   assert.equal(clampSettings({ looseCaveCeiling: true, directPickup: true }).looseCaveCeiling, true);
   assert.equal(clampSettings({ looseCaveCeiling: true, directPickup: true }).directPickup, true);
   assert.equal(clampSettings({ musicEnabled: false }).musicEnabled, false);
+
+  const mem = new Map();
+  const mockStore = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  assert.equal(saveSettings({ shaderPreset: 'low' }, mockStore), true);
+  assert.equal(loadSettings(mockStore).shaderPreset, 'low');
 });
 
 test('settings 讀取壞掉或缺少的 storage 不會崩潰', () => {

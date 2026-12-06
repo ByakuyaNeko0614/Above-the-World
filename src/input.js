@@ -143,22 +143,22 @@ export function createInput(canvas, state, settings, callbacks) {
 
     document.addEventListener('keydown', e => {
       callbacks.unlockAudio();
+      const el = document.activeElement;
+      const typing = Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT'));
       if ($('invDialog').open) {
-        if (e.code === 'KeyE') {
+        if (e.code === 'KeyE' && !typing) {
           e.preventDefault();
           callbacks.closeInventory(true);
         }
         return;
       }
       if ($('wpDialog').open) {
-        if (e.code === 'KeyB' && document.activeElement !== $('wpName')) {
+        if (e.code === 'KeyB' && !typing) {
           e.preventDefault();
           callbacks.closeWpDialog(true);
         }
         return;
       }
-      const el = document.activeElement;
-      const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
       if (typing || document.querySelector('dialog[open]') || state.dead) return;
 
       if (e.code === 'F1') {

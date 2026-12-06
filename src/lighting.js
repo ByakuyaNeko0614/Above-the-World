@@ -31,7 +31,8 @@ export function blockEmission(id) {
 
 export function lightOpacity(id) {
   if (!id || id === B.Glass) return 0;
-  if (id === B.Water || id === B.Ice) return 2;
+  if (id === B.Water || id === B.Ice || id === B.HotSpring) return 2;
+  if (id === B.Lava) return 15;
   if (LEAF_IDS.has(id)) return 1;
   return isOpaque(id) ? 15 : 0;
 }
@@ -45,11 +46,12 @@ const DIRS = [
   [0, 0, -1],
 ];
 
-// 本地 BFS 使用平坦 Int32Array 佇列避免 GC 壓力
-const LOCAL_CAP = 65536;
+// 本地 BFS 使用平坦 Int32Array 環形佇列避免 GC 壓力與回繞提前中止
+const LOCAL_CAP = 131072;
+const LOCAL_MASK = LOCAL_CAP - 1;
 const qBuf = new Int32Array(LOCAL_CAP);
-const remQ = new Int32Array(LOCAL_CAP * 2);
-const addQ = new Int32Array(LOCAL_CAP);
+const remQ = new Int32Array(LOCAL_CAP);
+const addQ = new Int32Array(65536);
 
 function readNeighborLight(world, cx, cz, lx, ly, lz, selfLight) {
   if (ly < 0) return 0;
@@ -65,7 +67,7 @@ function readNeighborLight(world, cx, cz, lx, ly, lz, selfLight) {
 }
 
 function getWorldBlockSafe(world, c, cx, cz, wx, wy, wz) {
-  if (wy < 0) return B.Bedrock;
+  if (wy < 0) return world.get(wx, wy, wz);
   if (wy >= HEIGHT) return B.Air;
   const lx = wx - cx * SIZE, lz = wz - cz * SIZE;
   if (lx >= 0 && lx < SIZE && lz >= 0 && lz < SIZE) return c.blocks[index(lx, wy, lz)];
@@ -76,12 +78,14 @@ function propagateLocalChannel(c, shift, mask, seedCount, allowDownFreeSky) {
   const light = c.light;
   const blocks = c.blocks;
   let head = 0;
-  let tail = seedCount;
+  let tail = seedCount & LOCAL_MASK;
+  let qCount = Math.min(seedCount, LOCAL_CAP);
   const invMask = (~mask) & 0xffff;
 
-  while (head < tail) {
-    const idx = qBuf[head++];
-    if (head >= LOCAL_CAP) head = 0;
+  while (qCount > 0) {
+    const idx = qBuf[head];
+    head = (head + 1) & LOCAL_MASK;
+    qCount--;
     const val = (light[idx] >> shift) & 15;
     if (val <= 1 && !(allowDownFreeSky && val === 1)) continue;
 
@@ -100,8 +104,11 @@ function propagateLocalChannel(c, shift, mask, seedCount, allowDownFreeSky) {
       const next = val - decay;
       if (next <= ((light[ni] >> shift) & 15)) continue;
       light[ni] = (light[ni] & invMask) | (next << shift);
-      qBuf[tail++] = ni;
-      if (tail >= LOCAL_CAP) tail = 0;
+      if (qCount < LOCAL_CAP) {
+        qBuf[tail] = ni;
+        tail = (tail + 1) & LOCAL_MASK;
+        qCount++;
+      }
     }
   }
 }

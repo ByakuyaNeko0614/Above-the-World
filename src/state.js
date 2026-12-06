@@ -56,7 +56,7 @@ export function createGameState(settings, seedText = 'horizon-08', initialMode =
     lastDamageAgo: 99,
     drownAcc: 0,
     regenAcc: 0,
-    spawn: { x: 0.5, y: SEA + 12, z: 0.5 },
+    spawn: { x: 0.5, y: SEA + 12, z: 0.5, dim: 'overworld' },
     dead: false,
     modalMode: null,
     mouseHeld: false,

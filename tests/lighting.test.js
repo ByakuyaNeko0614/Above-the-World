@@ -115,4 +115,27 @@ test('updateLightAround：RGB 彩色光源混色、拆光後無殘留鬼光，�
   assert.equal(unpackG(w.getLight(8, 12, 8)), 0);
   assert.equal(unpackG(w.getLight(10, 12, 8)), 0);
   assert.equal(unpackB(w.getLight(11, 12, 8)), 0);
+
+  assert.equal(lightOpacity(B.Lava), 15);
+  assert.equal(lightOpacity(B.HotSpring), 2);
+});
+
+test('大範圍空洞天光與高量 BFS 佇列不因環形回繞提前中止', () => {
+  const w = new World(2);
+  w.load(0, 0);
+  const c = w.chunks.get('0,0');
+  c.blocks.fill(B.Air);
+  for (let z = 0; z < SIZE; z++) {
+    for (let x = 0; x < SIZE; x++) {
+      c.blocks[index(x, 0, z)] = B.Bedrock;
+      c.blocks[index(x, 120, z)] = B.Stone;
+    }
+  }
+  // 留出一側開天光並在高空塞滿發光晶石觸發大量多通道種子
+  for (let y = 1; y < 120; y++) c.blocks[index(0, y, 0)] = B.Air;
+  c.blocks[index(0, 120, 0)] = B.Air;
+  for (let y = 10; y < 110; y += 2) c.blocks[index(8, y, 8)] = B.GlowCrystal;
+  computeChunkLight(w, c);
+  assert.equal(unpackG(w.getLight(10, 50, 8)), 13);
+  assert.ok(unpackSky(w.getLight(3, 80, 0)) > 10);
 });

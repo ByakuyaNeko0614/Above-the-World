@@ -111,7 +111,7 @@ function treeChance(x, z, s, biome, h) {
   if (biome === 'plains' && r > 0.993) return 'oak';
   if (biome === 'badlands' && r > 0.994) return 'cactus';
   if (biome === 'luminescent_mycelia' && r > 0.972) return 'star_shroom';
-  if (biome === 'crimson_bamboo' && r > 0.955) return 'crimson_bamboo';
+  if (biome === 'crimson_bamboo' && r > 0.968) return 'crimson_bamboo';
   if (biome === 'amber_canopy' && r > 0.978 && h < HEIGHT - 28) return 'amber_mega';
   return null;
 }
@@ -146,7 +146,7 @@ function surfaceBlock(col, wx, y, wz, s) {
   if (biome === 'taiga') return y === h ? B.Snow : y >= h - 3 ? B.Dirt : B.Stone;
   if (biome === 'luminescent_mycelia') return y === h ? B.MyceliumGrass : y >= h - 3 ? B.Dirt : B.Stone;
   if (biome === 'basalt_prism_coast') {
-    if (y === h && hash(wx, wz, s ^ 0x6123) > 0.90) return B.GlowCrystal;
+    if (y === h && hash(wx, wz, s ^ 0x6123) > 0.965) return B.GlowCrystal;
     return y >= h - 4 ? B.BasaltHex : B.Stone;
   }
   if (biome === 'wind_spires') return y === h && y > 122 ? B.Snow : y >= h - 2 ? B.FloatStone : B.Stone;

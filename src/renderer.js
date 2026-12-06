@@ -6,11 +6,17 @@ import { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, 
 export const SKY = [.72, .83, .86];
 const SHADOW_RES = 1024;
 
-export function highlight(h) {
+export function highlight(h, out = new Float32Array(72)) {
   const a = -.003, b = 1.003,
     p = [a, a, a, b, a, a, b, b, a, a, b, a, a, a, b, b, a, b, b, b, b, a, b, b],
     edges = [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7];
-  return new Float32Array(edges.flatMap(i => [p[3 * i] + h.x, p[3 * i + 1] + h.y, p[3 * i + 2] + h.z]));
+  for (let i = 0; i < edges.length; i++) {
+    const k = edges[i] * 3;
+    out[i * 3] = p[k] + h.x;
+    out[i * 3 + 1] = p[k + 1] + h.y;
+    out[i * 3 + 2] = p[k + 2] + h.z;
+  }
+  return out;
 }
 
 export function skyState(time) {
@@ -39,8 +45,8 @@ export function skyState(time) {
   return { sky: SKY, daylight: 1 };
 }
 
-function mulMat4(p, v) {
-  const o = new Float32Array(16);
+function mulMat4(p, v, o = new Float32Array(16)) {
+  o.fill(0);
   for (let c = 0; c < 4; c++)
     for (let r = 0; r < 4; r++)
       for (let k = 0; k < 4; k++)
@@ -48,7 +54,7 @@ function mulMat4(p, v) {
   return o;
 }
 
-function matrix(eye, d, aspect, far, fov = 70) {
+function matrix(eye, d, aspect, far, fov = 70, out = null) {
   const z = [-d.x, -d.y, -d.z], l = Math.hypot(z[0], z[2]) || 1,
     x = [z[2] / l, 0, -z[0] / l],
     y = [z[1] * x[2], z[2] * x[0] - z[0] * x[2], -z[1] * x[0]],
@@ -56,11 +62,10 @@ function matrix(eye, d, aspect, far, fov = 70) {
   const v = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x), -dot(y), -dot(z), 1],
     f = 1 / Math.tan(fov * Math.PI / 360), near = .07,
     p = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
-  return mulMat4(p, v);
+  return mulMat4(p, v, out || new Float32Array(16));
 }
 
-function invMat4(m) {
-  const inv = new Float32Array(16);
+function invMat4(m, inv = new Float32Array(16)) {
   inv[0] = m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] - m[13]*m[7]*m[10];
   inv[4] = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] + m[12]*m[7]*m[10];
   inv[8] = m[4]*m[9]*m[15] - m[4]*m[11]*m[13] - m[8]*m[5]*m[15] + m[8]*m[7]*m[13] + m[12]*m[5]*m[11] - m[12]*m[7]*m[9];
@@ -78,13 +83,16 @@ function invMat4(m) {
   inv[11] = -m[0]*m[5]*m[11] + m[0]*m[7]*m[9] + m[4]*m[1]*m[11] - m[4]*m[3]*m[9] - m[8]*m[1]*m[7] + m[8]*m[3]*m[5];
   inv[15] = m[0]*m[5]*m[10] - m[0]*m[6]*m[9] - m[4]*m[1]*m[10] + m[4]*m[2]*m[9] + m[8]*m[1]*m[6] - m[8]*m[2]*m[5];
   let det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
-  if (!det) return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  if (!det) {
+    inv.set([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+    return inv;
+  }
   det = 1 / det;
   for (let i = 0; i < 16; i++) inv[i] *= det;
   return inv;
 }
 
-function shadowMatrix(eye, sunDir) {
+function shadowMatrix(eye, sunDir, out = null) {
   const cx = Math.round(eye.x), cy = Math.round(eye.y), cz = Math.round(eye.z);
   const lx = cx + sunDir.x * 84, ly = cy + sunDir.y * 84, lz = cz + sunDir.z * 84;
   let fx = cx - lx, fy = cy - ly, fz = cz - lz;
@@ -107,10 +115,10 @@ function shadowMatrix(eye, sunDir) {
   const half = 46, near = 4, far = 190;
   const invSpan = 1 / half, dz = -2 / (far - near), tz = -(far + near) / (far - near);
   const o = [invSpan, 0, 0, 0, 0, invSpan, 0, 0, 0, 0, dz, 0, 0, 0, tz, 1];
-  return mulMat4(o, v);
+  return mulMat4(o, v, out || new Float32Array(16));
 }
 
-function billboardQuad(eye, dir, dist, size) {
+function billboardQuad(eye, dir, dist, size, out = new Float32Array(18)) {
   const cx = eye.x + dir.x * dist, cy = eye.y + dir.y * dist, cz = eye.z + dir.z * dist;
   const rl = Math.hypot(dir.z, dir.x) || 1;
   const rx = -dir.z / rl, rz = dir.x / rl;
@@ -118,14 +126,13 @@ function billboardQuad(eye, dir, dist, size) {
   const ul = Math.hypot(ux, uy, uz) || 1;
   const sx = rx * size, sz = rz * size;
   const vx = (ux / ul) * size, vy = (uy / ul) * size, vz = (uz / ul) * size;
-  return new Float32Array([
-    cx - sx - vx, cy - vy, cz - sz - vz,
-    cx + sx - vx, cy - vy, cz + sz - vz,
-    cx + sx + vx, cy + vy, cz + sz + vz,
-    cx - sx - vx, cy - vy, cz - sz - vz,
-    cx + sx + vx, cy + vy, cz + sz + vz,
-    cx - sx + vx, cy + vy, cz - sz + vz,
-  ]);
+  out[0] = cx - sx - vx; out[1] = cy - vy; out[2] = cz - sz - vz;
+  out[3] = cx + sx - vx; out[4] = cy - vy; out[5] = cz + sz - vz;
+  out[6] = cx + sx + vx; out[7] = cy + vy; out[8] = cz + sz + vz;
+  out[9] = cx - sx - vx; out[10] = cy - vy; out[11] = cz - sz - vz;
+  out[12] = cx + sx + vx; out[13] = cy + vy; out[14] = cz + sz + vz;
+  out[15] = cx - sx + vx; out[16] = cy + vy; out[17] = cz - sz + vz;
+  return out;
 }
 
 function cloudTexture() {
@@ -155,15 +162,14 @@ function cloudTexture() {
   return c;
 }
 
-function cloudQuad(cx, cz, y, half, uOff, vOff) {
-  return new Float32Array([
-    cx - half, y, cz - half, uOff,     vOff,
-    cx + half, y, cz - half, uOff + 2, vOff,
-    cx + half, y, cz + half, uOff + 2, vOff + 2,
-    cx - half, y, cz - half, uOff,     vOff,
-    cx + half, y, cz + half, uOff + 2, vOff + 2,
-    cx - half, y, cz + half, uOff,     vOff + 2,
-  ]);
+function cloudQuad(cx, cz, y, half, uOff, vOff, out = new Float32Array(30)) {
+  out[0] = cx - half; out[1] = y; out[2] = cz - half; out[3] = uOff;     out[4] = vOff;
+  out[5] = cx + half; out[6] = y; out[7] = cz - half; out[8] = uOff + 2; out[9] = vOff;
+  out[10] = cx + half; out[11] = y; out[12] = cz + half; out[13] = uOff + 2; out[14] = vOff + 2;
+  out[15] = cx - half; out[16] = y; out[17] = cz - half; out[18] = uOff;     out[19] = vOff;
+  out[20] = cx + half; out[21] = y; out[22] = cz + half; out[23] = uOff + 2; out[24] = vOff + 2;
+  out[25] = cx - half; out[26] = y; out[27] = cz + half; out[28] = uOff;     out[29] = vOff + 2;
+  return out;
 }
 
 function starGeometry(count = 64) {
@@ -234,15 +240,20 @@ function uploadBucket(g, m, ox, oz) {
   g.bufferData(g.ELEMENT_ARRAY_BUFFER, m.indices, g.STATIC_DRAW);
   g.bindVertexArray(null);
 
-  const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < m.positions.length; i += 3) {
-    const vx = m.positions[i] * 0.1 + ox, vy = m.positions[i + 1] * 0.1, vz = m.positions[i + 2] * 0.1 + oz;
-    if (vx < bounds[0]) bounds[0] = vx;
-    if (vy < bounds[1]) bounds[1] = vy;
-    if (vz < bounds[2]) bounds[2] = vz;
-    if (vx > bounds[3]) bounds[3] = vx;
-    if (vy > bounds[4]) bounds[4] = vy;
-    if (vz > bounds[5]) bounds[5] = vz;
+  let bounds;
+  if (Array.isArray(m.bounds) && m.bounds.length === 6) {
+    bounds = [m.bounds[0] + ox, m.bounds[1], m.bounds[2] + oz, m.bounds[3] + ox, m.bounds[4], m.bounds[5] + oz];
+  } else {
+    bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < m.positions.length; i += 3) {
+      const vx = m.positions[i] * 0.1 + ox, vy = m.positions[i + 1] * 0.1, vz = m.positions[i + 2] * 0.1 + oz;
+      if (vx < bounds[0]) bounds[0] = vx;
+      if (vy < bounds[1]) bounds[1] = vy;
+      if (vz < bounds[2]) bounds[2] = vz;
+      if (vx > bounds[3]) bounds[3] = vx;
+      if (vy > bounds[4]) bounds[4] = vy;
+      if (vz > bounds[5]) bounds[5] = vz;
+    }
   }
   return {
     vao,
@@ -264,7 +275,7 @@ export class Renderer {
   canvas;
   name = 'WebGL 2 · 離線';
   g;
-  preset = 'low';
+  preset = 'high';
   program = null;
   skyProgram = null;
   shadowProgram = null;
@@ -302,10 +313,19 @@ export class Renderer {
   shLoc = {};
   bloomLoc = {};
   compLoc = {};
+  _vp = new Float32Array(16);
+  _invVp = new Float32Array(16);
+  _lightVp = new Float32Array(16);
+  _ident = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  _billboard = new Float32Array(18);
+  _cloud = new Float32Array(30);
+  _hl = new Float32Array(72);
+  _shadowDirty = true;
+  _shadowMeta = null;
 
   constructor(canvas) {
     this.canvas = canvas;
-    const g = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
+    const g = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'default' });
     if (!g) throw Error('此裝置無法建立 WebGL 2。請開啟瀏覽器硬體加速。');
     this.g = g;
     this.init();
@@ -584,6 +604,8 @@ export class Renderer {
       shadowEnabled: g.getUniformLocation(p, 'uShadowEnabled'),
     };
     const tier = SHADER_PRESETS.indexOf(clean);
+    this._shadowDirty = true;
+    this._shadowMeta = null;
     if (tier >= 2) this.ensureShadowResources();
     else this.freeShadowResources();
     if (tier < 3) this.freePostResources();
@@ -631,6 +653,7 @@ export class Renderer {
     const opaque = uploadBucket(this.g, m.opaque, ox, oz);
     const water = uploadBucket(this.g, m.water, ox, oz);
     this.chunks.set(k, { ox, oz, opaque, water, bytes: opaque.bytes + water.bytes });
+    this._shadowDirty = true;
   }
 
   remove(k) {
@@ -639,6 +662,7 @@ export class Renderer {
     freeBucket(this.g, c.opaque);
     freeBucket(this.g, c.water);
     this.chunks.delete(k);
+    this._shadowDirty = true;
   }
 
   draw(eye, d, h, r, fov = 70, time = 0.25, cloudSec = 0, fogMode = 'far', underwater = false, extraGeom = null, env = null) {
@@ -674,7 +698,7 @@ export class Renderer {
     }
 
     const far = Math.max(340, r * 16 + 144);
-    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, far, fov);
+    const vp = matrix(eye, d, this.canvas.width / this.canvas.height, far, fov, this._vp);
     const planes = [];
     for (let j = 0; j < 3; j++)
       for (const sign of [-1, 1])
@@ -684,8 +708,8 @@ export class Renderer {
 
     const skyDist = Math.min(far * 0.72, 260);
     const theta = time * Math.PI * 2;
-    const sl = Math.hypot(Math.cos(theta), Math.sin(theta), 0.25);
-    const sunDir = { x: Math.cos(theta) / sl, y: Math.sin(theta) / sl, z: 0.25 / sl };
+    const sl = Math.hypot(Math.cos(theta), Math.sin(theta), 0.42);
+    const sunDir = { x: Math.cos(theta) / sl, y: Math.sin(theta) / sl, z: 0.42 / sl };
     const moonDir = { x: -sunDir.x, y: -sunDir.y, z: -sunDir.z };
 
     let calls = 0, triangles = 0, bytes = 0;
@@ -695,34 +719,44 @@ export class Renderer {
     g.activeTexture(g.TEXTURE4); g.bindTexture(g.TEXTURE_2D, this.dummyTex);
     g.activeTexture(g.TEXTURE5); g.bindTexture(g.TEXTURE_2D, this.dummyTex);
 
-    // 0. High/Ultra：1024×1024 太陽單級聯深度陰影貼圖 Pass
+    // 0. High/Ultra：1024×1024 太陽單級聯深度陰影貼圖 Pass（位移／地形／日角變動才重繪）
     let shadowActive = false;
     let lightVP = null;
     if (tier >= 2 && sunDir.y > 0.06 && eye.y > 24 && this.ensureShadowResources()) {
       shadowActive = true;
-      lightVP = shadowMatrix(eye, sunDir);
-      g.bindFramebuffer(g.FRAMEBUFFER, this.shadowFbo);
-      g.viewport(0, 0, SHADOW_RES, SHADOW_RES);
-      g.clear(g.DEPTH_BUFFER_BIT);
-      g.useProgram(this.shadowProgram);
-      g.activeTexture(g.TEXTURE0);
-      g.bindTexture(g.TEXTURE_2D, this.tex);
-      g.uniformMatrix4fv(this.shLoc.lightVP, false, lightVP);
-      g.uniform1f(this.shLoc.posScale, 0.1);
-      g.uniform1i(this.shLoc.packUV, 1);
-      g.uniform1f(this.shLoc.tileSize, this.tileSize);
-      g.cullFace(g.FRONT);
-      for (const c of this.chunks.values()) {
-        if (!c.opaque.count) continue;
-        if (Math.hypot(c.ox + 8 - eye.x, c.oz + 8 - eye.z) > 68) continue;
-        g.uniform3f(this.shLoc.origin, c.ox, 0, c.oz);
-        g.bindVertexArray(c.opaque.vao);
-        g.drawElements(g.TRIANGLES, c.opaque.count, c.opaque.indexType, 0);
-        calls++;
+      const ss = this._shadowMeta;
+      const chg = env?.worldChanges ?? -1;
+      const sunDot = ss ? (sunDir.x * ss.sx + sunDir.y * ss.sy + sunDir.z * ss.sz) : 0;
+      const moved = ss ? Math.hypot(eye.x - ss.ex, eye.y - ss.ey, eye.z - ss.ez) : 999;
+      if (this._shadowDirty || !ss || moved > 0.25 || sunDot < 0.999992 || chg !== ss.chg) {
+        lightVP = shadowMatrix(eye, sunDir, this._lightVp);
+        this._shadowMeta = { ex: eye.x, ey: eye.y, ez: eye.z, sx: sunDir.x, sy: sunDir.y, sz: sunDir.z, chg };
+        this._shadowDirty = false;
+        g.bindFramebuffer(g.FRAMEBUFFER, this.shadowFbo);
+        g.viewport(0, 0, SHADOW_RES, SHADOW_RES);
+        g.clear(g.DEPTH_BUFFER_BIT);
+        g.useProgram(this.shadowProgram);
+        g.activeTexture(g.TEXTURE0);
+        g.bindTexture(g.TEXTURE_2D, this.tex);
+        g.uniformMatrix4fv(this.shLoc.lightVP, false, lightVP);
+        g.uniform1f(this.shLoc.posScale, 0.1);
+        g.uniform1i(this.shLoc.packUV, 1);
+        g.uniform1f(this.shLoc.tileSize, this.tileSize);
+        g.cullFace(g.FRONT);
+        for (const c of this.chunks.values()) {
+          if (!c.opaque.count) continue;
+          if (Math.hypot(c.ox + 8 - eye.x, c.oz + 8 - eye.z) > 68) continue;
+          g.uniform3f(this.shLoc.origin, c.ox, 0, c.oz);
+          g.bindVertexArray(c.opaque.vao);
+          g.drawElements(g.TRIANGLES, c.opaque.count, c.opaque.indexType, 0);
+          calls++;
+        }
+        g.cullFace(g.BACK);
+        g.bindFramebuffer(g.FRAMEBUFFER, null);
+        g.viewport(0, 0, this.canvas.width, this.canvas.height);
+      } else {
+        lightVP = this._lightVp;
       }
-      g.cullFace(g.BACK);
-      g.bindFramebuffer(g.FRAMEBUFFER, null);
-      g.viewport(0, 0, this.canvas.width, this.canvas.height);
     }
 
     // Ultra：離屏場景渲染至 postFbo
@@ -740,7 +774,7 @@ export class Renderer {
       g.disable(g.DEPTH_TEST);
       g.depthMask(false);
       g.useProgram(this.skyProgram);
-      g.uniformMatrix4fv(this.skyLoc.invVP, false, invMat4(vp));
+      g.uniformMatrix4fv(this.skyLoc.invVP, false, invMat4(vp, this._invVp));
       g.uniform3f(this.skyLoc.eye, eye.x, eye.y, eye.z);
       g.uniform3f(this.skyLoc.sunDir, sunDir.x, sunDir.y, sunDir.z);
       g.uniform3f(this.skyLoc.skyColor, sky[0], sky[1], sky[2]);
@@ -771,7 +805,7 @@ export class Renderer {
     if (this.loc.wind) g.uniform1f(this.loc.wind, 1.0 + rainMist * 1.4);
     if (this.loc.shadowEnabled) g.uniform1f(this.loc.shadowEnabled, shadowActive ? 1.0 : 0.0);
     if (this.loc.lightVP) {
-      g.uniformMatrix4fv(this.loc.lightVP, false, lightVP || new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]));
+      g.uniformMatrix4fv(this.loc.lightVP, false, lightVP || this._ident);
     }
 
     // 星空、太陽與主月亮 billboard
@@ -796,13 +830,13 @@ export class Renderer {
     g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
     if (sunDir.y > -0.2) {
       g.uniform3f(this.loc.flatColor, 1.0, 0.95, 0.76);
-      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, sunDir, skyDist, 9 * skyDist / 180), g.DYNAMIC_DRAW);
+      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, sunDir, skyDist, 9 * skyDist / 180, this._billboard), g.DYNAMIC_DRAW);
       g.drawArrays(g.TRIANGLES, 0, 6);
       calls++;
     }
     if (moonDir.y > -0.2) {
       g.uniform3f(this.loc.flatColor, 0.84, 0.90, 0.98);
-      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, moonDir, skyDist, 7 * skyDist / 180), g.DYNAMIC_DRAW);
+      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, moonDir, skyDist, 7 * skyDist / 180, this._billboard), g.DYNAMIC_DRAW);
       g.drawArrays(g.TRIANGLES, 0, 6);
       calls++;
     }
@@ -866,7 +900,7 @@ export class Renderer {
     g.disable(g.CULL_FACE);
     g.bindVertexArray(this.cloudVao);
     g.bindBuffer(g.ARRAY_BUFFER, this.cloudBuffer);
-    g.bufferData(g.ARRAY_BUFFER, cloudQuad(eye.x, eye.z, HEIGHT - 16, Math.max(260, r * 24), cloudSec * 0.005 + eye.x / 200, cloudSec * 0.002 + eye.z / 200), g.DYNAMIC_DRAW);
+    g.bufferData(g.ARRAY_BUFFER, cloudQuad(eye.x, eye.z, HEIGHT - 16, Math.max(260, r * 24), cloudSec * 0.005 + eye.x / 200, cloudSec * 0.002 + eye.z / 200, this._cloud), g.DYNAMIC_DRAW);
     g.drawArrays(g.TRIANGLES, 0, 6);
     calls++;
     triangles += 2;
@@ -897,7 +931,7 @@ export class Renderer {
       g.uniform1i(this.loc.mode, 1);
       g.bindVertexArray(this.line);
       g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
-      g.bufferData(g.ARRAY_BUFFER, highlight(h), g.DYNAMIC_DRAW);
+      g.bufferData(g.ARRAY_BUFFER, highlight(h, this._hl), g.DYNAMIC_DRAW);
       g.drawArrays(g.LINES, 0, 24);
       calls++;
     }
@@ -931,7 +965,7 @@ export class Renderer {
       const sunScreenX = clipW > 0.001 ? (clipX / clipW) * 0.5 + 0.5 : 0.5;
       const sunScreenY = clipW > 0.001 ? (clipY / clipW) * 0.5 + 0.5 : 0.5;
       const godStr = (underwater !== true && clipW > 0.001 && sunDir.y > -0.1 && faceDot > 0.15)
-        ? Math.min(1.0, faceDot * 0.9 * (daylight > 0.25 && daylight < 0.78 ? 1.2 : 0.55))
+        ? Math.min(1.0, faceDot * 0.9 * (daylight > 0.25 && daylight < 0.78 ? 1.15 : 0.65))
         : 0;
       g.uniform2f(this.compLoc.sunScreen, sunScreenX, sunScreenY);
       g.uniform1f(this.compLoc.godRays, godStr);

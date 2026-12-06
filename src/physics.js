@@ -27,6 +27,7 @@ export function blockCollisionBox(b, meta = 0) {
     return (meta & 4) !== 0 ? [0, 0, 0, 1, 1, 0.22] : [0, 0, 0, 1, 0.22, 1];
   }
   if (shape === 'pillar') return [0.15, 0, 0.15, 0.85, 1, 0.85];
+  if (shape === 'bamboo') return [0.36, 0, 0.36, 0.64, 1, 0.64];
   if (shape === 'fence') return [0.25, 0, 0.25, 0.75, 1.35, 0.75];
   return [0, 0, 0, 1, 1, 1];
 }

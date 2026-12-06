@@ -75,17 +75,17 @@ const BLOCK_MAP_RGB = Object.freeze([
   Object.freeze([96, 206, 182]),  // 63 LevitationPad
   Object.freeze([88, 178, 222]),  // 64 BeamGate
   Object.freeze([166, 128, 242]), // 65 WarpPad
-  Object.freeze([98, 92, 174]),   // 66 MyceliumGrass
-  Object.freeze([208, 202, 224]), // 67 StarShroomStem
-  Object.freeze([112, 92, 232]),  // 68 StarShroomCap
-  Object.freeze([54, 62, 76]),    // 69 BasaltHex
-  Object.freeze([82, 134, 162]),  // 70 FloatStone
-  Object.freeze([226, 244, 248]), // 71 SaltCrust
-  Object.freeze([126, 238, 226]), // 72 SeaLanternBlock
-  Object.freeze([186, 64, 60]),   // 73 CrimsonBamboo
-  Object.freeze([216, 86, 78]),   // 74 CrimsonLeaves
-  Object.freeze([128, 82, 44]),   // 75 AmberLog
-  Object.freeze([240, 166, 52]),  // 76 AmberBlock
+  Object.freeze([82, 118, 122]),   // 66 MyceliumGrass
+  Object.freeze([206, 208, 212]), // 67 StarShroomStem
+  Object.freeze([86, 106, 152]),  // 68 StarShroomCap
+  Object.freeze([62, 68, 76]),    // 69 BasaltHex
+  Object.freeze([120, 140, 146]), // 70 FloatStone
+  Object.freeze([202, 216, 214]), // 71 SaltCrust
+  Object.freeze([116, 186, 182]), // 72 SeaLanternBlock
+  Object.freeze([144, 82, 68]),   // 73 CrimsonBamboo
+  Object.freeze([186, 112, 94]),  // 74 CrimsonLeaves
+  Object.freeze([116, 82, 56]),   // 75 AmberLog
+  Object.freeze([208, 150, 68]),  // 76 AmberBlock
 ]);
 
 const clampByte = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));

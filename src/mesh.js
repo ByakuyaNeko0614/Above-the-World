@@ -33,12 +33,24 @@ function makeBucket() {
 }
 
 function finishBucket(b) {
+  const positions = new Int16Array(b.p);
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let i = 0; i < positions.length; i += 3) {
+    const px = positions[i], py = positions[i + 1], pz = positions[i + 2];
+    if (px < x0) x0 = px;
+    if (py < y0) y0 = py;
+    if (pz < z0) z0 = pz;
+    if (px > x1) x1 = px;
+    if (py > y1) y1 = py;
+    if (pz > z1) z1 = pz;
+  }
   return {
-    positions: new Int16Array(b.p),
+    positions,
     uv: new Uint8Array(b.uv),
     colors: new Uint8Array(b.co),
     light: new Uint8Array(b.lt),
     indices: b.n <= 65535 ? new Uint16Array(b.ind) : new Uint32Array(b.ind),
+    bounds: positions.length ? [x0 * 0.1, y0 * 0.1, z0 * 0.1, x1 * 0.1, y1 * 0.1, z1 * 0.1] : null,
   };
 }
 
@@ -164,6 +176,8 @@ export function meshChunk(w, c) {
             pushSubBox(bucket, x, y, z, sBox[0], sBox[1], sBox[2], sBox[3], sBox[4], sBox[5], b, shadeSeed, cellLt, selfEm);
           } else if (shape === 'pillar') {
             pushSubBox(bucket, x, y, z, 0.15, 0, 0.15, 0.85, 1.0, 0.85, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'bamboo') {
+            pushSubBox(bucket, x, y, z, 0.36, 0, 0.36, 0.64, 1.0, 0.64, b, shadeSeed, cellLt, selfEm);
           } else if (shape === 'fence') {
             pushSubBox(bucket, x, y, z, 0.38, 0, 0.38, 0.62, 1.0, 0.62, b, shadeSeed, cellLt, selfEm);
             if (isSolid(at(x + 1, y, z))) pushSubBox(bucket, x, y, z, 0.62, 0.38, 0.44, 1.0, 0.82, 0.56, b, shadeSeed, cellLt, selfEm);

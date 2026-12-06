@@ -7,7 +7,7 @@ test('settings 預設值與範圍夾限正確', () => {
   assert.equal(DEFAULT_SETTINGS.fog, 'far');
   assert.equal(DEFAULT_SETTINGS.pack, 'horizon_ink');
   assert.equal(DEFAULT_SETTINGS.texRes, 32);
-  assert.equal(DEFAULT_SETTINGS.shaderPreset, 'low');
+  assert.equal(DEFAULT_SETTINGS.shaderPreset, 'high');
   assert.equal(DEFAULT_SETTINGS.weatherMode, 'auto');
   assert.equal(DEFAULT_SETTINGS.survivalDifficulty, 'classic');
   assert.equal(DEFAULT_SETTINGS.showAllRecipes, true);
@@ -20,7 +20,7 @@ test('settings 預設值與範圍夾限正確', () => {
   assert.equal(d.fog, 'far');
   assert.equal(d.pack, 'horizon_ink');
   assert.equal(d.texRes, 32);
-  assert.equal(d.shaderPreset, 'low');
+  assert.equal(d.shaderPreset, 'high');
   assert.equal(d.weatherMode, 'auto');
 
   const s = clampSettings({ radius: 99, fog: 'ultra', quality: 0.3, fov: 150, sensitivity: 0.01, volume: -2, invertY: 'yes', language: 'fr' });
@@ -52,7 +52,7 @@ test('settings 預設值與範圍夾限正確', () => {
   assert.equal(clampSettings({ pack: 'custom', texRes: 64 }).texRes, 32);
   assert.equal(clampSettings({ shaderPreset: 'ultra', weatherMode: 'storm' }).shaderPreset, 'ultra');
   assert.equal(clampSettings({ shaderPreset: 'ultra', weatherMode: 'storm' }).weatherMode, 'storm');
-  assert.equal(clampSettings({ shaderPreset: 'extreme', weatherMode: 'tornado' }).shaderPreset, 'low');
+  assert.equal(clampSettings({ shaderPreset: 'extreme', weatherMode: 'tornado' }).shaderPreset, 'high');
   assert.equal(clampSettings({ shaderPreset: 'extreme', weatherMode: 'tornado' }).weatherMode, 'auto');
   assert.equal(clampSettings({ survivalDifficulty: 'full', showAllRecipes: false }).survivalDifficulty, 'full');
   assert.equal(clampSettings({ survivalDifficulty: 'full', showAllRecipes: false }).showAllRecipes, false);

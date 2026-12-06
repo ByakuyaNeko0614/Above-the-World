@@ -88,6 +88,22 @@ export function start(factory) {
   const desiredPool = Math.max(1, Math.min(4, ((typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : 2) || 2) - 1));
   const workerPool = spawnWorkers(desiredPool);
   const inFlightWorker = new Map();
+  const pendingUploads = [];
+  let cachedBiomeKey = '';
+  let cachedBiome = 'plains';
+  let kilnAcc = 0;
+  let mergePosBuf = new Float32Array(2048);
+  let mergeColBuf = new Float32Array(2048);
+
+  const getCachedBiome = (wx, wz) => {
+    const bx = Math.floor(wx), bz = Math.floor(wz);
+    const bk = `${state.world.activeDim}:${bx},${bz}`;
+    if (bk !== cachedBiomeKey) {
+      cachedBiomeKey = bk;
+      cachedBiome = biomeAt(bx, bz, state.world.seed);
+    }
+    return cachedBiome;
+  };
 
   function broadcastWorkers(msg) {
     for (const slot of workerPool) slot.w.postMessage(msg);
@@ -103,15 +119,7 @@ export function start(factory) {
       inFlightWorker.delete(k);
       if (m.genId !== state.worldGenId || (m.dim && m.dim !== state.world.activeDim)) return;
       if (!state.targets.some(tg => tg.cx === m.cx && tg.cz === m.cz)) return;
-      const t0 = performance.now();
-      state.world.putChunk(m.cx, m.cz, m.blocks, m.light ?? null, m.meta ?? null, m.chests ?? null);
-      renderer.put(k, { cx: m.cx, cz: m.cz, opaque: m.opaque, water: m.water });
-      state.streamed.add(k);
-      state.lastJob = performance.now() - t0;
-      state.maxJob = Math.max(state.maxJob, state.lastJob);
-      state.ready = state.targets.every(a => state.streamed.has(key(a.cx, a.cz))) &&
-        state.world.dirty.size === 0 &&
-        state.inFlight.size === 0;
+      pendingUploads.push({ k, m });
     };
     slot.w.onerror = () => {
       const idx = workerPool.indexOf(slot);
@@ -131,6 +139,8 @@ export function start(factory) {
     state.inFlight.clear();
     state.streamed.clear();
     inFlightWorker.clear();
+    pendingUploads.length = 0;
+    cachedBiomeKey = '';
     for (const slot of workerPool) slot.busy = 0;
     if (!workerPool.length) return;
     state.world.dirty.clear();
@@ -651,6 +661,16 @@ export function start(factory) {
     const t0 = performance.now();
     let didWork = false;
     if (workerPool.length > 0) {
+      const maxUploads = state.playing ? 2 : 4;
+      for (let u = 0; u < maxUploads && pendingUploads.length > 0; u++) {
+        const job = pendingUploads.shift();
+        const m = job.m;
+        if (m.genId !== state.worldGenId || (m.dim && m.dim !== state.world.activeDim)) continue;
+        state.world.putChunk(m.cx, m.cz, m.blocks, m.light ?? null, m.meta ?? null, m.chests ?? null);
+        renderer.put(job.k, { cx: m.cx, cz: m.cz, opaque: m.opaque, water: m.water });
+        state.streamed.add(job.k);
+        didWork = true;
+      }
       const maxInFlight = workerPool.length * 2;
       while (state.inFlight.size < maxInFlight) {
         const next = pickNextBuildTarget();
@@ -680,7 +700,8 @@ export function start(factory) {
           didWork = true;
         }
       }
-      state.ready = state.targets.every(a => state.streamed.has(key(a.cx, a.cz))) &&
+      state.ready = pendingUploads.length === 0 &&
+        state.targets.every(a => state.streamed.has(key(a.cx, a.cz))) &&
         state.world.dirty.size === 0 &&
         state.inFlight.size === 0;
     } else {
@@ -744,7 +765,7 @@ export function start(factory) {
     activeDim: state.world.activeDim,
     position: { ...state.player.pos },
     grounded: state.player.grounded,
-    biome: biomeAt(Math.floor(state.player.pos.x), Math.floor(state.player.pos.z), state.world.seed),
+    biome: getCachedBiome(state.player.pos.x, state.player.pos.z),
     height: HEIGHT,
     sea: SEA,
     loaded: state.world.chunks.size,
@@ -772,7 +793,7 @@ export function start(factory) {
     gliding: glider.gliding,
     hunger: state.hunger,
     activeStation: state.activeStation?.kind || null,
-    weather: weather.effectiveWeather(biomeAt(Math.floor(state.player.pos.x), Math.floor(state.player.pos.z), state.world.seed), state.worldTime, settings.weatherMode),
+    weather: weather.effectiveWeather(getCachedBiome(state.player.pos.x, state.player.pos.z), state.worldTime, settings.weatherMode),
     season: weather.getSeason().id,
     day: weather.dayCount,
     waypoints: state.waypoints.length,
@@ -835,15 +856,15 @@ export function start(factory) {
       state.worldTime = (state.worldTime + dt / 1200) % 1;
       const pxBefore = state.player.pos.x, pzBefore = state.player.pos.z;
       const pushVec = fluid.flowVectorAt(state.world, state.player.pos.x, state.player.pos.y + 0.5, state.player.pos.z);
+      const frameArmor = state.mode === 'survival' ? computeArmorStats(state.equipment) : null;
+      const featherLvl = frameArmor?.passiveAcc?.has('feather_fall') ? 1 : 0;
+      const canSprint = state.mode !== 'survival' || settings.survivalDifficulty !== 'full' || (state.hunger ?? 20) >= 6;
       state.acc += dt;
       while (state.acc >= 1 / 120) {
         if (!glider.stepGlide(state.world, state.player, 1 / 120) && !glider.stepGrapple(state.world, state.player, 1 / 120)) {
-          const canSprint = state.mode !== 'survival' || settings.survivalDifficulty !== 'full' || (state.hunger ?? 20) >= 6;
           state.player.step(state.world, 1 / 120, state.keys, { canSprint, pushVec });
         }
         if (state.mode === 'survival' && !state.dead) {
-          const { passiveAcc } = computeArmorStats(state.equipment);
-          const featherLvl = passiveAcc.has('feather_fall') ? 1 : 0;
           const dmg = fallDamage(state.player.lastFallDist, featherLvl);
           if (dmg > 0) applyDamage(dmg, tr('fallDeath'));
         }
@@ -855,9 +876,15 @@ export function start(factory) {
         state.burnAcc = (state.burnAcc || 0) + dt;
         if (state.burnAcc >= 0.6) { state.burnAcc -= 0.6; applyDamage(2, tr('fallDeath')); }
       } else if (haz.inHotSpring) {
-        particles.spawnSplash(state.player.pos.x, state.player.pos.y + 0.9, state.player.pos.z);
+        state.steamAcc = (state.steamAcc || 0) + dt;
+        if (state.steamAcc >= 0.45) {
+          state.steamAcc -= 0.45;
+          particles.spawnSteam(state.player.pos.x + 0.55, state.player.pos.y + 0.85, state.player.pos.z - 0.45, 1);
+        }
         state.springAcc = (state.springAcc || 0) + dt;
         if (state.springAcc >= 3.0) { state.springAcc -= 3.0; state.health = Math.min(20, state.health + 1); }
+      } else {
+        state.steamAcc = 0;
       }
 
       falling.step(state.world, dt, onWorldBlockChanged, (id, x, y, z) => {
@@ -865,7 +892,7 @@ export function start(factory) {
       });
       fluid.step(state.world, dt, {
         onChanged: onWorldBlockChanged,
-        onSteam: (x, y, z) => { particles.spawnSplash(x, y, z); audio.playSplash(); },
+        onSteam: (x, y, z) => { particles.spawnSteam(x, y, z, 3); audio.playSplash(); },
         onWash: (id, x, y, z) => { if (state.mode === 'survival') entities.spawnDrop(id, 1, x, y, z); },
       });
       const { passiveAcc: pAcc } = computeArmorStats(state.equipment);
@@ -942,7 +969,7 @@ export function start(factory) {
           state.oxygen = Math.min(10, state.oxygen + dt * 2.5);
           state.drownAcc = 0;
         }
-        const curBio = biomeAt(Math.floor(state.player.pos.x), Math.floor(state.player.pos.z), state.world.seed);
+        const curBio = getCachedBiome(state.player.pos.x, state.player.pos.z);
         const px0 = Math.floor(state.player.pos.x), py0 = Math.floor(state.player.pos.y), pz0 = Math.floor(state.player.pos.z);
         let nearHeat = false;
         for (let dy = -1; dy <= 1 && !nearHeat; dy++)
@@ -969,7 +996,11 @@ export function start(factory) {
         hud.renderVitals();
       }
 
-      stepKilns(state.world.blockEntities, dt);
+      kilnAcc += dt;
+      if (kilnAcc >= 0.25) {
+        stepKilns(state.world.blockEntities, kilnAcc);
+        kilnAcc = 0;
+      }
 
       if (now - state.lastAutoSave >= 30000) {
         state.lastAutoSave = now;
@@ -983,7 +1014,7 @@ export function start(factory) {
       if (state.preview && !settings.reducedMotion) wildlife.step(state.world, dt * 0.7, state.player.pos, state.worldTime);
     }
 
-    if (!state.ready || state.world.dirty.size || (workerPool.length > 0 && state.inFlight.size < workerPool.length * 2 && state.targets.some(a => !state.streamed.has(key(a.cx, a.cz)) && !state.inFlight.has(key(a.cx, a.cz))))) {
+    if (!state.ready || pendingUploads.length > 0 || state.world.dirty.size || (workerPool.length > 0 && state.inFlight.size < workerPool.length * 2 && state.targets.some(a => !state.streamed.has(key(a.cx, a.cz)) && !state.inFlight.has(key(a.cx, a.cz))))) {
       state.ready = false;
       scheduleChunkJob();
     }
@@ -997,7 +1028,7 @@ export function start(factory) {
       dir = { x: dir.x / l, y: dir.y / l, z: dir.z / l };
     }
     const { daylight } = skyState(state.worldTime);
-    const curBiome = biomeAt(Math.floor(state.player.pos.x), Math.floor(state.player.pos.z), state.world.seed);
+    const curBiome = getCachedBiome(state.player.pos.x, state.player.pos.z);
     const activeWeather = weather.step(state.playing && !state.dead ? dt : 0, state.worldTime, curBiome, settings.weatherMode);
     if (weather.consumeThunder() && state.playing && !state.dead) audio.playThunder();
     audio.updateAmbient(dt, state.playing && !state.dead, daylight, activeWeather);
@@ -1013,14 +1044,18 @@ export function start(factory) {
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);
-      const mp = new Float32Array(totalLen), mc = new Float32Array(totalLen);
+      if (totalLen > mergePosBuf.length) {
+        const nextCap = Math.max(totalLen, mergePosBuf.length * 2);
+        mergePosBuf = new Float32Array(nextCap);
+        mergeColBuf = new Float32Array(nextCap);
+      }
       let off = 0;
       for (const p of parts) {
-        mp.set(p.positions, off);
-        mc.set(p.colors, off);
+        mergePosBuf.set(p.positions, off);
+        mergeColBuf.set(p.colors, off);
         off += p.positions.length;
       }
-      extraGeom = { positions: mp, colors: mc };
+      extraGeom = { positions: mergePosBuf.subarray(0, totalLen), colors: mergeColBuf.subarray(0, totalLen) };
     }
     const env = {
       weather: activeWeather,
@@ -1028,6 +1063,7 @@ export function start(factory) {
       lightning: weather.getLightningFlash(),
       rainMist: weather.intensity,
       aurora: curBiome === 'taiga' || curBiome === 'mountain' || weather.getSeason().id === 'winter' ? 0.9 : 0.45,
+      worldChanges: state.world.changes,
     };
     state.metrics = renderer.draw(eye, dir, state.hit, settings.radius, settings.fov, state.worldTime, now / 1000, settings.fog, underwater, extraGeom, env);
     if (state.wantScreenshot) {

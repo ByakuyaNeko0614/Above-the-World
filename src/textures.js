@@ -435,52 +435,108 @@ function paintTilePixel(t, u, v, pack, resolution) {
     if (t === 75 && Math.abs(u - 0.5) < 0.25 && Math.abs(v - 0.5) < 0.25) alpha = 0.35;
   }
 
-  // Phase 17：原創奇幻生態系方塊 (77..90)
-  if (t === 77 || t === 80) {
-    // 星螢菌毯／蕈蓋：藍紫底＋星光孢子點（Emissive）
-    const spot = Math.hypot(u - 0.28, v - 0.32) < 0.08 || Math.hypot(u - 0.72, v - 0.68) < 0.09 || Math.hypot(u - 0.68, v - 0.28) < 0.06;
-    if (spot) {
-      r = 162; g = 212; b = 255;
-      er = 128 * emStrength; eg = 186 * emStrength; eb = 255 * emStrength;
+  // Phase 17：原創奇幻生態系方塊 (77..90，柔和水彩／青綠山水筆觸)
+  if (t === 77) {
+    // 星螢菌毯頂：柔潤藍青苔草＋纖細菌絲光紋
+    const filament = smoothNoise2(u * 1.5, v * 0.9, 771, 7);
+    delta = (filament - 0.5) * 20 * stroke;
+    if (filament > 0.72) {
+      r = 128; g = 188; b = 186;
+      er = 36 * emStrength; eg = 76 * emStrength; eb = 84 * emStrength;
     }
+    rough = 210;
+  }
+  if (t === 78) {
+    // 星螢菌毯側：頂部垂覆藍青苔邊
+    const overhang = 0.22 + 0.12 * smoothNoise2(u, 0.2, 781, 8);
+    if (v < overhang) {
+      const topRgb = pack.palette[77];
+      r = topRgb[0]; g = topRgb[1]; b = topRgb[2];
+      delta = v > overhang - 0.05 ? -8 : 4;
+    }
+  }
+  if (t === 79) {
+    // 星螢蕈柄：溫潤珠貝縱紋
+    delta = Math.sin(u * Math.PI * 6) * 5 + (nLow - 0.5) * 10;
+  }
+  if (t === 80) {
+    // 星螢蕈蓋：柔和漸層靛藍與薄青微光邊緣（不帶刺眼圓斑）
+    const glowWave = smoothNoise2(u, v, 803, 5);
+    const rim = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) * 2;
+    delta = (glowWave - 0.5) * 18 * stroke + (rim > 0.78 ? 10 : 0);
+    if (glowWave > 0.62 || rim > 0.80) {
+      er = 34 * emStrength; eg = 74 * emStrength; eb = 104 * emStrength;
+    }
+    rough = 145; spec = 70;
   }
   if (t === 81 || t === 82) {
-    // 六角玄武晶柱：豎條稜線＋晶紋邊角
-    const groove = Math.abs((u * 3) % 1 - 0.5) < 0.08;
-    if (groove) delta = -18;
+    // 六角玄武晶柱：沉穩火山青灰縱稜與石框
+    const groove = Math.abs((u * 3) % 1 - 0.5) < 0.07;
+    if (groove || isBorder) delta = -14 * bevel;
+    rough = 165; spec = 55;
   }
   if (t === 83) {
-    // 浮空磁晶岩：懸浮青光紋脈
-    if (Math.abs(u - v) < 0.08) {
-      r = 104; g = 236; b = 228;
-      er = 68 * emStrength; eg = 196 * emStrength; eb = 192 * emStrength;
+    // 浮空磁晶岩：溫潤石灰岩夾帶纖細玉青晶絲
+    const vein = Math.abs(u - v) < 0.045 || Math.abs(u + v - 1.15) < 0.035;
+    if (vein) {
+      r = 122; g = 196; b = 188;
+      er = 28 * emStrength; eg = 82 * emStrength; eb = 84 * emStrength;
     }
+    rough = 175; spec = 65;
   }
   if (t === 84) {
-    // 結晶琉璃鹽：淡粉青高反光鹽殼裂紋
-    if (nFine > 0.72) { r = 244; g = 232; b = 248; }
-    rough = 48; spec = 210;
+    // 結晶琉璃鹽：大尺度多角結晶鹽盤龜裂，平滑護眼不閃爍
+    const pan = smoothNoise2(u, v, 841, 4);
+    const seam = Math.abs(pan - 0.52) < 0.038;
+    delta = seam ? -12 : (pan - 0.5) * 10;
+    rough = 42; spec = 200;
   }
   if (t === 85) {
-    // 古代海晶燈：整塊明亮青綠神殿燈框
-    const inner = Math.abs(u - 0.5) < 0.36 && Math.abs(v - 0.5) < 0.36;
+    // 古代海晶燈：沉實石刻窗格與柔和翠玉內光
+    const inner = Math.abs(u - 0.5) < 0.34 && Math.abs(v - 0.5) < 0.34;
     if (inner) {
-      er = 112 * emStrength; eg = 242 * emStrength; eb = 226 * emStrength;
-    } else delta = -26;
+      er = 68 * emStrength; eg = 164 * emStrength; eb = 152 * emStrength;
+      rough = 55; spec = 165;
+    } else delta = -18 * bevel;
   }
   if (t === 86) {
-    // 緋紅竹竿：橫向竹節環
-    if (Math.abs((v * 3) % 1 - 0.5) < 0.08) delta = -24;
+    // 緋紅竹竿：立體圓柱陰影＋溫雅淡米色竹節環
+    const cyl = Math.cos((u - 0.5) * Math.PI) * 14 - 4;
+    const node = Math.abs(((v + 0.16) * 3) % 1 - 0.5) < 0.06;
+    if (node) { r = 196; g = 162; b = 132; delta = -6; }
+    else delta = cyl + (nLow - 0.5) * 10;
+    rough = 150; spec = 60;
   }
   if (t === 87) {
-    // 緋紅竹葉：透空竹葉撇筆
-    if (nLow < 0.38 && nFine < 0.5) alpha = 0;
+    // 緋紅竹葉：採柔潤團簇剪影＋暖楓漸層，消除雜訊噪點
+    const cluster = smoothNoise2(u, v, 871, 6);
+    const curl = Math.sin((u + v) * Math.PI * 3.5) * 0.08 + Math.cos((u - v) * Math.PI * 3.5) * 0.06;
+    const leafMask = cluster + curl;
+    if (leafMask < 0.31) {
+      alpha = 0;
+    } else {
+      delta = (leafMask - 0.55) * 34 * stroke + (isBorder ? -6 : 0);
+    }
+    height = leafMask * 210;
+  }
+  if (t === 88 || t === 89) {
+    // 琥珀古木：深栗樹皮紋理與金黃樹脂細脈
+    if (t === 88) {
+      const bark = smoothNoise2(u * 2.4, v * 0.5, 881, 7);
+      delta = (bark - 0.5) * 26 * stroke;
+      if (bark > 0.78) { r = 198; g = 136; b = 56; }
+    } else {
+      const distC = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) * 2;
+      delta = distC > 0.82 ? -12 : Math.sin(distC * Math.PI * 6) * 10;
+    }
   }
   if (t === 90) {
-    // 古代琥珀塊：半透明金黃溫潤琥珀內含光紋
-    const glint = Math.hypot(u - 0.42, v - 0.38) < 0.22 || isBorder;
-    if (glint) { er = 210 * emStrength; eg = 132 * emStrength; eb = 32 * emStrength; }
-    rough = 42; spec = 230;
+    // 古代琥珀塊：溫潤半透蜜蠟漸層與柔和金邊
+    const radial = Math.hypot(u - 0.5, v - 0.5);
+    const glint = radial < 0.24 || isBorder;
+    if (glint) { er = 128 * emStrength; eg = 82 * emStrength; eb = 22 * emStrength; }
+    delta = (0.4 - radial) * 22;
+    rough = 48; spec = 210;
   }
 
   return {

@@ -77,17 +77,17 @@ const PARTICLE_COLORS = Object.freeze({
   [B.LevitationPad]: [0.38, 0.81, 0.71],
   [B.BeamGate]: [0.35, 0.70, 0.87],
   [B.WarpPad]: [0.65, 0.50, 0.95],
-  [B.MyceliumGrass]: [0.38, 0.36, 0.68],
-  [B.StarShroomStem]: [0.82, 0.79, 0.88],
-  [B.StarShroomCap]: [0.44, 0.36, 0.90],
-  [B.BasaltHex]: [0.22, 0.25, 0.30],
-  [B.FloatStone]: [0.32, 0.53, 0.64],
-  [B.SaltCrust]: [0.89, 0.96, 0.97],
-  [B.SeaLanternBlock]: [0.49, 0.93, 0.89],
-  [B.CrimsonBamboo]: [0.73, 0.25, 0.24],
-  [B.CrimsonLeaves]: [0.85, 0.34, 0.31],
-  [B.AmberLog]: [0.50, 0.32, 0.18],
-  [B.AmberBlock]: [0.94, 0.65, 0.20],
+  [B.MyceliumGrass]: [0.31, 0.45, 0.46],
+  [B.StarShroomStem]: [0.81, 0.82, 0.83],
+  [B.StarShroomCap]: [0.34, 0.42, 0.60],
+  [B.BasaltHex]: [0.24, 0.27, 0.30],
+  [B.FloatStone]: [0.47, 0.55, 0.57],
+  [B.SaltCrust]: [0.79, 0.85, 0.84],
+  [B.SeaLanternBlock]: [0.45, 0.73, 0.71],
+  [B.CrimsonBamboo]: [0.56, 0.32, 0.27],
+  [B.CrimsonLeaves]: [0.73, 0.44, 0.37],
+  [B.AmberLog]: [0.45, 0.32, 0.22],
+  [B.AmberBlock]: [0.82, 0.59, 0.27],
 });
 
 const BIRD_PALETTES = Object.freeze([
@@ -272,6 +272,26 @@ export class ParticleSystem {
         age: 0,
         maxLife: 0.32 + this.#rand() * 0.30,
         color: [clamp01(r), clamp01(g), clamp01(b)],
+      });
+    }
+  }
+
+  spawnSteam(x, y, z, count = 1) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    const n = Math.max(1, Math.min(4, Math.floor(count)));
+    for (let i = 0; i < n; i++) {
+      this.#pushParticle({
+        x: x + (this.#rand() - 0.5) * 0.75,
+        y: y + this.#rand() * 0.15,
+        z: z + (this.#rand() - 0.5) * 0.75,
+        vx: (this.#rand() - 0.5) * 0.14,
+        vy: 0.42 + this.#rand() * 0.36,
+        vz: (this.#rand() - 0.5) * 0.14,
+        gravity: -0.22,
+        size: 0.024 + this.#rand() * 0.016,
+        age: 0,
+        maxLife: 0.85 + this.#rand() * 0.5,
+        color: [0.88, 0.94, 0.94],
       });
     }
   }

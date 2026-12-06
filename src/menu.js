@@ -298,7 +298,7 @@ export function createMenu(state, settings, storage, callbacks) {
         state.currentWorldName = worldname.value.trim() || `世界 ${idx.length + 1}`;
         state.currentSeedText = seed.value;
         state.worldCreated = Date.now();
-        state.worldTime = 0.22;
+        state.worldTime = 0.14;
         state.health = 20;
         state.oxygen = 10;
         state.waypoints = [];

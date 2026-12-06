@@ -38,7 +38,7 @@ export function createGameState(settings, seedText = 'horizon-08', initialMode =
     currentWorldName: '',
     currentSeedText: seedText,
     worldCreated: 0,
-    worldTime: 0.22,
+    worldTime: 0.14,
     mode,
     inventory: createInventory(),
     equipment: { head: null, chest: null, legs: null, feet: null, acc1: null, acc2: null },

@@ -90,6 +90,7 @@ uniform sampler2D uEmissiveTex;
 uniform sampler2D uMaterialTex;
 ${hasHigh ? 'uniform sampler2D uShadowMap; uniform float uShadowEnabled;' : ''}
 uniform vec2 fog;
+uniform vec3 eye;
 uniform int mode;
 uniform float daylight;
 uniform vec3 sky;
@@ -105,22 +106,22 @@ uniform float uRainMist;
 out vec4 outColor;
 
 ${hasHigh ? `
-float sampleShadow(vec4 sc, float d) {
+float sampleShadow(vec4 sc, float d, float ndl) {
   if (uShadowEnabled < 0.5) return 1.0;
   vec3 p = sc.xyz / max(0.0001, sc.w) * 0.5 + 0.5;
   if (p.x <= 0.01 || p.x >= 0.99 || p.y <= 0.01 || p.y >= 0.99 || p.z >= 1.0) return 1.0;
-  float fade = 1.0 - smoothstep(42.0, 68.0, d);
+  float fade = 1.0 - smoothstep(48.0, 74.0, d);
   if (fade <= 0.01) return 1.0;
   float texel = 1.0 / 1024.0;
-  float bias = 0.0018;
+  float bias = max(0.0010, 0.0032 * (1.0 - ndl));
   float s = 0.0;
-  for (int ox = 0; ox <= 1; ox++) {
-    for (int oy = 0; oy <= 1; oy++) {
-      float z = texture(uShadowMap, p.xy + vec2(float(ox) - 0.5, float(oy) - 0.5) * texel).r;
-      s += (p.z - bias <= z) ? 1.0 : 0.38;
+  for (int ox = -1; ox <= 1; ox++) {
+    for (int oy = -1; oy <= 1; oy++) {
+      float z = texture(uShadowMap, p.xy + vec2(float(ox), float(oy)) * texel * 1.15).r;
+      s += (p.z - bias <= z) ? 1.0 : 0.0;
     }
   }
-  return mix(1.0, s * 0.25, fade);
+  return mix(1.0, s / 9.0, fade);
 }` : ''}
 
 float causticPattern(vec2 p, float t) {
@@ -160,14 +161,31 @@ void main(){
     if ((mTop > 0.5 && vLocalUV.y < bw) || (mRight > 0.5 && vLocalUV.x > 1.0 - bw) || (mBot > 0.5 && vLocalUV.y > 1.0 - bw) || (mLeft > 0.5 && vLocalUV.x < bw)) discard;
   }
 
+  vec3 crossN = cross(dFdx(vWorldPos), dFdy(vWorldPos));
+  float nLen = length(crossN);
+  vec3 N = nLen > 1e-5 ? crossN / nLen : vec3(0.0, 1.0, 0.0);
+  vec3 V = normalize(eye - vWorldPos);
+  vec3 L = normalize(uSunDir);
+  float NdotL = max(0.0, dot(N, L));
+  float sunVis = smoothstep(0.0, 0.22, L.y);
   float skyVal = vLight.x;
-  float sunFactor = max(daylight, 0.08) + uLightning * 0.85;
-  ${hasHigh ? 'float shadow = (mode == 0) ? sampleShadow(vShadowCoord, dist) : 1.0;' : 'float shadow = 1.0;'}
-  vec3 sunTint = mix(vec3(1.0, 0.76, 0.58), vec3(1.0, 0.99, 0.96), smoothstep(0.3, 0.78, daylight));
-  vec3 directSky = vec3(skyVal * sunFactor) * sunTint * shadow;
-  vec3 blockGlow = vLight.yzw * 1.25;
+  vec3 blockGlow = vLight.yzw * 1.30;
   vec3 ambientFloor = vec3(0.025 + skyVal * 0.03);
+  ${hasHigh ? 'float shadow = (mode == 0) ? sampleShadow(vShadowCoord, dist, NdotL) : 1.0;' : 'float shadow = 1.0;'}
+  vec3 sunCol = mix(vec3(1.24, 0.72, 0.38), vec3(1.18, 1.08, 0.90), smoothstep(0.28, 0.82, daylight));
+
+  ${hasMed ? `
+  vec3 skyHemi = mix(vec3(0.30, 0.36, 0.48), vec3(0.46, 0.64, 0.88), N.y * 0.5 + 0.5);
+  vec3 directSky = sunCol * (0.18 + 0.98 * NdotL) * shadow * skyVal * sunVis;
+  vec3 ambientSky = skyHemi * (0.20 + 0.34 * daylight + uLightning * 0.65) * skyVal;
+  vec3 voxLit = vColor * max(directSky + ambientSky, max(blockGlow, ambientFloor));
+  vec3 H = normalize(L + V);
+  ` : `
+  float sunFactor = max(daylight, 0.08) + uLightning * 0.85;
+  float dirBoost = 0.76 + 0.34 * NdotL * sunVis;
+  vec3 directSky = vec3(skyVal * sunFactor * dirBoost) * mix(vec3(1.04, 0.72, 0.50), vec3(1.06, 0.99, 0.92), smoothstep(0.3, 0.78, daylight));
   vec3 voxLit = vColor * max(max(directSky, blockGlow), ambientFloor);
+  `}
 
   if (mode == 3) {
     ${hasMed ? `
@@ -178,12 +196,13 @@ void main(){
       vec3 waterTint = mix(shallowCol, deepCol, depth);
       float w1 = sin(vWorldPos.x * 1.7 + uTime * 2.4) * cos(vWorldPos.z * 1.5 - uTime * 1.9);
       float w2 = cos((vWorldPos.x + vWorldPos.z) * 2.6 - uTime * 3.1);
-      float rip = (w1 + w2 * 0.5) * 0.06;
-      vec3 viewDir = normalize(vWorldPos - vec3(vWorldPos.x, vWorldPos.y + 8.0, vWorldPos.z));
-      float fresnel = pow(1.0 - clamp(abs(viewDir.y) * (8.0 / max(1.0, dist * 0.35 + 8.0)), 0.0, 1.0), 3.0);
+      vec3 wN = normalize(vec3(w1 * 0.14, 1.0, w2 * 0.14));
+      float fresnel = pow(1.0 - max(0.0, dot(wN, V)), 3.2);
+      float sunGlint = pow(max(0.0, dot(wN, H)), 96.0) * sunVis * shadow;
       float shoreFoam = smoothstep(0.18, 0.0, depth) * smoothstep(0.35, 0.8, 0.5 + w1 * 0.5);
-      vec3 cWater = mix(waterTint * (0.45 + 0.65 * skyVal * daylight) + blockGlow * 0.7 + rip, sky, clamp(fresnel * 0.55, 0.05, 0.58));
-      cWater = mix(cWater, vec3(0.92, 0.98, 1.0), shoreFoam * 0.62);
+      vec3 cWater = mix(waterTint * (0.45 + 0.65 * skyVal * daylight) + blockGlow * 0.7, sky, clamp(fresnel * 0.62, 0.06, 0.65));
+      cWater += sunCol * sunGlint * 0.72;
+      cWater = mix(cWater, vec3(0.92, 0.98, 1.0), shoreFoam * 0.58);
       float alpha = mix(0.68, 0.88, depth);
       float fogF = smoothstep(fog.x, fog.y * (1.0 - uRainMist * 0.25), dist);
       outColor = vec4(mix(cWater, sky, fogF), alpha);
@@ -207,14 +226,18 @@ void main(){
     float caust = causticPattern(vWorldPos.xz + vWorldPos.y * 0.2, uTime);
     voxLit += vec3(0.10, 0.26, 0.30) * caust * skyVal * daylight;
   }
-  float specBoost = mat.b * max(0.0, uSunDir.y) * shadow * skyVal * 0.18;
-  vec3 c = min(vec3(1.15), albedo * voxLit + vec3(specBoost) + em * 0.98);
+  float shininess = mix(96.0, 14.0, clamp(mat.r, 0.0, 1.0));
+  float specPow = pow(max(0.0, dot(N, H)), shininess);
+  vec3 specBoost = sunCol * (mat.b * 0.42 * specPow * shadow * skyVal * sunVis);
+  vec3 c = min(vec3(1.20), albedo * voxLit + specBoost + em * 0.98);
   ` : `
   vec3 c = min(vec3(1.0), albedo * voxLit + em * 0.95);
   `}
+  float sunView = pow(max(0.0, dot(-V, L)), 5.0) * sunVis;
+  vec3 fogSky = ${hasMed ? 'mix(sky, sunCol * 0.92, sunView * 0.32)' : 'sky'};
   float fogStart = fog.x * (1.0 - uRainMist * 0.22);
   float fogEnd = fog.y * (1.0 - uRainMist * 0.18);
-  outColor = vec4(mix(c, sky, smoothstep(fogStart, fogEnd, dist)), t.a);
+  outColor = vec4(mix(c, fogSky, smoothstep(fogStart, fogEnd, dist)), t.a);
 }`;
 
   return { vs, fs };
@@ -372,7 +395,7 @@ void main() {
     for (int i = 0; i < 12; i++) {
       sampleUv -= delta;
       vec3 s = texture(uSceneTex, clamp(sampleUv, 0.0, 1.0)).rgb;
-      float lum = smoothstep(0.84, 1.05, dot(s, vec3(0.2126, 0.7152, 0.0722)));
+      float lum = smoothstep(0.74, 1.02, dot(s, vec3(0.2126, 0.7152, 0.0722)));
       shafts += s * lum * weight;
       weight *= 0.90;
     }

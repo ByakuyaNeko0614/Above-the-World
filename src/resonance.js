@@ -47,15 +47,29 @@ export class ResonanceNetwork {
     const weather = env?.weather ?? 'clear';
     const pulseOn = Math.floor((env?.timeSec ?? 0) * 2) % 2 === 0;
 
-    // 1. 掃描已載入區塊中的共鳴節點（距玩家 36 格以內）
+    // 1. 掃描已載入區塊中的共鳴節點（距玩家 48 格以內；依 world.changes 快取跳過空區塊）
     const cx0 = Math.floor(centerPos.x), cy0 = Math.floor(centerPos.y), cz0 = Math.floor(centerPos.z);
+    const hasStamp = typeof world.changes === 'number';
+    const stamp = hasStamp ? world.changes : -1;
     for (const c of world.chunks.values()) {
       const ox = c.cx * SIZE, oz = c.cz * SIZE;
       if (Math.hypot(ox + 8 - cx0, oz + 8 - cz0) > 48) continue;
       const blocks = c.blocks;
-      for (let i = 0; i < blocks.length; i++) {
+      let found = c._resNodes;
+      if (!found || !hasStamp || c._resStamp !== stamp) {
+        found = [];
+        for (let i = 0; i < blocks.length; i++) {
+          const b = blocks[i];
+          if (b >= 59 && b <= 65) found.push(i);
+        }
+        c._resNodes = found;
+        c._resStamp = stamp;
+      }
+      if (found.length === 0) continue;
+
+      for (let k = 0; k < found.length; k++) {
+        const i = found[k];
         const b = blocks[i];
-        if (!NODE_BLOCKS.has(b)) continue;
         const lx = i & 15, lz = (i >> 4) & 15, ly = i >> 8;
         const wx = ox + lx, wz = oz + lz;
         const meta = c.meta ? c.meta[i] : 0;

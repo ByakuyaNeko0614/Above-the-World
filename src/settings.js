@@ -6,7 +6,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   fog: 'far',
   pack: 'horizon_ink',
   texRes: 32,
-  shaderPreset: 'low',
+  shaderPreset: 'high',
   weatherMode: 'auto',
   survivalDifficulty: 'classic',
   showAllRecipes: true,

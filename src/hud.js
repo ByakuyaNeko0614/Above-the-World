@@ -2,7 +2,7 @@
 import { B } from './constants.js';
 import { BLOCKS, blockTile } from './blocks.js';
 import { biomeAt } from './worldgen.js';
-import { ATLAS_COLS } from './mesh.js';
+import { createIconFactory, createTooltipController } from './icons.js';
 import { ITEM_LIST, AFFIXES, itemOf } from './items.js';
 import { addItem, countItem, MAX_STACK } from './inventory.js';
 import {
@@ -35,12 +35,15 @@ const RING_C = 87.96;
 
 export function createHud(state, settings, callbacks) {
   let atlasCanvas = null;
+  const icons = createIconFactory();
+  const tooltip = createTooltipController();
 
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
   function setAtlasCanvas(c) {
     atlasCanvas = c;
+    icons.clearCache();
   }
 
   function show(s) {
@@ -49,77 +52,22 @@ export function createHud(state, settings, callbacks) {
     state.noticeUntil = performance.now() + 2400;
   }
 
-  function paintItemGlyph(ctx, it) {
-    ctx.fillStyle = it.color || '#d5e8a3';
-    if (it.toolType === 'pickaxe') {
-      ctx.fillRect(3, 3, 10, 3);
-      ctx.fillRect(2, 4, 2, 3);
-      ctx.fillRect(12, 4, 2, 3);
-      ctx.fillStyle = '#8b633c';
-      ctx.fillRect(7, 6, 2, 8);
-    } else if (it.toolType === 'axe') {
-      ctx.fillRect(4, 3, 7, 5);
-      ctx.fillRect(3, 5, 3, 4);
-      ctx.fillStyle = '#8b633c';
-      ctx.fillRect(9, 4, 2, 10);
-    } else if (it.toolType === 'shovel') {
-      ctx.fillRect(5, 2, 6, 5);
-      ctx.fillStyle = '#8b633c';
-      ctx.fillRect(7, 7, 2, 7);
-    } else if (it.cat === 'weapon') {
-      ctx.fillRect(10, 2, 3, 3);
-      ctx.fillRect(8, 4, 3, 3);
-      ctx.fillRect(6, 6, 3, 3);
-      ctx.fillStyle = '#8b633c';
-      ctx.fillRect(3, 9, 4, 4);
-    } else if (it.cat === 'armor') {
-      ctx.fillRect(3, 3, 10, 9);
-      ctx.clearRect(6, 3, 4, 3);
-    } else if (it.cat === 'alchemy') {
-      ctx.fillStyle = '#c8eef4';
-      ctx.fillRect(6, 2, 4, 3);
-      ctx.fillStyle = it.color;
-      ctx.fillRect(4, 5, 8, 9);
-    } else if (it.cat === 'scroll' || it.cat === 'acc') {
-      ctx.fillRect(3, 4, 10, 8);
-      ctx.fillStyle = '#fff8';
-      ctx.fillRect(5, 6, 6, 2);
-    } else {
-      ctx.fillRect(4, 5, 8, 6);
-      ctx.fillStyle = '#fff5';
-      ctx.fillRect(5, 6, 6, 2);
-    }
+  function bindTooltip(el, entryId, slot = null) {
+    if (!entryId) return;
+    el.addEventListener('pointerenter', (e) => tooltip.show(el, entryId, slot, settings.language, bName(entryId), e.clientX, e.clientY));
+    el.addEventListener('pointermove', (e) => tooltip.move(el, e.clientX, e.clientY));
+    el.addEventListener('pointerleave', () => tooltip.hide());
+    el.addEventListener('focus', () => tooltip.show(el, entryId, slot, settings.language, bName(entryId)));
+    el.addEventListener('blur', () => tooltip.hide());
   }
 
-  function makeIcon(entryId, size = 16) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 16;
-    c.style.width = `${size}px`;
-    c.style.height = `${size}px`;
-    const ctx = c.getContext('2d');
-    if (entryId > 0 && entryId < BLOCKS.length && atlasCanvas) {
-      const tIdx = blockTile(entryId, 2);
-      const tilePx = Math.max(16, Math.round(atlasCanvas.width / ATLAS_COLS));
-      ctx.drawImage(
-        atlasCanvas,
-        (tIdx % ATLAS_COLS) * tilePx,
-        Math.floor(tIdx / ATLAS_COLS) * tilePx,
-        tilePx,
-        tilePx,
-        0,
-        0,
-        16,
-        16,
-      );
-    } else if (entryId >= 1000) {
-      const it = itemOf(entryId);
-      if (it) paintItemGlyph(ctx, it);
-    }
-    return c;
+  function makeIcon(entryId, size = 24) {
+    return icons.makeIcon(entryId, atlasCanvas, size);
   }
 
-  function decorateSlot(btn, s, size = 24) {
+  function decorateSlot(btn, s, size = 26) {
     btn.append(makeIcon(s.id, size));
+    bindTooltip(btn, s.id, s);
     if (s.count > 1 || (s.id < 1000 && s.count > 0)) {
       const cnt = document.createElement('span');
       cnt.className = 'cnt';
@@ -163,13 +111,15 @@ export function createHud(state, settings, callbacks) {
       const slot = state.mode === 'survival' ? state.inventory[i - 1] : null;
       const entryId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[i - 1];
       const title = entryId ? bName(entryId) : tr('emptySlot');
-      b.title = title;
       b.setAttribute('aria-label', title);
       const n = document.createElement('b');
       n.textContent = String(i);
       b.append(n);
-      if (slot) decorateSlot(b, slot, 28);
-      else if (entryId) b.append(makeIcon(entryId, 28));
+      if (slot) decorateSlot(b, slot, 30);
+      else if (entryId) {
+        b.append(makeIcon(entryId, 30));
+        bindTooltip(b, entryId, null);
+      }
       b.addEventListener('mousedown', e => e.stopPropagation());
       b.onclick = () => choose(i);
       bar.append(b);
@@ -179,22 +129,26 @@ export function createHud(state, settings, callbacks) {
 
   function renderVitals() {
     if (state.mode !== 'survival') return;
+    const full = settings.survivalDifficulty === 'full';
+    const sub = state.oxygen < 9.95 || state.player.submerged(state.world);
+    const oxBubbles = sub ? Math.max(0, Math.ceil(state.oxygen)) : -1;
+    const sig = `${state.health}|${Math.round(state.hunger ?? 20)}|${Math.round(state.temperature ?? 50)}|${oxBubbles}|${full}|${settings.language}`;
+    if (sig === state.lastVitalsSig) return;
+    state.lastVitalsSig = sig;
     let hStr = '';
     for (let i = 0; i < 10; i++) {
       const hp = state.health - i * 2;
       hStr += hp >= 2 ? '♥' : hp === 1 ? '❥' : '♡';
     }
     $('hearts').textContent = `${hStr} ${state.health}/20`;
-    const full = settings.survivalDifficulty === 'full';
     $('hunger').hidden = !full;
     $('temp').hidden = !full;
     if (full) {
       $('hunger').textContent = `${tr('hungerLabel')} ${Math.round(state.hunger ?? 20)}/20`;
       $('temp').textContent = `${tr('tempLabel')} ${Math.round(state.temperature ?? 50)}°`;
     }
-    if (state.oxygen < 9.95 || state.player.submerged(state.world)) {
-      const bubbles = Math.max(0, Math.ceil(state.oxygen));
-      $('oxygen').textContent = `${tr('oxygenLabel')} ${'●'.repeat(bubbles)}${'○'.repeat(10 - bubbles)}`;
+    if (oxBubbles >= 0) {
+      $('oxygen').textContent = `${tr('oxygenLabel')} ${'●'.repeat(oxBubbles)}${'○'.repeat(10 - oxBubbles)}`;
     } else {
       $('oxygen').textContent = '';
     }
@@ -420,40 +374,58 @@ export function createHud(state, settings, callbacks) {
       if (state.activeStation.kind === 'sign') return;
     }
 
+    tooltip.hide();
     if (state.mode === 'creative' && !state.activeStation) {
       $('invTitle').textContent = tr('blockPickerTitle');
+      const pCat = state.pickerCat || 'all';
+      const pQuery = (state.pickerQuery || '').trim().toLowerCase();
+
+      const tabs = document.createElement('div');
+      tabs.className = 'craft-tabs';
+      for (const [cid, lbl] of [['all', tr('pickerAll')], ['blocks', tr('pickerBlocks')], ['stations', tr('pickerStations')], ['items', tr('pickerItems')]]) {
+        const tb = document.createElement('button');
+        tb.className = 'tab-btn' + (pCat === cid ? ' active' : '');
+        tb.textContent = lbl;
+        tb.onclick = () => { state.pickerCat = cid; renderInvModal(); };
+        tabs.append(tb);
+      }
+      const sInp = document.createElement('input');
+      sInp.className = 'field';
+      sInp.style.marginBottom = '10px';
+      sInp.placeholder = tr('pickerSearchPlaceholder');
+      sInp.value = state.pickerQuery || '';
+      sInp.oninput = () => { state.pickerQuery = sInp.value; renderInvModal(); };
+      body.append(tabs, sInp);
+
       const grid = document.createElement('div');
       grid.className = 'inv-grid';
-      for (const blk of BLOCKS.filter(b => b.placeable)) {
+      const addPickerEntry = (id) => {
+        const nm = bName(id);
+        if (pQuery && !nm.toLowerCase().includes(pQuery)) return;
         const btn = document.createElement('button');
         btn.className = 'inv-slot';
-        if (state.hotbar[state.selected - 1] === blk.id) btn.classList.add('pick');
-        const nm = bName(blk.id);
-        btn.title = nm;
+        if (state.hotbar[state.selected - 1] === id) btn.classList.add('pick');
         btn.setAttribute('aria-label', nm);
-        btn.append(makeIcon(blk.id, 26));
+        btn.append(makeIcon(id, 28));
+        bindTooltip(btn, id, null);
         btn.onclick = () => {
-          state.hotbar[state.selected - 1] = blk.id;
+          state.hotbar[state.selected - 1] = id;
           renderHotbar();
           closeInventory(true);
           show(tr('pickedSlot', { slot: state.selected, name: nm }));
         };
         grid.append(btn);
+      };
+
+      for (const blk of BLOCKS.filter(b => b.placeable)) {
+        const isTech = Boolean(blk.station) || (blk.id >= 59 && blk.id <= 65) || blk.id === B.GlowCrystal || blk.id === B.Torch || blk.id === B.Lantern;
+        if (pCat === 'items') continue;
+        if (pCat === 'stations' && !isTech) continue;
+        if (pCat === 'blocks' && isTech) continue;
+        addPickerEntry(blk.id);
       }
-      for (const it of ITEM_LIST) {
-        const btn = document.createElement('button');
-        btn.className = 'inv-slot';
-        if (state.hotbar[state.selected - 1] === it.id) btn.classList.add('pick');
-        const nm = bName(it.id);
-        btn.title = nm;
-        btn.append(makeIcon(it.id, 26));
-        btn.onclick = () => {
-          state.hotbar[state.selected - 1] = it.id;
-          renderHotbar();
-          closeInventory(true);
-          show(tr('pickedSlot', { slot: state.selected, name: nm }));
-        };
-        grid.append(btn);
+      if (pCat === 'all' || pCat === 'items') {
+        for (const it of ITEM_LIST) addPickerEntry(it.id);
       }
       body.append(grid);
       return;
@@ -467,16 +439,24 @@ export function createHud(state, settings, callbacks) {
     eqHead.textContent = tr('equipHead');
     body.append(eqHead);
 
+    const EQUIP_NAMES = settings.language === 'en'
+      ? { head: 'Head', chest: 'Chest', legs: 'Legs', feet: 'Feet', acc1: 'Acc 1', acc2: 'Acc 2' }
+      : { head: '頭盔', chest: '胸甲', legs: '護腿', feet: '戰靴', acc1: '飾品', acc2: '飾品' };
     const eqRow = document.createElement('div');
     eqRow.className = 'equip-row';
     for (const keyName of ['head', 'chest', 'legs', 'feet', 'acc1', 'acc2']) {
       const slot = state.equipment[keyName];
       const b = document.createElement('button');
       b.className = 'inv-slot';
-      b.style.width = '44px';
-      b.title = slot ? bName(slot.id) : keyName.toUpperCase();
-      if (slot) decorateSlot(b, slot, 22);
-      else b.textContent = keyName.slice(0, 3);
+      b.style.width = '48px';
+      b.setAttribute('aria-label', slot ? bName(slot.id) : EQUIP_NAMES[keyName]);
+      if (slot) decorateSlot(b, slot, 26);
+      else {
+        const sp = document.createElement('span');
+        sp.className = 'equip-empty';
+        sp.textContent = EQUIP_NAMES[keyName];
+        b.append(sp);
+      }
       b.onclick = () => {
         const pick = state.invSwapIdx >= 0 ? state.inventory[state.invSwapIdx] : null;
         if (pick) {
@@ -514,9 +494,8 @@ export function createHud(state, settings, callbacks) {
       btn.className = 'inv-slot';
       if (i < 9) btn.classList.add('hot');
       if (state.invSwapIdx === i) btn.classList.add('pick');
-      btn.title = s ? `${bName(s.id)} × ${s.count}` : tr('emptySlot');
-      btn.setAttribute('aria-label', btn.title);
-      if (s) decorateSlot(btn, s, 24);
+      btn.setAttribute('aria-label', s ? `${bName(s.id)} × ${s.count}` : tr('emptySlot'));
+      if (s) decorateSlot(btn, s, 26);
       btn.onclick = () => {
         if (state.invSwapIdx < 0) {
           if (state.inventory[i]) state.invSwapIdx = i;
@@ -653,13 +632,18 @@ export function createHud(state, settings, callbacks) {
       const row = document.createElement('div');
       row.className = 'craft-item';
       const left = document.createElement('div');
-      left.style.flex = '1';
+      left.className = 'craft-row-main';
+      left.append(makeIcon(r.out[0], 24));
+      const textWrap = document.createElement('div');
+      textWrap.style.minWidth = '0';
       const title = document.createElement('div');
       title.textContent = `${bName(r.out[0])} ×${r.out[1]}`;
       const costLine = document.createElement('div');
       costLine.className = 'craft-cost';
       costLine.textContent = r.cost.map(([id, q]) => `${bName(id)} ${countItem(state.inventory, id)}/${q}`).join(' + ');
-      left.append(title, costLine);
+      textWrap.append(title, costLine);
+      left.append(textWrap);
+      bindTooltip(left, r.out[0], null);
 
       const acts = document.createElement('div');
       acts.className = 'craft-item-acts';
@@ -721,6 +705,7 @@ export function createHud(state, settings, callbacks) {
   }
 
   function closeInventory(resume = true) {
+    tooltip.hide();
     // 關閉時把未製作的合成格物品還回背包
     for (let i = 0; i < state.craftGrid.length; i++) {
       if (state.craftGrid[i]) {

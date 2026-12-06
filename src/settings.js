@@ -6,6 +6,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   fog: 'far',
   pack: 'horizon_ink',
   texRes: 32,
+  shaderPreset: 'low',
+  weatherMode: 'auto',
   quality: 1,
   showStats: true,
   fov: 70,
@@ -27,11 +29,20 @@ export function clampSettings(raw) {
   const pack = s.pack === 'astral_poly' || s.pack === 'terracotta_storybook' || s.pack === 'custom'
     ? s.pack
     : DEFAULT_SETTINGS.pack;
+  const shaderPreset = s.shaderPreset === 'medium' || s.shaderPreset === 'high' || s.shaderPreset === 'ultra'
+    ? s.shaderPreset
+    : DEFAULT_SETTINGS.shaderPreset;
+  const weatherMode = s.weatherMode === 'clear' || s.weatherMode === 'mist' || s.weatherMode === 'rain' ||
+    s.weatherMode === 'storm' || s.weatherMode === 'snow' || s.weatherMode === 'sandstorm' || s.weatherMode === 'stardust'
+    ? s.weatherMode
+    : DEFAULT_SETTINGS.weatherMode;
   return {
     radius: Math.round(clamp(s.radius, 1, 8, DEFAULT_SETTINGS.radius)),
     fog: s.fog === 'normal' || s.fog === 'far' || s.fog === 'off' ? s.fog : DEFAULT_SETTINGS.fog,
     pack,
     texRes: Number(s.texRes) === 16 ? 16 : DEFAULT_SETTINGS.texRes,
+    shaderPreset,
+    weatherMode,
     quality: q === 0.5 || q === 0.75 || q === 1 ? q : DEFAULT_SETTINGS.quality,
     showStats: typeof s.showStats === 'boolean' ? s.showStats : DEFAULT_SETTINGS.showStats,
     fov: Math.round(clamp(s.fov, 50, 100, DEFAULT_SETTINGS.fov)),

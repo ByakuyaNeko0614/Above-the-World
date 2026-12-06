@@ -1,0 +1,387 @@
+// WebGL 2 分級原創著色器建構器（Low / Medium / High / Ultra＋Sky Dome＋Shadow Map＋Bloom/God Rays Post；純字串模組，不碰 DOM）。
+import { ATLAS_COLS, ATLAS_ROWS } from './mesh.js';
+
+export const SHADER_PRESETS = Object.freeze(['low', 'medium', 'high', 'ultra']);
+
+export function buildMainShaders(preset = 'low') {
+  const tier = SHADER_PRESETS.indexOf(preset);
+  const tLvl = tier >= 0 ? tier : 0;
+  const hasMed = tLvl >= 1;
+  const hasHigh = tLvl >= 2;
+
+  const vs = `#version 300 es
+layout(location=0) in vec3 p;
+layout(location=1) in vec2 uv;
+layout(location=2) in vec3 color;
+layout(location=3) in vec4 aLight;
+
+uniform mat4 vp;
+uniform vec3 eye;
+uniform vec3 uOrigin;
+uniform float uPosScale;
+uniform int uPackUV;
+uniform float uTileSize;
+uniform float uTime;
+${hasHigh ? 'uniform mat4 uLightVP; uniform float uWind;' : ''}
+
+out vec2 vUV;
+out vec2 vLocalUV;
+out vec3 vColor;
+out vec4 vLight;
+out float dist;
+out vec3 vWorldPos;
+flat out float vTile;
+flat out float vCtm;
+${hasHigh ? 'out vec4 vShadowCoord;' : ''}
+
+void main(){
+  vec3 wp = p * uPosScale + uOrigin;
+  float packedHi4 = 0.0;
+  if (uPackUV == 1) {
+    float col = mod(uv.x, ${ATLAS_COLS}.0);
+    float row = floor(uv.x / ${ATLAS_COLS}.0);
+    float u = mod(uv.y, 2.0);
+    float vv = mod(floor(uv.y / 2.0), 2.0);
+    float rot = mod(floor(uv.y / 4.0), 4.0);
+    packedHi4 = floor(uv.y / 16.0);
+    float ru = rot < 0.5 ? u : (rot < 1.5 ? 1.0 - vv : (rot < 2.5 ? 1.0 - u : vv));
+    float rvv = rot < 0.5 ? vv : (rot < 1.5 ? u : (rot < 2.5 ? 1.0 - vv : 1.0 - u));
+    float aw = uTileSize * ${ATLAS_COLS}.0;
+    float ah = uTileSize * ${ATLAS_ROWS}.0;
+    vUV = vec2((col * uTileSize + 0.5 + ru * (uTileSize - 1.0)) / aw, (row * uTileSize + 0.5 + (1.0 - rvv) * (uTileSize - 1.0)) / ah);
+    vLocalUV = vec2(u, 1.0 - vv);
+    vTile = uv.x;
+    vCtm = packedHi4;
+    ${hasHigh ? `
+    if (vv > 0.5 && packedHi4 > 0.5 && abs(uv.x - 8.0) > 0.5 && abs(uv.x - 12.0) > 0.5) {
+      float wave = sin(uTime * 1.9 + wp.x * 0.7 + wp.z * 0.55) * 0.045 * uWind;
+      wp.x += wave;
+      wp.z += cos(uTime * 1.5 + wp.z * 0.8) * 0.03 * uWind;
+    }` : ''}
+  } else {
+    vUV = uv;
+    vLocalUV = vec2(0.5);
+    vTile = -1.0;
+    vCtm = 0.0;
+  }
+  vWorldPos = wp;
+  ${hasHigh ? 'vShadowCoord = uLightVP * vec4(wp, 1.0);' : ''}
+  gl_Position = vp * vec4(wp, 1.0);
+  vColor = color;
+  vLight = aLight;
+  dist = length(wp - eye);
+}`;
+
+  const fs = `#version 300 es
+precision highp float;
+
+in vec2 vUV;
+in vec2 vLocalUV;
+in vec3 vColor;
+in vec4 vLight;
+in float dist;
+in vec3 vWorldPos;
+flat in float vTile;
+flat in float vCtm;
+${hasHigh ? 'in vec4 vShadowCoord;' : ''}
+
+uniform sampler2D tex;
+uniform sampler2D uEmissiveTex;
+uniform sampler2D uMaterialTex;
+${hasHigh ? 'uniform sampler2D uShadowMap; uniform float uShadowEnabled;' : ''}
+uniform vec2 fog;
+uniform int mode;
+uniform float daylight;
+uniform vec3 sky;
+uniform vec3 flatColor;
+uniform float uTime;
+uniform float uTileSize;
+uniform float uSea;
+uniform vec3 uSunDir;
+uniform vec3 uSeasonTint;
+uniform float uLightning;
+uniform float uRainMist;
+
+out vec4 outColor;
+
+${hasHigh ? `
+float sampleShadow(vec4 sc, float d) {
+  if (uShadowEnabled < 0.5) return 1.0;
+  vec3 p = sc.xyz / max(0.0001, sc.w) * 0.5 + 0.5;
+  if (p.x <= 0.01 || p.x >= 0.99 || p.y <= 0.01 || p.y >= 0.99 || p.z >= 1.0) return 1.0;
+  float fade = 1.0 - smoothstep(42.0, 68.0, d);
+  if (fade <= 0.01) return 1.0;
+  float texel = 1.0 / 1024.0;
+  float bias = 0.0018;
+  float s = 0.0;
+  for (int ox = 0; ox <= 1; ox++) {
+    for (int oy = 0; oy <= 1; oy++) {
+      float z = texture(uShadowMap, p.xy + vec2(float(ox) - 0.5, float(oy) - 0.5) * texel).r;
+      s += (p.z - bias <= z) ? 1.0 : 0.38;
+    }
+  }
+  return mix(1.0, s * 0.25, fade);
+}` : ''}
+
+float causticPattern(vec2 p, float t) {
+  vec2 a = p * 1.15 + vec2(t * 0.35, -t * 0.28);
+  vec2 b = p * 1.45 - vec2(t * 0.31, t * 0.42);
+  float v = sin(a.x * 2.1 + cos(a.y * 1.9)) + cos(b.y * 2.0 + sin(b.x * 2.2));
+  return smoothstep(0.95, 1.85, abs(v));
+}
+
+void main(){
+  if (mode == 2) { outColor = vec4(flatColor, 1.0); return; }
+  if (mode == 6) {
+    float starAlpha = clamp((0.46 - daylight) * 2.8, 0.0, 1.0);
+    outColor = vec4(mix(sky, vColor, starAlpha), 1.0);
+    return;
+  }
+  if (mode == 1) { outColor = vec4(mix(vec3(0.12, 0.19, 0.19), sky, smoothstep(fog.x, fog.y, dist)), 1.0); return; }
+  if (mode == 5) {
+    vec3 c = vColor * clamp(daylight + uLightning * 0.7, 0.18, 1.35);
+    outColor = vec4(mix(c, sky, smoothstep(fog.x, fog.y, dist)), 1.0);
+    return;
+  }
+
+  vec4 t = texture(tex, vUV);
+  if (mode == 4) {
+    vec3 c = t.rgb * (daylight * 0.85 + 0.15 + uLightning * 0.5);
+    outColor = vec4(mix(c, sky, smoothstep(fog.x * 1.5, fog.y * 2.8, dist)), t.a * 0.68);
+    return;
+  }
+  if (mode == 0 && t.a < 0.5) discard;
+  if (mode == 0 && abs(vTile - 12.0) < 0.5 && vCtm > 0.5) {
+    float bw = 1.02 / uTileSize;
+    float mTop = mod(vCtm, 2.0);
+    float mRight = mod(floor(vCtm / 2.0), 2.0);
+    float mBot = mod(floor(vCtm / 4.0), 2.0);
+    float mLeft = floor(vCtm / 8.0);
+    if ((mTop > 0.5 && vLocalUV.y < bw) || (mRight > 0.5 && vLocalUV.x > 1.0 - bw) || (mBot > 0.5 && vLocalUV.y > 1.0 - bw) || (mLeft > 0.5 && vLocalUV.x < bw)) discard;
+  }
+
+  float skyVal = vLight.x;
+  float sunFactor = max(daylight, 0.08) + uLightning * 0.85;
+  ${hasHigh ? 'float shadow = (mode == 0) ? sampleShadow(vShadowCoord, dist) : 1.0;' : 'float shadow = 1.0;'}
+  vec3 sunTint = mix(vec3(1.0, 0.76, 0.58), vec3(1.0, 0.99, 0.96), smoothstep(0.3, 0.78, daylight));
+  vec3 directSky = vec3(skyVal * sunFactor) * sunTint * shadow;
+  vec3 blockGlow = vLight.yzw * 1.25;
+  vec3 ambientFloor = vec3(0.025 + skyVal * 0.03);
+  vec3 voxLit = vColor * max(max(directSky, blockGlow), ambientFloor);
+
+  if (mode == 3) {
+    ${hasMed ? `
+    if (abs(vTile - 8.0) < 0.5) {
+      float depth = clamp(vCtm / 15.0, 0.0, 1.0);
+      vec3 shallowCol = vec3(0.18, 0.68, 0.66);
+      vec3 deepCol = vec3(0.05, 0.22, 0.44);
+      vec3 waterTint = mix(shallowCol, deepCol, depth);
+      float w1 = sin(vWorldPos.x * 1.7 + uTime * 2.4) * cos(vWorldPos.z * 1.5 - uTime * 1.9);
+      float w2 = cos((vWorldPos.x + vWorldPos.z) * 2.6 - uTime * 3.1);
+      float rip = (w1 + w2 * 0.5) * 0.06;
+      vec3 viewDir = normalize(vWorldPos - vec3(vWorldPos.x, vWorldPos.y + 8.0, vWorldPos.z));
+      float fresnel = pow(1.0 - clamp(abs(viewDir.y) * (8.0 / max(1.0, dist * 0.35 + 8.0)), 0.0, 1.0), 3.0);
+      float shoreFoam = smoothstep(0.18, 0.0, depth) * smoothstep(0.35, 0.8, 0.5 + w1 * 0.5);
+      vec3 cWater = mix(waterTint * (0.45 + 0.65 * skyVal * daylight) + blockGlow * 0.7 + rip, sky, clamp(fresnel * 0.55, 0.05, 0.58));
+      cWater = mix(cWater, vec3(0.92, 0.98, 1.0), shoreFoam * 0.62);
+      float alpha = mix(0.68, 0.88, depth);
+      float fogF = smoothstep(fog.x, fog.y * (1.0 - uRainMist * 0.25), dist);
+      outColor = vec4(mix(cWater, sky, fogF), alpha);
+      return;
+    }` : `
+    float shimmer = sin(vWorldPos.x * 1.4 + uTime * 2.1) * cos(vWorldPos.z * 1.3 - uTime * 1.7) * 0.06;
+    voxLit = clamp(voxLit + shimmer, 0.0, 1.25);
+    `}
+  }
+
+  vec3 albedo = t.rgb;
+  ${hasMed ? `
+  bool isFoliage = abs(vTile - 0.0) < 0.5 || abs(vTile - 7.0) < 0.5 || abs(vTile - 25.0) < 0.5 || abs(vTile - 33.0) < 0.5 || abs(vTile - 36.0) < 0.5 || abs(vTile - 39.0) < 0.5 || abs(vTile - 41.0) < 0.5;
+  if (isFoliage) albedo *= uSeasonTint;
+  ` : ''}
+
+  vec3 em = (mode == 0) ? texture(uEmissiveTex, vUV).rgb : vec3(0.0);
+  ${hasMed ? `
+  vec4 mat = (mode == 0) ? texture(uMaterialTex, vUV) : vec4(0.8, 0.5, 0.05, 1.0);
+  if (mode == 0 && vWorldPos.y < uSea - 0.1 && skyVal > 0.15) {
+    float caust = causticPattern(vWorldPos.xz + vWorldPos.y * 0.2, uTime);
+    voxLit += vec3(0.10, 0.26, 0.30) * caust * skyVal * daylight;
+  }
+  float specBoost = mat.b * max(0.0, uSunDir.y) * shadow * skyVal * 0.18;
+  vec3 c = min(vec3(1.15), albedo * voxLit + vec3(specBoost) + em * 0.98);
+  ` : `
+  vec3 c = min(vec3(1.0), albedo * voxLit + em * 0.95);
+  `}
+  float fogStart = fog.x * (1.0 - uRainMist * 0.22);
+  float fogEnd = fog.y * (1.0 - uRainMist * 0.18);
+  outColor = vec4(mix(c, sky, smoothstep(fogStart, fogEnd, dist)), t.a);
+}`;
+
+  return { vs, fs };
+}
+
+export function buildSkyShaders() {
+  const vs = `#version 300 es
+out vec2 vNdc;
+void main() {
+  vec2 pos = vec2((gl_VertexID & 1) * 4 - 1, (gl_VertexID & 2) * 2 - 1);
+  vNdc = pos;
+  gl_Position = vec4(pos, 0.9999, 1.0);
+}`;
+
+  const fs = `#version 300 es
+precision highp float;
+in vec2 vNdc;
+uniform mat4 uInvVP;
+uniform vec3 uEye;
+uniform vec3 uSunDir;
+uniform vec3 uSkyColor;
+uniform float uDaylight;
+uniform float uTime;
+uniform float uAurora;
+uniform float uLightning;
+out vec4 outColor;
+
+void main() {
+  vec4 farP = uInvVP * vec4(vNdc, 1.0, 1.0);
+  vec3 dir = normalize(farP.xyz / max(0.0001, farP.w) - uEye);
+  float h = clamp(dir.y, -0.2, 1.0);
+
+  vec3 zenithDay = vec3(0.28, 0.56, 0.82);
+  vec3 horizonDay = uSkyColor;
+  vec3 twilight = vec3(0.92, 0.46, 0.30);
+  vec3 nightZenith = vec3(0.03, 0.05, 0.12);
+
+  float sunsetMask = smoothstep(0.65, 0.25, uDaylight) * smoothstep(0.18, 0.42, uDaylight);
+  vec3 baseSky = mix(horizonDay, mix(nightZenith, zenithDay, smoothstep(0.25, 0.78, uDaylight)), smoothstep(0.0, 0.65, max(0.0, h)));
+
+  float sunDot = max(0.0, dot(dir, normalize(uSunDir)));
+  vec3 mieHalo = mix(vec3(1.0, 0.72, 0.42), vec3(1.0, 0.95, 0.80), smoothstep(0.2, 0.8, uDaylight)) * pow(sunDot, 7.0) * (0.45 + sunsetMask * 0.85);
+  baseSky += mieHalo * smoothstep(-0.1, 0.2, uSunDir.y + 0.15);
+
+  if (h > 0.08 && uDaylight < 0.48 && uAurora > 0.05) {
+    float wave = sin(dir.x * 5.2 + uTime * 0.45 + sin(dir.z * 3.8 - uTime * 0.3)) * 0.5 + 0.5;
+    float band = smoothstep(0.15, 0.42, h) * smoothstep(0.88, 0.35, h) * smoothstep(0.35, 0.88, wave);
+    vec3 aurCol = mix(vec3(0.15, 0.92, 0.68), vec3(0.56, 0.42, 0.95), sin(dir.z * 3.0 + uTime * 0.2) * 0.5 + 0.5);
+    baseSky += aurCol * band * uAurora * clamp((0.48 - uDaylight) * 2.5, 0.0, 1.0) * 0.55;
+  }
+
+  vec3 m2Dir = normalize(vec3(-uSunDir.x * 0.85 + 0.25, -uSunDir.y * 0.85 + 0.22, -uSunDir.z * 0.85 - 0.18));
+  float m2 = smoothstep(0.9988, 0.9994, dot(dir, m2Dir));
+  baseSky = mix(baseSky, vec3(0.84, 0.76, 0.98), m2 * smoothstep(0.52, 0.28, uDaylight));
+
+  baseSky += vec3(0.55, 0.65, 0.82) * uLightning * 0.45;
+  outColor = vec4(baseSky, 1.0);
+}`;
+  return { vs, fs };
+}
+
+export function buildShadowShaders() {
+  const vs = `#version 300 es
+layout(location=0) in vec3 p;
+layout(location=1) in vec2 uv;
+uniform mat4 uLightVP;
+uniform vec3 uOrigin;
+uniform float uPosScale;
+uniform int uPackUV;
+uniform float uTileSize;
+out vec2 vUV;
+void main() {
+  vec3 wp = p * uPosScale + uOrigin;
+  if (uPackUV == 1) {
+    float col = mod(uv.x, ${ATLAS_COLS}.0);
+    float row = floor(uv.x / ${ATLAS_COLS}.0);
+    float u = mod(uv.y, 2.0);
+    float vv = mod(floor(uv.y / 2.0), 2.0);
+    float rot = mod(floor(uv.y / 4.0), 4.0);
+    float ru = rot < 0.5 ? u : (rot < 1.5 ? 1.0 - vv : (rot < 2.5 ? 1.0 - u : vv));
+    float rvv = rot < 0.5 ? vv : (rot < 1.5 ? u : (rot < 2.5 ? 1.0 - vv : 1.0 - u));
+    float aw = uTileSize * ${ATLAS_COLS}.0;
+    float ah = uTileSize * ${ATLAS_ROWS}.0;
+    vUV = vec2((col * uTileSize + 0.5 + ru * (uTileSize - 1.0)) / aw, (row * uTileSize + 0.5 + (1.0 - rvv) * (uTileSize - 1.0)) / ah);
+  } else {
+    vUV = vec2(0.0);
+  }
+  gl_Position = uLightVP * vec4(wp, 1.0);
+}`;
+  const fs = `#version 300 es
+precision mediump float;
+in vec2 vUV;
+uniform sampler2D tex;
+void main() {
+  if (texture(tex, vUV).a < 0.5) discard;
+}`;
+  return { vs, fs };
+}
+
+export function buildPostShaders() {
+  const vs = `#version 300 es
+out vec2 vUV;
+void main() {
+  vec2 pos = vec2((gl_VertexID & 1) * 4 - 1, (gl_VertexID & 2) * 2 - 1);
+  vUV = pos * 0.5 + 0.5;
+  gl_Position = vec4(pos, 0.0, 1.0);
+}`;
+
+  const fsBloom = `#version 300 es
+precision highp float;
+in vec2 vUV;
+uniform sampler2D uSceneTex;
+uniform vec2 uTexel;
+out vec4 outColor;
+void main() {
+  vec3 acc = vec3(0.0);
+  for (int x = -1; x <= 1; x++) {
+    for (int y = -1; y <= 1; y++) {
+      vec3 c = texture(uSceneTex, vUV + vec2(float(x), float(y)) * uTexel * 2.2).rgb;
+      float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      acc += c * smoothstep(0.76, 1.08, lum);
+    }
+  }
+  outColor = vec4(acc / 9.0, 1.0);
+}`;
+
+  const fsComp = `#version 300 es
+precision highp float;
+in vec2 vUV;
+uniform sampler2D uSceneTex;
+uniform sampler2D uBloomTex;
+uniform vec2 uSunScreen;
+uniform float uGodRays;
+uniform float uUnderwater;
+uniform float uTime;
+out vec4 outColor;
+
+vec3 aces(vec3 x) {
+  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+void main() {
+  vec2 uv = vUV;
+  if (uUnderwater > 0.5) {
+    uv += vec2(sin(uv.y * 28.0 + uTime * 3.4), cos(uv.x * 24.0 + uTime * 2.9)) * 0.0035;
+  }
+  vec3 base = texture(uSceneTex, uv).rgb;
+  vec3 bloom = texture(uBloomTex, uv).rgb * 0.42;
+
+  vec3 shafts = vec3(0.0);
+  if (uGodRays > 0.02) {
+    vec2 delta = (uv - uSunScreen) * (1.0 / 12.0) * 0.85;
+    vec2 sampleUv = uv;
+    float weight = 0.055;
+    for (int i = 0; i < 12; i++) {
+      sampleUv -= delta;
+      vec3 s = texture(uSceneTex, clamp(sampleUv, 0.0, 1.0)).rgb;
+      float lum = smoothstep(0.84, 1.05, dot(s, vec3(0.2126, 0.7152, 0.0722)));
+      shafts += s * lum * weight;
+      weight *= 0.90;
+    }
+    shafts *= uGodRays;
+  }
+
+  vec3 col = aces(base + bloom + shafts);
+  outColor = vec4(col, 1.0);
+}`;
+
+  return { vs, fsBloom, fsComp };
+}

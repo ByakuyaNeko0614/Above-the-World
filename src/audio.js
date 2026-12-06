@@ -165,15 +165,22 @@ export class AudioEngine {
     this.emitNoise(950, 0.7, 0.26, 0.36, 280);
   }
 
-  updateAmbient(dt, playing, daylight) {
+  playThunder() {
+    if (!this.ctx || !this.master || !this.noiseBuf || this.volume <= 0) return;
+    this.emitNoise(95, 0.55, 1.4, 0.45, 42);
+    this.emitTone(58, 0.9, 0.22, 'sine', 34);
+  }
+
+  updateAmbient(dt, playing, daylight, weather = 'clear') {
     if (!this.ctx || !this.windGain) return;
     const t = this.ctx.currentTime;
     if (!playing || this.volume <= 0) {
       this.windGain.gain.setTargetAtTime(0, t, 0.15);
       return;
     }
-    const windLevel = daylight > 0.4 ? 0.045 : 0.018;
-    this.windGain.gain.setTargetAtTime(windLevel, t, 0.4);
+    const baseWind = daylight > 0.4 ? 0.045 : 0.018;
+    const weatherBoost = weather === 'storm' ? 0.12 : weather === 'rain' ? 0.075 : weather === 'sandstorm' ? 0.095 : 0;
+    this.windGain.gain.setTargetAtTime(baseWind + weatherBoost, t, 0.4);
 
     if (daylight < 0.4) {
       this.cricketTimer -= dt;

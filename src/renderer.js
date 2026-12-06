@@ -1,9 +1,10 @@
-// WebGL 2 渲染器：支援多解析度與三通道原創材質圖集（Albedo/Emissive/Material）、CTM 連紋、自然旋轉、水面波光與深層洞穴霧效。
-import { SIZE, HEIGHT } from './constants.js';
-import { ATLAS_COLS, ATLAS_ROWS } from './mesh.js';
+// WebGL 2 分級原創光影渲染器：Low/Medium/High/Ultra、大氣 Sky Dome＋雙月極光、風格化水體、1024×1024 PCF 陰影、Bloom＋God Rays＋ACES。
+import { SIZE, HEIGHT, SEA } from './constants.js';
 import { buildAtlases } from './textures.js';
+import { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } from './shaders.js';
 
 export const SKY = [.72, .83, .86];
+const SHADOW_RES = 1024;
 
 export function highlight(h) {
   const a = -.003, b = 1.003,
@@ -38,6 +39,15 @@ export function skyState(time) {
   return { sky: SKY, daylight: 1 };
 }
 
+function mulMat4(p, v) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++)
+    for (let r = 0; r < 4; r++)
+      for (let k = 0; k < 4; k++)
+        o[c * 4 + r] += p[k * 4 + r] * v[c * 4 + k];
+  return o;
+}
+
 function matrix(eye, d, aspect, far, fov = 70) {
   const z = [-d.x, -d.y, -d.z], l = Math.hypot(z[0], z[2]) || 1,
     x = [z[2] / l, 0, -z[0] / l],
@@ -45,13 +55,59 @@ function matrix(eye, d, aspect, far, fov = 70) {
     dot = (a) => a[0] * eye.x + a[1] * eye.y + a[2] * eye.z;
   const v = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x), -dot(y), -dot(z), 1],
     f = 1 / Math.tan(fov * Math.PI / 360), near = .07,
-    p = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0],
-    o = new Float32Array(16);
-  for (let c = 0; c < 4; c++)
-    for (let r = 0; r < 4; r++)
-      for (let k = 0; k < 4; k++)
-        o[c * 4 + r] += p[k * 4 + r] * v[c * 4 + k];
-  return o;
+    p = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
+  return mulMat4(p, v);
+}
+
+function invMat4(m) {
+  const inv = new Float32Array(16);
+  inv[0] = m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] - m[13]*m[7]*m[10];
+  inv[4] = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] + m[12]*m[7]*m[10];
+  inv[8] = m[4]*m[9]*m[15] - m[4]*m[11]*m[13] - m[8]*m[5]*m[15] + m[8]*m[7]*m[13] + m[12]*m[5]*m[11] - m[12]*m[7]*m[9];
+  inv[12] = -m[4]*m[9]*m[14] + m[4]*m[10]*m[13] + m[8]*m[5]*m[14] - m[8]*m[6]*m[13] - m[12]*m[5]*m[10] + m[12]*m[6]*m[9];
+  inv[1] = -m[1]*m[10]*m[15] + m[1]*m[11]*m[14] + m[9]*m[2]*m[15] - m[9]*m[3]*m[14] - m[13]*m[2]*m[11] + m[13]*m[3]*m[10];
+  inv[5] = m[0]*m[10]*m[15] - m[0]*m[11]*m[14] - m[8]*m[2]*m[15] + m[8]*m[3]*m[14] + m[12]*m[2]*m[11] - m[12]*m[3]*m[10];
+  inv[9] = -m[0]*m[9]*m[15] + m[0]*m[11]*m[13] + m[8]*m[1]*m[15] - m[8]*m[3]*m[13] - m[12]*m[1]*m[11] + m[12]*m[3]*m[9];
+  inv[13] = m[0]*m[9]*m[14] - m[0]*m[10]*m[13] - m[8]*m[1]*m[14] + m[8]*m[2]*m[13] + m[12]*m[1]*m[10] - m[12]*m[2]*m[9];
+  inv[2] = m[1]*m[6]*m[15] - m[1]*m[7]*m[14] - m[5]*m[2]*m[15] + m[5]*m[3]*m[14] + m[13]*m[2]*m[7] - m[13]*m[3]*m[6];
+  inv[6] = -m[0]*m[6]*m[15] + m[0]*m[7]*m[14] + m[4]*m[2]*m[15] - m[4]*m[3]*m[14] - m[12]*m[2]*m[7] + m[12]*m[3]*m[6];
+  inv[10] = m[0]*m[5]*m[15] - m[0]*m[7]*m[13] - m[4]*m[1]*m[15] + m[4]*m[3]*m[13] + m[12]*m[1]*m[7] - m[12]*m[3]*m[5];
+  inv[14] = -m[0]*m[5]*m[14] + m[0]*m[6]*m[13] + m[4]*m[1]*m[14] - m[4]*m[2]*m[13] - m[12]*m[1]*m[6] + m[12]*m[2]*m[5];
+  inv[3] = -m[1]*m[6]*m[11] + m[1]*m[7]*m[10] + m[5]*m[2]*m[11] - m[5]*m[3]*m[10] - m[9]*m[2]*m[7] + m[9]*m[3]*m[6];
+  inv[7] = m[0]*m[6]*m[11] - m[0]*m[7]*m[10] - m[4]*m[2]*m[11] + m[4]*m[3]*m[10] + m[8]*m[2]*m[7] - m[8]*m[3]*m[6];
+  inv[11] = -m[0]*m[5]*m[11] + m[0]*m[7]*m[9] + m[4]*m[1]*m[11] - m[4]*m[3]*m[9] - m[8]*m[1]*m[7] + m[8]*m[3]*m[5];
+  inv[15] = m[0]*m[5]*m[10] - m[0]*m[6]*m[9] - m[4]*m[1]*m[10] + m[4]*m[2]*m[9] + m[8]*m[1]*m[6] - m[8]*m[2]*m[5];
+  let det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
+  if (!det) return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  det = 1 / det;
+  for (let i = 0; i < 16; i++) inv[i] *= det;
+  return inv;
+}
+
+function shadowMatrix(eye, sunDir) {
+  const cx = Math.round(eye.x), cy = Math.round(eye.y), cz = Math.round(eye.z);
+  const lx = cx + sunDir.x * 84, ly = cy + sunDir.y * 84, lz = cz + sunDir.z * 84;
+  let fx = cx - lx, fy = cy - ly, fz = cz - lz;
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl; fy /= fl; fz /= fl;
+  const up = Math.abs(fy) > 0.96 ? [0, 0, 1] : [0, 1, 0];
+  let rx = fy * up[2] - fz * up[1], ry = fz * up[0] - fx * up[2], rz = fx * up[1] - fy * up[0];
+  const rl = Math.hypot(rx, ry, rz) || 1;
+  rx /= rl; ry /= rl; rz /= rl;
+  const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+  const v = [
+    rx, ux, -fx, 0,
+    ry, uy, -fy, 0,
+    rz, uz, -fz, 0,
+    -(rx * lx + ry * ly + rz * lz),
+    -(ux * lx + uy * ly + uz * lz),
+    (fx * lx + fy * ly + fz * lz),
+    1,
+  ];
+  const half = 46, near = 4, far = 190;
+  const invSpan = 1 / half, dz = -2 / (far - near), tz = -(far + near) / (far - near);
+  const o = [invSpan, 0, 0, 0, 0, invSpan, 0, 0, 0, 0, dz, 0, 0, 0, tz, 1];
+  return mulMat4(o, v);
 }
 
 function billboardQuad(eye, dir, dist, size) {
@@ -133,10 +189,7 @@ function starGeometry(count = 64) {
     const cg = tint < 0.2 ? b * 0.92 : tint > 0.8 ? b * 0.93 : b;
     const cb = tint > 0.8 ? b * 0.80 : b;
     const pushV = (sx, su) => {
-      data.push(
-        dx + rx * sx + ux * su, dy + uy * su, dz + rz * sx + uz * su,
-        cr, cg, cb,
-      );
+      data.push(dx + rx * sx + ux * su, dy + uy * su, dz + rz * sx + uz * su, cr, cg, cb);
     };
     pushV(-sz, -sz); pushV(sz, -sz); pushV(sz, sz);
     pushV(-sz, -sz); pushV(sz, sz);  pushV(-sz, sz);
@@ -155,10 +208,17 @@ function uploadBucket(g, m, ox, oz) {
   if (!m || !m.indices.length) return { vao: null, buffers: [], count: 0, bounds: null, bytes: 0, indexType: g.UNSIGNED_SHORT };
   const vao = g.createVertexArray(), buffers = [];
   g.bindVertexArray(vao);
+  const vertCount = Math.floor(m.positions.length / 3);
+  let lightArr = m.light;
+  if (!lightArr || lightArr.length < vertCount * 4) {
+    lightArr = new Uint8Array(vertCount * 4);
+    for (let i = 0; i < vertCount; i++) lightArr[i * 4] = 255;
+  }
   const spec = [
     [0, m.positions, 3, g.SHORT, false],
     [1, m.uv, 2, g.UNSIGNED_BYTE, false],
     [2, m.colors, 3, g.UNSIGNED_BYTE, true],
+    [3, lightArr, 4, g.UNSIGNED_BYTE, true],
   ];
   for (const [loc, arr, n, type, norm] of spec) {
     const b = g.createBuffer();
@@ -190,7 +250,7 @@ function uploadBucket(g, m, ox, oz) {
     count: m.indices.length,
     indexType: m.indices instanceof Uint16Array ? g.UNSIGNED_SHORT : g.UNSIGNED_INT,
     bounds,
-    bytes: m.positions.byteLength + m.uv.byteLength + m.colors.byteLength + m.indices.byteLength,
+    bytes: m.positions.byteLength + m.uv.byteLength + m.colors.byteLength + lightArr.byteLength + m.indices.byteLength,
   };
 }
 
@@ -204,11 +264,17 @@ export class Renderer {
   canvas;
   name = 'WebGL 2 · 離線';
   g;
-  program;
+  preset = 'low';
+  program = null;
+  skyProgram = null;
+  shadowProgram = null;
+  bloomProgram = null;
+  compProgram = null;
   tex;
   emissiveTex;
   materialTex;
   cloudTex;
+  dummyTex;
   tileSize = 32;
   chunks = new Map();
   line;
@@ -221,7 +287,21 @@ export class Renderer {
   extraVao;
   extraPosBuf;
   extraColBuf;
-  loc;
+  emptyVao;
+  shadowFbo = null;
+  shadowTex = null;
+  postFbo = null;
+  postColorTex = null;
+  postDepthRb = null;
+  bloomFbo = null;
+  bloomTex = null;
+  postW = 0;
+  postH = 0;
+  loc = {};
+  skyLoc = {};
+  shLoc = {};
+  bloomLoc = {};
+  compLoc = {};
 
   constructor(canvas) {
     this.canvas = canvas;
@@ -231,7 +311,7 @@ export class Renderer {
     this.init();
   }
 
-  init() {
+  compileProgram(vsSrc, fsSrc) {
     const g = this.g;
     const compile = (type, s) => {
       const sh = g.createShader(type);
@@ -240,80 +320,8 @@ export class Renderer {
       if (!g.getShaderParameter(sh, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(sh) || 'shader');
       return sh;
     };
-    const vs = compile(g.VERTEX_SHADER, `#version 300 es
- layout(location=0) in vec3 p; layout(location=1) in vec2 uv; layout(location=2) in vec3 color;
- uniform mat4 vp; uniform vec3 eye; uniform vec3 uOrigin; uniform float uPosScale; uniform int uPackUV; uniform float uTileSize;
- out vec2 vUV; out vec2 vLocalUV; out vec3 vColor; out float dist; out vec3 vWorldPos; flat out float vTile; flat out float vCtm;
- void main(){
-   vec3 wp=p*uPosScale+uOrigin;
-   vWorldPos=wp;
-   gl_Position=vp*vec4(wp,1.);
-   if(uPackUV==1){
-     float col=mod(uv.x,${ATLAS_COLS}.0);
-     float row=floor(uv.x/${ATLAS_COLS}.0);
-     float u=mod(uv.y,2.0);
-     float vv=mod(floor(uv.y/2.0),2.0);
-     float rot=mod(floor(uv.y/4.0),4.0);
-     float hi4=floor(uv.y/16.0);
-     float ru=rot<0.5?u:(rot<1.5?1.0-vv:(rot<2.5?1.0-u:vv));
-     float rvv=rot<0.5?vv:(rot<1.5?u:(rot<2.5?1.0-vv:1.0-u));
-     float aw=uTileSize*${ATLAS_COLS}.0;
-     float ah=uTileSize*${ATLAS_ROWS}.0;
-     vUV=vec2((col*uTileSize+0.5+ru*(uTileSize-1.0))/aw,(row*uTileSize+0.5+(1.0-rvv)*(uTileSize-1.0))/ah);
-     vLocalUV=vec2(u,1.0-vv);
-     vTile=uv.x;
-     vCtm=hi4;
-   }else{
-     vUV=uv;
-     vLocalUV=vec2(0.5);
-     vTile=-1.0;
-     vCtm=0.0;
-   }
-   vColor=color;
-   dist=length(wp-eye);
- }`),
-      fs = compile(g.FRAGMENT_SHADER, `#version 300 es
- precision mediump float;
- in vec2 vUV; in vec2 vLocalUV; in vec3 vColor; in float dist; in highp vec3 vWorldPos; flat in float vTile; flat in float vCtm;
- uniform sampler2D tex; uniform sampler2D uEmissiveTex; uniform vec2 fog; uniform int mode; uniform float daylight; uniform vec3 sky; uniform vec3 flatColor; uniform highp float uTime; uniform float uTileSize;
- out vec4 outColor;
- void main(){
-   if(mode==2){ outColor=vec4(flatColor,1.); return; }
-   if(mode==6){
-     float starAlpha=clamp((0.45-daylight)*3.0,0.0,1.0);
-     outColor=vec4(mix(sky,vColor,starAlpha),1.0);
-     return;
-   }
-   if(mode==1){ outColor=vec4(mix(vec3(.12,.19,.19),sky,smoothstep(fog.x,fog.y,dist)),1.); return; }
-   if(mode==5){
-     vec3 c=vColor*daylight;
-     outColor=vec4(mix(c,sky,smoothstep(fog.x,fog.y,dist)),1.0);
-     return;
-   }
-   vec4 t=texture(tex,vUV);
-   if(mode==4){
-     vec3 c=t.rgb*(daylight*0.85+0.15);
-     outColor=vec4(mix(c,sky,smoothstep(fog.x*1.5,fog.y*2.8,dist)),t.a*0.68);
-     return;
-   }
-   if(mode==0 && t.a<.5) discard;
-   if(mode==0 && abs(vTile-12.0)<0.5 && vCtm>0.5){
-     float bw=1.02/uTileSize;
-     float mTop=mod(vCtm,2.0);
-     float mRight=mod(floor(vCtm/2.0),2.0);
-     float mBot=mod(floor(vCtm/4.0),2.0);
-     float mLeft=floor(vCtm/8.0);
-     if((mTop>0.5 && vLocalUV.y<bw)||(mRight>0.5 && vLocalUV.x>1.0-bw)||(mBot>0.5 && vLocalUV.y>1.0-bw)||(mLeft>0.5 && vLocalUV.x<bw)) discard;
-   }
-   vec3 lit=vColor*daylight;
-   if(mode==3){
-     float shimmer=sin(vWorldPos.x*1.4+uTime*2.1)*cos(vWorldPos.z*1.3-uTime*1.7)*0.06;
-     lit=clamp(lit+shimmer,0.0,1.2);
-   }
-   vec3 em=mode==0?texture(uEmissiveTex,vUV).rgb:vec3(0.0);
-   vec3 c=min(vec3(1.0),t.rgb*lit+em*0.95);
-   outColor=vec4(mix(c,sky,smoothstep(fog.x,fog.y,dist)),t.a);
- }`);
+    const vs = compile(g.VERTEX_SHADER, vsSrc);
+    const fs = compile(g.FRAGMENT_SHADER, fsSrc);
     const p = g.createProgram();
     g.attachShader(p, vs);
     g.attachShader(p, fs);
@@ -321,22 +329,11 @@ export class Renderer {
     if (!g.getProgramParameter(p, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(p) || 'link');
     g.deleteShader(vs);
     g.deleteShader(fs);
-    this.program = p;
-    g.useProgram(p);
-    this.loc = {
-      matrix: g.getUniformLocation(p, 'vp'),
-      eye: g.getUniformLocation(p, 'eye'),
-      origin: g.getUniformLocation(p, 'uOrigin'),
-      posScale: g.getUniformLocation(p, 'uPosScale'),
-      packUV: g.getUniformLocation(p, 'uPackUV'),
-      tileSize: g.getUniformLocation(p, 'uTileSize'),
-      fog: g.getUniformLocation(p, 'fog'),
-      mode: g.getUniformLocation(p, 'mode'),
-      daylight: g.getUniformLocation(p, 'daylight'),
-      sky: g.getUniformLocation(p, 'sky'),
-      flatColor: g.getUniformLocation(p, 'flatColor'),
-      time: g.getUniformLocation(p, 'uTime'),
-    };
+    return p;
+  }
+
+  init() {
+    const g = this.g;
     const mkAtlasTex = () => {
       const tx = g.createTexture();
       g.bindTexture(g.TEXTURE_2D, tx);
@@ -345,9 +342,17 @@ export class Renderer {
       g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
       return tx;
     };
+
     this.tex = mkAtlasTex();
     this.emissiveTex = mkAtlasTex();
     this.materialTex = mkAtlasTex();
+
+    this.dummyTex = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, this.dummyTex);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST);
+
     this.setAtlases(buildAtlases());
 
     this.cloudTex = g.createTexture();
@@ -357,13 +362,56 @@ export class Renderer {
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT);
 
-    g.activeTexture(g.TEXTURE0);
-    g.bindTexture(g.TEXTURE_2D, this.tex);
-    g.uniform1i(g.getUniformLocation(p, 'tex'), 0);
-    g.uniform1i(g.getUniformLocation(p, 'uEmissiveTex'), 1);
+    // 附屬著色器（Sky Dome、Shadow Depth、Bloom/ACES）
+    const skyS = buildSkyShaders();
+    this.skyProgram = this.compileProgram(skyS.vs, skyS.fs);
+    this.skyLoc = {
+      invVP: g.getUniformLocation(this.skyProgram, 'uInvVP'),
+      eye: g.getUniformLocation(this.skyProgram, 'uEye'),
+      sunDir: g.getUniformLocation(this.skyProgram, 'uSunDir'),
+      skyColor: g.getUniformLocation(this.skyProgram, 'uSkyColor'),
+      daylight: g.getUniformLocation(this.skyProgram, 'uDaylight'),
+      time: g.getUniformLocation(this.skyProgram, 'uTime'),
+      aurora: g.getUniformLocation(this.skyProgram, 'uAurora'),
+      lightning: g.getUniformLocation(this.skyProgram, 'uLightning'),
+    };
+
+    const shS = buildShadowShaders();
+    this.shadowProgram = this.compileProgram(shS.vs, shS.fs);
+    g.useProgram(this.shadowProgram);
+    g.uniform1i(g.getUniformLocation(this.shadowProgram, 'tex'), 0);
+    this.shLoc = {
+      lightVP: g.getUniformLocation(this.shadowProgram, 'uLightVP'),
+      origin: g.getUniformLocation(this.shadowProgram, 'uOrigin'),
+      posScale: g.getUniformLocation(this.shadowProgram, 'uPosScale'),
+      packUV: g.getUniformLocation(this.shadowProgram, 'uPackUV'),
+      tileSize: g.getUniformLocation(this.shadowProgram, 'uTileSize'),
+    };
+
+    const postS = buildPostShaders();
+    this.bloomProgram = this.compileProgram(postS.vs, postS.fsBloom);
+    g.useProgram(this.bloomProgram);
+    g.uniform1i(g.getUniformLocation(this.bloomProgram, 'uSceneTex'), 4);
+    this.bloomLoc = { texel: g.getUniformLocation(this.bloomProgram, 'uTexel') };
+
+    this.compProgram = this.compileProgram(postS.vs, postS.fsComp);
+    g.useProgram(this.compProgram);
+    g.uniform1i(g.getUniformLocation(this.compProgram, 'uSceneTex'), 4);
+    g.uniform1i(g.getUniformLocation(this.compProgram, 'uBloomTex'), 5);
+    this.compLoc = {
+      sunScreen: g.getUniformLocation(this.compProgram, 'uSunScreen'),
+      godRays: g.getUniformLocation(this.compProgram, 'uGodRays'),
+      underwater: g.getUniformLocation(this.compProgram, 'uUnderwater'),
+      time: g.getUniformLocation(this.compProgram, 'uTime'),
+    };
+
+    this.emptyVao = g.createVertexArray();
+    this.setPreset(this.preset);
+
     g.enable(g.DEPTH_TEST);
     g.enable(g.CULL_FACE);
     g.clearColor(...SKY, 1);
+
     this.line = g.createVertexArray();
     this.lineBuffer = g.createBuffer();
     g.bindVertexArray(this.line);
@@ -405,6 +453,142 @@ export class Renderer {
     g.bindVertexArray(null);
   }
 
+  freeShadowResources() {
+    const g = this.g;
+    if (this.shadowFbo) { g.deleteFramebuffer(this.shadowFbo); this.shadowFbo = null; }
+    if (this.shadowTex) { g.deleteTexture(this.shadowTex); this.shadowTex = null; }
+  }
+
+  freePostResources() {
+    const g = this.g;
+    if (this.postFbo) { g.deleteFramebuffer(this.postFbo); this.postFbo = null; }
+    if (this.postColorTex) { g.deleteTexture(this.postColorTex); this.postColorTex = null; }
+    if (this.postDepthRb) { g.deleteRenderbuffer(this.postDepthRb); this.postDepthRb = null; }
+    if (this.bloomFbo) { g.deleteFramebuffer(this.bloomFbo); this.bloomFbo = null; }
+    if (this.bloomTex) { g.deleteTexture(this.bloomTex); this.bloomTex = null; }
+    this.postW = 0;
+    this.postH = 0;
+  }
+
+  ensureShadowResources() {
+    if (this.shadowFbo) return true;
+    const g = this.g;
+    const tex = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, tex);
+    g.texImage2D(g.TEXTURE_2D, 0, g.DEPTH_COMPONENT24, SHADOW_RES, SHADOW_RES, 0, g.DEPTH_COMPONENT, g.UNSIGNED_INT, null);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    const fbo = g.createFramebuffer();
+    g.bindFramebuffer(g.FRAMEBUFFER, fbo);
+    g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, tex, 0);
+    g.drawBuffers([g.NONE]);
+    g.readBuffer(g.NONE);
+    const ok = g.checkFramebufferStatus(g.FRAMEBUFFER) === g.FRAMEBUFFER_COMPLETE;
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+    if (!ok) {
+      g.deleteFramebuffer(fbo);
+      g.deleteTexture(tex);
+      return false;
+    }
+    this.shadowFbo = fbo;
+    this.shadowTex = tex;
+    return true;
+  }
+
+  ensurePostResources(w, h) {
+    if (this.postFbo && this.postW === w && this.postH === h) return true;
+    this.freePostResources();
+    const g = this.g;
+    const mkCol = (cw, ch) => {
+      const tx = g.createTexture();
+      g.bindTexture(g.TEXTURE_2D, tx);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, cw, ch, 0, g.RGBA, g.UNSIGNED_BYTE, null);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+      return tx;
+    };
+    const sceneTex = mkCol(w, h);
+    const rb = g.createRenderbuffer();
+    g.bindRenderbuffer(g.RENDERBUFFER, rb);
+    g.renderbufferStorage(g.RENDERBUFFER, g.DEPTH_COMPONENT24, w, h);
+    const pf = g.createFramebuffer();
+    g.bindFramebuffer(g.FRAMEBUFFER, pf);
+    g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, sceneTex, 0);
+    g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, rb);
+    const ok1 = g.checkFramebufferStatus(g.FRAMEBUFFER) === g.FRAMEBUFFER_COMPLETE;
+
+    const bw = Math.max(1, Math.floor(w / 4)), bh = Math.max(1, Math.floor(h / 4));
+    const bTex = mkCol(bw, bh);
+    const bf = g.createFramebuffer();
+    g.bindFramebuffer(g.FRAMEBUFFER, bf);
+    g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, bTex, 0);
+    const ok2 = g.checkFramebufferStatus(g.FRAMEBUFFER) === g.FRAMEBUFFER_COMPLETE;
+
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+    if (!ok1 || !ok2) {
+      g.deleteFramebuffer(pf); g.deleteTexture(sceneTex); g.deleteRenderbuffer(rb);
+      g.deleteFramebuffer(bf); g.deleteTexture(bTex);
+      return false;
+    }
+    this.postFbo = pf;
+    this.postColorTex = sceneTex;
+    this.postDepthRb = rb;
+    this.bloomFbo = bf;
+    this.bloomTex = bTex;
+    this.postW = w;
+    this.postH = h;
+    return true;
+  }
+
+  setPreset(preset) {
+    const clean = SHADER_PRESETS.includes(preset) ? preset : 'low';
+    this.preset = clean;
+    const g = this.g;
+    if (this.program) {
+      g.deleteProgram(this.program);
+      this.program = null;
+    }
+    const mainS = buildMainShaders(clean);
+    const p = this.compileProgram(mainS.vs, mainS.fs);
+    this.program = p;
+    g.useProgram(p);
+    g.uniform1i(g.getUniformLocation(p, 'tex'), 0);
+    g.uniform1i(g.getUniformLocation(p, 'uEmissiveTex'), 1);
+    g.uniform1i(g.getUniformLocation(p, 'uMaterialTex'), 2);
+    const shLoc = g.getUniformLocation(p, 'uShadowMap');
+    if (shLoc) g.uniform1i(shLoc, 3);
+    this.loc = {
+      matrix: g.getUniformLocation(p, 'vp'),
+      eye: g.getUniformLocation(p, 'eye'),
+      origin: g.getUniformLocation(p, 'uOrigin'),
+      posScale: g.getUniformLocation(p, 'uPosScale'),
+      packUV: g.getUniformLocation(p, 'uPackUV'),
+      tileSize: g.getUniformLocation(p, 'uTileSize'),
+      fog: g.getUniformLocation(p, 'fog'),
+      mode: g.getUniformLocation(p, 'mode'),
+      daylight: g.getUniformLocation(p, 'daylight'),
+      sky: g.getUniformLocation(p, 'sky'),
+      flatColor: g.getUniformLocation(p, 'flatColor'),
+      time: g.getUniformLocation(p, 'uTime'),
+      sea: g.getUniformLocation(p, 'uSea'),
+      sunDir: g.getUniformLocation(p, 'uSunDir'),
+      seasonTint: g.getUniformLocation(p, 'uSeasonTint'),
+      lightning: g.getUniformLocation(p, 'uLightning'),
+      rainMist: g.getUniformLocation(p, 'uRainMist'),
+      lightVP: g.getUniformLocation(p, 'uLightVP'),
+      wind: g.getUniformLocation(p, 'uWind'),
+      shadowEnabled: g.getUniformLocation(p, 'uShadowEnabled'),
+    };
+    const tier = SHADER_PRESETS.indexOf(clean);
+    if (tier >= 2) this.ensureShadowResources();
+    else this.freeShadowResources();
+    if (tier < 3) this.freePostResources();
+  }
+
   setAtlases(atlases) {
     if (!atlases) return;
     const g = this.g;
@@ -429,6 +613,8 @@ export class Renderer {
 
   restore() {
     this.chunks.clear();
+    this.freeShadowResources();
+    this.freePostResources();
     this.init();
   }
 
@@ -455,10 +641,19 @@ export class Renderer {
     this.chunks.delete(k);
   }
 
-  draw(eye, d, h, r, fov = 70, time = 0.25, cloudSec = 0, fogMode = 'far', underwater = false, extraGeom = null) {
+  draw(eye, d, h, r, fov = 70, time = 0.25, cloudSec = 0, fogMode = 'far', underwater = false, extraGeom = null, env = null) {
     const g = this.g;
+    const tier = SHADER_PRESETS.indexOf(this.preset);
     const { sky: baseSky, daylight: baseDaylight } = skyState(time);
-    let sky = underwater === true ? [0.09, 0.32, 0.42] : baseSky;
+    const lightning = Math.max(0, Math.min(1, Number(env?.lightning) || 0));
+    const rainMist = Math.max(0, Math.min(1, Number(env?.rainMist) || 0));
+    const seasonTint = env?.season?.tint ?? [1, 1, 1];
+    const auroraStrength = env?.aurora ?? 0.65;
+
+    let sky = underwater === true ? [0.09, 0.32, 0.42] : [...baseSky];
+    if (underwater !== true && lightning > 0) {
+      sky = [Math.min(1, sky[0] + lightning * 0.45), Math.min(1, sky[1] + lightning * 0.5), Math.min(1, sky[2] + lightning * 0.65)];
+    }
     let daylight = baseDaylight;
     let fogRange = computeFog(r, fogMode, underwater);
     if (underwater !== true && eye.y < 34) {
@@ -477,33 +672,109 @@ export class Renderer {
         ];
       }
     }
-    g.clearColor(sky[0], sky[1], sky[2], 1);
-    g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
-    g.useProgram(this.program);
+
     const far = Math.max(340, r * 16 + 144);
     const vp = matrix(eye, d, this.canvas.width / this.canvas.height, far, fov);
-    g.uniformMatrix4fv(this.loc.matrix, false, vp);
     const planes = [];
     for (let j = 0; j < 3; j++)
       for (const sign of [-1, 1])
         planes.push([vp[3] + sign * vp[j], vp[7] + sign * vp[4 + j], vp[11] + sign * vp[8 + j], vp[15] + sign * vp[12 + j]]);
     const period = 20 * Math.PI;
     const tWrap = Number.isFinite(cloudSec) ? ((cloudSec % period) + period) % period : 0;
+
+    const skyDist = Math.min(far * 0.72, 260);
+    const theta = time * Math.PI * 2;
+    const sl = Math.hypot(Math.cos(theta), Math.sin(theta), 0.25);
+    const sunDir = { x: Math.cos(theta) / sl, y: Math.sin(theta) / sl, z: 0.25 / sl };
+    const moonDir = { x: -sunDir.x, y: -sunDir.y, z: -sunDir.z };
+
+    let calls = 0, triangles = 0, bytes = 0;
+
+    // 避免 shadow / post FBO 貼圖同時綁在取樣單元產生 Feedback loop
+    g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.dummyTex);
+    g.activeTexture(g.TEXTURE4); g.bindTexture(g.TEXTURE_2D, this.dummyTex);
+    g.activeTexture(g.TEXTURE5); g.bindTexture(g.TEXTURE_2D, this.dummyTex);
+
+    // 0. High/Ultra：1024×1024 太陽單級聯深度陰影貼圖 Pass
+    let shadowActive = false;
+    let lightVP = null;
+    if (tier >= 2 && sunDir.y > 0.06 && eye.y > 24 && this.ensureShadowResources()) {
+      shadowActive = true;
+      lightVP = shadowMatrix(eye, sunDir);
+      g.bindFramebuffer(g.FRAMEBUFFER, this.shadowFbo);
+      g.viewport(0, 0, SHADOW_RES, SHADOW_RES);
+      g.clear(g.DEPTH_BUFFER_BIT);
+      g.useProgram(this.shadowProgram);
+      g.activeTexture(g.TEXTURE0);
+      g.bindTexture(g.TEXTURE_2D, this.tex);
+      g.uniformMatrix4fv(this.shLoc.lightVP, false, lightVP);
+      g.uniform1f(this.shLoc.posScale, 0.1);
+      g.uniform1i(this.shLoc.packUV, 1);
+      g.uniform1f(this.shLoc.tileSize, this.tileSize);
+      g.cullFace(g.FRONT);
+      for (const c of this.chunks.values()) {
+        if (!c.opaque.count) continue;
+        if (Math.hypot(c.ox + 8 - eye.x, c.oz + 8 - eye.z) > 68) continue;
+        g.uniform3f(this.shLoc.origin, c.ox, 0, c.oz);
+        g.bindVertexArray(c.opaque.vao);
+        g.drawElements(g.TRIANGLES, c.opaque.count, c.opaque.indexType, 0);
+        calls++;
+      }
+      g.cullFace(g.BACK);
+      g.bindFramebuffer(g.FRAMEBUFFER, null);
+      g.viewport(0, 0, this.canvas.width, this.canvas.height);
+    }
+
+    // Ultra：離屏場景渲染至 postFbo
+    const usePost = tier >= 3 && this.ensurePostResources(this.canvas.width, this.canvas.height);
+    if (usePost) {
+      g.bindFramebuffer(g.FRAMEBUFFER, this.postFbo);
+      g.viewport(0, 0, this.postW, this.postH);
+    }
+
+    g.clearColor(sky[0], sky[1], sky[2], 1);
+    g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+
+    // Medium+：大氣 Sky Dome（Rayleigh/Mie 散射 + 雙月 + 極光）
+    if (tier >= 1 && underwater !== true) {
+      g.disable(g.DEPTH_TEST);
+      g.depthMask(false);
+      g.useProgram(this.skyProgram);
+      g.uniformMatrix4fv(this.skyLoc.invVP, false, invMat4(vp));
+      g.uniform3f(this.skyLoc.eye, eye.x, eye.y, eye.z);
+      g.uniform3f(this.skyLoc.sunDir, sunDir.x, sunDir.y, sunDir.z);
+      g.uniform3f(this.skyLoc.skyColor, sky[0], sky[1], sky[2]);
+      g.uniform1f(this.skyLoc.daylight, daylight);
+      g.uniform1f(this.skyLoc.time, tWrap);
+      g.uniform1f(this.skyLoc.aurora, auroraStrength);
+      g.uniform1f(this.skyLoc.lightning, lightning);
+      g.bindVertexArray(this.emptyVao);
+      g.drawArrays(g.TRIANGLES, 0, 3);
+      calls++;
+      g.depthMask(true);
+      g.enable(g.DEPTH_TEST);
+    }
+
+    g.useProgram(this.program);
+    g.uniformMatrix4fv(this.loc.matrix, false, vp);
     g.uniform3f(this.loc.eye, eye.x, eye.y, eye.z);
     g.uniform2f(this.loc.fog, fogRange[0], fogRange[1]);
     g.uniform1f(this.loc.daylight, daylight);
     g.uniform3f(this.loc.sky, sky[0], sky[1], sky[2]);
     g.uniform1f(this.loc.time, tWrap);
     g.uniform1f(this.loc.tileSize, this.tileSize);
+    if (this.loc.sea) g.uniform1f(this.loc.sea, SEA);
+    if (this.loc.sunDir) g.uniform3f(this.loc.sunDir, sunDir.x, sunDir.y, sunDir.z);
+    if (this.loc.seasonTint) g.uniform3f(this.loc.seasonTint, seasonTint[0], seasonTint[1], seasonTint[2]);
+    if (this.loc.lightning) g.uniform1f(this.loc.lightning, lightning);
+    if (this.loc.rainMist) g.uniform1f(this.loc.rainMist, rainMist);
+    if (this.loc.wind) g.uniform1f(this.loc.wind, 1.0 + rainMist * 1.4);
+    if (this.loc.shadowEnabled) g.uniform1f(this.loc.shadowEnabled, shadowActive ? 1.0 : 0.0);
+    if (this.loc.lightVP) {
+      g.uniformMatrix4fv(this.loc.lightVP, false, lightVP || new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]));
+    }
 
-    let calls = 0, triangles = 0, bytes = 0;
-
-    // 星空、太陽與月亮 billboard
-    const skyDist = Math.min(far * 0.72, 260);
-    const theta = time * Math.PI * 2;
-    const sl = Math.hypot(Math.cos(theta), Math.sin(theta), 0.25);
-    const sunDir = { x: Math.cos(theta) / sl, y: Math.sin(theta) / sl, z: 0.25 / sl };
-    const moonDir = { x: -sunDir.x, y: -sunDir.y, z: -sunDir.z };
+    // 星空、太陽與主月亮 billboard
     g.disable(g.DEPTH_TEST);
     g.disable(g.CULL_FACE);
     g.depthMask(false);
@@ -542,11 +813,11 @@ export class Renderer {
     const visible = (b) => b.count > 0 && !planes.some(p =>
       p[0] * b.bounds[p[0] >= 0 ? 3 : 0] + p[1] * b.bounds[p[1] >= 0 ? 4 : 1] + p[2] * b.bounds[p[2] >= 0 ? 5 : 2] + p[3] < 0);
 
-    // 1. 不透明 / cutout（壓縮頂點）
-    g.activeTexture(g.TEXTURE1);
-    g.bindTexture(g.TEXTURE_2D, this.emissiveTex);
-    g.activeTexture(g.TEXTURE0);
-    g.bindTexture(g.TEXTURE_2D, this.tex);
+    // 1. 不透明 / cutout
+    g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, shadowActive ? this.shadowTex : this.dummyTex);
+    g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, this.materialTex);
+    g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, this.emissiveTex);
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.tex);
     g.uniform1i(this.loc.mode, 0);
     g.uniform1f(this.loc.posScale, 0.1);
     g.uniform1i(this.loc.packUV, 1);
@@ -560,7 +831,7 @@ export class Renderer {
       triangles += c.opaque.count / 3;
     }
 
-    // 1b. 額外動態幾何（生態生物與粒子，世界座標非貼圖三角形）
+    // 1b. 額外動態幾何（野生生物、粒子與天氣）
     if (extraGeom && extraGeom.positions && extraGeom.colors) {
       const pos = extraGeom.positions instanceof Float32Array ? extraGeom.positions : new Float32Array(extraGeom.positions);
       const col = extraGeom.colors instanceof Float32Array ? extraGeom.colors : new Float32Array(extraGeom.colors);
@@ -601,7 +872,7 @@ export class Renderer {
     triangles += 2;
     g.enable(g.CULL_FACE);
 
-    // 3. 半透明水體與冰（壓縮頂點，雙面繪製以支援水下仰視水面）
+    // 3. 半透明水體與冰（雙面繪製）
     g.bindTexture(g.TEXTURE_2D, this.tex);
     g.uniform1i(this.loc.mode, 3);
     g.uniform1f(this.loc.posScale, 0.1);
@@ -630,6 +901,50 @@ export class Renderer {
       g.drawArrays(g.LINES, 0, 24);
       calls++;
     }
+
+    // Ultra 後處理：1/4 解析度 Bloom 萃取 + 螢幕空間 God Rays + ACES 色調映射
+    if (usePost) {
+      g.disable(g.DEPTH_TEST);
+      g.depthMask(false);
+      g.bindVertexArray(this.emptyVao);
+
+      const bw = Math.max(1, Math.floor(this.postW / 4)), bh = Math.max(1, Math.floor(this.postH / 4));
+      g.bindFramebuffer(g.FRAMEBUFFER, this.bloomFbo);
+      g.viewport(0, 0, bw, bh);
+      g.useProgram(this.bloomProgram);
+      g.activeTexture(g.TEXTURE4); g.bindTexture(g.TEXTURE_2D, this.postColorTex);
+      g.activeTexture(g.TEXTURE5); g.bindTexture(g.TEXTURE_2D, this.dummyTex);
+      g.uniform2f(this.bloomLoc.texel, 1 / this.postW, 1 / this.postH);
+      g.drawArrays(g.TRIANGLES, 0, 3);
+      calls++;
+
+      g.bindFramebuffer(g.FRAMEBUFFER, null);
+      g.viewport(0, 0, this.canvas.width, this.canvas.height);
+      g.useProgram(this.compProgram);
+      g.activeTexture(g.TEXTURE4); g.bindTexture(g.TEXTURE_2D, this.postColorTex);
+      g.activeTexture(g.TEXTURE5); g.bindTexture(g.TEXTURE_2D, this.bloomTex);
+      const sxWorld = eye.x + sunDir.x * 120, syWorld = eye.y + sunDir.y * 120, szWorld = eye.z + sunDir.z * 120;
+      const clipX = vp[0] * sxWorld + vp[4] * syWorld + vp[8] * szWorld + vp[12];
+      const clipY = vp[1] * sxWorld + vp[5] * syWorld + vp[9] * szWorld + vp[13];
+      const clipW = vp[3] * sxWorld + vp[7] * syWorld + vp[11] * szWorld + vp[15];
+      const faceDot = d.x * sunDir.x + d.y * sunDir.y + d.z * sunDir.z;
+      const sunScreenX = clipW > 0.001 ? (clipX / clipW) * 0.5 + 0.5 : 0.5;
+      const sunScreenY = clipW > 0.001 ? (clipY / clipW) * 0.5 + 0.5 : 0.5;
+      const godStr = (underwater !== true && clipW > 0.001 && sunDir.y > -0.1 && faceDot > 0.15)
+        ? Math.min(1.0, faceDot * 0.9 * (daylight > 0.25 && daylight < 0.78 ? 1.2 : 0.55))
+        : 0;
+      g.uniform2f(this.compLoc.sunScreen, sunScreenX, sunScreenY);
+      g.uniform1f(this.compLoc.godRays, godStr);
+      g.uniform1f(this.compLoc.underwater, underwater === true ? 1.0 : 0.0);
+      g.uniform1f(this.compLoc.time, tWrap);
+      g.drawArrays(g.TRIANGLES, 0, 3);
+      calls++;
+
+      g.activeTexture(g.TEXTURE0);
+      g.depthMask(true);
+      g.enable(g.DEPTH_TEST);
+    }
+
     g.bindVertexArray(null);
     return { calls, triangles, bytes };
   }
@@ -637,6 +952,9 @@ export class Renderer {
   dispose() {
     for (const k of this.chunks.keys()) this.remove(k);
     const g = this.g;
+    this.freeShadowResources();
+    this.freePostResources();
+    if (this.emptyVao) g.deleteVertexArray(this.emptyVao);
     g.deleteBuffer(this.extraPosBuf);
     g.deleteBuffer(this.extraColBuf);
     g.deleteVertexArray(this.extraVao);
@@ -647,9 +965,14 @@ export class Renderer {
     g.deleteBuffer(this.cloudBuffer);
     g.deleteVertexArray(this.cloudVao);
     g.deleteTexture(this.cloudTex);
+    g.deleteTexture(this.dummyTex);
     g.deleteTexture(this.materialTex);
     g.deleteTexture(this.emissiveTex);
     g.deleteTexture(this.tex);
-    g.deleteProgram(this.program);
+    if (this.program) g.deleteProgram(this.program);
+    if (this.skyProgram) g.deleteProgram(this.skyProgram);
+    if (this.shadowProgram) g.deleteProgram(this.shadowProgram);
+    if (this.bloomProgram) g.deleteProgram(this.bloomProgram);
+    if (this.compProgram) g.deleteProgram(this.compProgram);
   }
 }

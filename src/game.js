@@ -4,6 +4,8 @@ import { blockOf } from './blocks.js';
 import { elevation, findSpawn, biomeAt } from './worldgen.js';
 import { seedOf } from './noise.js';
 import { World } from './world.js';
+import { computeChunkLight, updateLightAround } from './lighting.js';
+import { WeatherSystem } from './weather.js';
 import { meshChunk } from './mesh.js';
 import { buildAtlases } from './textures.js';
 import { CUSTOM_PACK_KEY, resolvePack, validateCustomPack, exportPackTemplate } from './pack.js';
@@ -63,6 +65,7 @@ export function start(factory) {
   const minimap = new Minimap($('minimap'));
   const particles = new ParticleSystem();
   const wildlife = new WildlifeManager();
+  const weather = new WeatherSystem(state.world.seed, 0);
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -227,7 +230,12 @@ export function start(factory) {
     applyVisualPack();
   }
 
+  function applyShaderPreset() {
+    renderer.setPreset(settings.shaderPreset);
+  }
+
   applyVisualPack();
+  applyShaderPreset();
 
   if (!storage.storageOk) hud.show('無法使用本機儲存，進度不會保留');
 
@@ -265,6 +273,7 @@ export function start(factory) {
       return false;
     }
     state.ready = false;
+    updateLightAround(state.world, h.x, h.y, h.z);
     broadcastWorkers({ type: 'edit', dim: state.world.activeDim, x: h.x, y: h.y, z: h.z, b: B.Air });
     audio.playBreak(h.block);
     particles.spawnBreak(h.x, h.y, h.z, h.block);
@@ -297,6 +306,7 @@ export function start(factory) {
       return false;
     }
     state.ready = false;
+    updateLightAround(state.world, p.x, p.y, p.z);
     broadcastWorkers({ type: 'edit', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, b: blkId });
     audio.playPlace(blkId);
     if (b === B.Water || blkId === B.Water) particles.spawnSplash(p.x + 0.5, p.y + 0.9, p.z + 0.5);
@@ -345,6 +355,7 @@ export function start(factory) {
     state.waypoints = [];
     particles.clear();
     wildlife.reset();
+    weather.reset(state.world.seed, state.worldTime);
     minimap.reset();
     hud.resetMining();
     syncWorkerReset();
@@ -375,6 +386,7 @@ export function start(factory) {
     state.waypoints = normalizeWaypoints(data.waypoints);
     particles.clear();
     wildlife.reset();
+    weather.reset(state.world.seed, state.worldTime);
     minimap.reset();
     $('deathOverlay').hidden = true;
     state.spawn = data.spawn ?? { x: data.player.x, y: data.player.y, z: data.player.z };
@@ -404,6 +416,7 @@ export function start(factory) {
     unlockAudio() { audio.unlock(); },
     setVolume(v) { audio.setVolume(v); },
     applyVisualPack,
+    applyShaderPreset,
     importCustomPack,
     exportCustomPackJson,
     resetCustomPack,
@@ -437,6 +450,7 @@ export function start(factory) {
     state.modalMode = null;
     particles.clear();
     wildlife.reset();
+    weather.reset(state.world.seed, state.worldTime);
     minimap.reset();
     $('deathOverlay').hidden = true;
     state.player.pos = { ...state.spawn };
@@ -496,6 +510,7 @@ export function start(factory) {
         state.world.dirty.delete(dk);
         const c = state.world.chunks.get(dk);
         if (c) {
+          if (!c.light) computeChunkLight(state.world, c);
           renderer.put(dk, meshChunk(state.world, c));
           state.streamed.add(dk);
           didWork = true;
@@ -513,7 +528,11 @@ export function start(factory) {
         const k = key(neighborReady.cx, neighborReady.cz);
         state.world.dirty.delete(k);
         const c = state.world.chunks.get(k);
-        if (c) { renderer.put(k, meshChunk(state.world, c)); didWork = true; }
+        if (c) {
+          if (!c.light) computeChunkLight(state.world, c);
+          renderer.put(k, meshChunk(state.world, c));
+          didWork = true;
+        }
       } else {
         const missing = state.targets.find(a => !state.world.chunks.has(key(a.cx, a.cz)));
         if (missing) { state.world.load(missing.cx, missing.cz); didWork = true; }
@@ -522,7 +541,11 @@ export function start(factory) {
           if (k) {
             state.world.dirty.delete(k);
             const c = state.world.chunks.get(k);
-            if (c) { renderer.put(k, meshChunk(state.world, c)); didWork = true; }
+            if (c) {
+              if (!c.light) computeChunkLight(state.world, c);
+              renderer.put(k, meshChunk(state.world, c));
+              didWork = true;
+            }
           }
         }
       }
@@ -576,6 +599,10 @@ export function start(factory) {
     fog: settings.fog,
     pack: settings.pack,
     texRes: settings.texRes,
+    shaderPreset: settings.shaderPreset,
+    weather: weather.effectiveWeather(biomeAt(Math.floor(state.player.pos.x), Math.floor(state.player.pos.z), state.world.seed), state.worldTime, settings.weatherMode),
+    season: weather.getSeason().id,
+    day: weather.dayCount,
     waypoints: state.waypoints.length,
     hit: state.hit ? { ...state.hit } : null,
   });
@@ -597,6 +624,7 @@ export function start(factory) {
           const ok = state.world.set(bx, by, bz, bv);
           if (ok) {
             state.ready = false;
+            updateLightAround(state.world, bx, by, bz);
             broadcastWorkers({ type: 'edit', dim: state.world.activeDim, x: bx, y: by, z: bz, b: bv });
           }
           return ok;
@@ -604,6 +632,17 @@ export function start(factory) {
         setTime(time) {
           state.worldTime = ((Number(time) % 1) + 1) % 1;
           return state.worldTime;
+        },
+        setPreset(p) {
+          if (p === 'low' || p === 'medium' || p === 'high' || p === 'ultra') {
+            settings.shaderPreset = p;
+            applyShaderPreset();
+          }
+          return settings.shaderPreset;
+        },
+        setWeather(w) {
+          settings.weatherMode = w || 'auto';
+          return settings.weatherMode;
         },
         save() {
           return menu.autosave(true);
@@ -720,10 +759,31 @@ export function start(factory) {
       dir = { x: dir.x / l, y: dir.y / l, z: dir.z / l };
     }
     const { daylight } = skyState(state.worldTime);
-    audio.updateAmbient(dt, state.playing && !state.dead, daylight);
+    const curBiome = biomeAt(Math.floor(state.player.pos.x), Math.floor(state.player.pos.z), state.world.seed);
+    const activeWeather = weather.step(state.playing && !state.dead ? dt : 0, state.worldTime, curBiome, settings.weatherMode);
+    if (weather.consumeThunder() && state.playing && !state.dead) audio.playThunder();
+    audio.updateAmbient(dt, state.playing && !state.dead, daylight, activeWeather);
     const underwater = !state.preview && state.player.submerged(state.world);
-    const extraGeom = wildlife.buildGeometry(particles);
-    state.metrics = renderer.draw(eye, dir, state.hit, settings.radius, settings.fov, state.worldTime, now / 1000, settings.fog, underwater, extraGeom);
+    const wildGeom = wildlife.buildGeometry(particles);
+    const wGeom = weather.buildWeatherGeometry(eye, curBiome, state.worldTime, settings.weatherMode);
+    let extraGeom = wildGeom;
+    if (wGeom.positions.length > 0) {
+      const mp = new Float32Array(wildGeom.positions.length + wGeom.positions.length);
+      mp.set(wildGeom.positions, 0);
+      mp.set(wGeom.positions, wildGeom.positions.length);
+      const mc = new Float32Array(wildGeom.colors.length + wGeom.colors.length);
+      mc.set(wildGeom.colors, 0);
+      mc.set(wGeom.colors, wildGeom.colors.length);
+      extraGeom = { positions: mp, colors: mc };
+    }
+    const env = {
+      weather: activeWeather,
+      season: weather.getSeason(),
+      lightning: weather.getLightningFlash(),
+      rainMist: weather.intensity,
+      aurora: curBiome === 'taiga' || curBiome === 'mountain' || weather.getSeason().id === 'winter' ? 0.9 : 0.45,
+    };
+    state.metrics = renderer.draw(eye, dir, state.hit, settings.radius, settings.fov, state.worldTime, now / 1000, settings.fog, underwater, extraGeom, env);
     if (state.wantScreenshot) {
       state.wantScreenshot = false;
       canvas.toBlob((blob) => {
@@ -767,6 +827,7 @@ export function start(factory) {
   canvas.addEventListener('webglcontextrestored', () => {
     renderer.restore();
     applyVisualPack();
+    applyShaderPreset();
     resize();
     for (const c of state.world.chunks.values()) state.world.mark(c.cx, c.cz);
     state.ready = false;

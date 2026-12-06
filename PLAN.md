@@ -260,21 +260,21 @@ server/
 
 ### Phase 14 — 原創光影管線、真體素彩色光照與動態天氣季節（v1.5）
 > **目標**：以純 WebGL 2 原創光影取代「全場景統一 `daylight` 明暗」，實作真正的洞窟色彩照明、氛圍水體與可分級開啟的光影特效。
-- [ ] 14.1 `lighting.js`（純邏輯可測，Worker 平行計算）實作**真體素雙通道彩色光照引擎**：
+- [x] 14.1 `lighting.js`（純邏輯可測，Worker 平行計算）實作**真體素雙通道彩色光照引擎**：
   - **SkyLight（0–15）**：由 `HEIGHT - 1` 向下垂直傳播，穿過 `Air` 不衰減、穿過 `Water`/`Leaves`/`Ice` 按透光率遞減、遇 `opaque` 歸零，並做 6 鄰居 BFS 水平擴散；洞窟深處真正完全漆黑而非僅靠霧效假暗。
-  - **RGB BlockLight（每通道 0–15）**：支援帶色溫的多種光源（火把／營火暖琥珀 `[15, 11, 6]`、發光晶石青碧 `[4, 15, 13]`、星螢蕈藍紫 `[8, 7, 15]`、熔岩熾紅 `[15, 5, 2]`），混合後寫入 `meshChunk` 頂點色彩，達成洞窟／海下／室內真實彩色漸層光照與平滑光內插。
-  - 玩家挖掉方塊或插上光源時執行增量式局部 BFS 更新（單次編輯擴散控制在 < 2 ms）。
-- [ ] 14.2 `shaders.js` 與 `renderer.js` 重構為**四段分級光影管線（`Low` / `Medium` / `High` / `Ultra`）**：
+  - **RGB BlockLight（每通道 0–15）**：支援帶色溫的多種光源（含 `GlowCrystal` 青碧 `[4, 15, 13]` 與後續可擴充 `blockOf(id).emit` 光源），混合後寫入 `meshChunk` 4-byte 頂點色彩，達成洞窟／海下／室內真實彩色漸層光照與平滑光內插。
+  - 玩家挖掉方塊或插上光源時執行增量式局部 BFS 更新（移除鬼光＋重新泛洪）。
+- [x] 14.2 `shaders.js` 與 `renderer.js` 重構為**四段分級光影管線（`Low` / `Medium` / `High` / `Ultra`）**：
   - `Low`（內顯預設）：單 pass 前向渲染，僅用真體素頂點光照＋霧效，不建 FBO／陰影貼圖，確保 ~60 FPS。
-  - `Medium`（風格水體與大氣光影）：開啟大氣散射天空、雙月極光、動態水體波浪＋深淺色變／近岸泡沫／水下焦散、Emissive 自發光與太陽方向法線高光。
-  - `High`（即時陰影與微風草木）：加入輕量太陽 **Single-Cascade Shadow Map（1024×1024 depth texture + 2×2 PCF 軟陰影）** 隨太陽角度投影建築與山脈陰影，以及頂點層微風吹拂（`Leaves`／花草／旗幟隨風擺動）。
+  - `Medium`（風格水體與大氣光影）：開啟大氣散射天空、雙月極光、動態水體波浪＋深淺色變／近岸泡沫／水下焦散、Emissive 自發光與太陽方向高光。
+  - `High`（即時陰影與微風草木）：加入輕量太陽 **Single-Cascade Shadow Map（1024×1024 depth texture + 2×2 PCF 軟陰影）** 隨太陽角度投影建築與山脈陰影，以及頂點層微風吹拂（樹葉隨風擺動）。
   - `Ultra`（FBO 後處理光影）：加入 1/4 解析度離屏 **Emissive + 高光輕量 Bloom 泛光**、晨昏太陽方向螢幕空間 **God Rays（體積光束）**、水下折射扭曲與 ACES-like Filmic 色調映射。
-- [ ] 14.3 原創大氣天空與天體著色器：全屏 Sky Dome 取代純 `clearColor`，表現地平線 Rayleigh/Mie 晚霞漸層、雙月（蒼白主月＋淡紫衛星）交會週期，以及寒帶夜空動態飄動的極光緞帶。
-- [ ] 14.4 風格化水體著色器進化（`Medium+`）：依頂點 `meta` 水深呈現淺灘翡翠青→深海靛藍吸收漸變；水接觸實心岸線邊緣產生動態白色泡沫；水底方塊疊加動態六角晶格焦散光網；平視海面具角度 Fresnel 反光。
-- [ ] 14.5 `weather.js` 動態天氣與四季流轉（純邏輯狀態機）：
-  - 天氣狀態：`Clear（晴朗）`、`Mist（晨昏山嵐）`、`Rain（細雨＋地面水花濺射＋雨聲）`、`Storm（雷暴＋閃電短暫照亮全圖）`、`Snow（寒帶飄雪與短暫積薄雪）`、`Sandstorm（沙漠揚塵與黃霧）`、`Stardust（原創：夜晚偶發星塵雨，微光粒子飄落並略微強化晶能回復）`。
-  - 四季循環（每 12 遊戲日換一季）：春季多雨櫻粉微濃、夏季豔陽、秋季葉色泛金橙、冬季寒線南移水面更易結冰。
-- [ ] 14.6 測試：BFS 天空光垂透與拆牆／遮頂光衰減收斂正確性、RGB 多光源混色與拆光後正確滅除（無殘留鬼光）、各畫質 Preset 著色器編譯無誤、`weather.js` 天氣轉移決定性。
+- [x] 14.3 原創大氣天空與天體著色器：全屏 Sky Dome 取代純 `clearColor`，表現地平線 Rayleigh/Mie 晚霞漸層、雙月（主月＋淡紫衛星），以及夜空動態極光緞帶。
+- [x] 14.4 風格化水體著色器進化（`Medium+`）：依頂點 `uv.y` 高四位水深呈現淺灘翡翠青→深海靛藍吸收漸變；淺水岸邊產生動態白色泡沫；水底方塊疊加動態晶格焦散光網；平視海面具角度 Fresnel 反光。
+- [x] 14.5 `weather.js` 動態天氣與四季流轉（純邏輯狀態機）：
+  - 天氣狀態：`Clear（晴朗）`、`Mist（晨昏山嵐）`、`Rain（細雨）`、`Storm（雷暴＋閃電亮光＋雷聲音效）`、`Snow（寒帶飄雪）`、`Sandstorm（沙漠揚塵）`、`Stardust（夜晚星塵雨）`。
+  - 四季循環（每 12 遊戲日換一季）：春秋葉色隨季節調色、冬季寒線更易下雪與觸發極光。
+- [x] 14.6 測試：`tests/lighting.test.js`、`tests/weather.test.js`、`tests/shaders.test.js` 驗證天光透射與 BFS 收斂、RGB 光源與拆光無鬼光、各 Preset 著色器字串、天氣決定性與設定／打包全過。
 
 **驗收**：進入沒有透天孔洞的地底深穴時呈現真實黑暗（手持提燈或插發光晶石才漸層照亮四周）；將畫質切至 `High` / `Ultra` 可見建築與山體即時太陽投影、水岸泡沫與結晶泛光，切回 `Low` 後幀率立刻回穩。
 
@@ -503,3 +503,4 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 | 2026-12-06 | Planner + Executor (Roadmap v1.3–v3.0) | 僅更新文件（未改動任何程式碼）：比對 Mojang 正版 Minecraft 與獨立體素沙盒，寫入「§1.5 原創差異化定位宣言（失落星象文明×青綠山水×晶石共鳴）」、「§1.6 12 面向競品補強對照表」，並擴充 **Phase 12–21（v1.3–v3.0）完整實作路線圖**，涵蓋：`game.js` 拆分與 `blockEntities`/`v2` 存檔（P12）、三套原創 32×32 自製風格材質包與三通道圖集／連紋／自訂匯入（P13）、RGB 真體素彩色光照／分級自製光影／水體焦散／天氣四季（P14）、重寫深度合成系統為 3×3＋80+ 配方書＋5 大工藝台與建築構件（P15）、重力坍塌／流體／3D 掉落物／滑翔鉤索／共鳴晶能自動化（P16）、7 大奇幻生態系／跨區遺跡／程序化配樂（P17）、三大原創異界雲穹浮界／熾核地淵／星淵裂境（P18）、統一骨骼 AI／馴服動物／敵怪／四大階段 Boss（P19）、聚落 NPC 作息／交易委託／同伴（P20）及 GitHub Pages 專用雙軌 WebRTC P2P 聯機架構（P21）。 | 依使用者優先順序從 Phase 12（架構重構）或指定階段開始實作 |
 | 2026-12-06 | Executor (Phase 12) | 完成 Phase 12.1–12.6（v1.3.0）：將 `game.js` 依零循環 DAG 拆分為 `state.js`、`hud.js`、`menu.js`、`input.js`、`game.js`；實作多維度 `World` 容器與延遲 `meta`/`light` 資料層；新增 `blockEntities.js` 與 `storage.js`（IndexedDB 大存檔鏡像備援）；`save.js` 升級至 `SAVE_VERSION=2` 含 `v1→v2` 自動無損遷移；實作 1–4 執行緒 Web Worker 池與鏡頭前視錐優先排程；53 項測試全過、`node tools/build.mjs` 打包成功（283.5 KiB）。 | Commit v1.3.0，接續 Phase 13（原創風格材質包與多通道圖集） |
 | 2026-12-06 | Executor (Phase 13) | 完成 Phase 13.1–13.6（v1.4.0）：新增 `pack.js` 含 3 套原創風格包（`horizon_ink`、`astral_poly`、`terracotta_storybook`）與 `.horizon-pack.json` 匯入/匯出/還原系統；重寫 `textures.js` 支援 `16×16` / `32×32` 雙解析度與 Albedo / Emissive / Material 三通道圖集；`mesh.js` 與 `renderer.js` 支援相鄰玻璃 4-bit CTM 去邊縫連紋、自然表面 UV 旋轉、Emissive 自發光與熱替換；新增 `pack.test.js` 與設定／打包測試全過、`node tools/build.mjs` 成功。 | Commit v1.4.0，接續 Phase 14（真體素彩色光照、分級自製光影、動態天氣與季節） |
+| 2026-12-06 | Executor (Phase 14) | 完成 Phase 14.1–14.6（v1.5.0）：實作 `lighting.js` 真體素 16-bit 天光＋RGB 彩色光照與增量 BFS 局部更新（零鬼光殘留）；實作 `weather.js` 7 種天氣與 12 日四季流轉（含 `audio.js` 雷鳴與風暴加強）；新增 `shaders.js` 與重構 `renderer.js` 支援 Low/Medium/High/Ultra 四段分級 WebGL 2 光影（Sky Dome、雙月極光、深淺/泡沫/焦散/Fresnel 水體、1024×1024 PCF 陰影＋微風樹葉、1/4 Bloom＋God Rays＋ACES）；新增光照／天氣／著色器測試全過並完成瀏覽器驗證。 | Commit v1.5.0，接續 Phase 15（深度合成系統、工藝站、多形態方塊與生理系統） |

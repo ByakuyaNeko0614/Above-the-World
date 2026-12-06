@@ -348,6 +348,8 @@ export function createMenu(state, settings, storage, callbacks) {
     $('radius').value = String(settings.radius);
     $('radOut').textContent = String(settings.radius);
     $('fog').value = settings.fog;
+    $('shaderPreset').value = settings.shaderPreset;
+    $('weatherMode').value = settings.weatherMode;
     $('pack').value = settings.pack;
     $('texRes').value = String(settings.texRes);
     $('quality').value = String(settings.quality);
@@ -381,6 +383,16 @@ export function createMenu(state, settings, storage, callbacks) {
     $('fog').onchange = () => {
       const v = $('fog').value;
       settings.fog = v === 'normal' || v === 'off' ? v : 'far';
+      saveSettings(settings);
+    };
+    $('shaderPreset').onchange = () => {
+      const v = $('shaderPreset').value;
+      settings.shaderPreset = v === 'medium' || v === 'high' || v === 'ultra' ? v : 'low';
+      saveSettings(settings);
+      callbacks.applyShaderPreset?.();
+    };
+    $('weatherMode').onchange = () => {
+      settings.weatherMode = $('weatherMode').value || 'auto';
       saveSettings(settings);
     };
     $('pack').onchange = () => {

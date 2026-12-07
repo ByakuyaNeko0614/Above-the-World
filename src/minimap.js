@@ -1,6 +1,7 @@
 // 2D 俯視小地圖與路標標記繪製（純 Canvas 2D，支援 node 無 DOM 匯入與 null canvas 防護）。
 import { SIZE, HEIGHT, SEA, B, chunkCoord, key, index } from './constants.js';
-import { BLOCKS } from './blocks.js';
+import { BLOCKS, blockTile } from './blocks.js';
+import { DEFAULT_TILES_RGB } from './pack.js';
 import { getDimension } from './dimensions.js';
 import { waypointBearing } from './waypoints.js';
 
@@ -9,93 +10,18 @@ const SCAN_BLOCKS = 64;
 const HALF_SCAN = SCAN_BLOCKS / 2;
 const DEFAULT_THROTTLE_MS = 200;
 
-const BLOCK_MAP_RGB = Object.freeze([
-  Object.freeze([22, 30, 36]),    // 0 Air
-  Object.freeze([106, 168, 79]),  // 1 Grass（鮮明草綠）
-  Object.freeze([138, 98, 66]),   // 2 Dirt
-  Object.freeze([128, 136, 140]), // 3 Stone
-  Object.freeze([226, 200, 134]), // 4 Sand（沙灘暖黃）
-  Object.freeze([128, 90, 54]),   // 5 Log
-  Object.freeze([66, 132, 64]),   // 6 Leaves（深森林綠）
-  Object.freeze([42, 132, 222]),  // 7 Water（鮮明海洋藍）
-  Object.freeze([52, 56, 62]),    // 8 Bedrock
-  Object.freeze([112, 118, 122]), // 9 Cobblestone
-  Object.freeze([182, 140, 88]),  // 10 Planks
-  Object.freeze([192, 230, 242]), // 11 Glass
-  Object.freeze([242, 247, 252]), // 12 Snow（雪白）
-  Object.freeze([146, 140, 134]), // 13 Gravel
-  Object.freeze([84, 92, 98]),    // 14 CoalOre
-  Object.freeze([152, 138, 128]), // 15 IronOre
-  Object.freeze([66, 148, 72]),   // 16 Cactus
-  Object.freeze([214, 188, 136]), // 17 Sandstone
-  Object.freeze([172, 86, 68]),   // 18 Bricks
-  Object.freeze([164, 228, 245]), // 19 Ice（淺冰藍）
-  Object.freeze([82, 56, 38]),    // 20 SpruceLog
-  Object.freeze([46, 94, 64]),    // 21 SpruceLeaves
-  Object.freeze([64, 68, 76]),    // 22 DeepSlate
-  Object.freeze([212, 178, 68]),  // 23 GoldOre
-  Object.freeze([92, 218, 224]),  // 24 DiamondOre
-  Object.freeze([188, 108, 74]),  // 25 Terracotta
-  Object.freeze([212, 118, 68]),  // 26 RedSand
-  Object.freeze([106, 80, 48]),   // 27 JungleLog
-  Object.freeze([42, 128, 56]),   // 28 JungleLeaves
-  Object.freeze([224, 222, 212]), // 29 BirchLog
-  Object.freeze([124, 178, 76]),  // 30 BirchLeaves
-  Object.freeze([72, 50, 58]),    // 31 CherryLog
-  Object.freeze([242, 168, 194]), // 32 CherryLeaves（櫻花粉）
-  Object.freeze([156, 166, 180]), // 33 Clay
-  Object.freeze([170, 164, 74]),  // 34 SavannaGrass
-  Object.freeze([122, 232, 218]), // 35 GlowCrystal
-  Object.freeze([176, 134, 86]),  // 36 ArtisanBench
-  Object.freeze([102, 108, 114]), // 37 Kiln
-  Object.freeze([74, 112, 148]),  // 38 ResonanceAltar
-  Object.freeze([78, 152, 138]),  // 39 Cauldron
-  Object.freeze([168, 138, 92]),  // 40 AstrolabeTable
-  Object.freeze([164, 122, 68]),  // 41 Chest
-  Object.freeze([174, 138, 90]),  // 42 Sign
-  Object.freeze([236, 138, 48]),  // 43 Campfire
-  Object.freeze([88, 154, 142]),  // 44 Bed
-  Object.freeze([242, 204, 112]), // 45 Lantern
-  Object.freeze([176, 136, 84]),  // 46 WoodSlab
-  Object.freeze([126, 134, 138]), // 47 StoneSlab
-  Object.freeze([172, 132, 82]),  // 48 WoodStairs
-  Object.freeze([116, 122, 126]), // 49 StoneStairs
-  Object.freeze([72, 80, 90]),    // 50 BasaltPillar
-  Object.freeze([162, 124, 76]),  // 51 WoodFence
-  Object.freeze([156, 118, 74]),  // 52 WoodDoor
-  Object.freeze([148, 112, 70]),  // 53 Trapdoor
-  Object.freeze([132, 218, 188]), // 54 WildFlower
-  Object.freeze([248, 198, 92]),  // 55 Torch
-  Object.freeze([240, 94, 34]),   // 56 Lava
-  Object.freeze([94, 212, 206]),  // 57 HotSpring
-  Object.freeze([42, 32, 56]),    // 58 Obsidian
-  Object.freeze([212, 196, 168]), // 59 Windmill
-  Object.freeze([56, 98, 152]),   // 60 SolarCrystal
-  Object.freeze([82, 198, 216]),  // 61 ResonancePillar
-  Object.freeze([156, 228, 246]), // 62 ResonancePrism
-  Object.freeze([96, 206, 182]),  // 63 LevitationPad
-  Object.freeze([88, 178, 222]),  // 64 BeamGate
-  Object.freeze([166, 128, 242]), // 65 WarpPad
-  Object.freeze([82, 118, 122]),   // 66 MyceliumGrass
-  Object.freeze([206, 208, 212]), // 67 StarShroomStem
-  Object.freeze([86, 106, 152]),  // 68 StarShroomCap
-  Object.freeze([62, 68, 76]),    // 69 BasaltHex
-  Object.freeze([120, 140, 146]), // 70 FloatStone
-  Object.freeze([202, 216, 214]), // 71 SaltCrust
-  Object.freeze([116, 186, 182]), // 72 SeaLanternBlock
-  Object.freeze([144, 82, 68]),   // 73 CrimsonBamboo
-  Object.freeze([186, 112, 94]),  // 74 CrimsonLeaves
-  Object.freeze([116, 82, 56]),   // 75 AmberLog
-  Object.freeze([208, 150, 68]),  // 76 AmberBlock
-  Object.freeze([124, 190, 152]), // 77 AetherGrass
-  Object.freeze([218, 224, 218]), // 78 AetherStone
-  Object.freeze([132, 224, 216]), // 79 AetheriumOre
-  Object.freeze([76, 62, 64]),    // 80 PyroStone
-  Object.freeze([226, 134, 52]),  // 81 PyriteOre
-  Object.freeze([84, 88, 128]),   // 82 AstralStone
-  Object.freeze([166, 124, 232]), // 83 AstraliteOre
-  Object.freeze([104, 206, 240]), // 84 DimensionPortal
-]);
+const MAP_RGB_OVERRIDES = Object.freeze({
+  [B.Air]: Object.freeze([22, 30, 36]),    // 空氣／背景底色
+  [B.Water]: Object.freeze([42, 132, 222]), // 鮮明海洋藍
+});
+
+const BLOCK_MAP_RGB = Object.freeze(
+  Array.from({ length: BLOCKS.length }, (_, id) => {
+    if (MAP_RGB_OVERRIDES[id]) return MAP_RGB_OVERRIDES[id];
+    const rgb = DEFAULT_TILES_RGB[blockTile(id, 2)] ?? [128, 128, 128];
+    return Object.freeze([rgb[0], rgb[1], rgb[2]]);
+  }),
+);
 
 const clampByte = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
 

@@ -117,6 +117,9 @@ test('MusicEngine 依高度／水域／天候／晝夜偵測心情且在 Node �
   assert.equal(m.detectMood(72, false, 1.0, 'storm'), 'storm_tense');
   assert.equal(m.detectMood(72, false, 0.25, 'clear'), 'night_astral');
   assert.equal(m.detectMood(72, false, 0.9, 'clear'), 'peaceful_day');
+  assert.equal(m.detectMood(90, false, 1.0, 'clear', 'aetheris'), 'aether_sky');
+  assert.equal(m.detectMood(40, false, 1.0, 'clear', 'pyroclasm'), 'pyro_deep');
+  assert.equal(m.detectMood(80, false, 0.2, 'clear', 'astral_rift'), 'astral_void');
 
   assert.equal(m.step(0.05, true, { eyeY: 28, underwater: false, daylight: 0.8, weather: 'clear' }), 'cave_echo');
   assert.equal(m.mood, 'cave_echo');

@@ -1,6 +1,7 @@
 // 環境生態與粒子特效（純邏輯，不碰 DOM）：方塊破壞/濺水粒子、天空鳥群與海洋魚群。
 import { B, SEA, HEIGHT } from './constants.js';
-import { blockOf } from './blocks.js';
+import { blockOf, blockTile } from './blocks.js';
+import { DEFAULT_TILES_RGB } from './pack.js';
 
 const MAX_PARTICLES = 180;
 const MAX_CREATURES = 12;
@@ -10,93 +11,7 @@ const MAX_FISH = 6;
 export const BIRD_MIN_Y = SEA + 32;
 export const BIRD_MAX_Y = Math.min(HEIGHT - 28, SEA + 64);
 
-const PARTICLE_COLORS = Object.freeze({
-  [B.Air]: [0.70, 0.70, 0.70],
-  [B.Grass]: [0.47, 0.60, 0.30],
-  [B.Dirt]: [0.54, 0.39, 0.26],
-  [B.Stone]: [0.49, 0.55, 0.56],
-  [B.Sand]: [0.87, 0.76, 0.51],
-  [B.Log]: [0.49, 0.35, 0.21],
-  [B.Leaves]: [0.30, 0.49, 0.29],
-  [B.Water]: [0.25, 0.54, 0.69],
-  [B.Bedrock]: [0.25, 0.27, 0.28],
-  [B.Cobblestone]: [0.47, 0.50, 0.51],
-  [B.Planks]: [0.70, 0.54, 0.34],
-  [B.Glass]: [0.77, 0.91, 0.94],
-  [B.Snow]: [0.93, 0.96, 0.97],
-  [B.Gravel]: [0.54, 0.53, 0.51],
-  [B.CoalOre]: [0.36, 0.39, 0.41],
-  [B.IronOre]: [0.63, 0.57, 0.52],
-  [B.Cactus]: [0.28, 0.54, 0.29],
-  [B.Sandstone]: [0.84, 0.72, 0.49],
-  [B.Bricks]: [0.66, 0.34, 0.27],
-  [B.Ice]: [0.62, 0.82, 0.91],
-  [B.SpruceLog]: [0.31, 0.21, 0.14],
-  [B.SpruceLeaves]: [0.19, 0.35, 0.24],
-  [B.DeepSlate]: [0.26, 0.27, 0.31],
-  [B.GoldOre]: [0.65, 0.56, 0.29],
-  [B.DiamondOre]: [0.32, 0.62, 0.66],
-  [B.Terracotta]: [0.71, 0.41, 0.27],
-  [B.RedSand]: [0.80, 0.44, 0.25],
-  [B.JungleLog]: [0.40, 0.31, 0.19],
-  [B.JungleLeaves]: [0.19, 0.49, 0.21],
-  [B.BirchLog]: [0.89, 0.88, 0.84],
-  [B.BirchLeaves]: [0.46, 0.66, 0.28],
-  [B.CherryLog]: [0.26, 0.18, 0.21],
-  [B.CherryLeaves]: [0.94, 0.64, 0.74],
-  [B.Clay]: [0.61, 0.64, 0.70],
-  [B.SavannaGrass]: [0.65, 0.64, 0.29],
-  [B.GlowCrystal]: [0.58, 0.94, 0.89],
-  [B.ArtisanBench]: [0.69, 0.53, 0.34],
-  [B.Kiln]: [0.40, 0.42, 0.45],
-  [B.ResonanceAltar]: [0.30, 0.52, 0.68],
-  [B.Cauldron]: [0.31, 0.58, 0.54],
-  [B.AstrolabeTable]: [0.66, 0.54, 0.36],
-  [B.Chest]: [0.64, 0.48, 0.28],
-  [B.Sign]: [0.68, 0.54, 0.35],
-  [B.Campfire]: [0.92, 0.56, 0.22],
-  [B.Bed]: [0.36, 0.62, 0.56],
-  [B.Lantern]: [0.94, 0.80, 0.46],
-  [B.WoodSlab]: [0.69, 0.53, 0.34],
-  [B.StoneSlab]: [0.49, 0.53, 0.55],
-  [B.WoodStairs]: [0.67, 0.51, 0.32],
-  [B.StoneStairs]: [0.46, 0.49, 0.51],
-  [B.BasaltPillar]: [0.30, 0.33, 0.37],
-  [B.WoodFence]: [0.63, 0.48, 0.30],
-  [B.WoodDoor]: [0.61, 0.46, 0.29],
-  [B.Trapdoor]: [0.58, 0.44, 0.28],
-  [B.WildFlower]: [0.52, 0.85, 0.74],
-  [B.Torch]: [0.96, 0.78, 0.38],
-  [B.Lava]: [0.94, 0.38, 0.14],
-  [B.HotSpring]: [0.38, 0.84, 0.80],
-  [B.Obsidian]: [0.18, 0.14, 0.24],
-  [B.Windmill]: [0.83, 0.77, 0.66],
-  [B.SolarCrystal]: [0.22, 0.38, 0.60],
-  [B.ResonancePillar]: [0.32, 0.78, 0.85],
-  [B.ResonancePrism]: [0.60, 0.88, 0.96],
-  [B.LevitationPad]: [0.38, 0.81, 0.71],
-  [B.BeamGate]: [0.35, 0.70, 0.87],
-  [B.WarpPad]: [0.65, 0.50, 0.95],
-  [B.MyceliumGrass]: [0.31, 0.45, 0.46],
-  [B.StarShroomStem]: [0.81, 0.82, 0.83],
-  [B.StarShroomCap]: [0.34, 0.42, 0.60],
-  [B.BasaltHex]: [0.24, 0.27, 0.30],
-  [B.FloatStone]: [0.47, 0.55, 0.57],
-  [B.SaltCrust]: [0.79, 0.85, 0.84],
-  [B.SeaLanternBlock]: [0.45, 0.73, 0.71],
-  [B.CrimsonBamboo]: [0.56, 0.32, 0.27],
-  [B.CrimsonLeaves]: [0.73, 0.44, 0.37],
-  [B.AmberLog]: [0.45, 0.32, 0.22],
-  [B.AmberBlock]: [0.82, 0.59, 0.27],
-  [B.AetherGrass]: [0.49, 0.75, 0.60],
-  [B.AetherStone]: [0.85, 0.88, 0.85],
-  [B.AetheriumOre]: [0.52, 0.88, 0.85],
-  [B.PyroStone]: [0.30, 0.24, 0.25],
-  [B.PyriteOre]: [0.89, 0.53, 0.20],
-  [B.AstralStone]: [0.33, 0.35, 0.50],
-  [B.AstraliteOre]: [0.65, 0.49, 0.91],
-  [B.DimensionPortal]: [0.41, 0.81, 0.94],
-});
+const AIR_PARTICLE_RGB = Object.freeze([0.70, 0.70, 0.70]);
 
 const BIRD_PALETTES = Object.freeze([
   Object.freeze({ body: [0.92, 0.93, 0.95], wing: [0.76, 0.80, 0.85], beak: [0.95, 0.74, 0.22] }),
@@ -203,8 +118,10 @@ function basisFromForward(dx, dy, dz) {
 
 export function blockParticleColor(blockId) {
   const blk = blockOf(blockId);
-  const base = PARTICLE_COLORS[blk.id] ?? PARTICLE_COLORS[B.Air];
-  return [clamp01(base[0]), clamp01(base[1]), clamp01(base[2])];
+  if (blk.id === B.Air) return [...AIR_PARTICLE_RGB];
+  const rgb = DEFAULT_TILES_RGB[blockTile(blk.id, 2)];
+  if (!rgb) return [...AIR_PARTICLE_RGB];
+  return [clamp01(rgb[0] / 255), clamp01(rgb[1] / 255), clamp01(rgb[2] / 255)];
 }
 
 export class ParticleSystem {

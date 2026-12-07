@@ -45,6 +45,7 @@ A lightweight, zero-dependency procedural voxel sandbox exploration game for the
 | 跳躍 / 游泳 / 飛行上升 | `Space` |
 | 奔跑 / 加速飛行 | `Shift` |
 | 切換飛行 / 飛行下降（創造） | `F` / `C` |
+| 拋射晶能鉤索 / Fire Grapple | `G` |
 | 方塊選擇 / 物品欄與合成 | `E` |
 | 破壞方塊（生存需按住） | 滑鼠左鍵 / LMB |
 | 放置方塊 / 吸取方塊 | 滑鼠右鍵 / 中鍵 (RMB / MMB) |
@@ -93,8 +94,8 @@ src/                           原始碼（ES modules）
   waypoints.js / minimap.js    地標管理計算與 128×128 俯視小地圖
   wildlife.js                  天空鳥群、海洋魚群與破壞／濺水粒子系統
   i18n.js / touch.js           雙語字典（zh-Hant / en）與觸控虛擬搖桿
-  settings.js / worker.js      設定夾限儲存與 1–4 執行緒 Web Worker 池
-  state.js / game.js / main.js 引擎狀態、主迴圈協調與入口
+  settings.js / worker.js / workerPool.js 設定夾限、Web Worker 與視錐串流池
+  actions.js / state.js / game.js / main.js 玩家動作、狀態、主迴圈協調與入口
 tools/                         零依賴打包器（build.mjs）與開發伺服器（serve.mjs）
 tests/                         node:test 單元與回歸測試
 docs/                          預覽截圖（preview.png）

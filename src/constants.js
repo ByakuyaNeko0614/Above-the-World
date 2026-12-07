@@ -1,5 +1,5 @@
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-export const VERSION = '2.0.0';
+export const VERSION = '2.0.1';
 export const SIZE = 16;
 export const HEIGHT = 192;
 export const SEA = 64;

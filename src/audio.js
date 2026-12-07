@@ -86,6 +86,7 @@ export class AudioEngine {
   ctx = null;
   master = null;
   noiseBuf = null;
+  windFilter = null;
   windGain = null;
   volume = 0.7;
   cricketTimer = 2.0;
@@ -128,6 +129,7 @@ export class AudioEngine {
         this.ctx = ctx;
         this.master = master;
         this.noiseBuf = buf;
+        this.windFilter = windFilter;
         this.windGain = windGain;
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -160,6 +162,13 @@ export class AudioEngine {
     src.connect(filt);
     filt.connect(env);
     env.connect(this.master);
+    src.onended = () => {
+      try {
+        src.disconnect();
+        filt.disconnect();
+        env.disconnect();
+      } catch { /* noop */ }
+    };
     src.start(t, Math.random() * 0.5, dur + 0.02);
   }
 
@@ -175,6 +184,12 @@ export class AudioEngine {
     env.gain.exponentialRampToValueAtTime(0.001, t + dur);
     osc.connect(env);
     env.connect(this.master);
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        env.disconnect();
+      } catch { /* noop */ }
+    };
     osc.start(t);
     osc.stop(t + dur + 0.01);
   }
@@ -206,18 +221,47 @@ export class AudioEngine {
     this.emitTone(58, 0.9, 0.22, 'sine', 34);
   }
 
-  updateAmbient(dt, playing, daylight, weather = 'clear') {
+  updateAmbient(dt, playing, daylight, weather = 'clear', biome = 'plains', activeDim = 'overworld') {
     if (!this.ctx || !this.windGain) return;
     const t = this.ctx.currentTime;
     if (!playing || this.volume <= 0) {
       this.windGain.gain.setTargetAtTime(0, t, 0.15);
       return;
     }
-    const baseWind = daylight > 0.4 ? 0.045 : 0.018;
+    let freqTarget = 340;
+    let baseWind = daylight > 0.4 ? 0.045 : 0.018;
+    let allowCrickets = daylight < 0.4 && activeDim === 'overworld';
+
+    if (activeDim === 'aetheris') {
+      freqTarget = 520;
+      baseWind = 0.055;
+      allowCrickets = false;
+    } else if (activeDim === 'pyroclasm') {
+      freqTarget = 160;
+      baseWind = 0.050;
+      allowCrickets = false;
+    } else if (activeDim === 'astral_rift') {
+      freqTarget = 260;
+      baseWind = 0.032;
+      allowCrickets = false;
+    } else if (biome === 'desert' || biome === 'badlands' || biome === 'glass_salt_flats') {
+      freqTarget = 460;
+      baseWind *= 1.15;
+      allowCrickets = false;
+    } else if (biome === 'snow' || biome === 'tundra' || biome === 'peaks' || biome === 'ice' || biome === 'wind_spires') {
+      freqTarget = 420;
+      baseWind *= 1.25;
+      allowCrickets = false;
+    } else if (biome === 'forest' || biome === 'cherry' || biome === 'birch' || biome === 'jungle' || biome === 'swamp' || biome === 'crimson_bamboo' || biome === 'amber_canopy') {
+      freqTarget = 300;
+      baseWind *= 0.9;
+    }
+
     const weatherBoost = weather === 'storm' ? 0.12 : weather === 'rain' ? 0.075 : weather === 'sandstorm' ? 0.095 : 0;
+    if (this.windFilter) this.windFilter.frequency.setTargetAtTime(freqTarget, t, 0.5);
     this.windGain.gain.setTargetAtTime(baseWind + weatherBoost, t, 0.4);
 
-    if (daylight < 0.4) {
+    if (allowCrickets) {
       this.cricketTimer -= dt;
       if (this.cricketTimer <= 0) {
         this.cricketTimer = 2.0 + Math.random() * 2.8;
@@ -233,6 +277,12 @@ export class AudioEngine {
           env.gain.exponentialRampToValueAtTime(0.0001, start + 0.045);
           osc.connect(env);
           env.connect(this.master);
+          osc.onended = () => {
+            try {
+              osc.disconnect();
+              env.disconnect();
+            } catch { /* noop */ }
+          };
           osc.start(start);
           osc.stop(start + 0.05);
         }

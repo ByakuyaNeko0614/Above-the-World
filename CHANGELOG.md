@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.0.1 — 全面品質加固、光影／合成／奇幻生態重整與架構整理（Units 1–6）
+- **P0 資料安全與關鍵修復（Unit 1）**：修補 Node 22 測試腳本、`low` 光影階級保留、輸入框不觸發 `E`/`B` 關閉視窗、跨維度安全重生點、床鋪晝夜區分、背包滿格防吞道具（溢出掉落地面）、破壞儲物箱／窯爐噴裝、遺跡寶箱防重複生成、`lighting.js` 局部 BFS 環狀佇列與負座標光照及 `mesh.js` 懸空島底面渲染。
+- **光影、陰影、水體與天氣升級（Unit 2）**：修復水平樹葉風搖破洞，強化太陽陰影光源空間對齊（texel snapping）與 `cullFace(BACK)+POLYGON_OFFSET_FILL`，加入雙面法線翻轉、夜視／平滑火光混色、與天空對齊之大氣霧效、精確水中焦散、Ultra HDR `RGBA16F` 後處理、真正洞窟暗化、衝突邊框精準標記與新增 `wind_spires`/`glass_salt_flats` 天候及室內防穿雨。
+- **生態系視覺重整與遺跡地城升級（Unit 3）**：新增 `AetherGrass` 側面圖磚並調和三套材質包色盤；重繪無棋盤框天然岩石與立體縱槽 `BasaltHex`、去圓點溫泉水、海晶菱格紋、緋紅漆竹、蜜蠟琥珀塊與紫藍菌毯；重塑鹽晶尖塔鹽池、玄武階梯海岸、石岸溫泉池、錐尾浮島、拱帽星螢蕈、`2×2` 琥珀巨木、地基斜坡遺跡與地下迷宮地城。
+- **合成系統與 P1 玩法修補（Unit 4）**：`crafting.js`/`hud.js` 重寫雙欄合成工作區（群組材料 `anyLog`/`anyLeaf`、琥珀木板與三種異界礦錠、完整配方書捲動不截斷、投入窯爐與即時進度、Shift+Click 快速移轉、右鍵半組拆分）；修補流體消退與熔岩 3-tick 節流、單軸平滑上階、四向木門／上半磚、多維度體溫、滑翔撞頂／鉤索超時、共鳴邏輯、特殊捲軸／藥水及分門死亡原因。
+- **記憶體／打包去重／IndexedDB／雙語觸控全面加固（Unit 5）**：實作 Worker `MAX_WORKER_CHUNKS = 144` LRU 淘汰、未載入區塊 `setOrRecord`/`setMetaOrRecord` 寫穿、單一共享 Worker Blob URL 與 `beforeunload` 釋放、`build.mjs` 提取 `__bthShared()` 縮減單檔體積、延遲圖集建置與鄰區塊快取；`storage.js`/`save.js` 加入 IndexedDB 索引雙寫與時間戳合併、`150%` 超高清 HiDPI、自訂 `#modalPrompt` 對話框及補齊完整繁英翻譯與觸控爪鉤／地圖／地標鍵。
+- **P3 架構拆分、色盤統一與適應音效（Unit 6）**：抽出 `workerPool.js` 與 `actions.js` 精簡 `game.js`、以 `DEFAULT_TILES_RGB` 統一 `minimap.js` 與 `wildlife.js` 色表（消除重複定義）、擴充 `music.js`／`audio.js` 異界曲風與生態風聲濾波及 `.onended` 節點釋放，並完成 Chromium 實機 QA。
+
 ## v2.0.0 — 原創多維度架構與三大異界探索（雲穹浮界／熾核地淵／星淵裂境）
 - **原創多維度核心引擎（`dimensions.js`、`world.js`、`physics.js`、`worker.js`）**：註冊 `overworld`、`aetheris`、`pyroclasm`、`astral_rift` 四個完全隔離的維度桶位、獨立種子鹽、重力倍率、大氣色盤與太陽規則；切換維度自動重建 Worker 目標佇列、播放全螢幕流光過場（`#portalFlash`），並確保安全落腳石台與回程 **異界星門（`DimensionPortal`）**。
 - **維度一・雲穹浮界（`aetheris`）**：`0.55×` 微重力浮空群島與低空雲海（無基岩地板）、天穹白石／青金草與 **天穹秘銀礦（`AetheriumOre`）**、天空神殿寶箱；從邊緣墜破 `y < -16` 將觸發穿雲轉場直接將玩家拋回主世界同座標高空 `y = 196`。

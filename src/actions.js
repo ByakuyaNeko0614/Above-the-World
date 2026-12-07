@@ -1,0 +1,520 @@
+// 玩家互動動作、世界重置、多維度切換、存檔套用與重生控制（從 game.js 抽出）。
+import { HEIGHT, B, chunkCoord } from './constants.js';
+import { blockOf, blockShape } from './blocks.js';
+import { elevation, findSpawn } from './worldgen.js';
+import { DIMENSION_IDS, getDimension, findSafeDimLanding } from './dimensions.js';
+import { seedOf } from './noise.js';
+import { World } from './world.js';
+import { updateLightAround } from './lighting.js';
+import { Player, collides, overlaps, ray } from './physics.js';
+import { itemOf, isBlockId, canHarvest, damageTool } from './items.js';
+import { addItem, removeItem, consumeItems } from './inventory.js';
+import { unlockRecipesForItem } from './crafting.js';
+import { computeAstrolabeClue } from './stations.js';
+import { WAYPOINT_COLORS, addWaypoint, normalizeWaypoints } from './waypoints.js';
+import { t, localizedBlockName } from './i18n.js';
+
+const $ = (id) => document.getElementById(id);
+
+export function createActions(state, settings, systems, callbacks) {
+  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, glider, resonance, hud, workerPool } = systems;
+  const tr = (k, vars) => t(settings.language, k, vars);
+  const bName = (id) => localizedBlockName(id, settings.language);
+
+  function triggerDeath(reason) {
+    state.dead = true;
+    state.modalMode = 'dead';
+    state.playing = false;
+    state.keys.clear();
+    state.mouseHeld = false;
+    hud.resetMining();
+    if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
+    $('deathReason').textContent = tr('deathNote', { reason });
+    $('deathOverlay').hidden = false;
+    callbacks.autosave?.(false);
+  }
+
+  function applyDamage(amount, reason) {
+    if (state.mode !== 'survival' || state.dead || amount <= 0) return;
+    state.health = Math.max(0, state.health - amount);
+    state.lastDamageAgo = 0;
+    state.regenAcc = 0;
+    hud.renderVitals();
+    if (state.health === 0) triggerDeath(reason);
+  }
+
+  function onWorldBlockChanged(wx, wy, wz, bVal) {
+    state.ready = false;
+    updateLightAround(state.world, wx, wy, wz);
+    workerPool.broadcast({ type: 'edit', dim: state.world.activeDim, x: wx, y: wy, z: wz, b: bVal });
+  }
+
+  function breakBlock(h) {
+    if (!blockOf(h.block).breakable) {
+      hud.show(tr('unbreakable', { name: bName(h.block) }));
+      return false;
+    }
+    const heldSlot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+    const harvested = state.mode !== 'survival' || canHarvest(h.block, heldSlot);
+    if (!harvested) hud.show(tr('tierTooLow', { name: bName(h.block) }));
+
+    const targets = [{ x: h.x, y: h.y, z: h.z, b: h.block }];
+    if (state.mode === 'survival' && heldSlot?.affixes?.includes('vein_mine')) {
+      const seen = new Set([`${h.x},${h.y},${h.z}`]);
+      for (let i = 0; i < targets.length && targets.length < 8; i++) {
+        const cur = targets[i];
+        for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+          const nx = cur.x + dx, ny = cur.y + dy, nz = cur.z + dz;
+          const vk = `${nx},${ny},${nz}`;
+          if (seen.has(vk)) continue;
+          seen.add(vk);
+          if (state.world.get(nx, ny, nz) === h.block) targets.push({ x: nx, y: ny, z: nz, b: h.block });
+        }
+      }
+    }
+
+    let anyBroke = false;
+    const activeDim = state.world.activeDim;
+    for (const tb of targets) {
+      const ent = state.world.blockEntities.get(activeDim, tb.x, tb.y, tb.z);
+      if (!state.world.set(tb.x, tb.y, tb.z, B.Air)) {
+        if (!anyBroke) hud.show(tr('editLimit'));
+        break;
+      }
+      anyBroke = true;
+      onWorldBlockChanged(tb.x, tb.y, tb.z, B.Air);
+      if (ent) {
+        const contained = [];
+        if (ent.type === 'chest' && Array.isArray(ent.slots)) {
+          for (const cs of ent.slots) if (cs && cs.id && cs.count > 0) contained.push(cs);
+        } else if (ent.type === 'kiln') {
+          for (const ks of [ent.input, ent.fuel, ent.output]) if (ks && ks.id && ks.count > 0) contained.push(ks);
+        }
+        if (state.mode === 'survival') {
+          for (const cs of contained) {
+            if (settings.directPickup) {
+              const rem = addItem(state.inventory, cs.id, cs.count, cs);
+              if (rem > 0) entities.spawnDrop(cs.id, rem, tb.x + 0.5, tb.y + 0.45, tb.z + 0.5, cs);
+            } else {
+              entities.spawnDrop(cs.id, cs.count, tb.x + 0.5, tb.y + 0.45, tb.z + 0.5, cs);
+            }
+          }
+        }
+        state.world.blockEntities.delete(activeDim, tb.x, tb.y, tb.z);
+      }
+      falling.checkSupport(state.world, tb.x, tb.y + 1, tb.z, onWorldBlockChanged);
+      falling.triggerCaveCollapse(state.world, tb.x, tb.y, tb.z, settings.looseCaveCeiling);
+      fluid.scheduleAround(tb.x, tb.y, tb.z);
+
+      const drop = blockOf(tb.b).drop;
+      if (state.mode === 'survival' && harvested && drop > 0) {
+        if (settings.directPickup) {
+          const rem = addItem(state.inventory, drop, 1);
+          if (rem > 0) entities.spawnDrop(drop, rem, tb.x + 0.5, tb.y + 0.4, tb.z + 0.5);
+        } else {
+          entities.spawnDrop(drop, 1, tb.x + 0.5, tb.y + 0.4, tb.z + 0.5);
+        }
+        const unlocked = unlockRecipesForItem(state.discoveredRecipes, drop);
+        if (!settings.showAllRecipes && unlocked.length > 0) {
+          hud.show(tr('blueprintFound', { name: bName(unlocked[0].out[0]) }));
+        }
+      }
+    }
+    if (!anyBroke) return false;
+    audio.playBreak(h.block);
+    particles.spawnBreak(h.x, h.y, h.z, h.block);
+    minimap.reset();
+    if (state.mode === 'survival') {
+      if (heldSlot) state.inventory[state.selected - 1] = damageTool(heldSlot, targets.length);
+      hud.renderHotbar();
+    }
+    return true;
+  }
+
+  function travelToDimension(targetDim, targetX = null, targetZ = null, customNotice = null, skipPad = false, targetY = null) {
+    const dest = DIMENSION_IDS.includes(targetDim) ? targetDim : 'overworld';
+    const flash = $('portalFlash');
+    if (flash) {
+      flash.hidden = false;
+      flash.classList.add('on');
+      setTimeout(() => { flash.classList.remove('on'); setTimeout(() => { flash.hidden = true; }, 450); }, 220);
+    }
+    for (const k of state.world.chunks.keys()) renderer.remove(k);
+    state.world.setDimension(dest);
+    if (!workerPool.count) {
+      for (const k of state.world.chunks.keys()) state.world.dirty.add(k);
+    }
+    const tx = targetX ?? Math.floor(state.player.pos.x);
+    const tz = targetZ ?? Math.floor(state.player.pos.z);
+    if (skipPad) {
+      state.player.pos = { x: tx, y: 196, z: tz };
+    } else if (Number.isFinite(targetY)) {
+      state.world.load(chunkCoord(tx), chunkCoord(tz));
+      state.player.pos = { x: tx, y: targetY, z: tz };
+      while (collides(state.world, state.player.pos) && state.player.pos.y < HEIGHT + 1) state.player.pos.y++;
+      state.player.vy = 0;
+    } else {
+      const land = findSafeDimLanding(state.world, dest, tx, tz);
+      state.player.pos = { x: land.x, y: land.y, z: land.z };
+      state.player.vy = 0;
+    }
+    state.player.fallStartY = state.player.pos.y;
+    particles.clear();
+    wildlife.reset();
+    falling.clear();
+    fluid.clear();
+    entities.clear();
+    glider.reset();
+    resonance.clear();
+    minimap.reset();
+    state.targetKey = '';
+    state.lastCompassText = '';
+    state.ready = false;
+    workerPool.syncReset();
+    workerPool.updateTargets();
+    hud.updateCompassAndTarget();
+    audio.playPlace(B.GlowCrystal);
+    hud.show(customNotice || tr('dimArrivedNotice', { dim: tr(`dim_${dest}`) }));
+    return dest;
+  }
+
+  function placeBlock() {
+    const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+    const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
+    const heldItem = heldId >= 1000 ? itemOf(heldId) : null;
+
+    if (heldItem && (heldItem.key === 'FlareOrb' || heldItem.key === 'ResonanceStaff' || heldItem.key === 'RecurveBow')) {
+      const kind = heldItem.key === 'FlareOrb' ? 'flare' : heldItem.key === 'ResonanceStaff' ? 'bolt' : 'arrow';
+      if (state.mode === 'creative' || kind !== 'arrow' || consumeItems(state.inventory, [[1046, 1]])) {
+        entities.spawnProjectile(kind, state.player.eye(), state.player.direction(), kind === 'bolt' ? 28 : 20);
+        if (state.mode === 'survival' && kind === 'flare') {
+          removeItem(state.inventory, state.selected - 1, 1);
+          hud.renderHotbar();
+        }
+        audio.playPlace(B.GlowCrystal);
+        return true;
+      }
+    }
+
+    if (heldItem && (heldItem.key === 'AetherGateKey' || heldItem.key === 'PyroGateKey' || heldItem.key === 'AstralGateKey')) {
+      const targetDim = heldItem.key === 'AetherGateKey' ? 'aetheris' : heldItem.key === 'PyroGateKey' ? 'pyroclasm' : 'astral_rift';
+      const nextDim = state.world.activeDim === targetDim ? 'overworld' : targetDim;
+      if (state.mode === 'survival') {
+        removeItem(state.inventory, state.selected - 1, 1);
+        hud.renderHotbar();
+      }
+      travelToDimension(nextDim);
+      return true;
+    }
+
+    if (heldItem && (heldItem.key === 'HomeRecallScroll' || heldItem.key === 'AstrolabeMapScroll')) {
+      if (heldItem.key === 'HomeRecallScroll') {
+        const spawnDim = state.spawn?.dim || 'overworld';
+        if (state.world.activeDim !== spawnDim) {
+          travelToDimension(spawnDim, state.spawn.x, state.spawn.z, null, false, state.spawn.y);
+        } else {
+          state.world.load(chunkCoord(state.spawn.x), chunkCoord(state.spawn.z));
+          state.player.pos = { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z };
+          while (collides(state.world, state.player.pos) && state.player.pos.y < HEIGHT + 1) state.player.pos.y++;
+          state.player.vy = 0;
+          state.player.fallStartY = null;
+          workerPool.updateTargets();
+        }
+      } else {
+        const clue = computeAstrolabeClue(state.player.pos, state.world.seed, settings.language);
+        state.waypoints = addWaypoint(state.waypoints, {
+          name: clue.name,
+          x: clue.x,
+          y: clue.y,
+          z: clue.z,
+          color: WAYPOINT_COLORS[2] || '#8ad8ff',
+          dim: state.world.activeDim,
+        });
+        minimap.reset();
+        hud.show(tr('astrolabePinned', { name: clue.name, x: clue.x, z: clue.z }));
+      }
+      if (state.mode === 'survival') {
+        removeItem(state.inventory, state.selected - 1, 1);
+        hud.renderHotbar();
+        hud.renderVitals();
+      }
+      audio.playSplash();
+      return true;
+    }
+
+    if (heldItem && heldItem.key === 'CaveSightElixir') {
+      state.nightVisionUntil = performance.now() / 1000 + 180;
+      if (state.mode === 'survival') {
+        removeItem(state.inventory, state.selected - 1, 1);
+        hud.renderHotbar();
+      }
+      audio.playSplash();
+      hud.show(tr('caveSightOn'));
+      return true;
+    }
+
+    if (heldItem && heldItem.key === 'FeatherDew') {
+      state.featherFallUntil = performance.now() / 1000 + 180;
+      if (state.mode === 'survival') {
+        removeItem(state.inventory, state.selected - 1, 1);
+        hud.renderHotbar();
+      }
+      audio.playSplash();
+      hud.show(tr('featherDewOn'));
+      return true;
+    }
+
+    if (heldItem && state.mode === 'survival' && (heldItem.food || heldItem.heal || heldItem.heatBuff || heldItem.coldBuff)) {
+      if (heldItem.food) state.hunger = Math.min(20, (state.hunger ?? 20) + heldItem.food);
+      if (heldItem.heal) state.health = Math.min(20, state.health + heldItem.heal);
+      if (heldItem.heatBuff) state.temperature = Math.max(40, (state.temperature ?? 50) - heldItem.heatBuff);
+      if (heldItem.coldBuff) state.temperature = Math.min(60, (state.temperature ?? 50) + heldItem.coldBuff);
+      removeItem(state.inventory, state.selected - 1, 1);
+      audio.playSplash();
+      hud.renderHotbar();
+      hud.renderVitals();
+      return true;
+    }
+
+    state.hit = ray(state.world, state.player.eye(), state.player.direction());
+    if (!state.hit) return false;
+
+    const hitInfo = blockOf(state.hit.block);
+    if (hitInfo.station === 'prism') {
+      const nextMode = ((state.world.getMeta(state.hit.x, state.hit.y, state.hit.z) & 3) + 1) & 3;
+      state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, nextMode);
+      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: nextMode });
+      hud.show(['OR', 'AND', 'NOT', 'PULSE'][nextMode]);
+      audio.playPlace(B.GlowCrystal);
+      return true;
+    }
+    if (hitInfo.station === 'door' || hitInfo.station === 'trapdoor') {
+      const m = state.world.getMeta(state.hit.x, state.hit.y, state.hit.z);
+      state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, m ^ 4);
+      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: m ^ 4 });
+      state.ready = false;
+      audio.playPlace(state.hit.block);
+      return true;
+    }
+    if (hitInfo.station === 'bed') {
+      state.spawn = { x: state.hit.x + 0.5, y: state.hit.y + 0.6, z: state.hit.z + 0.5, dim: state.world.activeDim };
+      const isNight = state.worldTime > 0.52 || state.worldTime < 0.05;
+      if (isNight) {
+        state.worldTime = 0.22;
+        state.health = Math.min(20, state.health + 4);
+        hud.show(tr('bedSaved'));
+      } else {
+        hud.show(tr('bedSpawnOnly'));
+      }
+      hud.renderVitals();
+      return true;
+    }
+    if (hitInfo.station) {
+      hud.openInventory({ kind: hitInfo.station, x: state.hit.x, y: state.hit.y, z: state.hit.z });
+      return true;
+    }
+
+    const p = state.hit.prev;
+    if (overlaps(state.player.pos, p.x, p.y, p.z)) {
+      hud.show(tr('cantPlaceSelf'));
+      return false;
+    }
+    const b = state.world.get(p.x, p.y, p.z);
+    if (b !== B.Air && b !== B.Water && b !== B.Lava && b !== B.HotSpring) return false;
+
+    const blkId = isBlockId(heldId) ? heldId : 0;
+    if (!blkId) return false;
+    if (getDimension(state.world.activeDim).vaporizeWater && (blkId === B.Water || blkId === B.HotSpring)) {
+      particles.spawnSteam(p.x + 0.5, p.y + 0.5, p.z + 0.5, 4);
+      audio.playSplash();
+      hud.show(tr('dimPyroWaterNotice'));
+      return false;
+    }
+
+    const ok = state.world.set(p.x, p.y, p.z, blkId);
+    if (!ok) {
+      hud.show(tr('editLimit'));
+      return false;
+    }
+    const blkShape = blockShape(blkId);
+    if (blkShape === 'stairs' || blkShape === 'door') {
+      const dir = Math.floor(((-state.player.yaw * 2 / Math.PI) % 4 + 4) % 4) & 3;
+      state.world.setMeta(p.x, p.y, p.z, dir);
+      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: dir });
+    } else if (blkShape === 'slab') {
+      const topHalf = p.y < state.hit.y || (p.y === state.hit.y && state.player.pitch > 0.15);
+      if (topHalf) {
+        state.world.setMeta(p.x, p.y, p.z, 1);
+        workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: 1 });
+      }
+    }
+    onWorldBlockChanged(p.x, p.y, p.z, blkId);
+    falling.checkSupport(state.world, p.x, p.y, p.z, onWorldBlockChanged);
+    fluid.scheduleAround(p.x, p.y, p.z);
+    audio.playPlace(blkId);
+    if (b === B.Water || blkId === B.Water) particles.spawnSplash(p.x + 0.5, p.y + 0.9, p.z + 0.5);
+    minimap.reset();
+    if (state.mode === 'survival') {
+      removeItem(state.inventory, state.selected - 1, 1);
+      hud.renderHotbar();
+    }
+    return true;
+  }
+
+  function resetWorld(s) {
+    for (const k of state.world.chunks.keys()) renderer.remove(k);
+    state.world = new World(seedOf(s));
+    state.player = new Player();
+    const sp = findSpawn(state.world.seed);
+    state.world.load(chunkCoord(sp.x), chunkCoord(sp.z));
+    state.player.pos = { x: sp.x + .5, y: sp.y, z: sp.z + .5 };
+    while (collides(state.world, state.player.pos) && state.player.pos.y < HEIGHT + 1) state.player.pos.y++;
+    state.spawn = { ...state.player.pos, dim: 'overworld' };
+    state.player.pitch = -.08;
+    let best = Infinity;
+    state.player.yaw = .72;
+    for (let j = 0; j < 16; j++) {
+      const angle = j * Math.PI / 8;
+      const h = elevation(sp.x - Math.round(22 * Math.sin(angle)), sp.z - Math.round(22 * Math.cos(angle)), state.world.seed);
+      if (h < best) {
+        best = h;
+        state.player.yaw = angle;
+      }
+    }
+    state.targetKey = '';
+    state.lastCompassText = '';
+    state.ready = false;
+    state.acc = 0;
+    state.hit = null;
+    state.preview = true;
+    state.dead = false;
+    state.modalMode = null;
+    state.health = 20;
+    state.hunger = 20;
+    state.temperature = 50;
+    state.equipment = { head: null, chest: null, legs: null, feet: null, acc1: null, acc2: null };
+    state.discoveredRecipes = new Set();
+    state.oxygen = 10;
+    state.lastDamageAgo = 99;
+    state.drownAcc = 0;
+    state.regenAcc = 0;
+    state.wasInWater = false;
+    state.waypoints = [];
+    state.dayCount = 0;
+    state.nightVisionUntil = 0;
+    state.featherFallUntil = 0;
+    particles.clear();
+    wildlife.reset();
+    falling.clear();
+    fluid.clear();
+    entities.clear();
+    glider.reset();
+    resonance.clear();
+    weather.reset(state.world.seed, state.worldTime, 0);
+    minimap.reset();
+    hud.resetMining();
+    workerPool.syncReset();
+    workerPool.updateTargets();
+  }
+
+  function applyLoadedWorld(data) {
+    for (const k of state.world.chunks.keys()) renderer.remove(k);
+    state.world = World.fromSave(data);
+    state.player = new Player();
+    state.player.pos = { x: data.player.x, y: data.player.y, z: data.player.z };
+    state.player.yaw = data.player.yaw;
+    state.player.pitch = data.player.pitch;
+    state.currentWorldId = data.id;
+    state.currentWorldName = data.name;
+    state.currentSeedText = data.seedText;
+    state.worldCreated = data.created;
+    state.worldTime = data.time;
+    state.dayCount = Math.max(0, Math.floor(data.dayCount ?? 0));
+    state.nightVisionUntil = 0;
+    state.featherFallUntil = 0;
+    state.mode = data.mode === 'survival' ? 'survival' : 'creative';
+    state.health = (data.health ?? 20) <= 0 ? 20 : (data.health ?? 20);
+    state.hunger = data.hunger ?? 20;
+    state.temperature = data.temperature ?? 50;
+    state.survivalDifficulty = data.survivalDifficulty === 'full' ? 'full' : settings.survivalDifficulty;
+    state.discoveredRecipes = new Set(Array.isArray(data.discoveredRecipes) ? data.discoveredRecipes : []);
+    state.oxygen = 10;
+    state.lastDamageAgo = 99;
+    state.drownAcc = 0;
+    state.regenAcc = 0;
+    state.wasInWater = false;
+    state.dead = false;
+    state.modalMode = null;
+    state.waypoints = normalizeWaypoints(data.waypoints);
+    particles.clear();
+    wildlife.reset();
+    falling.clear();
+    fluid.clear();
+    entities.clear();
+    glider.reset();
+    resonance.clear();
+    weather.reset(state.world.seed, state.worldTime, state.dayCount);
+    minimap.reset();
+    $('deathOverlay').hidden = true;
+    state.spawn = data.spawn
+      ? { x: data.spawn.x, y: data.spawn.y, z: data.spawn.z, dim: data.spawn.dim || 'overworld' }
+      : { x: data.player.x, y: data.player.y, z: data.player.z, dim: data.activeDim || 'overworld' };
+    state.targetKey = '';
+    state.lastCompassText = '';
+    state.ready = false;
+    state.acc = 0;
+    state.hit = null;
+    state.preview = true;
+    state.started = true;
+    workerPool.syncReset();
+    workerPool.updateTargets();
+  }
+
+  function respawn() {
+    state.health = 20;
+    state.hunger = 20;
+    state.temperature = 50;
+    state.oxygen = 10;
+    state.lastDamageAgo = 99;
+    state.drownAcc = 0;
+    state.regenAcc = 0;
+    state.wasInWater = false;
+    state.dead = false;
+    state.modalMode = null;
+    particles.clear();
+    wildlife.reset();
+    falling.clear();
+    fluid.clear();
+    entities.clear();
+    glider.reset();
+    resonance.clear();
+    weather.reset(state.world.seed, state.worldTime);
+    minimap.reset();
+    $('deathOverlay').hidden = true;
+    const spawnDim = state.spawn?.dim || 'overworld';
+    if (spawnDim !== state.world.activeDim) {
+      travelToDimension(spawnDim, state.spawn.x, state.spawn.z, tr('respawnBtn'), false, state.spawn.y);
+    }
+    state.world.load(chunkCoord(state.spawn.x), chunkCoord(state.spawn.z));
+    state.player.pos = { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z };
+    while (collides(state.world, state.player.pos) && state.player.pos.y < HEIGHT + 1) state.player.pos.y++;
+    state.player.vy = 0;
+    state.player.fallStartY = null;
+    workerPool.updateTargets();
+    hud.renderVitals();
+    callbacks.autosave?.(false);
+    callbacks.enterPlay?.(true);
+  }
+
+  return {
+    applyDamage,
+    triggerDeath,
+    onWorldBlockChanged,
+    breakBlock,
+    placeBlock,
+    travelToDimension,
+    resetWorld,
+    applyLoadedWorld,
+    respawn,
+  };
+}

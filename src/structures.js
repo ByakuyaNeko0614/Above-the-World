@@ -4,6 +4,7 @@ import { hash } from './noise.js';
 import { generateChestLoot } from './loot.js';
 
 export const REGION_CHUNKS = 12;
+export const DIM_REGION_CHUNKS = 14;
 
 function getRegionAnchor(rx, rz, seed, sampleColFn) {
   const h = hash(rx, rz, seed ^ 0x4f1bbcdc);
@@ -278,4 +279,164 @@ export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
   }
 
   return chests;
+}
+
+export function stampDimensionStructures(dimId, cx, cz, baseSeed, blocks) {
+  const rx = Math.floor(cx / DIM_REGION_CHUNKS);
+  const rz = Math.floor(cz / DIM_REGION_CHUNKS);
+  const ox = cx * SIZE, oz = cz * SIZE;
+  const chests = [];
+  const bossAltars = [];
+  const maxY = dimId === 'pyroclasm' ? 126 : HEIGHT - 2;
+
+  const put = (wx, wy, wz, b) => {
+    if (wy <= 1 || wy >= maxY) return;
+    if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
+    blocks[index(wx - ox, wy, wz - oz)] = b;
+  };
+
+  const addChest = (wx, wy, wz, tier, biome) => {
+    if (wy <= 1 || wy >= maxY) return;
+    if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
+    put(wx, wy, wz, B.Chest);
+    chests.push({ x: wx, y: wy, z: wz, slots: generateChestLoot(tier, biome, baseSeed, wx, wy, wz) });
+  };
+
+  const addAltar = (wx, wy, wz, bossId) => {
+    if (wy <= 1 || wy >= maxY) return;
+    if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
+    put(wx, wy, wz, B.BossAltar);
+    bossAltars.push({ x: wx, y: wy, z: wz, bossId });
+  };
+
+  const dimSalt = dimId === 'aetheris' ? 0x2f1a7b3d : dimId === 'pyroclasm' ? 0x6b41c895 : 0x9e74b521;
+  const s = (baseSeed ^ dimSalt) >>> 0;
+
+  // 14×14 區域網格主建築錨點（嚴格位於 [3..10] 內圈，跨界區域約 0.5%–1% 寶箱率）
+  const acx = rx * DIM_REGION_CHUNKS + 3 + Math.floor(hash(rx, rz, s ^ 0x1234) * 8);
+  const acz = rz * DIM_REGION_CHUNKS + 3 + Math.floor(hash(rx, rz, s ^ 0x2345) * 8);
+  const ax = acx * SIZE + 8;
+  const az = acz * SIZE + 8;
+
+  // 同區域次要 Boss 競技場錨點（[3..10] 內錯開）
+  const bcx = rx * DIM_REGION_CHUNKS + 3 + ((acx - rx * DIM_REGION_CHUNKS + 4) % 8);
+  const bcz = rz * DIM_REGION_CHUNKS + 3 + ((acz - rz * DIM_REGION_CHUNKS + 4) % 8);
+  const bx = bcx * SIZE + 8;
+  const bz = bcz * SIZE + 8;
+
+  if (dimId === 'aetheris') {
+    // 1. 天穹聖殿地城（含 SkyBlossom、柱列與單一高階寶箱）
+    if (Math.abs(ox + 8 - ax) <= 18 && Math.abs(oz + 8 - az) <= 18) {
+      const ay = 94;
+      for (let dz = -5; dz <= 5; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 28) continue;
+          put(ax + dx, ay, az + dz, d2 < 9 ? B.FloatStone : B.AetherStone);
+          for (let h = 1; h <= 6; h++) put(ax + dx, ay + h, az + dz, B.Air);
+          if (Math.abs(dx) === 4 && Math.abs(dz) === 4) {
+            for (let p = 1; p <= 4; p++) put(ax + dx, ay + p, az + dz, B.BasaltPillar);
+            put(ax + dx, ay + 5, az + dz, B.Lantern);
+          } else if (d2 >= 16 && d2 <= 21 && ((dx + dz) & 3) === 0) {
+            put(ax + dx, ay + 1, az + dz, B.SkyBlossom);
+          }
+        }
+      }
+      put(ax, ay + 1, az - 2, B.StarMonument);
+      addChest(ax, ay + 1, az + 2, 3, 'wind_spires');
+    }
+
+    // 2. 雲穹風主競技場（BossAltar）
+    if (Math.abs(ox + 8 - bx) <= 20 && Math.abs(oz + 8 - bz) <= 20) {
+      const by = 102;
+      for (let dz = -7; dz <= 7; dz++) {
+        for (let dx = -7; dx <= 7; dx++) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 50) continue;
+          put(bx + dx, by, bz + dz, d2 > 36 ? B.FloatStone : B.AetherStone);
+          for (let h = 1; h <= 7; h++) put(bx + dx, by + h, bz + dz, B.Air);
+          if (d2 >= 36 && d2 <= 45 && (Math.abs(dx) === 5 || Math.abs(dz) === 5)) {
+            for (let p = 1; p <= 4; p++) put(bx + dx, by + p, bz + dz, B.BasaltPillar);
+            put(bx + dx, by + 5, bz + dz, B.GlowCrystal);
+          }
+        }
+      }
+      addAltar(bx, by + 1, bz, 'aether_archon');
+    }
+  } else if (dimId === 'pyroclasm') {
+    // 1. 熾核鍛造聖殿（ObsidianBrick + Kiln + 單一寶箱）
+    if (Math.abs(ox + 8 - ax) <= 18 && Math.abs(oz + 8 - az) <= 18) {
+      const ay = 50;
+      for (let dz = -5; dz <= 5; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+          const wall = Math.abs(dx) === 5 || Math.abs(dz) === 5;
+          put(ax + dx, ay, az + dz, B.ObsidianBrick);
+          put(ax + dx, ay - 1, az + dz, B.Obsidian);
+          for (let h = 1; h <= 5; h++) {
+            const isDoor = h <= 3 && dx === 0 && Math.abs(dz) === 5;
+            if (h === 5) put(ax + dx, ay + h, az + dz, B.ObsidianBrick);
+            else if (wall && !isDoor) put(ax + dx, ay + h, az + dz, (Math.abs(dx) === 5 && Math.abs(dz) === 5) ? B.BasaltHex : B.ObsidianBrick);
+            else put(ax + dx, ay + h, az + dz, B.Air);
+          }
+        }
+      }
+      put(ax - 3, ay + 1, az - 3, B.Kiln);
+      put(ax + 3, ay + 1, az - 3, B.Torch);
+      put(ax - 3, ay + 1, az + 3, B.Torch);
+      addChest(ax, ay + 1, az, 4, 'badlands');
+    }
+
+    // 2. 黑曜鍛庫競技場（Obsidian + HotSpring 冷卻槽 + BossAltar）
+    if (Math.abs(ox + 8 - bx) <= 20 && Math.abs(oz + 8 - bz) <= 20) {
+      const by = 52;
+      for (let dz = -7; dz <= 7; dz++) {
+        for (let dx = -7; dx <= 7; dx++) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 50) continue;
+          const isHotPool = Math.abs(dx) >= 4 && Math.abs(dx) <= 5 && Math.abs(dz) >= 4 && Math.abs(dz) <= 5;
+          put(bx + dx, by - 1, bz + dz, B.Obsidian);
+          put(bx + dx, by, bz + dz, isHotPool ? B.HotSpring : B.ObsidianBrick);
+          for (let h = 1; h <= 7; h++) put(bx + dx, by + h, bz + dz, B.Air);
+          if (Math.abs(dx) === 6 && Math.abs(dz) === 0 || Math.abs(dz) === 6 && Math.abs(dx) === 0) {
+            for (let p = 1; p <= 4; p++) put(bx + dx, by + p, bz + dz, B.BasaltPillar);
+            put(bx + dx, by + 5, bz + dz, B.Lantern);
+          }
+        }
+      }
+      addAltar(bx, by + 1, bz, (Math.abs(rx + rz) & 1) ? 'obsidian_colossus' : 'ignis_forge_lord');
+    }
+  } else if (dimId === 'astral_rift') {
+    // 星淵樞紐神殿：中央平台 (BossAltar + 1 Chest + StarMonument) + 3 座懸浮共鳴錨塔
+    if (Math.abs(ox + 8 - ax) <= 24 && Math.abs(oz + 8 - az) <= 24) {
+      const ay = 90;
+      for (let dz = -6; dz <= 6; dz++) {
+        for (let dx = -6; dx <= 6; dx++) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 38) continue;
+          put(ax + dx, ay, az + dz, d2 > 24 ? B.ObsidianBrick : B.AstralStone);
+          for (let h = 1; h <= 7; h++) put(ax + dx, ay + h, az + dz, B.Air);
+        }
+      }
+      put(ax, ay + 1, az - 4, B.StarMonument);
+      addAltar(ax, ay + 1, az, 'astral_weaver');
+      addChest(ax + 3, ay + 1, az + 2, 4, 'luminescent_mycelia');
+
+      // 3 座外圍漂浮共鳴錨塔（需滑翔翼或鉤索登頂）
+      const anchors = [[11, 0], [-11, 6], [-11, -6]];
+      for (const [adx, adz] of anchors) {
+        const tx = ax + adx, tz = az + adz, ty = ay + 6;
+        for (let dz = -1; dz <= 1; dz++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            put(tx + dx, ty, tz + dz, B.ObsidianBrick);
+            for (let h = 1; h <= 4; h++) put(tx + dx, ty + h, tz + dz, B.Air);
+          }
+        }
+        put(tx, ty + 1, tz, B.AstralCrystalBlock);
+        put(tx, ty + 2, tz, B.ResonancePillar);
+        put(tx, ty + 3, tz, B.SeaLanternBlock);
+      }
+    }
+  }
+
+  return { chests, bossAltars };
 }

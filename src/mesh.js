@@ -6,7 +6,7 @@ import { unpackSky, unpackR, unpackG, unpackB, blockEmission } from './lighting.
 
 export const TILE = 16;
 export const ATLAS_COLS = 8;
-export const ATLAS_ROWS = 13;
+export const ATLAS_ROWS = 14;
 
 const AO_CURVE = [0.48, 0.66, 0.83, 1.0];
 
@@ -15,7 +15,7 @@ const ROTATE_ALL_FACES = new Set([
 ]);
 
 const SWAY_BLOCKS = new Set([
-  B.Leaves, B.SpruceLeaves, B.JungleLeaves, B.BirchLeaves, B.CherryLeaves, B.WildFlower, B.CrimsonLeaves,
+  B.Leaves, B.SpruceLeaves, B.JungleLeaves, B.BirchLeaves, B.CherryLeaves, B.WildFlower, B.CrimsonLeaves, B.SkyBlossom,
 ]);
 
 // CCW as viewed from the exterior; four vertices per visible face.

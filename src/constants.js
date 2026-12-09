@@ -93,6 +93,11 @@ export const B = Object.freeze({
   AstralStone: 82,
   AstraliteOre: 83,
   DimensionPortal: 84,
+  BossAltar: 85,
+  StarMonument: 86,
+  SkyBlossom: 87,
+  ObsidianBrick: 88,
+  AstralCrystalBlock: 89,
 });
 
 export const key = (x, z) => `${x},${z}`;

@@ -44,6 +44,7 @@ export function materialOf(blockId) {
     case B.SeaLanternBlock:
     case B.AmberBlock:
     case B.DimensionPortal:
+    case B.AstralCrystalBlock:
       return 'glass';
     case B.AetherGrass:
       return 'dirt';
@@ -64,6 +65,7 @@ export function materialOf(blockId) {
     case B.BirchLeaves:
     case B.CherryLeaves:
     case B.WildFlower:
+    case B.SkyBlossom:
       return 'leaves';
     case B.Snow:
       return 'snow';

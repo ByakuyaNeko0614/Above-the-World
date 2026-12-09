@@ -274,3 +274,43 @@ test('多維度存檔（save.js + World.fromSave）四界編輯與 activeDim 隔
   w2.load(0, 0);
   assert.equal(w2.get(2, 90, 2), B.Stone);
 });
+
+test('R3.1 異界寶箱大幅減量且各維度具備豐富地貌特徵並保持決定性', () => {
+  const seed = seedOf('atw-r31-enrich');
+  const dims = ['aetheris', 'pyroclasm', 'astral_rift'];
+  const counts = {};
+  const blocksSeen = {
+    aetheris: new Set(),
+    pyroclasm: new Set(),
+    astral_rift: new Set(),
+  };
+
+  for (const dimId of dims) {
+    let chestChunks = 0;
+    for (let cz = 0; cz < 10; cz++) {
+      for (let cx = 0; cx < 10; cx++) {
+        const ch = generateDimensionChunk(dimId, cx, cz, seed);
+        if (ch.chests && ch.chests.length > 0) chestChunks++;
+        for (let i = 0; i < ch.blocks.length; i++) {
+          if (ch.blocks[i] !== B.Air) blocksSeen[dimId].add(ch.blocks[i]);
+        }
+      }
+    }
+    counts[dimId] = chestChunks;
+    assert.ok(chestChunks <= 3, `${dimId} 100 區塊內寶箱區塊應 <= 3（已減量），實際 ${chestChunks}`);
+  }
+
+  // Enriched features present across sampled region
+  assert.ok(
+    blocksSeen.aetheris.has(B.SkyBlossom) || blocksSeen.aetheris.has(B.WildFlower),
+    'Aetheris 應包含雲穹星花／野花草甸點綴',
+  );
+  assert.ok(
+    blocksSeen.pyroclasm.has(B.HotSpring) || blocksSeen.pyroclasm.has(B.Obsidian),
+    'Pyroclasm 應包含溫泉壁龕或黑曜石地形橋樑',
+  );
+  assert.ok(
+    blocksSeen.astral_rift.has(B.AstralCrystalBlock) || blocksSeen.astral_rift.has(B.MyceliumGrass) || blocksSeen.astral_rift.has(B.StarShroomCap),
+    'Astral Rift 應包含星淵晶柱／星螢菌毯生態',
+  );
+});

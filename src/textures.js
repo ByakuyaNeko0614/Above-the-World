@@ -643,6 +643,78 @@ function paintTilePixel(t, u, v, pack, resolution) {
     }
   }
 
+  // Phase 19：Boss 祭壇、星界紀念碑、雲穹星花、黑曜磚、星淵晶柱 (100..104)
+  if (t === 100) {
+    // 召喚星壇：玄石祭台＋紫金星紋光環
+    const radial = Math.hypot(u - 0.5, v - 0.5);
+    const sigil = Math.abs(radial - 0.30) < 0.055 || (Math.abs(u - 0.5) < 0.045 && radial < 0.34) || (Math.abs(v - 0.5) < 0.045 && radial < 0.34);
+    if (sigil) {
+      r = 216; g = 166; b = 252;
+      er = 195 * emStrength; eg = 118 * emStrength; eb = 248 * emStrength;
+      rough = 42; spec = 230;
+    } else if (isBorder) {
+      delta = -16 * bevel;
+    }
+  }
+  if (t === 101) {
+    // 星界紀念碑：星輝銘刻白金玉碑
+    const obeliskBand = Math.abs(u - 0.5) < 0.14 && v > 0.14 && v < 0.86;
+    const rune = obeliskBand && (Math.abs(((v * 5) % 1) - 0.5) < 0.16 || Math.hypot(u - 0.5, v - 0.3) < 0.08);
+    if (rune) {
+      r = 152; g = 248; b = 238;
+      er = 136 * emStrength; eg = 228 * emStrength; eb = 238 * emStrength;
+      rough = 36; spec = 235;
+    } else {
+      delta = (smoothNoise2(u, v, 1011, 5) - 0.5) * 14 + (isBorder ? -12 : 0);
+      rough = 85; spec = 160;
+    }
+  }
+  if (t === 102) {
+    // 雲穹星花：青白發光星瓣交叉植物
+    const dx = u - 0.5, dy = v - 0.32;
+    const petal = Math.hypot(dx, dy) < 0.21 || (Math.abs(dx) < 0.28 && Math.abs(dy) < 0.07) || (Math.abs(dy) < 0.28 && Math.abs(dx) < 0.07);
+    const stem = Math.abs(u - 0.5) < 0.065 && v >= 0.40 && v < 0.96;
+    const leaf = v > 0.60 && v < 0.76 && Math.abs(u - 0.5) < 0.22;
+    if (!petal && !stem && !leaf) alpha = 0;
+    else if (stem || leaf) { r = 74; g = 164; b = 136; }
+    else if (Math.hypot(dx, dy) < 0.09) {
+      r = 250; g = 226; b = 148;
+      er = 188 * emStrength; eg = 168 * emStrength; eb = 92 * emStrength;
+    } else {
+      r = 152; g = 238; b = 252;
+      er = 92 * emStrength; eg = 188 * emStrength; eb = 224 * emStrength;
+    }
+  }
+  if (t === 103) {
+    // 黑曜磚：錯縫黑曜琉璃砌塊＋淡紫晶灰漿
+    const row = Math.floor(v * 4);
+    const stagger = (row & 1) * 0.5;
+    const mortar = (v * 4) % 1 < 0.12 || ((u * 2 + stagger) % 1) < 0.07;
+    if (mortar) {
+      r = 92; g = 74; b = 124;
+      delta = -8;
+      height = 88;
+    } else {
+      delta = (nLow - 0.5) * 12 + ((u + v) > 1.2 && (u + v) < 1.32 ? 14 : 0);
+      height = 175;
+    }
+    rough = 48; spec = 205;
+  }
+  if (t === 104) {
+    // 星淵晶柱：稜面紫藍晶體與內核發光晶脈
+    const radial = Math.hypot(u - 0.5, v - 0.5);
+    const rib = Math.abs(u - 0.5) < 0.10 || Math.abs(Math.abs(u - 0.5) - Math.abs(v - 0.5)) < 0.06;
+    if (radial < 0.22 || rib) {
+      r = 186; g = 146; b = 252;
+      er = 148 * emStrength; eg = 96 * emStrength; eb = 236 * emStrength;
+      delta = 14;
+    } else {
+      delta = (nLow - 0.5) * 18 - 8;
+      er = 54 * emStrength; eg = 32 * emStrength; eb = 96 * emStrength;
+    }
+    rough = 34; spec = 240; height = 220;
+  }
+
   return {
     r: clamp(r + delta),
     g: clamp(g + delta),

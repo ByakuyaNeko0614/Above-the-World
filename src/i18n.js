@@ -88,6 +88,11 @@ const EN_BLOCKS = {
   AstralStone: 'Astral Stone',
   AstraliteOre: 'Astralite Ore',
   DimensionPortal: 'Dimension Gate',
+  BossAltar: 'Boss Altar',
+  StarMonument: 'Starlight Monument',
+  SkyBlossom: 'Sky Blossom',
+  ObsidianBrick: 'Obsidian Bricks',
+  AstralCrystalBlock: 'Astral Crystal',
 };
 
 const EN_RECIPES = {

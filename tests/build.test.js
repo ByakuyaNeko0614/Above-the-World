@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bundle, buildHtml } from '../tools/build.mjs';
+import { BLOCKS } from '../src/blocks.js';
+import { ATLAS_ROWS } from '../src/mesh.js';
 
 test('bundle 拓撲順序正確且語法有效', () => {
   const { js, order } = bundle();
@@ -32,4 +34,10 @@ test('buildHtml 產出完整單檔且不含 type="module"', () => {
   assert.ok(html.includes('v2.0'));
   assert.ok(!html.includes('https://fonts.googleapis') && !html.includes('https://fonts.gstatic'));
   assert.ok(!/https?:\/\/cdn\./i.test(html), '離線單檔不得包含外部 CDN 連結');
+  assert.ok(BLOCKS.length >= 90, '應包含 Phase 19 新增方塊 ID 85..89');
+  assert.ok(ATLAS_ROWS >= 14, `ATLAS_ROWS 應 >= 14，實際 ${ATLAS_ROWS}`);
+  const mBundle = bundle('models.js');
+  assert.equal(mBundle.order.at(-1), 'models.js');
+  const aiBundle = bundle('ai.js');
+  assert.equal(aiBundle.order.at(-1), 'ai.js');
 });

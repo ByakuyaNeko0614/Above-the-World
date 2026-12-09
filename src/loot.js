@@ -60,6 +60,15 @@ export function generateChestLoot(tier = 1, biome = 'plains', seed = 0, wx = 0, 
   } else if (biome === 'amber_canopy') {
     const empty = slots.findIndex(s => s === null);
     if (empty >= 0) slots[empty] = { id: B.AmberBlock, count: 2 };
+  } else if (biome === 'wind_spires') {
+    const empty = slots.findIndex(s => s === null);
+    if (empty >= 0) slots[empty] = { id: B.SkyBlossom, count: 3 };
+  } else if (biome === 'badlands') {
+    const empty = slots.findIndex(s => s === null);
+    if (empty >= 0) slots[empty] = { id: B.ObsidianBrick, count: 4 };
+  } else if (biome === 'luminescent_mycelia') {
+    const empty = slots.findIndex(s => s === null);
+    if (empty >= 0) slots[empty] = { id: B.AstralCrystalBlock, count: 2 };
   }
 
   return slots;

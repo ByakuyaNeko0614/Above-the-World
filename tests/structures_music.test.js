@@ -6,7 +6,7 @@ import { itemOf } from '../src/items.js';
 import { seedOf } from '../src/noise.js';
 import { World } from '../src/world.js';
 import { generate, sampleColumn } from '../src/worldgen.js';
-import { REGION_CHUNKS, findNearestStructure } from '../src/structures.js';
+import { REGION_CHUNKS, DIM_REGION_CHUNKS, findNearestStructure, stampDimensionStructures } from '../src/structures.js';
 import { generateChestLoot } from '../src/loot.js';
 import { MusicEngine } from '../src/music.js';
 
@@ -144,4 +144,20 @@ test('MusicEngine 依高度／水域／天候／晝夜偵測心情且在 Node �
   const lx = clue.x - clueChunk.cx * SIZE, lz = clue.z - clueChunk.cz * SIZE;
   const centerBlock = clueChunk.blocks[lx + (lz << 4) + (clue.y << 8)];
   assert.notEqual(centerBlock, B.Air, `findNearestStructure(${clue.type}) 中心應包含實際結構方塊`);
+});
+
+test('R3.1 stampDimensionStructures 14×14 區域決定性跨區遺跡與主世界 (0,0) 相容', () => {
+  assert.equal(DIM_REGION_CHUNKS, 14);
+  const seed = seedOf('horizon-08');
+  // Overworld (0,0) region still produces its structure/chest
+  assert.ok(findChunkWithChest(seed, REGION_CHUNKS));
+
+  for (const dimId of ['aetheris', 'pyroclasm', 'astral_rift']) {
+    const b1 = new Uint8Array(SIZE * SIZE * 192);
+    const b2 = new Uint8Array(SIZE * SIZE * 192);
+    const r1 = stampDimensionStructures(dimId, 7, 7, seed, b1);
+    const r2 = stampDimensionStructures(dimId, 7, 7, seed, b2);
+    assert.deepEqual(b1, b2, `${dimId} stampDimensionStructures 應完全決定性`);
+    assert.deepEqual(r1, r2);
+  }
 });

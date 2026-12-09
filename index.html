@@ -473,6 +473,11 @@ const B = Object.freeze({
   AstralStone: 82,
   AstraliteOre: 83,
   DimensionPortal: 84,
+  BossAltar: 85,
+  StarMonument: 86,
+  SkyBlossom: 87,
+  ObsidianBrick: 88,
+  AstralCrystalBlock: 89,
 });
 
 const key = (x, z) => `${x},${z}`;
@@ -575,6 +580,11 @@ const BLOCKS = Object.freeze([
   Object.freeze({ id: 82, key: 'AstralStone',    name: '星淵晶岩',   tiles: { top: 96, side: 96, bottom: 96 }, solid: true,  render: 'opaque',      hardness: 2.6,  drop: B.AstralStone,  breakable: true,  placeable: true,  tool: 'pickaxe', minTier: 2 }),
   Object.freeze({ id: 83, key: 'AstraliteOre',   name: '星界耀石礦', tiles: { top: 97, side: 97, bottom: 97 }, solid: true,  render: 'opaque',      hardness: 4.0,  drop: B.AstraliteOre, breakable: true,  placeable: true,  tool: 'pickaxe', minTier: 4, emit: [9, 6, 14] }),
   Object.freeze({ id: 84, key: 'DimensionPortal',name: '異界星門',   tiles: { top: 98, side: 98, bottom: 98 }, solid: false, render: 'translucent', hardness: 2.0,  drop: B.DimensionPortal, breakable: true, placeable: true, tool: 'pickaxe', minTier: 2, emit: [7, 13, 15], station: 'portal' }),
+  Object.freeze({ id: 85, key: 'BossAltar',      name: '召喚星壇',   tiles: { top: 100, side: 100, bottom: 100 }, solid: true,  render: 'cutout',      hardness: 4.0,  drop: B.BossAltar,    breakable: true,  placeable: true,  tool: 'pickaxe', minTier: 2, shape: 'pillar', emit: [12, 8, 15], station: 'boss_altar' }),
+  Object.freeze({ id: 86, key: 'StarMonument',   name: '星界紀念碑', tiles: { top: 101, side: 101, bottom: 101 }, solid: true,  render: 'cutout',      hardness: 3.5,  drop: B.StarMonument, breakable: true,  placeable: true,  tool: 'pickaxe', minTier: 2, shape: 'pillar', emit: [10, 14, 15] }),
+  Object.freeze({ id: 87, key: 'SkyBlossom',     name: '雲穹星花',   tiles: { top: 102, side: 102, bottom: 102 }, solid: false, render: 'cutout',      hardness: 0.1,  drop: B.SkyBlossom,   breakable: true,  placeable: true,  tool: 'any',     minTier: 0, shape: 'cross_plant', emit: [4, 9, 10] }),
+  Object.freeze({ id: 88, key: 'ObsidianBrick',  name: '黑曜磚',     tiles: { top: 103, side: 103, bottom: 103 }, solid: true,  render: 'opaque',      hardness: 4.5,  drop: B.ObsidianBrick, breakable: true, placeable: true,  tool: 'pickaxe', minTier: 3 }),
+  Object.freeze({ id: 89, key: 'AstralCrystalBlock', name: '星淵晶柱', tiles: { top: 104, side: 104, bottom: 104 }, solid: true, render: 'opaque',    hardness: 2.0,  drop: B.AstralCrystalBlock, breakable: true, placeable: true, tool: 'pickaxe', minTier: 2, emit: [10, 6, 15] }),
 ]);
 
 const DEFAULT_HOTBAR = [B.Grass, B.Dirt, B.Stone, B.Cobblestone, B.Planks, B.Log, B.Glass, B.Sand, B.Bricks];
@@ -751,6 +761,15 @@ function generateChestLoot(tier = 1, biome = 'plains', seed = 0, wx = 0, wy = 64
   } else if (biome === 'amber_canopy') {
     const empty = slots.findIndex(s => s === null);
     if (empty >= 0) slots[empty] = { id: B.AmberBlock, count: 2 };
+  } else if (biome === 'wind_spires') {
+    const empty = slots.findIndex(s => s === null);
+    if (empty >= 0) slots[empty] = { id: B.SkyBlossom, count: 3 };
+  } else if (biome === 'badlands') {
+    const empty = slots.findIndex(s => s === null);
+    if (empty >= 0) slots[empty] = { id: B.ObsidianBrick, count: 4 };
+  } else if (biome === 'luminescent_mycelia') {
+    const empty = slots.findIndex(s => s === null);
+    if (empty >= 0) slots[empty] = { id: B.AstralCrystalBlock, count: 2 };
   }
 
   return slots;
@@ -770,6 +789,7 @@ const { generateChestLoot } = __s3;
 
 
 const REGION_CHUNKS = 12;
+const DIM_REGION_CHUNKS = 14;
 
 function getRegionAnchor(rx, rz, seed, sampleColFn) {
   const h = hash(rx, rz, seed ^ 0x4f1bbcdc);
@@ -1046,7 +1066,167 @@ function stampStructures(cx, cz, seed, blocks, sampleColFn) {
   return chests;
 }
 
-return { REGION_CHUNKS, findNearestStructure, stampStructures };
+function stampDimensionStructures(dimId, cx, cz, baseSeed, blocks) {
+  const rx = Math.floor(cx / DIM_REGION_CHUNKS);
+  const rz = Math.floor(cz / DIM_REGION_CHUNKS);
+  const ox = cx * SIZE, oz = cz * SIZE;
+  const chests = [];
+  const bossAltars = [];
+  const maxY = dimId === 'pyroclasm' ? 126 : HEIGHT - 2;
+
+  const put = (wx, wy, wz, b) => {
+    if (wy <= 1 || wy >= maxY) return;
+    if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
+    blocks[index(wx - ox, wy, wz - oz)] = b;
+  };
+
+  const addChest = (wx, wy, wz, tier, biome) => {
+    if (wy <= 1 || wy >= maxY) return;
+    if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
+    put(wx, wy, wz, B.Chest);
+    chests.push({ x: wx, y: wy, z: wz, slots: generateChestLoot(tier, biome, baseSeed, wx, wy, wz) });
+  };
+
+  const addAltar = (wx, wy, wz, bossId) => {
+    if (wy <= 1 || wy >= maxY) return;
+    if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
+    put(wx, wy, wz, B.BossAltar);
+    bossAltars.push({ x: wx, y: wy, z: wz, bossId });
+  };
+
+  const dimSalt = dimId === 'aetheris' ? 0x2f1a7b3d : dimId === 'pyroclasm' ? 0x6b41c895 : 0x9e74b521;
+  const s = (baseSeed ^ dimSalt) >>> 0;
+
+  // 14×14 區域網格主建築錨點（嚴格位於 [3..10] 內圈，跨界區域約 0.5%–1% 寶箱率）
+  const acx = rx * DIM_REGION_CHUNKS + 3 + Math.floor(hash(rx, rz, s ^ 0x1234) * 8);
+  const acz = rz * DIM_REGION_CHUNKS + 3 + Math.floor(hash(rx, rz, s ^ 0x2345) * 8);
+  const ax = acx * SIZE + 8;
+  const az = acz * SIZE + 8;
+
+  // 同區域次要 Boss 競技場錨點（[3..10] 內錯開）
+  const bcx = rx * DIM_REGION_CHUNKS + 3 + ((acx - rx * DIM_REGION_CHUNKS + 4) % 8);
+  const bcz = rz * DIM_REGION_CHUNKS + 3 + ((acz - rz * DIM_REGION_CHUNKS + 4) % 8);
+  const bx = bcx * SIZE + 8;
+  const bz = bcz * SIZE + 8;
+
+  if (dimId === 'aetheris') {
+    // 1. 天穹聖殿地城（含 SkyBlossom、柱列與單一高階寶箱）
+    if (Math.abs(ox + 8 - ax) <= 18 && Math.abs(oz + 8 - az) <= 18) {
+      const ay = 94;
+      for (let dz = -5; dz <= 5; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 28) continue;
+          put(ax + dx, ay, az + dz, d2 < 9 ? B.FloatStone : B.AetherStone);
+          for (let h = 1; h <= 6; h++) put(ax + dx, ay + h, az + dz, B.Air);
+          if (Math.abs(dx) === 4 && Math.abs(dz) === 4) {
+            for (let p = 1; p <= 4; p++) put(ax + dx, ay + p, az + dz, B.BasaltPillar);
+            put(ax + dx, ay + 5, az + dz, B.Lantern);
+          } else if (d2 >= 16 && d2 <= 21 && ((dx + dz) & 3) === 0) {
+            put(ax + dx, ay + 1, az + dz, B.SkyBlossom);
+          }
+        }
+      }
+      put(ax, ay + 1, az - 2, B.StarMonument);
+      addChest(ax, ay + 1, az + 2, 3, 'wind_spires');
+    }
+
+    // 2. 雲穹風主競技場（BossAltar）
+    if (Math.abs(ox + 8 - bx) <= 20 && Math.abs(oz + 8 - bz) <= 20) {
+      const by = 102;
+      for (let dz = -7; dz <= 7; dz++) {
+        for (let dx = -7; dx <= 7; dx++) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 50) continue;
+          put(bx + dx, by, bz + dz, d2 > 36 ? B.FloatStone : B.AetherStone);
+          for (let h = 1; h <= 7; h++) put(bx + dx, by + h, bz + dz, B.Air);
+          if (d2 >= 36 && d2 <= 45 && (Math.abs(dx) === 5 || Math.abs(dz) === 5)) {
+            for (let p = 1; p <= 4; p++) put(bx + dx, by + p, bz + dz, B.BasaltPillar);
+            put(bx + dx, by + 5, bz + dz, B.GlowCrystal);
+          }
+        }
+      }
+      addAltar(bx, by + 1, bz, 'aether_archon');
+    }
+  } else if (dimId === 'pyroclasm') {
+    // 1. 熾核鍛造聖殿（ObsidianBrick + Kiln + 單一寶箱）
+    if (Math.abs(ox + 8 - ax) <= 18 && Math.abs(oz + 8 - az) <= 18) {
+      const ay = 50;
+      for (let dz = -5; dz <= 5; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+          const wall = Math.abs(dx) === 5 || Math.abs(dz) === 5;
+          put(ax + dx, ay, az + dz, B.ObsidianBrick);
+          put(ax + dx, ay - 1, az + dz, B.Obsidian);
+          for (let h = 1; h <= 5; h++) {
+            const isDoor = h <= 3 && dx === 0 && Math.abs(dz) === 5;
+            if (h === 5) put(ax + dx, ay + h, az + dz, B.ObsidianBrick);
+            else if (wall && !isDoor) put(ax + dx, ay + h, az + dz, (Math.abs(dx) === 5 && Math.abs(dz) === 5) ? B.BasaltHex : B.ObsidianBrick);
+            else put(ax + dx, ay + h, az + dz, B.Air);
+          }
+        }
+      }
+      put(ax - 3, ay + 1, az - 3, B.Kiln);
+      put(ax + 3, ay + 1, az - 3, B.Torch);
+      put(ax - 3, ay + 1, az + 3, B.Torch);
+      addChest(ax, ay + 1, az, 4, 'badlands');
+    }
+
+    // 2. 黑曜鍛庫競技場（Obsidian + HotSpring 冷卻槽 + BossAltar）
+    if (Math.abs(ox + 8 - bx) <= 20 && Math.abs(oz + 8 - bz) <= 20) {
+      const by = 52;
+      for (let dz = -7; dz <= 7; dz++) {
+        for (let dx = -7; dx <= 7; dx++) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 50) continue;
+          const isHotPool = Math.abs(dx) >= 4 && Math.abs(dx) <= 5 && Math.abs(dz) >= 4 && Math.abs(dz) <= 5;
+          put(bx + dx, by - 1, bz + dz, B.Obsidian);
+          put(bx + dx, by, bz + dz, isHotPool ? B.HotSpring : B.ObsidianBrick);
+          for (let h = 1; h <= 7; h++) put(bx + dx, by + h, bz + dz, B.Air);
+          if (Math.abs(dx) === 6 && Math.abs(dz) === 0 || Math.abs(dz) === 6 && Math.abs(dx) === 0) {
+            for (let p = 1; p <= 4; p++) put(bx + dx, by + p, bz + dz, B.BasaltPillar);
+            put(bx + dx, by + 5, bz + dz, B.Lantern);
+          }
+        }
+      }
+      addAltar(bx, by + 1, bz, (Math.abs(rx + rz) & 1) ? 'obsidian_colossus' : 'ignis_forge_lord');
+    }
+  } else if (dimId === 'astral_rift') {
+    // 星淵樞紐神殿：中央平台 (BossAltar + 1 Chest + StarMonument) + 3 座懸浮共鳴錨塔
+    if (Math.abs(ox + 8 - ax) <= 24 && Math.abs(oz + 8 - az) <= 24) {
+      const ay = 90;
+      for (let dz = -6; dz <= 6; dz++) {
+        for (let dx = -6; dx <= 6; dx++) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 38) continue;
+          put(ax + dx, ay, az + dz, d2 > 24 ? B.ObsidianBrick : B.AstralStone);
+          for (let h = 1; h <= 7; h++) put(ax + dx, ay + h, az + dz, B.Air);
+        }
+      }
+      put(ax, ay + 1, az - 4, B.StarMonument);
+      addAltar(ax, ay + 1, az, 'astral_weaver');
+      addChest(ax + 3, ay + 1, az + 2, 4, 'luminescent_mycelia');
+
+      // 3 座外圍漂浮共鳴錨塔（需滑翔翼或鉤索登頂）
+      const anchors = [[11, 0], [-11, 6], [-11, -6]];
+      for (const [adx, adz] of anchors) {
+        const tx = ax + adx, tz = az + adz, ty = ay + 6;
+        for (let dz = -1; dz <= 1; dz++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            put(tx + dx, ty, tz + dz, B.ObsidianBrick);
+            for (let h = 1; h <= 4; h++) put(tx + dx, ty + h, tz + dz, B.Air);
+          }
+        }
+        put(tx, ty + 1, tz, B.AstralCrystalBlock);
+        put(tx, ty + 2, tz, B.ResonancePillar);
+        put(tx, ty + 3, tz, B.SeaLanternBlock);
+      }
+    }
+  }
+
+  return { chests, bossAltars };
+}
+
+return { REGION_CHUNKS, DIM_REGION_CHUNKS, findNearestStructure, stampStructures, stampDimensionStructures };
 })();
 
 // ---- worldgen.js ----
@@ -1533,7 +1713,7 @@ const { SIZE, HEIGHT, SEA, B, chunkCoord, key, index } = __s0;
 const { hash, fbm2, noise3, ridged2 } = __s2;
 const { isSolid } = __s1;
 const { generate } = __s5;
-const { generateChestLoot } = __s3;
+const { stampDimensionStructures } = __s4;
 // 原創多維度核心引擎與三大異界地形生成器（雲穹浮界 Aetheris / 熾核地淵 Pyroclasm / 星淵裂境 Astral Rift；純邏輯，不碰 DOM）。
 
 
@@ -1609,7 +1789,6 @@ function getDimension(dimId) {
 function generateAetheris(cx, cz, baseSeed) {
   const s = (baseSeed ^ DIMENSIONS.aetheris.seedSalt) >>> 0;
   const blocks = new Uint8Array(SIZE * SIZE * HEIGHT);
-  const chests = [];
   const ox = cx * SIZE, oz = cz * SIZE;
 
   for (let z = 0; z < SIZE; z++) {
@@ -1619,12 +1798,13 @@ function generateAetheris(cx, cz, baseSeed) {
       const centerBonus = distCenter < 26 ? (1 - distCenter / 26) * 0.24 : 0;
       const island = fbm2(wx, wz, s ^ 0x11a1, 95, 3) + centerBonus;
       const subIsland = fbm2(wx, wz, s ^ 0x22b2, 58, 2);
+      const archVal = ridged2(wx, wz, s ^ 0x7a11, 74, 2);
 
       if (island > 0.43) {
         const lift = island - 0.43;
         const top = Math.min(156, Math.floor(82 + lift * 90 + fbm2(wx, wz, s ^ 0x33c3, 28, 2) * 12));
         const bot = Math.max(24, Math.floor(80 - lift * 72 - Math.abs(fbm2(wx, wz, s ^ 0x44d4, 18, 2) - 0.5) * 26));
-        const hasSpring = lift > 0.18 && fbm2(wx, wz, s ^ 0x55e5, 22, 2) > 0.75;
+        const hasSpring = lift > 0.18 && fbm2(wx, wz, s ^ 0x55e5, 22, 2) > 0.74;
         for (let y = bot; y <= top; y++) {
           let b = B.AetherStone;
           if (y === top) b = hasSpring ? B.Water : B.AetherGrass;
@@ -1633,9 +1813,34 @@ function generateAetheris(cx, cz, baseSeed) {
           else if (noise3(wx, y, wz, s ^ 0x66f6, 4.6) > 0.815) b = B.AetheriumOre;
           blocks[index(x, y, z)] = b;
         }
-        // 點綴天穹櫻木／樺木與雲朵瀑布花叢
+        // 島內水晶晶洞（深厚浮島內部挖出晶洞並鑲嵌發光晶石與秘銀礦）
+        if (lift > 0.22 && top - bot >= 14) {
+          for (let y = bot + 4; y <= top - 5; y++) {
+            const cav = noise3(wx, y, wz, s ^ 0x6c11, 5.4);
+            if (cav > 0.72) {
+              blocks[index(x, y, z)] = B.Air;
+              if (y === bot + 4 && hash(wx, wz, s ^ (y * 19)) > 0.62) {
+                blocks[index(x, y - 1, z)] = B.GlowCrystal;
+              }
+            } else if (cav > 0.67 && blocks[index(x, y, z)] === B.AetherStone) {
+              blocks[index(x, y, z)] = hash(wx, wz, s ^ (y * 31)) > 0.55 ? B.AetheriumOre : B.GlowCrystal;
+            }
+          }
+        }
+        // 天穹瀑流（泉源邊緣垂落雲海飛瀑）
+        if (hasSpring && lift < 0.23 && top - bot >= 4 && hash(wx, wz, s ^ 0x5a77) > 0.86) {
+          for (let y = Math.max(18, bot - 6); y < top; y++) {
+            blocks[index(x, y, z)] = B.Water;
+          }
+        }
+        // 雲穹星花與山野晶花草甸
+        if (!hasSpring && top < HEIGHT - 6 && blocks[index(x, top, z)] === B.AetherGrass && blocks[index(x, top + 1, z)] === B.Air) {
+          const fl = hash(wx, wz, s ^ 0xaa11);
+          if (fl > 0.935) blocks[index(x, top + 1, z)] = fl > 0.962 ? B.SkyBlossom : B.WildFlower;
+        }
+        // 點綴天穹櫻木／樺木樹叢
         const tr = hash(wx, wz, s ^ 0x7711);
-        if (!hasSpring && tr > 0.986 && top < HEIGHT - 12 && x >= 2 && x < SIZE - 2 && z >= 2 && z < SIZE - 2) {
+        if (!hasSpring && tr > 0.985 && top < HEIGHT - 12 && x >= 2 && x < SIZE - 2 && z >= 2 && z < SIZE - 2) {
           const isCherry = hash(wx, wz, s ^ 0x8822) > 0.48;
           const logB = isCherry ? B.CherryLog : B.BirchLog;
           const leafB = isCherry ? B.CherryLeaves : B.BirchLeaves;
@@ -1652,6 +1857,12 @@ function generateAetheris(cx, cz, baseSeed) {
             }
           }
         }
+      } else if (subIsland <= 0.58 && archVal > 0.855) {
+        // 風蝕磁晶石拱橋跨越島隙
+        const ay = 95 + Math.round(Math.sin((wx * 0.11 + wz * 0.09)) * 9);
+        for (let dy = -1; dy <= 1; dy++) {
+          blocks[index(x, ay + dy, z)] = dy === 1 ? B.AetherStone : B.FloatStone;
+        }
       }
 
       if (subIsland > 0.58) {
@@ -1662,44 +1873,20 @@ function generateAetheris(cx, cz, baseSeed) {
             blocks[index(x, y, z)] = y === sy ? B.AetherGrass : B.FloatStone;
           }
         }
-      }
-    }
-  }
-
-  // 天穹神殿祭壇與寶箱
-  if ((cx === 0 && cz === 0) || hash(cx, cz, s ^ 0xaa44) > 0.94) {
-    let baseY = 0;
-    for (let y = 148; y >= 32; y--) {
-      if (isSolid(blocks[index(8, y, 8)])) { baseY = y; break; }
-    }
-    if (baseY >= 40) {
-      for (let dz = -2; dz <= 2; dz++) {
-        for (let dx = -2; dx <= 2; dx++) {
-          blocks[index(8 + dx, baseY, 8 + dz)] = B.AetherStone;
-          for (let h = 1; h <= 4; h++) blocks[index(8 + dx, baseY + h, 8 + dz)] = B.Air;
-          if (Math.abs(dx) === 2 && Math.abs(dz) === 2) {
-            for (let p = 1; p <= 3; p++) blocks[index(8 + dx, baseY + p, 8 + dz)] = B.BasaltPillar;
-            blocks[index(8 + dx, baseY + 4, 8 + dz)] = B.Lantern;
-          }
+        if (sy < HEIGHT - 4 && blocks[index(x, sy + 1, z)] === B.Air && hash(wx, wz, s ^ 0xaa29) > 0.94) {
+          blocks[index(x, sy + 1, z)] = B.SkyBlossom;
         }
       }
-      blocks[index(8, baseY + 1, 8)] = B.Chest;
-      chests.push({
-        x: ox + 8,
-        y: baseY + 1,
-        z: oz + 8,
-        slots: generateChestLoot(3, 'wind_spires', baseSeed, ox + 8, baseY + 1, oz + 8),
-      });
     }
   }
 
-  return { cx, cz, blocks, chests };
+  const { chests, bossAltars } = stampDimensionStructures('aetheris', cx, cz, baseSeed, blocks);
+  return { cx, cz, blocks, chests, bossAltars };
 }
 
 function generatePyroclasm(cx, cz, baseSeed) {
   const s = (baseSeed ^ DIMENSIONS.pyroclasm.seedSalt) >>> 0;
   const blocks = new Uint8Array(SIZE * SIZE * HEIGHT);
-  const chests = [];
   const ox = cx * SIZE, oz = cz * SIZE;
   const maxY = 127;
   const lavaSea = 42;
@@ -1712,6 +1899,8 @@ function generatePyroclasm(cx, cz, baseSeed) {
       const floorH = Math.max(26, Math.min(82, Math.floor(32 + floorN * 34 + ridgeN * 20)));
       const ceilH = Math.max(floorH + 14, Math.min(122, Math.floor(118 - fbm2(wx, wz, s ^ 0x7733, 72, 3) * 24)));
       const isPillar = ridged2(wx, wz, s ^ 0x8844, 52, 2) > 0.80 && Math.hypot(wx, wz) > 12;
+      const isBridge = floorH <= lavaSea && ridged2(wx, wz, s ^ 0x9b21, 94, 2) > 0.885;
+      const alcoveVal = floorH >= 58 && floorH <= 78 ? fbm2(wx, wz, s ^ 0x5d11, 30, 2) : 0;
 
       for (let y = 0; y <= maxY; y++) {
         let b = B.Air;
@@ -1729,39 +1918,48 @@ function generatePyroclasm(cx, cz, baseSeed) {
         }
         blocks[index(x, y, z)] = b;
       }
-    }
-  }
 
-  // 黑石鍛造遺跡（含高階寶箱與熔煉窯）
-  if ((cx === 0 && cz === 0) || hash(cx, cz, s ^ 0xbb55) > 0.94) {
-    let baseY = 48;
-    for (let y = 96; y >= 43; y--) {
-      if (isSolid(blocks[index(8, y, 8)]) && blocks[index(8, y + 1, 8)] === B.Air) { baseY = y; break; }
-    }
-    for (let dz = -2; dz <= 2; dz++) {
-      for (let dx = -2; dx <= 2; dx++) {
-        blocks[index(8 + dx, baseY, 8 + dz)] = B.Obsidian;
-        for (let h = 1; h <= 4; h++) blocks[index(8 + dx, baseY + h, 8 + dz)] = B.Air;
+      // 地熱溫泉壁龕（y = 58..78 高地黑曜石鑲邊溫泉池）
+      if (!isPillar && alcoveVal > 0.68) {
+        if (alcoveVal > 0.725) {
+          blocks[index(x, floorH - 1, z)] = B.Obsidian;
+          blocks[index(x, floorH, z)] = B.HotSpring;
+        } else {
+          blocks[index(x, floorH, z)] = B.Obsidian;
+        }
+      }
+
+      // 跨越熔岩海的黑曜石拱橋
+      if (isBridge && !isPillar) {
+        const by = lavaSea + 3 + Math.floor(Math.sin((wx + wz) * 0.14) * 1.5);
+        blocks[index(x, by - 1, z)] = B.BasaltHex;
+        blocks[index(x, by, z)] = hash(wx, wz, s ^ 0x9b99) > 0.45 ? B.ObsidianBrick : B.Obsidian;
+        for (let h = 1; h <= 4 && by + h < ceilH; h++) blocks[index(x, by + h, z)] = B.Air;
+      }
+
+      // 洞頂鐘乳石柱與熔岩瀑布
+      const stal = hash(wx, wz, s ^ 0x3b11);
+      if (!isPillar && ceilH > lavaSea + 26 && stal > 0.962) {
+        const len = 3 + Math.floor(hash(wx, wz, s ^ 0x3b22) * 4);
+        for (let dy = 1; dy <= len; dy++) {
+          blocks[index(x, ceilH - dy, z)] = dy === len ? B.PyroStone : B.BasaltHex;
+        }
+        if (stal > 0.991 && Math.hypot(wx, wz) > 20) {
+          for (let y = lavaSea + 1; y < ceilH - len; y++) {
+            if (blocks[index(x, y, z)] === B.Air) blocks[index(x, y, z)] = B.Lava;
+          }
+        }
       }
     }
-    blocks[index(7, baseY + 1, 8)] = B.Kiln;
-    blocks[index(9, baseY + 1, 8)] = B.Torch;
-    blocks[index(8, baseY + 1, 8)] = B.Chest;
-    chests.push({
-      x: ox + 8,
-      y: baseY + 1,
-      z: oz + 8,
-      slots: generateChestLoot(4, 'badlands', baseSeed, ox + 8, baseY + 1, oz + 8),
-    });
   }
 
-  return { cx, cz, blocks, chests };
+  const { chests, bossAltars } = stampDimensionStructures('pyroclasm', cx, cz, baseSeed, blocks);
+  return { cx, cz, blocks, chests, bossAltars };
 }
 
 function generateAstralRift(cx, cz, baseSeed) {
   const s = (baseSeed ^ DIMENSIONS.astral_rift.seedSalt) >>> 0;
   const blocks = new Uint8Array(SIZE * SIZE * HEIGHT);
-  const chests = [];
   const ox = cx * SIZE, oz = cz * SIZE;
 
   for (let z = 0; z < SIZE; z++) {
@@ -1771,6 +1969,8 @@ function generateAstralRift(cx, cz, baseSeed) {
       const sanctum = dist < 18 ? (1 - dist / 18) * 0.35 : 0;
       const shard = fbm2(wx, wz, s ^ 0x99a1, 76, 3) + sanctum;
       const arc = ridged2(wx, wz, s ^ 0x88b2, 108, 2);
+      const myceliaZone = fbm2(wx, wz, s ^ 0x4e11, 56, 2);
+      const monoBridge = ridged2(wx, wz, s ^ 0x8d11, 86, 2);
 
       if (shard > 0.44 || arc > 0.66) {
         const lift = Math.max(shard - 0.44, (arc - 0.66) * 0.8);
@@ -1778,38 +1978,53 @@ function generateAstralRift(cx, cz, baseSeed) {
         const bot = Math.max(46, Math.floor(82 - lift * 52 - hash(wx, wz, s ^ 0x1337) * 8));
         for (let y = bot; y <= top; y++) {
           let b = B.AstralStone;
-          if (y === top && hash(wx, wz, s ^ 0x2448) > 0.94) b = B.GlowCrystal;
-          else if (y <= bot + 1) b = B.FloatStone;
+          if (y === top) {
+            if (hash(wx, wz, s ^ 0x2448) > 0.95) b = B.GlowCrystal;
+            else if (myceliaZone > 0.50) b = B.MyceliumGrass;
+          } else if (y <= bot + 1) b = B.FloatStone;
           else if (noise3(wx, y, wz, s ^ 0x3559, 4.4) > 0.825) b = B.AstraliteOre;
           blocks[index(x, y, z)] = b;
+        }
+
+        // 星螢菌毯島：巨型星螢蕈叢與晶花
+        if (blocks[index(x, top, z)] === B.MyceliumGrass && top < HEIGHT - 10) {
+          const sr = hash(wx, wz, s ^ 0x4e77);
+          if (sr > 0.978 && x >= 2 && x < SIZE - 2 && z >= 2 && z < SIZE - 2) {
+            const sh = 3 + Math.floor(hash(wx, wz, s ^ 0x4e88) * 3);
+            for (let dy = 1; dy <= sh; dy++) blocks[index(x, top + dy, z)] = B.StarShroomStem;
+            for (let dz = -1; dz <= 1; dz++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                if (blocks[index(x + dx, top + sh + 1, z + dz)] === B.Air) {
+                  blocks[index(x + dx, top + sh + 1, z + dz)] = B.StarShroomCap;
+                }
+              }
+            }
+          } else if (sr > 0.925 && blocks[index(x, top + 1, z)] === B.Air) {
+            blocks[index(x, top + 1, z)] = sr > 0.95 ? B.SkyBlossom : B.WildFlower;
+          }
+        } else if (blocks[index(x, top, z)] === B.AstralStone && top < HEIGHT - 8) {
+          // 共鳴晶柱祭壇尖碑點綴
+          const shrine = hash(wx, wz, s ^ 0x7e22);
+          if (shrine > 0.992) {
+            blocks[index(x, top + 1, z)] = B.AstralCrystalBlock;
+            blocks[index(x, top + 2, z)] = B.ResonancePillar;
+            blocks[index(x, top + 3, z)] = B.SeaLanternBlock;
+          }
+        }
+      } else if (monoBridge > 0.875) {
+        // 碎裂黑曜石／星淵晶柱浮空斷橋
+        const gap = hash(wx, wz, s ^ 0x8d55);
+        if (gap > 0.22) {
+          const by = 88 + Math.round(Math.sin(wx * 0.15 - wz * 0.12) * 3);
+          blocks[index(x, by, z)] = gap > 0.82 ? B.AstralCrystalBlock : B.ObsidianBrick;
+          if (gap > 0.93) blocks[index(x, by + 1, z)] = B.SeaLanternBlock;
         }
       }
     }
   }
 
-  if ((cx === 0 && cz === 0) || hash(cx, cz, s ^ 0xcc66) > 0.94) {
-    let baseY = 84;
-    for (let y = 140; y >= 50; y--) {
-      if (isSolid(blocks[index(8, y, 8)])) { baseY = y; break; }
-    }
-    for (let dz = -2; dz <= 2; dz++) {
-      for (let dx = -2; dx <= 2; dx++) {
-        blocks[index(8 + dx, baseY, 8 + dz)] = B.AstralStone;
-        for (let h = 1; h <= 4; h++) blocks[index(8 + dx, baseY + h, 8 + dz)] = B.Air;
-      }
-    }
-    blocks[index(6, baseY + 1, 6)] = B.SeaLanternBlock;
-    blocks[index(10, baseY + 1, 6)] = B.SeaLanternBlock;
-    blocks[index(8, baseY + 1, 8)] = B.Chest;
-    chests.push({
-      x: ox + 8,
-      y: baseY + 1,
-      z: oz + 8,
-      slots: generateChestLoot(4, 'luminescent_mycelia', baseSeed, ox + 8, baseY + 1, oz + 8),
-    });
-  }
-
-  return { cx, cz, blocks, chests };
+  const { chests, bossAltars } = stampDimensionStructures('astral_rift', cx, cz, baseSeed, blocks);
+  return { cx, cz, blocks, chests, bossAltars };
 }
 
 function generateDimensionChunk(dimId, cx, cz, seed) {
@@ -2781,7 +2996,7 @@ const { unpackSky, unpackR, unpackG, unpackB, blockEmission } = __s9;
 
 const TILE = 16;
 const ATLAS_COLS = 8;
-const ATLAS_ROWS = 13;
+const ATLAS_ROWS = 14;
 
 const AO_CURVE = [0.48, 0.66, 0.83, 1.0];
 
@@ -2790,7 +3005,7 @@ const ROTATE_ALL_FACES = new Set([
 ]);
 
 const SWAY_BLOCKS = new Set([
-  B.Leaves, B.SpruceLeaves, B.JungleLeaves, B.BirchLeaves, B.CherryLeaves, B.WildFlower, B.CrimsonLeaves,
+  B.Leaves, B.SpruceLeaves, B.JungleLeaves, B.BirchLeaves, B.CherryLeaves, B.WildFlower, B.CrimsonLeaves, B.SkyBlossom,
 ]);
 
 // CCW as viewed from the exterior; four vertices per visible face.
@@ -3508,6 +3723,11 @@ const DEFAULT_TILES_RGB = Object.freeze([
   [92, 92, 138],   // 97 星界耀石礦
   [96, 198, 232],  // 98 異界星門
   [188, 212, 200], // 99 雲穹青金草側
+  [54, 42, 74],    // 100 召喚星壇
+  [184, 216, 224], // 101 星界紀念碑
+  [136, 214, 238], // 102 雲穹星花
+  [44, 34, 58],    // 103 黑曜磚
+  [138, 108, 212], // 104 星淵晶柱
 ]);
 
 const BUILTIN_PACKS = Object.freeze({
@@ -3632,6 +3852,11 @@ const BUILTIN_PACKS = Object.freeze({
       [86, 90, 148],   // 97 星界耀石礦
       [108, 206, 246], // 98 異界星門
       [176, 208, 212], // 99 雲穹青草側
+      [48, 38, 76],    // 100 召喚星壇
+      [178, 218, 242], // 101 星界紀念碑
+      [148, 228, 250], // 102 雲穹星花
+      [38, 30, 56],    // 103 黑曜磚
+      [154, 114, 234], // 104 星淵晶柱
     ]),
     accents: Object.freeze({
       coal: [28, 32, 46],
@@ -3750,6 +3975,11 @@ const BUILTIN_PACKS = Object.freeze({
       [104, 102, 148], // 97 星界耀石礦
       [114, 208, 226], // 98 異界星門
       [196, 214, 192], // 99 雲穹青草側
+      [64, 48, 78],    // 100 召喚星壇
+      [196, 222, 216], // 101 星界紀念碑
+      [146, 218, 228], // 102 雲穹星花
+      [54, 42, 64],    // 103 黑曜磚
+      [148, 118, 214], // 104 星淵晶柱
     ]),
     accents: Object.freeze({
       coal: [48, 46, 48],
@@ -4532,6 +4762,78 @@ function paintTilePixel(t, u, v, pack, resolution) {
       delta = (smoothNoise2(u * 0.6, v * 1.5, 921, 6) - 0.5) * 18;
       if (v > overhang && v < overhang + 0.06) delta -= 10;
     }
+  }
+
+  // Phase 19：Boss 祭壇、星界紀念碑、雲穹星花、黑曜磚、星淵晶柱 (100..104)
+  if (t === 100) {
+    // 召喚星壇：玄石祭台＋紫金星紋光環
+    const radial = Math.hypot(u - 0.5, v - 0.5);
+    const sigil = Math.abs(radial - 0.30) < 0.055 || (Math.abs(u - 0.5) < 0.045 && radial < 0.34) || (Math.abs(v - 0.5) < 0.045 && radial < 0.34);
+    if (sigil) {
+      r = 216; g = 166; b = 252;
+      er = 195 * emStrength; eg = 118 * emStrength; eb = 248 * emStrength;
+      rough = 42; spec = 230;
+    } else if (isBorder) {
+      delta = -16 * bevel;
+    }
+  }
+  if (t === 101) {
+    // 星界紀念碑：星輝銘刻白金玉碑
+    const obeliskBand = Math.abs(u - 0.5) < 0.14 && v > 0.14 && v < 0.86;
+    const rune = obeliskBand && (Math.abs(((v * 5) % 1) - 0.5) < 0.16 || Math.hypot(u - 0.5, v - 0.3) < 0.08);
+    if (rune) {
+      r = 152; g = 248; b = 238;
+      er = 136 * emStrength; eg = 228 * emStrength; eb = 238 * emStrength;
+      rough = 36; spec = 235;
+    } else {
+      delta = (smoothNoise2(u, v, 1011, 5) - 0.5) * 14 + (isBorder ? -12 : 0);
+      rough = 85; spec = 160;
+    }
+  }
+  if (t === 102) {
+    // 雲穹星花：青白發光星瓣交叉植物
+    const dx = u - 0.5, dy = v - 0.32;
+    const petal = Math.hypot(dx, dy) < 0.21 || (Math.abs(dx) < 0.28 && Math.abs(dy) < 0.07) || (Math.abs(dy) < 0.28 && Math.abs(dx) < 0.07);
+    const stem = Math.abs(u - 0.5) < 0.065 && v >= 0.40 && v < 0.96;
+    const leaf = v > 0.60 && v < 0.76 && Math.abs(u - 0.5) < 0.22;
+    if (!petal && !stem && !leaf) alpha = 0;
+    else if (stem || leaf) { r = 74; g = 164; b = 136; }
+    else if (Math.hypot(dx, dy) < 0.09) {
+      r = 250; g = 226; b = 148;
+      er = 188 * emStrength; eg = 168 * emStrength; eb = 92 * emStrength;
+    } else {
+      r = 152; g = 238; b = 252;
+      er = 92 * emStrength; eg = 188 * emStrength; eb = 224 * emStrength;
+    }
+  }
+  if (t === 103) {
+    // 黑曜磚：錯縫黑曜琉璃砌塊＋淡紫晶灰漿
+    const row = Math.floor(v * 4);
+    const stagger = (row & 1) * 0.5;
+    const mortar = (v * 4) % 1 < 0.12 || ((u * 2 + stagger) % 1) < 0.07;
+    if (mortar) {
+      r = 92; g = 74; b = 124;
+      delta = -8;
+      height = 88;
+    } else {
+      delta = (nLow - 0.5) * 12 + ((u + v) > 1.2 && (u + v) < 1.32 ? 14 : 0);
+      height = 175;
+    }
+    rough = 48; spec = 205;
+  }
+  if (t === 104) {
+    // 星淵晶柱：稜面紫藍晶體與內核發光晶脈
+    const radial = Math.hypot(u - 0.5, v - 0.5);
+    const rib = Math.abs(u - 0.5) < 0.10 || Math.abs(Math.abs(u - 0.5) - Math.abs(v - 0.5)) < 0.06;
+    if (radial < 0.22 || rib) {
+      r = 186; g = 146; b = 252;
+      er = 148 * emStrength; eg = 96 * emStrength; eb = 236 * emStrength;
+      delta = 14;
+    } else {
+      delta = (nLow - 0.5) * 18 - 8;
+      er = 54 * emStrength; eg = 32 * emStrength; eb = 96 * emStrength;
+    }
+    rough = 34; spec = 240; height = 220;
   }
 
   return {
@@ -6064,6 +6366,11 @@ const EN_BLOCKS = {
   AstralStone: 'Astral Stone',
   AstraliteOre: 'Astralite Ore',
   DimensionPortal: 'Dimension Gate',
+  BossAltar: 'Boss Altar',
+  StarMonument: 'Starlight Monument',
+  SkyBlossom: 'Sky Blossom',
+  ObsidianBrick: 'Obsidian Bricks',
+  AstralCrystalBlock: 'Astral Crystal',
 };
 
 const EN_RECIPES = {
@@ -9486,6 +9793,7 @@ function materialOf(blockId) {
     case B.SeaLanternBlock:
     case B.AmberBlock:
     case B.DimensionPortal:
+    case B.AstralCrystalBlock:
       return 'glass';
     case B.AetherGrass:
       return 'dirt';
@@ -9506,6 +9814,7 @@ function materialOf(blockId) {
     case B.BirchLeaves:
     case B.CherryLeaves:
     case B.WildFlower:
+    case B.SkyBlossom:
       return 'leaves';
     case B.Snow:
       return 'snow';

@@ -171,7 +171,9 @@ export function createHud(state, settings, callbacks) {
   function resetMining() {
     state.mineTarget = '';
     state.mineProgress = 0;
-    $('mineRing').hidden = true;
+    const ring = $('mineRing');
+    ring.hidden = true;
+    ring.classList.remove('finishing');
     $('mineArc').setAttribute('stroke-dashoffset', String(RING_C));
   }
 
@@ -1286,7 +1288,9 @@ export function createHud(state, settings, callbacks) {
   }
 
   function updateMineRing() {
-    $('mineRing').hidden = false;
+    const ring = $('mineRing');
+    ring.hidden = false;
+    ring.classList.toggle('finishing', state.mineProgress > 0.85);
     $('mineArc').setAttribute('stroke-dashoffset', (RING_C * (1 - Math.min(1, state.mineProgress))).toFixed(2));
   }
 

@@ -383,16 +383,22 @@ export function start(factory) {
       const featherLvl = (frameArmor?.passiveAcc?.has('feather_fall') ? 1 : 0) + ((state.featherFallUntil || 0) > nowSec ? 1 : 0);
       const canSprint = state.mode !== 'survival' || settings.survivalDifficulty !== 'full' || (state.hunger ?? 20) >= 6;
       const dimCfg = getDimension(state.world.activeDim);
-      state.acc += dt;
-      while (state.acc >= 1 / 120) {
-        if (!glider.stepGlide(state.world, state.player, 1 / 120) && !glider.stepGrapple(state.world, state.player, 1 / 120)) {
-          state.player.step(state.world, 1 / 120, state.keys, { canSprint, pushVec, gravityScale: dimCfg.gravityScale });
+      if ((state.sleeping || 0) > 0) {
+        state.acc = 0;
+        state.sleeping -= dt;
+        if (state.sleeping <= 0) actions.completeSleep();
+      } else {
+        state.acc += dt;
+        while (state.acc >= 1 / 120) {
+          if (!glider.stepGlide(state.world, state.player, 1 / 120) && !glider.stepGrapple(state.world, state.player, 1 / 120)) {
+            state.player.step(state.world, 1 / 120, state.keys, { canSprint, pushVec, gravityScale: dimCfg.gravityScale });
+          }
+          if (state.mode === 'survival' && !state.dead) {
+            const dmg = fallDamage(state.player.lastFallDist, featherLvl);
+            if (dmg > 0) actions.applyDamage(dmg, tr('fallDeath'));
+          }
+          state.acc -= 1 / 120;
         }
-        if (state.mode === 'survival' && !state.dead) {
-          const dmg = fallDamage(state.player.lastFallDist, featherLvl);
-          if (dmg > 0) actions.applyDamage(dmg, tr('fallDeath'));
-        }
-        state.acc -= 1 / 120;
       }
 
       if (state.mode === 'survival' && frameArmor?.passiveAcc?.has('frost_walker') && !state.player.flying) {
@@ -466,7 +472,7 @@ export function start(factory) {
         }
       }
       const { passiveAcc: pAcc } = computeArmorStats(state.equipment);
-      const magnetRadius = (pAcc.has('MagnetRing') || pAcc.has('magnet')) ? 4.4 : 1.85;
+      const magnetRadius = (pAcc.has('MagnetRing') || pAcc.has('magnet')) ? 4.4 : 1.10;
       const picked = entities.step(state.world, dt, state.player.pos, state.mode === 'survival' ? state.inventory : null, {
         magnetRadius,
         flowVecFn: (w, wx, wy, wz) => fluid.flowVectorAt(w, wx, wy, wz),
@@ -584,6 +590,7 @@ export function start(factory) {
       wildlife.step(state.world, dt, state.player.pos, state.worldTime);
       particles.step(dt);
     } else {
+      actions.cancelSleep();
       state.acc = 0;
       state.hit = null;
       if (state.preview && !settings.reducedMotion) wildlife.step(state.world, dt * 0.7, state.player.pos, state.worldTime);
@@ -664,6 +671,7 @@ export function start(factory) {
       playerSkyLight,
       nightVision,
       highlightBox,
+      mineProgress: state.mode === 'survival' && state.mouseHeld ? state.mineProgress : 0,
     };
     state.metrics = renderer.draw(eye, dir, state.hit, settings.radius, settings.fov, state.worldTime, now / 1000, settings.fog, underwater, extraGeom, env);
     if (state.wantScreenshot) {

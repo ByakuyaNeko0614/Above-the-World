@@ -21,6 +21,80 @@ export function highlight(h, out = new Float32Array(72), box = null) {
   return out;
 }
 
+function crackTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 32;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 256, 32);
+  const segs = [
+    [[14, 16, 18, 14], [16, 14, 16, 19]],
+    [[10, 14, 18, 18], [16, 10, 14, 21], [15, 16, 22, 13]],
+    [[8, 12, 20, 19], [16, 7, 13, 24], [15, 16, 25, 11], [11, 18, 8, 24]],
+    [[6, 10, 22, 21], [17, 5, 12, 26], [15, 16, 27, 9], [11, 18, 6, 26], [19, 17, 25, 25]],
+    [[4, 8, 25, 22], [18, 3, 11, 28], [15, 15, 29, 7], [11, 17, 4, 28], [19, 17, 27, 27], [9, 6, 15, 13]],
+    [[3, 6, 27, 24], [18, 2, 10, 30], [14, 15, 30, 5], [10, 17, 3, 29], [20, 16, 29, 28], [7, 4, 15, 14], [22, 12, 28, 19], [6, 19, 14, 24]],
+    [[2, 4, 29, 26], [19, 1, 9, 31], [13, 14, 31, 3], [9, 16, 2, 30], [20, 15, 30, 29], [5, 2, 15, 15], [22, 11, 30, 19], [4, 18, 15, 26], [14, 22, 22, 30], [24, 3, 20, 12]],
+    [[1, 2, 30, 28], [20, 0, 8, 32], [12, 13, 32, 2], [8, 15, 1, 31], [20, 14, 31, 30], [3, 1, 15, 16], [22, 10, 31, 20], [2, 17, 16, 28], [13, 21, 23, 31], [25, 1, 19, 13], [4, 9, 13, 7], [16, 25, 12, 31]],
+  ];
+  for (let st = 0; st < 8; st++) {
+    const ox = st * 32;
+    ctx.fillStyle = `rgba(10, 18, 18, ${(0.10 + st * 0.045).toFixed(2)})`;
+    ctx.fillRect(ox, 0, 32, 32);
+    ctx.lineCap = 'square';
+    ctx.strokeStyle = 'rgba(245, 250, 245, 0.35)';
+    ctx.lineWidth = 2.2;
+    for (const [x0, y0, x1, y1] of segs[st]) {
+      ctx.beginPath();
+      ctx.moveTo(ox + x0, y0);
+      ctx.lineTo(ox + x1, y1);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(12, 18, 20, 0.92)';
+    ctx.lineWidth = 1.6;
+    for (const [x0, y0, x1, y1] of segs[st]) {
+      ctx.beginPath();
+      ctx.moveTo(ox + x0, y0);
+      ctx.lineTo(ox + x1, y1);
+      ctx.stroke();
+    }
+  }
+  return c;
+}
+
+const CRACK_FACES = [
+  [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]],
+  [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
+  [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]],
+  [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
+  [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
+  [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]],
+];
+
+function crackGeometry(h, box, stage, out = new Float32Array(180)) {
+  const pad = 0.004;
+  const x0 = h.x + (box ? box[0] : 0) - pad, y0 = h.y + (box ? box[1] : 0) - pad, z0 = h.z + (box ? box[2] : 0) - pad;
+  const x1 = h.x + (box ? box[3] : 1) + pad, y1 = h.y + (box ? box[4] : 1) + pad, z1 = h.z + (box ? box[5] : 1) + pad;
+  const u0 = (stage + 0.02) / 8, u1 = (stage + 0.98) / 8;
+  const v0 = 0.02, v1 = 0.98;
+  const uvQuad = [[u0, v1], [u1, v1], [u1, v0], [u0, v0]];
+  const tris = [0, 1, 2, 0, 2, 3];
+  let idx = 0;
+  for (let f = 0; f < 6; f++) {
+    const face = CRACK_FACES[f];
+    for (let k = 0; k < 6; k++) {
+      const qi = tris[k];
+      const q = face[qi];
+      out[idx++] = q[0] ? x1 : x0;
+      out[idx++] = q[1] ? y1 : y0;
+      out[idx++] = q[2] ? z1 : z0;
+      out[idx++] = uvQuad[qi][0];
+      out[idx++] = uvQuad[qi][1];
+    }
+  }
+  return out;
+}
+
 export function skyState(time) {
   const t = ((time % 1) + 1) % 1;
   const stops = [
@@ -297,11 +371,14 @@ export class Renderer {
   emissiveTex;
   materialTex;
   cloudTex;
+  crackTex;
   dummyTex;
   tileSize = 32;
   chunks = new Map();
   line;
   lineBuffer;
+  crackVao;
+  crackBuf;
   cloudVao;
   cloudBuffer;
   starVao;
@@ -332,6 +409,7 @@ export class Renderer {
   _billboard = new Float32Array(18);
   _cloud = new Float32Array(30);
   _hl = new Float32Array(72);
+  _crack = new Float32Array(180);
   _shadowDirty = true;
   _shadowMeta = null;
 
@@ -396,6 +474,13 @@ export class Renderer {
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT);
 
+    this.crackTex = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, this.crackTex);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, crackTexture());
+    for (const param of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, param, g.NEAREST);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+
     // 附屬著色器（Sky Dome、Shadow Depth、Bloom/ACES）
     const skyS = buildSkyShaders();
     this.skyProgram = this.compileProgram(skyS.vs, skyS.fs);
@@ -452,6 +537,15 @@ export class Renderer {
     g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
     g.enableVertexAttribArray(0);
     g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0);
+
+    this.crackVao = g.createVertexArray();
+    this.crackBuf = g.createBuffer();
+    g.bindVertexArray(this.crackVao);
+    g.bindBuffer(g.ARRAY_BUFFER, this.crackBuf);
+    g.enableVertexAttribArray(0);
+    g.vertexAttribPointer(0, 3, g.FLOAT, false, 20, 0);
+    g.enableVertexAttribArray(1);
+    g.vertexAttribPointer(1, 2, g.FLOAT, false, 20, 12);
 
     this.cloudVao = g.createVertexArray();
     this.cloudBuffer = g.createBuffer();
@@ -977,6 +1071,30 @@ export class Renderer {
     g.disable(g.BLEND);
 
     if (h) {
+      const mineProgress = Number(env?.mineProgress) || 0;
+      if (mineProgress > 0.01) {
+        const stage = Math.min(7, Math.floor(mineProgress * 8));
+        g.activeTexture(g.TEXTURE0);
+        g.bindTexture(g.TEXTURE_2D, this.crackTex);
+        g.uniform3f(this.loc.origin, 0, 0, 0);
+        g.uniform1f(this.loc.posScale, 1);
+        g.uniform1i(this.loc.packUV, 0);
+        g.uniform1i(this.loc.mode, 7);
+        g.enable(g.BLEND);
+        g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
+        g.depthMask(false);
+        g.enable(g.POLYGON_OFFSET_FILL);
+        g.polygonOffset(-1, -1);
+        g.bindVertexArray(this.crackVao);
+        g.bindBuffer(g.ARRAY_BUFFER, this.crackBuf);
+        g.bufferData(g.ARRAY_BUFFER, crackGeometry(h, env?.highlightBox ?? null, stage, this._crack), g.DYNAMIC_DRAW);
+        g.drawArrays(g.TRIANGLES, 0, 36);
+        g.disable(g.POLYGON_OFFSET_FILL);
+        g.depthMask(true);
+        g.disable(g.BLEND);
+        calls++;
+        triangles += 12;
+      }
       g.uniform3f(this.loc.origin, 0, 0, 0);
       g.uniform1f(this.loc.posScale, 1);
       g.uniform1i(this.loc.packUV, 0);
@@ -1048,8 +1166,11 @@ export class Renderer {
     g.deleteVertexArray(this.starVao);
     g.deleteBuffer(this.lineBuffer);
     g.deleteVertexArray(this.line);
+    if (this.crackBuf) g.deleteBuffer(this.crackBuf);
+    if (this.crackVao) g.deleteVertexArray(this.crackVao);
     g.deleteBuffer(this.cloudBuffer);
     g.deleteVertexArray(this.cloudVao);
+    if (this.crackTex) g.deleteTexture(this.crackTex);
     g.deleteTexture(this.cloudTex);
     g.deleteTexture(this.dummyTex);
     g.deleteTexture(this.materialTex);

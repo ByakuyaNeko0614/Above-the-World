@@ -38,3 +38,14 @@ test('buildSkyShaders / buildShadowShaders / buildPostShaders 輸出完整著色
   assert.ok(post.fsBloom.includes('uSceneTex'));
   assert.ok(post.fsComp.includes('aces(') && post.fsComp.includes('uGodRays'));
 });
+
+test('R1.3 SHADER_PRESETS 全 4 階均含 mode == 7 方塊破壞裂紋覆蓋分支', () => {
+  for (const preset of SHADER_PRESETS) {
+    const { fs } = buildMainShaders(preset);
+    assert.ok(fs.includes('mode == 7'), `${preset} 著色器應包含 mode == 7 裂紋分支`);
+    const branchStart = fs.indexOf('mode == 7');
+    const branchSnippet = fs.slice(branchStart, branchStart + 260);
+    assert.ok(branchSnippet.includes('texture(tex, vUV)'), `${preset} mode == 7 應取樣 tex`);
+    assert.ok(branchSnippet.includes('discard'), `${preset} mode == 7 應剔除透明像素`);
+  }
+});

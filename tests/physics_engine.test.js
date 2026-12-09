@@ -205,3 +205,55 @@ test('Unit 4 物理流體與機制：非源頭消退、熔岩節流、溫泉游�
   assert.notEqual(gDrop.colors[0], gDrop.colors[36]);
 });
 
+test('R1.4 3D 迷你方塊掉落物：6 面立方體幾何、0.65s 拾取冷卻、1.10 磁吸半徑與 1.20s 內拾取', () => {
+  const { w } = flatWorld();
+  const es = new EntitySystem();
+
+  // 1) 6-face shaded cube geometry: 6 faces * 2 triangles * 3 vertices = 36 vertices (108 floats)
+  es.spawnDrop(B.Stone, 1, 5.5, 11.2, 5.5);
+  const geom = es.buildGeometry();
+  assert.equal(geom.positions.length, 108, '方塊掉落物應輸出 6 面立方體幾何（36 頂點 = 108 floats）');
+  assert.equal(geom.colors.length, 108);
+  // Directional shading varies brightness across faces (e.g. +X vs +Y vs -Y)
+  const faceShades = new Set();
+  for (let f = 0; f < 6; f++) {
+    const idx = f * 18;
+    faceShades.add(Math.round((geom.colors[idx] + geom.colors[idx + 1] + geom.colors[idx + 2]) * 1000));
+  }
+  assert.ok(faceShades.size >= 4, '6 面立方體掉落物應具方向明暗區分');
+
+  // 2) 0.65s pickup cooldown: player standing directly over drop does NOT collect before 0.65s
+  const inv = createInventory();
+  const esCool = new EntitySystem();
+  esCool.spawnDrop(B.Stone, 2, 5.5, 11.0, 5.5);
+  const standPos = { x: 5.5, y: 11, z: 5.5 };
+  for (let i = 0; i < 15; i++) esCool.step(w, 0.04, standPos, inv); // 0.60s < 0.65s
+  assert.equal(esCool.drops.length, 1, '0.65s 冷卻時間內不得直接吸進背包');
+  assert.equal(inv[0], null);
+
+  // Collects within 1.20s (30 * 0.04s total) when player stands over drop
+  for (let i = 15; i < 30; i++) esCool.step(w, 0.04, standPos, inv);
+  assert.equal(esCool.drops.length, 0, '站於掉落物上方應於 1.20s 內完成拾取');
+  assert.equal(inv[0]?.id, B.Stone);
+  assert.equal(inv[0]?.count, 2);
+
+  // 3) Tighter default magnetRadius = 1.10: drop at 1.45 blocks away is NOT pulled
+  const esMag = new EntitySystem();
+  const invMag = createInventory();
+  esMag.spawnDrop(B.Dirt, 1, 5.5, 11.05, 5.5);
+  // Settle drop beyond 0.65s with no player nearby
+  for (let i = 0; i < 25; i++) esMag.step(w, 0.04, null, null);
+  const settledX = esMag.drops[0].x;
+  const settledZ = esMag.drops[0].z;
+  const farPlayer = { x: settledX + 1.45, y: 11, z: settledZ };
+  for (let i = 0; i < 10; i++) esMag.step(w, 0.04, farPlayer, invMag);
+  assert.equal(esMag.drops.length, 1, '預設 1.10 磁吸半徑外（1.45 格）不應吸取');
+  assert.ok(Math.abs(esMag.drops[0].x - settledX) < 1e-4, '預設 1.10 半徑外不應產生磁吸位移');
+
+  // Within 1.10 magnetRadius (e.g. 0.95 blocks) pulls and collects
+  const nearPlayer = { x: settledX + 0.95, y: 11, z: settledZ };
+  for (let i = 0; i < 30; i++) esMag.step(w, 0.04, nearPlayer, invMag);
+  assert.equal(esMag.drops.length, 0, '進入預設 1.10 磁吸半徑內應成功吸取進包');
+  assert.equal(invMag[0]?.id, B.Dirt);
+});
+

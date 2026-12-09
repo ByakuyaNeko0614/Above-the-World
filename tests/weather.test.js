@@ -64,3 +64,42 @@ test('WeatherSystem 生態域適配、強制天氣與幾何緩衝格式正確', 
   const darkWorld = { getLight: () => 0x0000 };
   assert.equal(ws.buildWeatherGeometry({ x: 0, y: 50, z: 0 }, 'plains', 0.25, 'rain', { world: darkWorld, playerSkyLight: 15 }).positions.length, 0);
 });
+
+test('R1.5 WeatherSystem.forceClearMorning 同步 dayCount/lastWorldTime、重置風暴並保持該清晨晴朗', () => {
+  // 尋找一個在清晨 time=0.20 原本會下雨或暴風雨的種子與天數
+  let targetSeed = 1;
+  let targetDay = 1;
+  let found = false;
+  for (let s = 1; s <= 200 && !found; s++) {
+    const probe = new WeatherSystem(s, 0);
+    for (let d = 1; d <= 30; d++) {
+      const rw = probe.rawWeather(d, 0.20);
+      if (rw === 'rain' || rw === 'storm') {
+        targetSeed = s;
+        targetDay = d;
+        found = true;
+        break;
+      }
+    }
+  }
+  assert.ok(found, '應能找到原本清晨為雨/暴風雨的測試種子與天數');
+
+  const ws = new WeatherSystem(targetSeed, targetDay - 1);
+  ws.lastWorldTime = 0.72;
+  ws.intensity = 0.95;
+  ws.lightningFlash = 0.85;
+  ws.thunderPending = true;
+
+  ws.forceClearMorning(targetDay, 0.06);
+  assert.equal(ws.dayCount, targetDay);
+  assert.equal(ws.lastWorldTime, 0.06);
+  assert.equal(ws.intensity, 0);
+  assert.equal(ws.lightningFlash, 0);
+  assert.equal(ws.thunderPending, false);
+  assert.equal(ws.effectiveWeather('plains', 0.20, 'auto'), 'clear', '睡眠後該清晨應覆寫為晴朗');
+
+  // 下一幀 step(0.061) 不得因時間差再次累加 dayCount
+  const wNext = ws.step(0.016, 0.061, 'plains', 'auto');
+  assert.equal(ws.dayCount, targetDay, '同步 lastWorldTime 後下一幀不可重複增加 dayCount');
+  assert.equal(wNext, 'clear');
+});

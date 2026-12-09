@@ -180,10 +180,21 @@ export function meshChunk(w, c) {
         const shadeSeed = .92 + .08 * hash(ox + x, oz + z, w.seed ^ y);
         const selfEm = blockEmission(b);
 
-        if (shape !== 'cube') {
+        if (shape !== 'cube' || b === B.Bed) {
           const meta = c.meta ? c.meta[idx] : 0;
           const cellLt = hasChunkLight ? lightAt(x, y, z, 0xf000) : null;
-          if (shape === 'slab') {
+          if (b === B.Bed || shape === 'bed') {
+            // Wooden frame & 4 legs (B.Planks = tile 11)
+            pushSubBox(bucket, x, y, z, 0.04, 0.12, 0.04, 0.96, 0.24, 0.96, B.Planks, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.04, 0, 0.04, 0.18, 0.12, 0.18, B.Planks, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.82, 0, 0.04, 0.96, 0.12, 0.18, B.Planks, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.04, 0, 0.82, 0.18, 0.12, 0.96, B.Planks, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.82, 0, 0.82, 0.96, 0.12, 0.96, B.Planks, shadeSeed, cellLt, selfEm);
+            // Mattress & blanket (B.Bed top tile 58, side tile 59)
+            pushSubBox(bucket, x, y, z, 0.06, 0.24, 0.06, 0.94, 0.50, 0.94, B.Bed, shadeSeed, cellLt, selfEm);
+            // Raised pillow (B.Snow = tile 13)
+            pushSubBox(bucket, x, y, z, 0.12, 0.50, 0.10, 0.88, 0.56, 0.34, B.Snow, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'slab') {
             const topHalf = (meta & 1) !== 0;
             pushSubBox(bucket, x, y, z, 0, topHalf ? 0.5 : 0, 0, 1, topHalf ? 1 : 0.5, 1, b, shadeSeed, cellLt, selfEm);
           } else if (shape === 'stairs') {

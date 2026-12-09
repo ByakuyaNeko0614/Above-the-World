@@ -24,6 +24,7 @@ export class WeatherSystem {
   lightningCooldown = 6;
   thunderPending = false;
   particleClock = 0;
+  clearOverrideDay = -1;
 
   constructor(seed = 0, dayCount = 0) {
     this.seed = seed >>> 0;
@@ -39,6 +40,17 @@ export class WeatherSystem {
     this.lightningCooldown = 6;
     this.thunderPending = false;
     this.particleClock = 0;
+    this.clearOverrideDay = -1;
+  }
+
+  forceClearMorning(dayCount = this.dayCount, worldTime = 0.06) {
+    this.dayCount = Math.max(0, Math.floor(dayCount) || 0);
+    const wt = Number.isFinite(worldTime) ? worldTime : 0.06;
+    this.lastWorldTime = (wt >= 0 && wt < 1) ? wt : ((wt % 1) + 1) % 1;
+    this.clearOverrideDay = this.dayCount;
+    this.intensity = 0;
+    this.lightningFlash = 0;
+    this.thunderPending = false;
   }
 
   getSeason(dayCount = this.dayCount) {
@@ -87,6 +99,10 @@ export class WeatherSystem {
   effectiveWeather(biome = 'plains', timeOfDay = 0.25, weatherMode = 'auto') {
     if (weatherMode !== 'auto' && WEATHERS.includes(weatherMode)) {
       return weatherMode;
+    }
+    const t = ((timeOfDay % 1) + 1) % 1;
+    if (this.clearOverrideDay === this.dayCount && t < 0.35) {
+      return 'clear';
     }
     const base = this.rawWeather(this.dayCount, timeOfDay);
     if (ARID_BIOMES.has(biome)) {

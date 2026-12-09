@@ -108,10 +108,12 @@ footer{margin:12px 0}
 .world-empty{font-size:12px;color:#9bb6a9;margin:4px 0}
 #debugpanel{position:fixed;right:12px;bottom:12px;max-width:420px;margin:0;padding:8px 10px;background:#0d1e1ce0;border:1px solid #c8e6a444;border-radius:8px;color:#d5e8a3;font:10px/1.4 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;pointer-events:none;z-index:20}
 .slot .cnt{position:absolute;bottom:2px;right:4px;font:700 10px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
-#mineRing{position:fixed;left:50%;top:50%;width:36px;height:36px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}
-#mineRing circle{fill:none;stroke-width:3}
-#mineRing .bg{stroke:#ffffff28}
-#mineRing .fg{stroke:#d5e8a3;stroke-linecap:round}
+#mineRing{position:fixed;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.85))}
+#mineRing circle{fill:none;stroke-width:4}
+#mineRing .bg{stroke:#0a191799}
+#mineRing .fg{stroke:#e4f4b2;stroke-linecap:round;transition:stroke .12s}
+#mineRing.finishing .fg{stroke:#fff8cc;animation:minePulse .28s ease-in-out infinite alternate}
+@keyframes minePulse{from{opacity:.78}to{opacity:1}}
 #vitals{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 auto 6px;padding:0 4px;font-size:13px;text-shadow:0 1px 3px #000}
 #hearts,#oxygen{letter-spacing:1px}
 #hearts{color:#ff7b7b}
@@ -166,6 +168,8 @@ footer{margin:12px 0}
 .craft-btn:disabled{opacity:.4;cursor:not-allowed}
 .craft-cost{font-size:10px;color:#a6bdb4}
 .overlay.death{justify-content:center;background:#2a0b0bcc;z-index:30}
+.overlay.sleep{justify-content:center;background:rgba(6,12,24,0.88);z-index:28;transition:opacity .3s ease}
+.sleep-box{padding:20px 32px;border-radius:14px;background:rgba(15,31,29,0.72);border:1px solid #86fae844;color:#f3f1e2;font-size:16px;letter-spacing:2px;text-align:center}
 .death-box{width:min(360px,100%);background:#1f1616e8;border:1px solid #ff9a9a44;padding:24px;border-radius:14px;text-align:center}
 .death-box h2{margin:0 0 8px;color:#ffb4a8}
 .death-box p{color:#d8c3c0;font-size:13px;margin:0 0 18px}
@@ -208,7 +212,7 @@ footer{margin:12px 0}
 </head>
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div><div id="portalFlash" hidden></div>
-<div id="hud" hidden><div class="top"><div class="brand"><i></i><span>BEYOND THE HORIZON<small id="hudMode">無盡之境 · 自由創造</small></span></div><button id="pause" class="glass" aria-label="暫停遊戲" data-i18n="pauseBtn">Ⅱ 暫停</button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 隱藏 · B 地標</div></div><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 SPACE 跳躍　 E 物品欄　 F 飛行(創造)　 左鍵破壞 / 右鍵放置</div></div></div>
+<div id="hud" hidden><div class="top"><div class="brand"><i></i><span>BEYOND THE HORIZON<small id="hudMode">無盡之境 · 自由創造</small></span></div><button id="pause" class="glass" aria-label="暫停遊戲" data-i18n="pauseBtn">Ⅱ 暫停</button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 隱藏 · B 地標</div></div><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 C 蹲伏　 SPACE 跳躍　 E 物品欄　 F 飛行(創造)　 左鍵破壞 / 右鍵放置</div></div></div>
 <main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle" data-i18n="subtitle">無 盡 之 境</div><p id="heroDesc">越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span id="modeTag" class="tag">自由創造</span></div><div id="newFields"><label for="worldname"><span data-i18n="worldNameLabel">世界名稱</span> <small data-i18n="worldNameHint">留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="mode" data-i18n="modeLabel">遊戲模式</label><select id="mode"><option value="creative" selected data-i18n="modeCreativeOpt">自由創造（無限方塊與飛行）</option><option value="survival" data-i18n="modeSurvivalOpt">生存探索（採集、合成與生命）</option></select><label for="seed"><span data-i18n="seedLabel">世界種子</span> <small data-i18n="seedHint">相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子" aria-label="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden data-i18n="newWorldBtn">新世界</button><button id="settings" data-i18n="settingsBtn">設定</button><button id="help" data-i18n="helpBtn">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span data-i18n="myWorlds">我的世界</span><button id="importWorld" class="mini" data-i18n="importBtn">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v2.0</span></footer></div></main>
 <dialog id="settingsDialog"><h2 data-i18n="settingsTitle">遊戲與畫質設定</h2><p data-i18n="settingsDesc">為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius"><span data-i18n="radiusLabel">區塊半徑</span> <output id="radOut">4</output></label><input type="range" id="radius" min="1" max="8" step="1" value="4"><div class="scale"><span data-i18n="scaleMin">9 區塊</span><span data-i18n="scaleMax">289 區塊（高負載）</span></div><label for="fog" data-i18n="fogLabel">霧化距離</label><select id="fog"><option value="far" selected data-i18n="fogFar">遠距</option><option value="normal" data-i18n="fogNormal">標準</option><option value="off" data-i18n="fogOff">關閉</option></select><label for="shaderPreset" data-i18n="shaderPresetLabel">原創光影等級</label><select id="shaderPreset"><option value="low" data-i18n="presetLow">Low · 輕量體素光影</option><option value="medium" data-i18n="presetMed">Medium · 大氣天空與風格水體</option><option value="high" selected data-i18n="presetHigh">High · 太陽陰影與微風草木（預設）</option><option value="ultra" data-i18n="presetUltra">Ultra · Bloom 泛光與體積光束</option></select><label for="weatherMode" data-i18n="weatherLabel">天氣模式</label><select id="weatherMode"><option value="auto" selected data-i18n="weatherAuto">自動四季流轉</option><option value="clear" data-i18n="weatherClear">晴朗</option><option value="mist" data-i18n="weatherMist">晨昏山嵐</option><option value="rain" data-i18n="weatherRain">細雨</option><option value="storm" data-i18n="weatherStorm">雷暴</option><option value="snow" data-i18n="weatherSnow">飄雪</option><option value="sandstorm" data-i18n="weatherSandstorm">沙塵暴</option><option value="stardust" data-i18n="weatherStardust">星塵雨</option></select><label for="pack" data-i18n="packLabel">原創材質風格</label><select id="pack"><option value="horizon_ink" selected data-i18n="packInk">青嵐水墨（預設）</option><option value="astral_poly" data-i18n="packAstral">星塵幾何</option><option value="terracotta_storybook" data-i18n="packStorybook">暖陶繪本</option><option value="custom" data-i18n="packCustom">自訂匯入包</option></select><div class="pack-actions"><button type="button" id="importPack" class="mini" data-i18n="importPackBtn">匯入材質包</button><button type="button" id="exportPack" class="mini" data-i18n="exportPackBtn">匯出範本</button><button type="button" id="resetPack" class="mini" data-i18n="resetPackBtn">還原預設</button><input type="file" id="importPackFile" accept=".json,application/json" hidden></div><div id="packStatus" class="scale" role="status"></div><label for="texRes" data-i18n="texResLabel">貼圖解析度</label><select id="texRes"><option value="32" selected data-i18n="texRes32">32×32（精緻筆觸）</option><option value="16" data-i18n="texRes16">16×16（流暢）</option></select><label for="quality" data-i18n="qualityLabel">渲染解析度</label><select id="quality"><option value="0.5" data-i18n="qLow">極低 · 50%</option><option value="0.75" data-i18n="qMed">低 · 75%</option><option value="1" selected data-i18n="qHigh">標準 · 100%</option><option value="1.5" data-i18n="qUltra">超高清 · 150%</option></select><label for="fov"><span data-i18n="fovLabel">視野（FOV）</span> <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity"><span data-i18n="sensLabel">滑鼠靈敏度</span> <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label for="volume"><span data-i18n="volLabel">主音量</span> <output id="volOut">70%</output></label><input type="range" id="volume" min="0" max="100" step="5" value="70"><label for="language" data-i18n="langLabel">介面語言</label><select id="language"><option value="zh-Hant">繁體中文</option><option value="en">English</option></select><label for="survivalDifficulty" data-i18n="survDiffLabel">生存難度與生理</label><select id="survivalDifficulty"><option value="classic" selected data-i18n="survClassic">經典輕量生存</option><option value="full" data-i18n="survFull">完整生理（飽食與冷暖溫度）</option></select><label class="toggle"><input type="checkbox" id="showAllRecipes" checked> <span data-i18n="showAllRecipesLabel">配方書顯示全部藍圖</span></label><label class="toggle"><input type="checkbox" id="looseCaveCeiling"> <span data-i18n="looseCaveLabel">鬆動岩頂（挖礦坍塌預警）</span></label><label class="toggle"><input type="checkbox" id="directPickup"> <span data-i18n="directPickupLabel">關閉 3D 掉落物直接入袋</span></label><label class="toggle"><input type="checkbox" id="musicEnabled" checked> <span data-i18n="musicLabel">動態配樂與洞窟迴音</span></label><label class="toggle"><input type="checkbox" id="invertY"> <span data-i18n="invertYLabel">反轉滑鼠 Y 軸</span></label><label class="toggle"><input type="checkbox" id="showstats" checked> <span data-i18n="showStatsLabel">顯示效能資訊</span></label><label class="toggle"><input type="checkbox" id="reducedMotion"> <span data-i18n="reducedMotionLabel">減少動態效果（關閉預覽旋轉）</span></label><div class="fixed" data-i18n="fixedNote">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close" data-i18n="doneBtn">完成</button></dialog>
 <dialog id="helpDialog">
@@ -218,7 +222,7 @@ footer{margin:12px 0}
     <span><kbd>滑鼠</kbd> <span data-i18n="helpCtrlLook">環顧視野</span></span>
     <span><kbd>SPACE</kbd> <span data-i18n="helpCtrlJump">跳躍 / 滑翔</span></span>
     <span><kbd>SHIFT</kbd> <span data-i18n="helpCtrlSprint">衝刺 / 下降</span></span>
-    <span><kbd>F / C</kbd> <span data-i18n="helpCtrlFly">切換飛行</span></span>
+    <span><kbd>F / C</kbd> <span data-i18n="helpCtrlFly">切換飛行 / C 蹲伏與潛水</span></span>
     <span><kbd>G</kbd> <span data-i18n="helpCtrlGrapple">拋射爪鉤</span></span>
     <span><kbd>E</kbd> <span data-i18n="helpCtrlInv">背包 / 合成</span></span>
     <span><kbd>左鍵</kbd> <span data-i18n="helpCtrlBreak">破壞方塊 / 攻擊</span></span>
@@ -243,6 +247,7 @@ footer{margin:12px 0}
 <dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><button id="invClose" class="mini" data-i18n="invClose">完成 (E)</button></div><div id="invBody"></div></dialog>
 <dialog id="wpDialog" class="wp-dialog"><div class="inv-head"><h2 data-i18n="wpTitle">地標管理</h2><button id="wpClose" class="mini" data-i18n="wpCloseBtn">完成 (B)</button></div><label for="wpName" data-i18n="wpNameLabel">地標名稱</label><input id="wpName" class="field" maxlength="40" placeholder="例如：海岸基地（留空自動命名）" autocomplete="off"><label data-i18n="wpColorLabel">標記顏色</label><div id="wpColors" class="wp-colors" role="radiogroup"></div><button id="wpAdd" class="primary"><span data-i18n="wpAddBtn">新增目前位置標記</span> <span>+</span></button><p class="wp-hint" data-i18n="wpHint">地標會顯示於右上角小地圖（超出範圍以邊緣箭頭指示方向）；自由創造模式可點擊傳送。</p><div id="wpList" class="wp-list"></div></dialog>
 <div id="deathOverlay" class="overlay death" hidden><div class="death-box"><h2 data-i18n="deathTitle">你倒下了</h2><p id="deathReason">生命值歸零，物品欄已保留。</p><button id="respawn" class="primary"><span data-i18n="respawnBtn">在出生點重生</span> <span>→</span></button></div></div>
+<div id="sleepOverlay" class="overlay sleep" hidden><div class="sleep-box"><p data-i18n="sleepingText">正在休息至黎明…</p></div></div>
 <pre id="debugpanel" hidden></pre>
 <script>
 (() => {
@@ -2816,10 +2821,21 @@ function meshChunk(w, c) {
         const shadeSeed = .92 + .08 * hash(ox + x, oz + z, w.seed ^ y);
         const selfEm = blockEmission(b);
 
-        if (shape !== 'cube') {
+        if (shape !== 'cube' || b === B.Bed) {
           const meta = c.meta ? c.meta[idx] : 0;
           const cellLt = hasChunkLight ? lightAt(x, y, z, 0xf000) : null;
-          if (shape === 'slab') {
+          if (b === B.Bed || shape === 'bed') {
+            // Wooden frame & 4 legs (B.Planks = tile 11)
+            pushSubBox(bucket, x, y, z, 0.04, 0.12, 0.04, 0.96, 0.24, 0.96, B.Planks, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.04, 0, 0.04, 0.18, 0.12, 0.18, B.Planks, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.82, 0, 0.04, 0.96, 0.12, 0.18, B.Planks, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.04, 0, 0.82, 0.18, 0.12, 0.96, B.Planks, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.82, 0, 0.82, 0.96, 0.12, 0.96, B.Planks, shadeSeed, cellLt, selfEm);
+            // Mattress & blanket (B.Bed top tile 58, side tile 59)
+            pushSubBox(bucket, x, y, z, 0.06, 0.24, 0.06, 0.94, 0.50, 0.94, B.Bed, shadeSeed, cellLt, selfEm);
+            // Raised pillow (B.Snow = tile 13)
+            pushSubBox(bucket, x, y, z, 0.12, 0.50, 0.10, 0.88, 0.56, 0.34, B.Snow, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'slab') {
             const topHalf = (meta & 1) !== 0;
             pushSubBox(bucket, x, y, z, 0, topHalf ? 0.5 : 0, 0, 1, topHalf ? 1 : 0.5, 1, b, shadeSeed, cellLt, selfEm);
           } else if (shape === 'stairs') {
@@ -3031,6 +3047,7 @@ class WeatherSystem {
   lightningCooldown = 6;
   thunderPending = false;
   particleClock = 0;
+  clearOverrideDay = -1;
 
   constructor(seed = 0, dayCount = 0) {
     this.seed = seed >>> 0;
@@ -3046,6 +3063,17 @@ class WeatherSystem {
     this.lightningCooldown = 6;
     this.thunderPending = false;
     this.particleClock = 0;
+    this.clearOverrideDay = -1;
+  }
+
+  forceClearMorning(dayCount = this.dayCount, worldTime = 0.06) {
+    this.dayCount = Math.max(0, Math.floor(dayCount) || 0);
+    const wt = Number.isFinite(worldTime) ? worldTime : 0.06;
+    this.lastWorldTime = (wt >= 0 && wt < 1) ? wt : ((wt % 1) + 1) % 1;
+    this.clearOverrideDay = this.dayCount;
+    this.intensity = 0;
+    this.lightningFlash = 0;
+    this.thunderPending = false;
   }
 
   getSeason(dayCount = this.dayCount) {
@@ -3094,6 +3122,10 @@ class WeatherSystem {
   effectiveWeather(biome = 'plains', timeOfDay = 0.25, weatherMode = 'auto') {
     if (weatherMode !== 'auto' && WEATHERS.includes(weatherMode)) {
       return weatherMode;
+    }
+    const t = ((timeOfDay % 1) + 1) % 1;
+    if (this.clearOverrideDay === this.dayCount && t < 0.35) {
+      return 'clear';
     }
     const base = this.rawWeather(this.dayCount, timeOfDay);
     if (ARID_BIOMES.has(biome)) {
@@ -4776,6 +4808,10 @@ const { computeArmorStats } = __m3;
 const WIDTH = .30;
 const BODY = 1.72;
 const EYE = 1.58;
+const CROUCH_BODY = 1.45;
+const CROUCH_EYE = 1.32;
+
+const isLiquidWater = (b) => b === B.Water || b === B.HotSpring;
 
 function fallDamage(dist, featherLevel = 0) {
   const safe = 3.5 + featherLevel * 3.0;
@@ -4784,7 +4820,9 @@ function fallDamage(dist, featherLevel = 0) {
 
 function blockCollisionBox(b, meta = 0) {
   if (!isSolid(b)) return null;
+  if (b === B.Bed) return [0, 0, 0, 1, 0.56, 1];
   const shape = blockShape(b);
+  if (shape === 'bed') return [0, 0, 0, 1, 0.56, 1];
   if (shape === 'cube' || shape === 'stairs') return [0, 0, 0, 1, 1, 1];
   if (shape === 'slab') {
     return (meta & 1) !== 0 ? [0, 0.5, 0, 1, 1, 1] : [0, 0, 0, 1, 0.5, 1];
@@ -4806,43 +4844,87 @@ function blockCollisionBox(b, meta = 0) {
   return [0, 0, 0, 1, 1, 1];
 }
 
-function overlaps(p, x, y, z) {
-  return p.x + WIDTH > x && p.x - WIDTH < x + 1 && p.y + BODY > y && p.y < y + 1 && p.z + WIDTH > z && p.z - WIDTH < z + 1;
+function pushBlockWorldBoxes(out, b, meta, x, y, z) {
+  if (!isSolid(b)) return;
+  if (b !== B.Bed && blockShape(b) === 'stairs') {
+    out.push([x, y, z, x + 1, y + 0.5, z + 1]);
+    const dir = meta & 3;
+    const sx0 = dir === 0 ? x + 0.5 : x, sx1 = dir === 1 ? x + 0.5 : x + 1;
+    const sz0 = dir === 2 ? z + 0.5 : z, sz1 = dir === 3 ? z + 0.5 : z + 1;
+    out.push([sx0, y + 0.5, sz0, sx1, y + 1, sz1]);
+    return;
+  }
+  const box = blockCollisionBox(b, meta);
+  if (!box) return;
+  out.push([x + box[0], y + box[1], z + box[2], x + box[3], y + box[4], z + box[5]]);
 }
 
-function collides(w, p) {
-  const e = 1e-5;
-  const xMin = p.x - WIDTH + e, xMax = p.x + WIDTH - e;
-  const yMin = p.y + e, yMax = p.y + BODY - e;
-  const zMin = p.z - WIDTH + e, zMax = p.z + WIDTH - e;
+function collectWorldBoxes(w, xMin, yMin, zMin, xMax, yMax, zMax) {
+  const boxes = [];
   const hasMeta = typeof w.getMeta === 'function';
-
-  for (let y = Math.floor(yMin - 0.5); y <= Math.floor(yMax); y++) {
-    for (let z = Math.floor(zMin); z <= Math.floor(zMax); z++) {
-      for (let x = Math.floor(xMin); x <= Math.floor(xMax); x++) {
+  const y0 = Math.floor(yMin - 0.5);
+  const y1 = Math.floor(yMax);
+  const z0 = Math.floor(zMin);
+  const z1 = Math.floor(zMax);
+  const x0 = Math.floor(xMin);
+  const x1 = Math.floor(xMax);
+  for (let y = y0; y <= y1; y++) {
+    for (let z = z0; z <= z1; z++) {
+      for (let x = x0; x <= x1; x++) {
         const b = w.get(x, y, z, B.Stone);
         if (!isSolid(b)) continue;
         const meta = hasMeta ? w.getMeta(x, y, z) : 0;
-        const shape = blockShape(b);
-        if (shape === 'stairs') {
-          const dir = meta & 3;
-          const hitLower = xMax > x && xMin < x + 1 && yMax > y && yMin < y + 0.5 && zMax > z && zMin < z + 1;
-          if (hitLower) return true;
-          const sx0 = dir === 0 ? x + 0.5 : x, sx1 = dir === 1 ? x + 0.5 : x + 1;
-          const sz0 = dir === 2 ? z + 0.5 : z, sz1 = dir === 3 ? z + 0.5 : z + 1;
-          if (xMax > sx0 && xMin < sx1 && yMax > y + 0.5 && yMin < y + 1 && zMax > sz0 && zMin < sz1) return true;
-          continue;
-        }
-        const box = blockCollisionBox(b, meta);
-        if (!box) continue;
-        if (
-          xMax > x + box[0] && xMin < x + box[3] &&
-          yMax > y + box[1] && yMin < y + box[4] &&
-          zMax > z + box[2] && zMin < z + box[5]
-        ) {
-          return true;
-        }
+        pushBlockWorldBoxes(boxes, b, meta, x, y, z);
       }
+    }
+  }
+  return boxes;
+}
+
+function overlaps(p, x, y, z, blockId = 0, meta = 0, bodyH = BODY) {
+  const px0 = p.x - WIDTH, px1 = p.x + WIDTH;
+  const py0 = p.y, py1 = p.y + bodyH;
+  const pz0 = p.z - WIDTH, pz1 = p.z + WIDTH;
+  if (blockId <= 0) {
+    return px1 > x && px0 < x + 1 && py1 > y && py0 < y + 1 && pz1 > z && pz0 < z + 1;
+  }
+  const boxes = [];
+  pushBlockWorldBoxes(boxes, blockId, meta, x, y, z);
+  for (const b of boxes) {
+    if (px1 > b[0] && px0 < b[3] && py1 > b[1] && py0 < b[4] && pz1 > b[2] && pz0 < b[5]) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function collidesAt(w, x, y, z, bodyH = BODY) {
+  const e = 1e-5;
+  const xMin = x - WIDTH + e, xMax = x + WIDTH - e;
+  const yMin = y + e, yMax = y + bodyH - e;
+  const zMin = z - WIDTH + e, zMax = z + WIDTH - e;
+  const boxes = collectWorldBoxes(w, xMin, yMin, zMin, xMax, yMax, zMax);
+  for (const b of boxes) {
+    if (xMax > b[0] && xMin < b[3] && yMax > b[1] && yMin < b[4] && zMax > b[2] && zMin < b[5]) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function collides(w, p, bodyH = BODY) {
+  return collidesAt(w, p.x, p.y, p.z, bodyH);
+}
+
+function hasGroundSupport(w, x, y, z) {
+  const e = 1e-5;
+  const xMin = x - WIDTH + e, xMax = x + WIDTH - e;
+  const yMin = y - 0.55, yMax = y + 0.05;
+  const zMin = z - WIDTH + e, zMax = z + WIDTH - e;
+  const boxes = collectWorldBoxes(w, xMin, yMin, zMin, xMax, yMax, zMax);
+  for (const b of boxes) {
+    if (xMax > b[0] && xMin < b[3] && yMax > b[1] && yMin < b[4] && zMax > b[2] && zMin < b[5]) {
+      return true;
     }
   }
   return false;
@@ -4856,6 +4938,7 @@ class Player {
   grounded = false;
   flying = false;
   gliding = false;
+  crouching = false;
   fallStartY = null;
   lastFallDist = 0;
   yaw = 0;
@@ -4867,12 +4950,13 @@ class Player {
   }
 
   eye() {
-    return { ...this.pos, y: this.pos.y + EYE };
+    return { ...this.pos, y: this.pos.y + (this.crouching ? CROUCH_EYE : EYE) };
   }
 
   submerged(w) {
-    const eyeBlk = w.get(Math.floor(this.pos.x), Math.floor(this.pos.y + EYE), Math.floor(this.pos.z));
-    return eyeBlk === B.Water || eyeBlk === B.HotSpring;
+    const eyeH = this.crouching ? CROUCH_EYE : EYE;
+    const eyeBlk = w.get(Math.floor(this.pos.x), Math.floor(this.pos.y + eyeH), Math.floor(this.pos.z));
+    return isLiquidWater(eyeBlk);
   }
 
   step(w, dt, keys, envOpts = null) {
@@ -4882,26 +4966,41 @@ class Player {
       l = Math.hypot(forward, right) || 1;
 
     if (this.flying) {
+      this.crouching = false;
       const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 13 : 8.5) / l;
       const dx = (right * Math.cos(this.yaw) - forward * Math.sin(this.yaw)) * speed * dt,
         dz = (-right * Math.sin(this.yaw) - forward * Math.cos(this.yaw)) * speed * dt;
       this.vy = (Number(keys.has('Space')) - Number(keys.has('KeyC'))) * 8;
-      this.move(w, 'x', dx);
-      this.move(w, 'z', dz);
-      this.move(w, 'y', this.vy * dt);
+      this.move(w, 'x', dx, false, BODY, false);
+      this.move(w, 'z', dz, false, BODY, false);
+      this.move(w, 'y', this.vy * dt, false, BODY, false);
       this.grounded = false;
       this.fallStartY = null;
       return;
     }
 
-    const bodyBlk = w.get(Math.floor(this.pos.x), Math.floor(this.pos.y + .6), Math.floor(this.pos.z));
-    const water = bodyBlk === B.Water || bodyBlk === B.HotSpring;
-    const footBlk = w.get(Math.floor(this.pos.x), Math.floor(this.pos.y - 0.1), Math.floor(this.pos.z));
+    const fx = Math.floor(this.pos.x), fz = Math.floor(this.pos.z);
+    const feetBlk = w.get(fx, Math.floor(this.pos.y + 0.08), fz);
+    const bodyBlk = w.get(fx, Math.floor(this.pos.y + 0.6), fz);
+    const headBlk = w.get(fx, Math.floor(this.pos.y + 1.45), fz);
+    const water = isLiquidWater(feetBlk) || isLiquidWater(bodyBlk);
+
+    const crouchPressed = keys.has('KeyC') || keys.has('ControlLeft');
+    if (water) {
+      this.crouching = false;
+    } else if (crouchPressed) {
+      this.crouching = true;
+    } else if (this.crouching) {
+      this.crouching = collidesAt(w, this.pos.x, this.pos.y, this.pos.z, BODY);
+    }
+    const bodyH = this.crouching ? CROUCH_BODY : BODY;
+
+    const footBlk = w.get(fx, Math.floor(this.pos.y - 0.1), fz);
     const onIce = this.grounded && footBlk === B.Ice;
     const inMud = this.grounded && footBlk === B.Clay;
-    const allowSprint = envOpts?.canSprint !== false;
+    const allowSprint = envOpts?.canSprint !== false && !this.crouching;
     const sprinting = allowSprint && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
-    const speed = (water ? 2.8 : inMud ? 2.6 : sprinting ? 7.5 : 4.5) / l;
+    const speed = (water ? 2.8 : this.crouching ? 2.2 : inMud ? 2.6 : sprinting ? 7.5 : 4.5) / l;
 
     const wishVx = (right * Math.cos(this.yaw) - forward * Math.sin(this.yaw)) * speed;
     const wishVz = (-right * Math.sin(this.yaw) - forward * Math.cos(this.yaw)) * speed;
@@ -4927,22 +5026,73 @@ class Player {
     const gravity = 20 * gravScale;
     const maxFall = -28 * Math.sqrt(gravScale);
 
-    if (keys.has('Space') && this.grounded) {
+    if (keys.has('Space') && this.grounded && !water) {
       this.vy = 7.2;
       this.grounded = false;
       this.fallStartY = this.pos.y;
     }
-    if (water && keys.has('Space')) this.vy = Math.min(3.3, this.vy + 18 * dt);
-    else this.vy = Math.max(water ? -2.4 : maxFall, this.vy - (water ? 5 : gravity) * dt);
+    if (water) {
+      if (keys.has('Space')) {
+        this.vy = Math.min(4.4, this.vy + 22 * dt);
+        const waterBlockY = isLiquidWater(bodyBlk) ? Math.floor(this.pos.y + 0.6) : Math.floor(this.pos.y + 0.08);
+        if (!isLiquidWater(headBlk) && this.pos.y >= waterBlockY + 0.15) {
+          const atSurface = !isLiquidWater(bodyBlk) && isLiquidWater(feetBlk);
+          let againstLedge = false;
+          if (!atSurface && (Math.abs(this.vx) > 0.01 || Math.abs(this.vz) > 0.01)) {
+            const hLen = Math.hypot(this.vx, this.vz) || 1;
+            const probeX = this.pos.x + (this.vx / hLen) * 0.18;
+            const probeZ = this.pos.z + (this.vz / hLen) * 0.18;
+            const e = 1e-5;
+            const boxes = collectWorldBoxes(
+              w,
+              probeX - WIDTH + e, this.pos.y + e, probeZ - WIDTH + e,
+              probeX + WIDTH - e, this.pos.y + bodyH - e, probeZ + WIDTH - e,
+            );
+            for (const b of boxes) {
+              if (
+                probeX + WIDTH - e > b[0] && probeX - WIDTH + e < b[3] &&
+                this.pos.y + bodyH - e > b[1] && this.pos.y + e < b[4] &&
+                probeZ + WIDTH - e > b[2] && probeZ - WIDTH + e < b[5] &&
+                b[4] <= this.pos.y + 1.15
+              ) {
+                againstLedge = true;
+                break;
+              }
+            }
+          }
+          if (atSurface || againstLedge) {
+            this.vy = Math.max(this.vy, 6.4 * Math.sqrt(gravScale));
+          }
+        }
+      } else if (crouchPressed) {
+        this.vy = Math.max(-4.8, this.vy - 14 * dt);
+      } else {
+        this.vy = Math.max(-2.6, this.vy - 5.2 * dt);
+      }
+    } else {
+      this.vy = Math.max(maxFall, this.vy - gravity * dt);
+    }
 
     const canStep = this.grounded && !water;
+    const ledgeSafe = this.crouching && this.grounded && !water;
     const startY = this.pos.y;
-    this.move(w, 'x', dx, canStep);
+    const startX = this.pos.x;
+    const startZ = this.pos.z;
+    const okX = this.move(w, 'x', dx, canStep, bodyH, ledgeSafe);
     const steppedX = this.pos.y > startY;
-    this.move(w, 'z', dz, canStep && !steppedX);
+    const okZ = this.move(w, 'z', dz, canStep && !steppedX, bodyH, ledgeSafe);
+    // Corner-safe sliding: retry residual blocked axis after perpendicular slide
+    if (!okX && Math.abs(this.pos.z - startZ) > 1e-6) {
+      const remX = dx - (this.pos.x - startX);
+      if (Math.abs(remX) > 1e-6) this.move(w, 'x', remX, canStep && this.pos.y === startY, bodyH, ledgeSafe);
+    } else if (!okZ && Math.abs(this.pos.x - startX) > 1e-6) {
+      const remZ = dz - (this.pos.z - startZ);
+      if (Math.abs(remZ) > 1e-6) this.move(w, 'z', remZ, canStep && this.pos.y === startY, bodyH, ledgeSafe);
+    }
+
     const dy = this.vy * dt;
     this.grounded = false;
-    if (!this.move(w, 'y', dy, false)) {
+    if (!this.move(w, 'y', dy, false, bodyH, false)) {
       if (dy < 0) {
         this.grounded = true;
         if (!water && this.fallStartY !== null) {
@@ -4956,31 +5106,107 @@ class Player {
     }
   }
 
-  move(w, axis, d, allowAutoStep = false) {
+  resolveAxis(w, axis, d, bodyH = BODY) {
+    const old = this.pos[axis];
+    if (!d) return { pos: old, hit: false };
+    const e = 1e-5;
+    let xMin = this.pos.x - WIDTH + e, xMax = this.pos.x + WIDTH - e;
+    let yMin = this.pos.y + e, yMax = this.pos.y + bodyH - e;
+    let zMin = this.pos.z - WIDTH + e, zMax = this.pos.z + WIDTH - e;
+    if (axis === 'x') {
+      if (d > 0) xMax += d; else xMin += d;
+    } else if (axis === 'y') {
+      if (d > 0) yMax += d; else yMin += d;
+    } else {
+      if (d > 0) zMax += d; else zMin += d;
+    }
+    const boxes = collectWorldBoxes(w, xMin, yMin, zMin, xMax, yMax, zMax);
+    let target = old + d;
+    let hit = false;
+    for (const b of boxes) {
+      if (xMax <= b[0] || xMin >= b[3] || yMax <= b[1] || yMin >= b[4] || zMax <= b[2] || zMin >= b[5]) continue;
+      if (axis === 'x') {
+        if (d > 0 && old + WIDTH <= b[0] + 1e-3) {
+          const lim = Math.max(old, b[0] - WIDTH - 1e-4);
+          if (lim < target) { target = lim; hit = true; }
+        } else if (d < 0 && old - WIDTH >= b[3] - 1e-3) {
+          const lim = Math.min(old, b[3] + WIDTH + 1e-4);
+          if (lim > target) { target = lim; hit = true; }
+        }
+      } else if (axis === 'z') {
+        if (d > 0 && old + WIDTH <= b[2] + 1e-3) {
+          const lim = Math.max(old, b[2] - WIDTH - 1e-4);
+          if (lim < target) { target = lim; hit = true; }
+        } else if (d < 0 && old - WIDTH >= b[5] - 1e-3) {
+          const lim = Math.min(old, b[5] + WIDTH + 1e-4);
+          if (lim > target) { target = lim; hit = true; }
+        }
+      } else {
+        if (d > 0 && old + bodyH <= b[1] + 1e-3) {
+          const lim = Math.max(old, b[1] - bodyH - 1e-4);
+          if (lim < target) { target = lim; hit = true; }
+        } else if (d < 0 && old >= b[4] - 1e-3) {
+          const lim = Math.min(old, b[4]);
+          if (lim > target) { target = lim; hit = true; }
+        }
+      }
+    }
+    return { pos: target, hit };
+  }
+
+  move(w, axis, d, allowAutoStep = false, bodyH = BODY, ledgeSafe = false) {
     if (!d) return true;
     const old = this.pos[axis];
-    this.pos[axis] = old + d;
-    if (!collides(w, this.pos)) return true;
+    const { pos: resolved, hit } = this.resolveAxis(w, axis, d, bodyH);
 
-    // 遇半磚／階梯（高度 <= 0.52）自動平滑上階，無須按跳躍
-    if (allowAutoStep && (axis === 'x' || axis === 'z')) {
+    if (hit && allowAutoStep && (axis === 'x' || axis === 'z')) {
       const oldY = this.pos.y;
-      const lifted = { x: this.pos.x, y: oldY + 0.52, z: this.pos.z };
-      if (!collides(w, lifted)) {
-        this.pos.y = oldY + 0.52;
-        return true;
+      const nx = axis === 'x' ? old + d : this.pos.x;
+      const nz = axis === 'z' ? old + d : this.pos.z;
+      const e = 1e-5;
+      const bx0 = nx - WIDTH + e, bx1 = nx + WIDTH - e;
+      const by0 = oldY + e, by1 = oldY + bodyH - e;
+      const bz0 = nz - WIDTH + e, bz1 = nz + WIDTH - e;
+      const boxes = collectWorldBoxes(w, bx0, by0, bz0, bx1, by1, bz1);
+      let maxBoxTop = -Infinity;
+      for (const b of boxes) {
+        if (bx1 > b[0] && bx0 < b[3] && by1 > b[1] && by0 < b[4] && bz1 > b[2] && bz0 < b[5]) {
+          if (b[4] > maxBoxTop) maxBoxTop = b[4];
+        }
+      }
+      const stepH = maxBoxTop - oldY;
+      if (stepH > 0 && stepH <= 0.55) {
+        const liftY = maxBoxTop + 1e-4;
+        if (!collidesAt(w, nx, liftY, nz, bodyH)) {
+          this.pos.y = liftY;
+          this.pos[axis] = old + d;
+          return true;
+        }
       }
     }
 
-    let lo = 0, hi = 1;
-    for (let i = 0; i < 10; i++) {
-      const mid = (lo + hi) / 2;
-      this.pos[axis] = old + d * mid;
-      if (collides(w, this.pos)) hi = mid;
-      else lo = mid;
+    let nextVal = resolved;
+    if (ledgeSafe && (axis === 'x' || axis === 'z')) {
+      const testX = axis === 'x' ? nextVal : this.pos.x;
+      const testZ = axis === 'z' ? nextVal : this.pos.z;
+      if (hasGroundSupport(w, this.pos.x, this.pos.y, this.pos.z) && !hasGroundSupport(w, testX, this.pos.y, testZ)) {
+        let lo = 0, hi = 1;
+        const delta = nextVal - old;
+        for (let i = 0; i < 8; i++) {
+          const mid = (lo + hi) * 0.5;
+          const cx = axis === 'x' ? old + delta * mid : this.pos.x;
+          const cz = axis === 'z' ? old + delta * mid : this.pos.z;
+          if (hasGroundSupport(w, cx, this.pos.y, cz)) lo = mid;
+          else hi = mid;
+        }
+        nextVal = old + delta * lo;
+        this.pos[axis] = nextVal;
+        return false;
+      }
     }
-    this.pos[axis] = old + d * lo;
-    return false;
+
+    this.pos[axis] = nextVal;
+    return !hit;
   }
 }
 
@@ -5048,7 +5274,7 @@ function ray(w, o, d, max = 6) {
   return null;
 }
 
-return { WIDTH, BODY, EYE, fallDamage, blockCollisionBox, overlaps, collides, Player, stepPhysiology, ray };
+return { WIDTH, BODY, EYE, CROUCH_BODY, CROUCH_EYE, fallDamage, blockCollisionBox, overlaps, collidesAt, collides, hasGroundSupport, Player, stepPhysiology, ray };
 })();
 
 // ---- settings.js ----
@@ -6939,6 +7165,37 @@ function dropColor(id) {
   return [c[0] / 255, c[1] / 255, c[2] / 255];
 }
 
+const DROP_FACE_SHADE = [0.82, 0.70, 1.0, 0.58, 0.88, 0.76];
+const DROP_FACES = [
+  [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],     // +X
+  [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]], // -X
+  [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],     // +Y
+  [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]], // -Y
+  [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],     // +Z
+  [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]], // -Z
+];
+
+function pushRotatedBox(pos, col, cx, cy, cz, hx, hy, hz, ang, rgb) {
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  for (let f = 0; f < 6; f++) {
+    const shade = DROP_FACE_SHADE[f];
+    const cr = rgb[0] * shade, cg = rgb[1] * shade, cb = rgb[2] * shade;
+    const face = DROP_FACES[f];
+    const q = new Array(4);
+    for (let j = 0; j < 4; j++) {
+      const lx = face[j][0] * hx;
+      const ly = face[j][1] * hy;
+      const lz = face[j][2] * hz;
+      q[j] = [cx + lx * ca - lz * sa, cy + ly, cz + lx * sa + lz * ca];
+    }
+    pos.push(
+      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
+      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
+    );
+    for (let v = 0; v < 6; v++) col.push(cr, cg, cb);
+  }
+}
+
 const MAX_DROPS = 96;
 const MAX_PROJECTILES = 48;
 
@@ -6966,6 +7223,7 @@ class EntitySystem {
       }
     }
     if (this.drops.length >= MAX_DROPS) this.drops.shift();
+    const salt = this.drops.length * 1.37;
     this.drops.push({
       id,
       count,
@@ -6973,10 +7231,11 @@ class EntitySystem {
       x,
       y,
       z,
-      vx: (Math.sin(x * 13.7 + y * 5.3) * 0.8),
-      vy: 2.6,
-      vz: (Math.cos(z * 11.1 - y * 7.1) * 0.8),
+      vx: Math.sin(x * 13.7 + y * 5.3 + salt) * 0.9,
+      vy: 2.8,
+      vz: Math.cos(z * 11.1 - y * 7.1 + salt) * 0.9,
       age: 0,
+      bounced: false,
     });
     return true;
   }
@@ -6999,7 +7258,7 @@ class EntitySystem {
   step(world, dt, playerPos, inv = null, options = null) {
     const safeDt = Math.min(0.05, Math.max(0, dt || 0));
     this.clock += safeDt;
-    const magnetDist = options?.magnetRadius ?? 1.85;
+    const magnetDist = options?.magnetRadius ?? 1.10;
     const pickedUp = [];
 
     for (let i = this.drops.length - 1; i >= 0; i--) {
@@ -7032,33 +7291,40 @@ class EntitySystem {
 
       if (d.vy < 0 && isSolid(world.get(Math.floor(d.x), Math.floor(ny), Math.floor(d.z)))) {
         d.y = Math.floor(ny) + 1.02;
-        d.vy = 0;
-        d.vx *= 0.65;
-        d.vz *= 0.65;
+        if (!d.bounced && Math.abs(d.vy) > 1.8) {
+          d.vy = -d.vy * 0.35;
+          d.bounced = true;
+        } else {
+          d.vy = 0;
+        }
+        d.vx *= 0.5;
+        d.vz *= 0.5;
+        if (Math.abs(d.vx) < 0.01) d.vx = 0;
+        if (Math.abs(d.vz) < 0.01) d.vz = 0;
       } else {
         d.y = ny;
       }
 
-      if (playerPos && d.age > 0.35) {
-        const px = playerPos.x, py = playerPos.y + 0.85, pz = playerPos.z;
+      if (playerPos && d.age > 0.65) {
+        const px = playerPos.x, py = playerPos.y + 0.50, pz = playerPos.z;
+        const horizDist = Math.hypot(px - d.x, pz - d.z);
+        const vertDist = Math.abs((playerPos.y + 0.55) - d.y);
         const dist = Math.hypot(px - d.x, py - d.y, pz - d.z);
-        if (dist <= magnetDist) {
-          if (dist < 0.75 && inv) {
-            const rem = addItem(inv, d.id, d.count, d.meta);
-            if (rem < d.count) {
-              pickedUp.push(d.id);
-              if (rem <= 0) {
-                this.drops.splice(i, 1);
-                continue;
-              }
-              d.count = rem;
+        if (horizDist < 0.85 && vertDist < 1.15 && inv) {
+          const rem = addItem(inv, d.id, d.count, d.meta);
+          if (rem < d.count) {
+            pickedUp.push(d.id);
+            if (rem <= 0) {
+              this.drops.splice(i, 1);
+              continue;
             }
-          } else {
-            const pull = (6.5 * safeDt) / Math.max(0.25, dist);
-            d.x += (px - d.x) * pull;
-            d.y += (py - d.y) * pull;
-            d.z += (pz - d.z) * pull;
+            d.count = rem;
           }
+        } else if (dist <= magnetDist) {
+          const pull = (4.8 * safeDt) / Math.max(0.25, dist);
+          d.x += (px - d.x) * pull;
+          d.y += (py - d.y) * pull;
+          d.z += (pz - d.z) * pull;
         }
       }
     }
@@ -7096,18 +7362,15 @@ class EntitySystem {
     }
     const pos = [], col = [];
     for (const d of this.drops) {
-      const ang = this.clock * 2.4 + d.id;
-      const bob = Math.sin(this.clock * 3.5 + d.id) * 0.07;
-      const cy = d.y + 0.2 + bob;
-      const c = Math.cos(ang) * 0.15, s = Math.sin(ang) * 0.15;
+      const ang = this.clock * 2.2 + d.id;
+      const bob = Math.sin(this.clock * 3.5 + d.id) * 0.055;
+      const cy = d.y + 0.16 + bob;
       const rgb = dropColor(d.id);
-      const top = [d.x, cy + 0.15, d.z];
-      const p0 = [d.x + c, cy - 0.12, d.z + s];
-      const p1 = [d.x - s, cy - 0.12, d.z + c];
-      const p2 = [d.x - c, cy - 0.12, d.z - s];
-      const p3 = [d.x + s, cy - 0.12, d.z - c];
-      pos.push(...p0, ...p1, ...top, ...p1, ...p2, ...top, ...p2, ...p3, ...top, ...p3, ...p0, ...top);
-      for (let v = 0; v < 12; v++) col.push(rgb[0], rgb[1], rgb[2]);
+      if (d.id >= 1000) {
+        pushRotatedBox(pos, col, d.x, cy, d.z, 0.15, 0.15, 0.045, ang, rgb);
+      } else {
+        pushRotatedBox(pos, col, d.x, cy, d.z, 0.14, 0.14, 0.14, ang, rgb);
+      }
     }
     for (const p of this.projectiles) {
       const h = p.kind === 'flare' ? 0.14 : 0.09;
@@ -8108,6 +8371,14 @@ void main(){
     return;
   }
 
+  if (mode == 7) {
+    vec4 ct = texture(tex, vUV);
+    if (ct.a < 0.02) discard;
+    float cFog = smoothstep(fog.x, fog.y, dist);
+    outColor = vec4(mix(ct.rgb, sky, cFog * 0.45), ct.a);
+    return;
+  }
+
   vec4 t = texture(tex, vUV);
   if (mode == 4) {
     vec3 c = t.rgb * (daylight * 0.85 + 0.15 + uLightning * 0.5);
@@ -8448,6 +8719,80 @@ function highlight(h, out = new Float32Array(72), box = null) {
   return out;
 }
 
+function crackTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 32;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 256, 32);
+  const segs = [
+    [[14, 16, 18, 14], [16, 14, 16, 19]],
+    [[10, 14, 18, 18], [16, 10, 14, 21], [15, 16, 22, 13]],
+    [[8, 12, 20, 19], [16, 7, 13, 24], [15, 16, 25, 11], [11, 18, 8, 24]],
+    [[6, 10, 22, 21], [17, 5, 12, 26], [15, 16, 27, 9], [11, 18, 6, 26], [19, 17, 25, 25]],
+    [[4, 8, 25, 22], [18, 3, 11, 28], [15, 15, 29, 7], [11, 17, 4, 28], [19, 17, 27, 27], [9, 6, 15, 13]],
+    [[3, 6, 27, 24], [18, 2, 10, 30], [14, 15, 30, 5], [10, 17, 3, 29], [20, 16, 29, 28], [7, 4, 15, 14], [22, 12, 28, 19], [6, 19, 14, 24]],
+    [[2, 4, 29, 26], [19, 1, 9, 31], [13, 14, 31, 3], [9, 16, 2, 30], [20, 15, 30, 29], [5, 2, 15, 15], [22, 11, 30, 19], [4, 18, 15, 26], [14, 22, 22, 30], [24, 3, 20, 12]],
+    [[1, 2, 30, 28], [20, 0, 8, 32], [12, 13, 32, 2], [8, 15, 1, 31], [20, 14, 31, 30], [3, 1, 15, 16], [22, 10, 31, 20], [2, 17, 16, 28], [13, 21, 23, 31], [25, 1, 19, 13], [4, 9, 13, 7], [16, 25, 12, 31]],
+  ];
+  for (let st = 0; st < 8; st++) {
+    const ox = st * 32;
+    ctx.fillStyle = `rgba(10, 18, 18, ${(0.10 + st * 0.045).toFixed(2)})`;
+    ctx.fillRect(ox, 0, 32, 32);
+    ctx.lineCap = 'square';
+    ctx.strokeStyle = 'rgba(245, 250, 245, 0.35)';
+    ctx.lineWidth = 2.2;
+    for (const [x0, y0, x1, y1] of segs[st]) {
+      ctx.beginPath();
+      ctx.moveTo(ox + x0, y0);
+      ctx.lineTo(ox + x1, y1);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(12, 18, 20, 0.92)';
+    ctx.lineWidth = 1.6;
+    for (const [x0, y0, x1, y1] of segs[st]) {
+      ctx.beginPath();
+      ctx.moveTo(ox + x0, y0);
+      ctx.lineTo(ox + x1, y1);
+      ctx.stroke();
+    }
+  }
+  return c;
+}
+
+const CRACK_FACES = [
+  [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]],
+  [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
+  [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]],
+  [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
+  [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
+  [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]],
+];
+
+function crackGeometry(h, box, stage, out = new Float32Array(180)) {
+  const pad = 0.004;
+  const x0 = h.x + (box ? box[0] : 0) - pad, y0 = h.y + (box ? box[1] : 0) - pad, z0 = h.z + (box ? box[2] : 0) - pad;
+  const x1 = h.x + (box ? box[3] : 1) + pad, y1 = h.y + (box ? box[4] : 1) + pad, z1 = h.z + (box ? box[5] : 1) + pad;
+  const u0 = (stage + 0.02) / 8, u1 = (stage + 0.98) / 8;
+  const v0 = 0.02, v1 = 0.98;
+  const uvQuad = [[u0, v1], [u1, v1], [u1, v0], [u0, v0]];
+  const tris = [0, 1, 2, 0, 2, 3];
+  let idx = 0;
+  for (let f = 0; f < 6; f++) {
+    const face = CRACK_FACES[f];
+    for (let k = 0; k < 6; k++) {
+      const qi = tris[k];
+      const q = face[qi];
+      out[idx++] = q[0] ? x1 : x0;
+      out[idx++] = q[1] ? y1 : y0;
+      out[idx++] = q[2] ? z1 : z0;
+      out[idx++] = uvQuad[qi][0];
+      out[idx++] = uvQuad[qi][1];
+    }
+  }
+  return out;
+}
+
 function skyState(time) {
   const t = ((time % 1) + 1) % 1;
   const stops = [
@@ -8724,11 +9069,14 @@ class Renderer {
   emissiveTex;
   materialTex;
   cloudTex;
+  crackTex;
   dummyTex;
   tileSize = 32;
   chunks = new Map();
   line;
   lineBuffer;
+  crackVao;
+  crackBuf;
   cloudVao;
   cloudBuffer;
   starVao;
@@ -8759,6 +9107,7 @@ class Renderer {
   _billboard = new Float32Array(18);
   _cloud = new Float32Array(30);
   _hl = new Float32Array(72);
+  _crack = new Float32Array(180);
   _shadowDirty = true;
   _shadowMeta = null;
 
@@ -8823,6 +9172,13 @@ class Renderer {
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT);
 
+    this.crackTex = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, this.crackTex);
+    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, crackTexture());
+    for (const param of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, param, g.NEAREST);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+
     // 附屬著色器（Sky Dome、Shadow Depth、Bloom/ACES）
     const skyS = buildSkyShaders();
     this.skyProgram = this.compileProgram(skyS.vs, skyS.fs);
@@ -8879,6 +9235,15 @@ class Renderer {
     g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
     g.enableVertexAttribArray(0);
     g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0);
+
+    this.crackVao = g.createVertexArray();
+    this.crackBuf = g.createBuffer();
+    g.bindVertexArray(this.crackVao);
+    g.bindBuffer(g.ARRAY_BUFFER, this.crackBuf);
+    g.enableVertexAttribArray(0);
+    g.vertexAttribPointer(0, 3, g.FLOAT, false, 20, 0);
+    g.enableVertexAttribArray(1);
+    g.vertexAttribPointer(1, 2, g.FLOAT, false, 20, 12);
 
     this.cloudVao = g.createVertexArray();
     this.cloudBuffer = g.createBuffer();
@@ -9404,6 +9769,30 @@ class Renderer {
     g.disable(g.BLEND);
 
     if (h) {
+      const mineProgress = Number(env?.mineProgress) || 0;
+      if (mineProgress > 0.01) {
+        const stage = Math.min(7, Math.floor(mineProgress * 8));
+        g.activeTexture(g.TEXTURE0);
+        g.bindTexture(g.TEXTURE_2D, this.crackTex);
+        g.uniform3f(this.loc.origin, 0, 0, 0);
+        g.uniform1f(this.loc.posScale, 1);
+        g.uniform1i(this.loc.packUV, 0);
+        g.uniform1i(this.loc.mode, 7);
+        g.enable(g.BLEND);
+        g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
+        g.depthMask(false);
+        g.enable(g.POLYGON_OFFSET_FILL);
+        g.polygonOffset(-1, -1);
+        g.bindVertexArray(this.crackVao);
+        g.bindBuffer(g.ARRAY_BUFFER, this.crackBuf);
+        g.bufferData(g.ARRAY_BUFFER, crackGeometry(h, env?.highlightBox ?? null, stage, this._crack), g.DYNAMIC_DRAW);
+        g.drawArrays(g.TRIANGLES, 0, 36);
+        g.disable(g.POLYGON_OFFSET_FILL);
+        g.depthMask(true);
+        g.disable(g.BLEND);
+        calls++;
+        triangles += 12;
+      }
       g.uniform3f(this.loc.origin, 0, 0, 0);
       g.uniform1f(this.loc.posScale, 1);
       g.uniform1i(this.loc.packUV, 0);
@@ -9475,8 +9864,11 @@ class Renderer {
     g.deleteVertexArray(this.starVao);
     g.deleteBuffer(this.lineBuffer);
     g.deleteVertexArray(this.line);
+    if (this.crackBuf) g.deleteBuffer(this.crackBuf);
+    if (this.crackVao) g.deleteVertexArray(this.crackVao);
     g.deleteBuffer(this.cloudBuffer);
     g.deleteVertexArray(this.cloudVao);
+    if (this.crackTex) g.deleteTexture(this.crackTex);
     g.deleteTexture(this.cloudTex);
     g.deleteTexture(this.dummyTex);
     g.deleteTexture(this.materialTex);
@@ -9695,7 +10087,7 @@ const STRINGS = Object.freeze({
     pauseBtn: 'Ⅱ 暫停',
     hudCreative: '無盡之境 · 自由創造',
     hudSurvival: '無盡之境 · 生存探索',
-    hudHints: 'WASD 移動　 SPACE 跳躍　 E 物品欄　 M 小地圖　 B 地標　 F 飛行(創造)　 左鍵破壞 / 右鍵放置',
+    hudHints: 'WASD 移動　 C 蹲伏　 SPACE 跳躍　 E 物品欄　 M 小地圖　 B 地標　 F 飛行(創造)　 左鍵破壞 / 右鍵放置',
     settingsTitle: '遊戲與畫質設定',
     settingsDesc: '為低階硬體提供輕量渲染。調整後即時生效並自動儲存。',
     radiusLabel: '區塊半徑',
@@ -9827,6 +10219,8 @@ const STRINGS = Object.freeze({
     blueprintFound: '發現新藍圖：{name}',
     bedSaved: '已設定個人重生點並跳過黑夜',
     bedSpawnOnly: '已設定個人重生點（夜晚可休息至黎明）',
+    bedNoDayCycle: '已設定個人重生點（此維度無日夜循環，無法跳過夜晚）',
+    sleepingText: '正在休息至黎明…',
     invFull: '背包空間不足',
     tierTooLow: '需要更高階的專用工具才能開採 {name}',
     hungerLabel: '飽食',
@@ -9878,7 +10272,7 @@ const STRINGS = Object.freeze({
     helpCtrlLook: '環顧視野',
     helpCtrlJump: '跳躍 / 滑翔',
     helpCtrlSprint: '衝刺 / 下降',
-    helpCtrlFly: '切換飛行',
+    helpCtrlFly: '切換飛行 / C 蹲伏與潛水',
     helpCtrlGrapple: '拋射爪鉤',
     helpCtrlInv: '背包 / 合成',
     helpCtrlBreak: '破壞方塊 / 攻擊',
@@ -9934,7 +10328,7 @@ const STRINGS = Object.freeze({
     pauseBtn: 'Ⅱ Pause',
     hudCreative: 'BEYOND THE HORIZON · Creative',
     hudSurvival: 'BEYOND THE HORIZON · Survival',
-    hudHints: 'WASD Move   SPACE Jump   E Inventory   M Map   B Waypoints   F Fly   LMB Break / RMB Place',
+    hudHints: 'WASD Move   C Crouch   SPACE Jump   E Inventory   M Map   B Waypoints   F Fly   LMB Break / RMB Place',
     settingsTitle: 'Game & Graphics Settings',
     settingsDesc: 'Lightweight rendering for low-end hardware. Changes apply and save automatically.',
     radiusLabel: 'Chunk Radius',
@@ -10066,6 +10460,8 @@ const STRINGS = Object.freeze({
     blueprintFound: 'Discovered Blueprint: {name}',
     bedSaved: 'Spawn updated and night rested',
     bedSpawnOnly: 'Spawn updated (rest at night to skip to dawn)',
+    bedNoDayCycle: 'Spawn updated (no day/night cycle in this realm)',
+    sleepingText: 'Resting until dawn...',
     invFull: 'Inventory full',
     tierTooLow: 'Higher tool tier required for {name}',
     hungerLabel: 'Food',
@@ -10117,7 +10513,7 @@ const STRINGS = Object.freeze({
     helpCtrlLook: 'Look around',
     helpCtrlJump: 'Jump / Glide',
     helpCtrlSprint: 'Sprint / Descend',
-    helpCtrlFly: 'Toggle flight',
+    helpCtrlFly: 'Toggle flight / C Crouch & dive',
     helpCtrlGrapple: 'Fire grapple hook',
     helpCtrlInv: 'Inventory & craft',
     helpCtrlBreak: 'Break / Attack',
@@ -12076,7 +12472,9 @@ function createHud(state, settings, callbacks) {
   function resetMining() {
     state.mineTarget = '';
     state.mineProgress = 0;
-    $('mineRing').hidden = true;
+    const ring = $('mineRing');
+    ring.hidden = true;
+    ring.classList.remove('finishing');
     $('mineArc').setAttribute('stroke-dashoffset', String(RING_C));
   }
 
@@ -13191,7 +13589,9 @@ function createHud(state, settings, callbacks) {
   }
 
   function updateMineRing() {
-    $('mineRing').hidden = false;
+    const ring = $('mineRing');
+    ring.hidden = false;
+    ring.classList.toggle('finishing', state.mineProgress > 0.85);
     $('mineArc').setAttribute('stroke-dashoffset', (RING_C * (1 - Math.min(1, state.mineProgress))).toFixed(2));
   }
 
@@ -14515,7 +14915,7 @@ const { DIMENSION_IDS, getDimension, findSafeDimLanding } = __s6;
 const { seedOf } = __s2;
 const { World } = __s8;
 const { updateLightAround } = __s9;
-const { Player, collides, overlaps, ray } = __m4;
+const { Player, BODY, CROUCH_BODY, collides, overlaps, ray } = __m4;
 const { itemOf, isBlockId, canHarvest, damageTool } = __m3;
 const { addItem, removeItem, consumeItems } = __m9;
 const { unlockRecipesForItem } = __m10;
@@ -14545,7 +14945,30 @@ function createActions(state, settings, systems, callbacks) {
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
+  function cancelSleep() {
+    if ((state.sleeping || 0) > 0) {
+      state.sleeping = 0;
+      const so = $('sleepOverlay');
+      if (so) so.hidden = true;
+    }
+  }
+
+  function completeSleep() {
+    state.sleeping = 0;
+    const so = $('sleepOverlay');
+    if (so) so.hidden = true;
+    if (state.worldTime >= 0.48) state.dayCount = (state.dayCount || 0) + 1;
+    state.worldTime = 0.06;
+    weather.forceClearMorning(state.dayCount, state.worldTime);
+    state.health = Math.min(20, state.health + 4);
+    systems.mobSystem?.clearHostilesNear?.(state.player.pos, 16);
+    hud.renderVitals();
+    hud.show(tr('bedSaved'));
+    callbacks.autosave?.(false);
+  }
+
   function triggerDeath(reason) {
+    cancelSleep();
     state.dead = true;
     state.modalMode = 'dead';
     state.playing = false;
@@ -14560,6 +14983,7 @@ function createActions(state, settings, systems, callbacks) {
 
   function applyDamage(amount, reason) {
     if (state.mode !== 'survival' || state.dead || amount <= 0) return;
+    cancelSleep();
     state.health = Math.max(0, state.health - amount);
     state.lastDamageAgo = 0;
     state.regenAcc = 0;
@@ -14822,11 +15246,19 @@ function createActions(state, settings, systems, callbacks) {
     }
     if (hitInfo.station === 'bed') {
       state.spawn = { x: state.hit.x + 0.5, y: state.hit.y + 0.6, z: state.hit.z + 0.5, dim: state.world.activeDim };
-      const isNight = state.worldTime > 0.52 || state.worldTime < 0.05;
+      const dimCfg = getDimension(state.world.activeDim);
+      if (dimCfg.hasSun === false) {
+        hud.show(tr('bedNoDayCycle'));
+        return true;
+      }
+      const isNight = state.worldTime >= 0.48 || state.worldTime < 0.05;
       if (isNight) {
-        state.worldTime = 0.22;
-        state.health = Math.min(20, state.health + 4);
-        hud.show(tr('bedSaved'));
+        state.sleeping = 1.25;
+        state.keys.clear();
+        state.mouseHeld = false;
+        hud.resetMining();
+        const so = $('sleepOverlay');
+        if (so) so.hidden = false;
       } else {
         hud.show(tr('bedSpawnOnly'));
       }
@@ -14839,15 +15271,24 @@ function createActions(state, settings, systems, callbacks) {
     }
 
     const p = state.hit.prev;
-    if (overlaps(state.player.pos, p.x, p.y, p.z)) {
-      hud.show(tr('cantPlaceSelf'));
-      return false;
-    }
     const b = state.world.get(p.x, p.y, p.z);
     if (b !== B.Air && b !== B.Water && b !== B.Lava && b !== B.HotSpring) return false;
 
     const blkId = isBlockId(heldId) ? heldId : 0;
     if (!blkId) return false;
+    const blkShape = blockShape(blkId);
+    let blkMeta = 0;
+    if (blkShape === 'stairs' || blkShape === 'door') {
+      blkMeta = Math.floor(((-state.player.yaw * 2 / Math.PI) % 4 + 4) % 4) & 3;
+    } else if (blkShape === 'slab' && blkId !== B.Bed) {
+      const topHalf = p.y < state.hit.y || (p.y === state.hit.y && state.player.pitch > 0.15);
+      if (topHalf) blkMeta = 1;
+    }
+    const bodyH = state.player.crouching ? CROUCH_BODY : BODY;
+    if (overlaps(state.player.pos, p.x, p.y, p.z, blkId, blkMeta, bodyH)) {
+      hud.show(tr('cantPlaceSelf'));
+      return false;
+    }
     if (getDimension(state.world.activeDim).vaporizeWater && (blkId === B.Water || blkId === B.HotSpring)) {
       particles.spawnSteam(p.x + 0.5, p.y + 0.5, p.z + 0.5, 4);
       audio.playSplash();
@@ -14860,17 +15301,9 @@ function createActions(state, settings, systems, callbacks) {
       hud.show(tr('editLimit'));
       return false;
     }
-    const blkShape = blockShape(blkId);
-    if (blkShape === 'stairs' || blkShape === 'door') {
-      const dir = Math.floor(((-state.player.yaw * 2 / Math.PI) % 4 + 4) % 4) & 3;
-      state.world.setMeta(p.x, p.y, p.z, dir);
-      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: dir });
-    } else if (blkShape === 'slab') {
-      const topHalf = p.y < state.hit.y || (p.y === state.hit.y && state.player.pitch > 0.15);
-      if (topHalf) {
-        state.world.setMeta(p.x, p.y, p.z, 1);
-        workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: 1 });
-      }
+    if (blkMeta !== 0) {
+      state.world.setMeta(p.x, p.y, p.z, blkMeta);
+      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: blkMeta });
     }
     onWorldBlockChanged(p.x, p.y, p.z, blkId);
     falling.checkSupport(state.world, p.x, p.y, p.z, onWorldBlockChanged);
@@ -14912,6 +15345,7 @@ function createActions(state, settings, systems, callbacks) {
     state.hit = null;
     state.preview = true;
     state.dead = false;
+    cancelSleep();
     state.modalMode = null;
     state.health = 20;
     state.hunger = 20;
@@ -14968,6 +15402,7 @@ function createActions(state, settings, systems, callbacks) {
     state.regenAcc = 0;
     state.wasInWater = false;
     state.dead = false;
+    cancelSleep();
     state.modalMode = null;
     state.waypoints = normalizeWaypoints(data.waypoints);
     particles.clear();
@@ -15004,6 +15439,7 @@ function createActions(state, settings, systems, callbacks) {
     state.regenAcc = 0;
     state.wasInWater = false;
     state.dead = false;
+    cancelSleep();
     state.modalMode = null;
     particles.clear();
     wildlife.reset();
@@ -15033,6 +15469,8 @@ function createActions(state, settings, systems, callbacks) {
   return {
     applyDamage,
     triggerDeath,
+    cancelSleep,
+    completeSleep,
     onWorldBlockChanged,
     breakBlock,
     placeBlock,
@@ -15464,16 +15902,22 @@ function start(factory) {
       const featherLvl = (frameArmor?.passiveAcc?.has('feather_fall') ? 1 : 0) + ((state.featherFallUntil || 0) > nowSec ? 1 : 0);
       const canSprint = state.mode !== 'survival' || settings.survivalDifficulty !== 'full' || (state.hunger ?? 20) >= 6;
       const dimCfg = getDimension(state.world.activeDim);
-      state.acc += dt;
-      while (state.acc >= 1 / 120) {
-        if (!glider.stepGlide(state.world, state.player, 1 / 120) && !glider.stepGrapple(state.world, state.player, 1 / 120)) {
-          state.player.step(state.world, 1 / 120, state.keys, { canSprint, pushVec, gravityScale: dimCfg.gravityScale });
+      if ((state.sleeping || 0) > 0) {
+        state.acc = 0;
+        state.sleeping -= dt;
+        if (state.sleeping <= 0) actions.completeSleep();
+      } else {
+        state.acc += dt;
+        while (state.acc >= 1 / 120) {
+          if (!glider.stepGlide(state.world, state.player, 1 / 120) && !glider.stepGrapple(state.world, state.player, 1 / 120)) {
+            state.player.step(state.world, 1 / 120, state.keys, { canSprint, pushVec, gravityScale: dimCfg.gravityScale });
+          }
+          if (state.mode === 'survival' && !state.dead) {
+            const dmg = fallDamage(state.player.lastFallDist, featherLvl);
+            if (dmg > 0) actions.applyDamage(dmg, tr('fallDeath'));
+          }
+          state.acc -= 1 / 120;
         }
-        if (state.mode === 'survival' && !state.dead) {
-          const dmg = fallDamage(state.player.lastFallDist, featherLvl);
-          if (dmg > 0) actions.applyDamage(dmg, tr('fallDeath'));
-        }
-        state.acc -= 1 / 120;
       }
 
       if (state.mode === 'survival' && frameArmor?.passiveAcc?.has('frost_walker') && !state.player.flying) {
@@ -15547,7 +15991,7 @@ function start(factory) {
         }
       }
       const { passiveAcc: pAcc } = computeArmorStats(state.equipment);
-      const magnetRadius = (pAcc.has('MagnetRing') || pAcc.has('magnet')) ? 4.4 : 1.85;
+      const magnetRadius = (pAcc.has('MagnetRing') || pAcc.has('magnet')) ? 4.4 : 1.10;
       const picked = entities.step(state.world, dt, state.player.pos, state.mode === 'survival' ? state.inventory : null, {
         magnetRadius,
         flowVecFn: (w, wx, wy, wz) => fluid.flowVectorAt(w, wx, wy, wz),
@@ -15665,6 +16109,7 @@ function start(factory) {
       wildlife.step(state.world, dt, state.player.pos, state.worldTime);
       particles.step(dt);
     } else {
+      actions.cancelSleep();
       state.acc = 0;
       state.hit = null;
       if (state.preview && !settings.reducedMotion) wildlife.step(state.world, dt * 0.7, state.player.pos, state.worldTime);
@@ -15745,6 +16190,7 @@ function start(factory) {
       playerSkyLight,
       nightVision,
       highlightBox,
+      mineProgress: state.mode === 'survival' && state.mouseHeld ? state.mineProgress : 0,
     };
     state.metrics = renderer.draw(eye, dir, state.hit, settings.radius, settings.fov, state.worldTime, now / 1000, settings.fog, underwater, extraGeom, env);
     if (state.wantScreenshot) {

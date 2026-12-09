@@ -23,6 +23,37 @@ function dropColor(id) {
   return [c[0] / 255, c[1] / 255, c[2] / 255];
 }
 
+const DROP_FACE_SHADE = [0.82, 0.70, 1.0, 0.58, 0.88, 0.76];
+const DROP_FACES = [
+  [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],     // +X
+  [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]], // -X
+  [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],     // +Y
+  [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]], // -Y
+  [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],     // +Z
+  [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]], // -Z
+];
+
+function pushRotatedBox(pos, col, cx, cy, cz, hx, hy, hz, ang, rgb) {
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  for (let f = 0; f < 6; f++) {
+    const shade = DROP_FACE_SHADE[f];
+    const cr = rgb[0] * shade, cg = rgb[1] * shade, cb = rgb[2] * shade;
+    const face = DROP_FACES[f];
+    const q = new Array(4);
+    for (let j = 0; j < 4; j++) {
+      const lx = face[j][0] * hx;
+      const ly = face[j][1] * hy;
+      const lz = face[j][2] * hz;
+      q[j] = [cx + lx * ca - lz * sa, cy + ly, cz + lx * sa + lz * ca];
+    }
+    pos.push(
+      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
+      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
+    );
+    for (let v = 0; v < 6; v++) col.push(cr, cg, cb);
+  }
+}
+
 export const MAX_DROPS = 96;
 export const MAX_PROJECTILES = 48;
 
@@ -50,6 +81,7 @@ export class EntitySystem {
       }
     }
     if (this.drops.length >= MAX_DROPS) this.drops.shift();
+    const salt = this.drops.length * 1.37;
     this.drops.push({
       id,
       count,
@@ -57,10 +89,11 @@ export class EntitySystem {
       x,
       y,
       z,
-      vx: (Math.sin(x * 13.7 + y * 5.3) * 0.8),
-      vy: 2.6,
-      vz: (Math.cos(z * 11.1 - y * 7.1) * 0.8),
+      vx: Math.sin(x * 13.7 + y * 5.3 + salt) * 0.9,
+      vy: 2.8,
+      vz: Math.cos(z * 11.1 - y * 7.1 + salt) * 0.9,
       age: 0,
+      bounced: false,
     });
     return true;
   }
@@ -83,7 +116,7 @@ export class EntitySystem {
   step(world, dt, playerPos, inv = null, options = null) {
     const safeDt = Math.min(0.05, Math.max(0, dt || 0));
     this.clock += safeDt;
-    const magnetDist = options?.magnetRadius ?? 1.85;
+    const magnetDist = options?.magnetRadius ?? 1.10;
     const pickedUp = [];
 
     for (let i = this.drops.length - 1; i >= 0; i--) {
@@ -116,33 +149,40 @@ export class EntitySystem {
 
       if (d.vy < 0 && isSolid(world.get(Math.floor(d.x), Math.floor(ny), Math.floor(d.z)))) {
         d.y = Math.floor(ny) + 1.02;
-        d.vy = 0;
-        d.vx *= 0.65;
-        d.vz *= 0.65;
+        if (!d.bounced && Math.abs(d.vy) > 1.8) {
+          d.vy = -d.vy * 0.35;
+          d.bounced = true;
+        } else {
+          d.vy = 0;
+        }
+        d.vx *= 0.5;
+        d.vz *= 0.5;
+        if (Math.abs(d.vx) < 0.01) d.vx = 0;
+        if (Math.abs(d.vz) < 0.01) d.vz = 0;
       } else {
         d.y = ny;
       }
 
-      if (playerPos && d.age > 0.35) {
-        const px = playerPos.x, py = playerPos.y + 0.85, pz = playerPos.z;
+      if (playerPos && d.age > 0.65) {
+        const px = playerPos.x, py = playerPos.y + 0.50, pz = playerPos.z;
+        const horizDist = Math.hypot(px - d.x, pz - d.z);
+        const vertDist = Math.abs((playerPos.y + 0.55) - d.y);
         const dist = Math.hypot(px - d.x, py - d.y, pz - d.z);
-        if (dist <= magnetDist) {
-          if (dist < 0.75 && inv) {
-            const rem = addItem(inv, d.id, d.count, d.meta);
-            if (rem < d.count) {
-              pickedUp.push(d.id);
-              if (rem <= 0) {
-                this.drops.splice(i, 1);
-                continue;
-              }
-              d.count = rem;
+        if (horizDist < 0.85 && vertDist < 1.15 && inv) {
+          const rem = addItem(inv, d.id, d.count, d.meta);
+          if (rem < d.count) {
+            pickedUp.push(d.id);
+            if (rem <= 0) {
+              this.drops.splice(i, 1);
+              continue;
             }
-          } else {
-            const pull = (6.5 * safeDt) / Math.max(0.25, dist);
-            d.x += (px - d.x) * pull;
-            d.y += (py - d.y) * pull;
-            d.z += (pz - d.z) * pull;
+            d.count = rem;
           }
+        } else if (dist <= magnetDist) {
+          const pull = (4.8 * safeDt) / Math.max(0.25, dist);
+          d.x += (px - d.x) * pull;
+          d.y += (py - d.y) * pull;
+          d.z += (pz - d.z) * pull;
         }
       }
     }
@@ -180,18 +220,15 @@ export class EntitySystem {
     }
     const pos = [], col = [];
     for (const d of this.drops) {
-      const ang = this.clock * 2.4 + d.id;
-      const bob = Math.sin(this.clock * 3.5 + d.id) * 0.07;
-      const cy = d.y + 0.2 + bob;
-      const c = Math.cos(ang) * 0.15, s = Math.sin(ang) * 0.15;
+      const ang = this.clock * 2.2 + d.id;
+      const bob = Math.sin(this.clock * 3.5 + d.id) * 0.055;
+      const cy = d.y + 0.16 + bob;
       const rgb = dropColor(d.id);
-      const top = [d.x, cy + 0.15, d.z];
-      const p0 = [d.x + c, cy - 0.12, d.z + s];
-      const p1 = [d.x - s, cy - 0.12, d.z + c];
-      const p2 = [d.x - c, cy - 0.12, d.z - s];
-      const p3 = [d.x + s, cy - 0.12, d.z - c];
-      pos.push(...p0, ...p1, ...top, ...p1, ...p2, ...top, ...p2, ...p3, ...top, ...p3, ...p0, ...top);
-      for (let v = 0; v < 12; v++) col.push(rgb[0], rgb[1], rgb[2]);
+      if (d.id >= 1000) {
+        pushRotatedBox(pos, col, d.x, cy, d.z, 0.15, 0.15, 0.045, ang, rgb);
+      } else {
+        pushRotatedBox(pos, col, d.x, cy, d.z, 0.14, 0.14, 0.14, ang, rgb);
+      }
     }
     for (const p of this.projectiles) {
       const h = p.kind === 'flare' ? 0.14 : 0.09;

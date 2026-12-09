@@ -6,7 +6,7 @@ import { DIMENSION_IDS, getDimension, findSafeDimLanding } from './dimensions.js
 import { seedOf } from './noise.js';
 import { World } from './world.js';
 import { updateLightAround } from './lighting.js';
-import { Player, collides, overlaps, ray } from './physics.js';
+import { Player, BODY, CROUCH_BODY, collides, overlaps, ray } from './physics.js';
 import { itemOf, isBlockId, canHarvest, damageTool } from './items.js';
 import { addItem, removeItem, consumeItems } from './inventory.js';
 import { unlockRecipesForItem } from './crafting.js';
@@ -21,7 +21,30 @@ export function createActions(state, settings, systems, callbacks) {
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
+  function cancelSleep() {
+    if ((state.sleeping || 0) > 0) {
+      state.sleeping = 0;
+      const so = $('sleepOverlay');
+      if (so) so.hidden = true;
+    }
+  }
+
+  function completeSleep() {
+    state.sleeping = 0;
+    const so = $('sleepOverlay');
+    if (so) so.hidden = true;
+    if (state.worldTime >= 0.48) state.dayCount = (state.dayCount || 0) + 1;
+    state.worldTime = 0.06;
+    weather.forceClearMorning(state.dayCount, state.worldTime);
+    state.health = Math.min(20, state.health + 4);
+    systems.mobSystem?.clearHostilesNear?.(state.player.pos, 16);
+    hud.renderVitals();
+    hud.show(tr('bedSaved'));
+    callbacks.autosave?.(false);
+  }
+
   function triggerDeath(reason) {
+    cancelSleep();
     state.dead = true;
     state.modalMode = 'dead';
     state.playing = false;
@@ -36,6 +59,7 @@ export function createActions(state, settings, systems, callbacks) {
 
   function applyDamage(amount, reason) {
     if (state.mode !== 'survival' || state.dead || amount <= 0) return;
+    cancelSleep();
     state.health = Math.max(0, state.health - amount);
     state.lastDamageAgo = 0;
     state.regenAcc = 0;
@@ -298,11 +322,19 @@ export function createActions(state, settings, systems, callbacks) {
     }
     if (hitInfo.station === 'bed') {
       state.spawn = { x: state.hit.x + 0.5, y: state.hit.y + 0.6, z: state.hit.z + 0.5, dim: state.world.activeDim };
-      const isNight = state.worldTime > 0.52 || state.worldTime < 0.05;
+      const dimCfg = getDimension(state.world.activeDim);
+      if (dimCfg.hasSun === false) {
+        hud.show(tr('bedNoDayCycle'));
+        return true;
+      }
+      const isNight = state.worldTime >= 0.48 || state.worldTime < 0.05;
       if (isNight) {
-        state.worldTime = 0.22;
-        state.health = Math.min(20, state.health + 4);
-        hud.show(tr('bedSaved'));
+        state.sleeping = 1.25;
+        state.keys.clear();
+        state.mouseHeld = false;
+        hud.resetMining();
+        const so = $('sleepOverlay');
+        if (so) so.hidden = false;
       } else {
         hud.show(tr('bedSpawnOnly'));
       }
@@ -315,15 +347,24 @@ export function createActions(state, settings, systems, callbacks) {
     }
 
     const p = state.hit.prev;
-    if (overlaps(state.player.pos, p.x, p.y, p.z)) {
-      hud.show(tr('cantPlaceSelf'));
-      return false;
-    }
     const b = state.world.get(p.x, p.y, p.z);
     if (b !== B.Air && b !== B.Water && b !== B.Lava && b !== B.HotSpring) return false;
 
     const blkId = isBlockId(heldId) ? heldId : 0;
     if (!blkId) return false;
+    const blkShape = blockShape(blkId);
+    let blkMeta = 0;
+    if (blkShape === 'stairs' || blkShape === 'door') {
+      blkMeta = Math.floor(((-state.player.yaw * 2 / Math.PI) % 4 + 4) % 4) & 3;
+    } else if (blkShape === 'slab' && blkId !== B.Bed) {
+      const topHalf = p.y < state.hit.y || (p.y === state.hit.y && state.player.pitch > 0.15);
+      if (topHalf) blkMeta = 1;
+    }
+    const bodyH = state.player.crouching ? CROUCH_BODY : BODY;
+    if (overlaps(state.player.pos, p.x, p.y, p.z, blkId, blkMeta, bodyH)) {
+      hud.show(tr('cantPlaceSelf'));
+      return false;
+    }
     if (getDimension(state.world.activeDim).vaporizeWater && (blkId === B.Water || blkId === B.HotSpring)) {
       particles.spawnSteam(p.x + 0.5, p.y + 0.5, p.z + 0.5, 4);
       audio.playSplash();
@@ -336,17 +377,9 @@ export function createActions(state, settings, systems, callbacks) {
       hud.show(tr('editLimit'));
       return false;
     }
-    const blkShape = blockShape(blkId);
-    if (blkShape === 'stairs' || blkShape === 'door') {
-      const dir = Math.floor(((-state.player.yaw * 2 / Math.PI) % 4 + 4) % 4) & 3;
-      state.world.setMeta(p.x, p.y, p.z, dir);
-      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: dir });
-    } else if (blkShape === 'slab') {
-      const topHalf = p.y < state.hit.y || (p.y === state.hit.y && state.player.pitch > 0.15);
-      if (topHalf) {
-        state.world.setMeta(p.x, p.y, p.z, 1);
-        workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: 1 });
-      }
+    if (blkMeta !== 0) {
+      state.world.setMeta(p.x, p.y, p.z, blkMeta);
+      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: blkMeta });
     }
     onWorldBlockChanged(p.x, p.y, p.z, blkId);
     falling.checkSupport(state.world, p.x, p.y, p.z, onWorldBlockChanged);
@@ -388,6 +421,7 @@ export function createActions(state, settings, systems, callbacks) {
     state.hit = null;
     state.preview = true;
     state.dead = false;
+    cancelSleep();
     state.modalMode = null;
     state.health = 20;
     state.hunger = 20;
@@ -444,6 +478,7 @@ export function createActions(state, settings, systems, callbacks) {
     state.regenAcc = 0;
     state.wasInWater = false;
     state.dead = false;
+    cancelSleep();
     state.modalMode = null;
     state.waypoints = normalizeWaypoints(data.waypoints);
     particles.clear();
@@ -480,6 +515,7 @@ export function createActions(state, settings, systems, callbacks) {
     state.regenAcc = 0;
     state.wasInWater = false;
     state.dead = false;
+    cancelSleep();
     state.modalMode = null;
     particles.clear();
     wildlife.reset();
@@ -509,6 +545,8 @@ export function createActions(state, settings, systems, callbacks) {
   return {
     applyDamage,
     triggerDeath,
+    cancelSleep,
+    completeSleep,
     onWorldBlockChanged,
     breakBlock,
     placeBlock,

@@ -160,6 +160,14 @@ void main(){
     return;
   }
 
+  if (mode == 7) {
+    vec4 ct = texture(tex, vUV);
+    if (ct.a < 0.02) discard;
+    float cFog = smoothstep(fog.x, fog.y, dist);
+    outColor = vec4(mix(ct.rgb, sky, cFog * 0.45), ct.a);
+    return;
+  }
+
   vec4 t = texture(tex, vUV);
   if (mode == 4) {
     vec3 c = t.rgb * (daylight * 0.85 + 0.15 + uLightning * 0.5);

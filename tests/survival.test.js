@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SIZE, HEIGHT, B, index } from '../src/constants.js';
 import { World } from '../src/world.js';
 import { Player, fallDamage, blockCollisionBox, stepPhysiology } from '../src/physics.js';
+import { meshChunk } from '../src/mesh.js';
 import { serialize, deserialize } from '../src/save.js';
 import {
   INV_SIZE, MAX_STACK, RECIPES,
@@ -123,5 +124,25 @@ test('Unit 4 多維度生理體溫與四向木門碰撞盒', () => {
   assert.deepEqual(blockCollisionBox(B.WoodDoor, 2), [0, 0, 0.75, 1, 1, 1]);
   assert.deepEqual(blockCollisionBox(B.WoodDoor, 3), [0, 0, 0, 0.25, 1, 1]);
   assert.equal(blockCollisionBox(B.WoodDoor, 5), null);
+});
+
+test('R1.5 B.Bed 碰撞箱 [0, 0, 0, 1, 0.56, 1] 與 meshChunk 床鋪幾何生成', () => {
+  assert.deepEqual(blockCollisionBox(B.Bed, 0), [0, 0, 0, 1, 0.56, 1]);
+  assert.deepEqual(blockCollisionBox(B.Bed, 2), [0, 0, 0, 1, 0.56, 1]);
+
+  const w = new World(77);
+  const c = { cx: 0, cz: 0, blocks: new Uint8Array(SIZE * SIZE * HEIGHT) };
+  w.chunks.set('0,0', c);
+  c.blocks[index(4, 10, 4)] = B.Bed;
+  const m = meshChunk(w, c);
+  assert.ok(m.opaque.positions.length > 24 * 3, '床鋪應生成複合幾何（木框＋床墊＋枕頭）');
+  assert.equal(m.water.indices.length, 0);
+  let maxY10 = -Infinity;
+  let minY10 = Infinity;
+  for (let i = 1; i < m.opaque.positions.length; i += 3) {
+    maxY10 = Math.max(maxY10, m.opaque.positions[i]);
+    minY10 = Math.min(minY10, m.opaque.positions[i]);
+  }
+  assert.ok(minY10 >= 100 && maxY10 <= 107, `床鋪高度應介於 10.0..10.7，實際 ${minY10 / 10}..${maxY10 / 10}`);
 });
 

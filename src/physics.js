@@ -6,6 +6,10 @@ import { computeArmorStats } from './items.js';
 export const WIDTH = .30;
 export const BODY = 1.72;
 export const EYE = 1.58;
+export const CROUCH_BODY = 1.45;
+export const CROUCH_EYE = 1.32;
+
+const isLiquidWater = (b) => b === B.Water || b === B.HotSpring;
 
 export function fallDamage(dist, featherLevel = 0) {
   const safe = 3.5 + featherLevel * 3.0;
@@ -14,7 +18,9 @@ export function fallDamage(dist, featherLevel = 0) {
 
 export function blockCollisionBox(b, meta = 0) {
   if (!isSolid(b)) return null;
+  if (b === B.Bed) return [0, 0, 0, 1, 0.56, 1];
   const shape = blockShape(b);
+  if (shape === 'bed') return [0, 0, 0, 1, 0.56, 1];
   if (shape === 'cube' || shape === 'stairs') return [0, 0, 0, 1, 1, 1];
   if (shape === 'slab') {
     return (meta & 1) !== 0 ? [0, 0.5, 0, 1, 1, 1] : [0, 0, 0, 1, 0.5, 1];
@@ -36,43 +42,87 @@ export function blockCollisionBox(b, meta = 0) {
   return [0, 0, 0, 1, 1, 1];
 }
 
-export function overlaps(p, x, y, z) {
-  return p.x + WIDTH > x && p.x - WIDTH < x + 1 && p.y + BODY > y && p.y < y + 1 && p.z + WIDTH > z && p.z - WIDTH < z + 1;
+function pushBlockWorldBoxes(out, b, meta, x, y, z) {
+  if (!isSolid(b)) return;
+  if (b !== B.Bed && blockShape(b) === 'stairs') {
+    out.push([x, y, z, x + 1, y + 0.5, z + 1]);
+    const dir = meta & 3;
+    const sx0 = dir === 0 ? x + 0.5 : x, sx1 = dir === 1 ? x + 0.5 : x + 1;
+    const sz0 = dir === 2 ? z + 0.5 : z, sz1 = dir === 3 ? z + 0.5 : z + 1;
+    out.push([sx0, y + 0.5, sz0, sx1, y + 1, sz1]);
+    return;
+  }
+  const box = blockCollisionBox(b, meta);
+  if (!box) return;
+  out.push([x + box[0], y + box[1], z + box[2], x + box[3], y + box[4], z + box[5]]);
 }
 
-export function collides(w, p) {
-  const e = 1e-5;
-  const xMin = p.x - WIDTH + e, xMax = p.x + WIDTH - e;
-  const yMin = p.y + e, yMax = p.y + BODY - e;
-  const zMin = p.z - WIDTH + e, zMax = p.z + WIDTH - e;
+function collectWorldBoxes(w, xMin, yMin, zMin, xMax, yMax, zMax) {
+  const boxes = [];
   const hasMeta = typeof w.getMeta === 'function';
-
-  for (let y = Math.floor(yMin - 0.5); y <= Math.floor(yMax); y++) {
-    for (let z = Math.floor(zMin); z <= Math.floor(zMax); z++) {
-      for (let x = Math.floor(xMin); x <= Math.floor(xMax); x++) {
+  const y0 = Math.floor(yMin - 0.5);
+  const y1 = Math.floor(yMax);
+  const z0 = Math.floor(zMin);
+  const z1 = Math.floor(zMax);
+  const x0 = Math.floor(xMin);
+  const x1 = Math.floor(xMax);
+  for (let y = y0; y <= y1; y++) {
+    for (let z = z0; z <= z1; z++) {
+      for (let x = x0; x <= x1; x++) {
         const b = w.get(x, y, z, B.Stone);
         if (!isSolid(b)) continue;
         const meta = hasMeta ? w.getMeta(x, y, z) : 0;
-        const shape = blockShape(b);
-        if (shape === 'stairs') {
-          const dir = meta & 3;
-          const hitLower = xMax > x && xMin < x + 1 && yMax > y && yMin < y + 0.5 && zMax > z && zMin < z + 1;
-          if (hitLower) return true;
-          const sx0 = dir === 0 ? x + 0.5 : x, sx1 = dir === 1 ? x + 0.5 : x + 1;
-          const sz0 = dir === 2 ? z + 0.5 : z, sz1 = dir === 3 ? z + 0.5 : z + 1;
-          if (xMax > sx0 && xMin < sx1 && yMax > y + 0.5 && yMin < y + 1 && zMax > sz0 && zMin < sz1) return true;
-          continue;
-        }
-        const box = blockCollisionBox(b, meta);
-        if (!box) continue;
-        if (
-          xMax > x + box[0] && xMin < x + box[3] &&
-          yMax > y + box[1] && yMin < y + box[4] &&
-          zMax > z + box[2] && zMin < z + box[5]
-        ) {
-          return true;
-        }
+        pushBlockWorldBoxes(boxes, b, meta, x, y, z);
       }
+    }
+  }
+  return boxes;
+}
+
+export function overlaps(p, x, y, z, blockId = 0, meta = 0, bodyH = BODY) {
+  const px0 = p.x - WIDTH, px1 = p.x + WIDTH;
+  const py0 = p.y, py1 = p.y + bodyH;
+  const pz0 = p.z - WIDTH, pz1 = p.z + WIDTH;
+  if (blockId <= 0) {
+    return px1 > x && px0 < x + 1 && py1 > y && py0 < y + 1 && pz1 > z && pz0 < z + 1;
+  }
+  const boxes = [];
+  pushBlockWorldBoxes(boxes, blockId, meta, x, y, z);
+  for (const b of boxes) {
+    if (px1 > b[0] && px0 < b[3] && py1 > b[1] && py0 < b[4] && pz1 > b[2] && pz0 < b[5]) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function collidesAt(w, x, y, z, bodyH = BODY) {
+  const e = 1e-5;
+  const xMin = x - WIDTH + e, xMax = x + WIDTH - e;
+  const yMin = y + e, yMax = y + bodyH - e;
+  const zMin = z - WIDTH + e, zMax = z + WIDTH - e;
+  const boxes = collectWorldBoxes(w, xMin, yMin, zMin, xMax, yMax, zMax);
+  for (const b of boxes) {
+    if (xMax > b[0] && xMin < b[3] && yMax > b[1] && yMin < b[4] && zMax > b[2] && zMin < b[5]) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function collides(w, p, bodyH = BODY) {
+  return collidesAt(w, p.x, p.y, p.z, bodyH);
+}
+
+export function hasGroundSupport(w, x, y, z) {
+  const e = 1e-5;
+  const xMin = x - WIDTH + e, xMax = x + WIDTH - e;
+  const yMin = y - 0.55, yMax = y + 0.05;
+  const zMin = z - WIDTH + e, zMax = z + WIDTH - e;
+  const boxes = collectWorldBoxes(w, xMin, yMin, zMin, xMax, yMax, zMax);
+  for (const b of boxes) {
+    if (xMax > b[0] && xMin < b[3] && yMax > b[1] && yMin < b[4] && zMax > b[2] && zMin < b[5]) {
+      return true;
     }
   }
   return false;
@@ -86,6 +136,7 @@ export class Player {
   grounded = false;
   flying = false;
   gliding = false;
+  crouching = false;
   fallStartY = null;
   lastFallDist = 0;
   yaw = 0;
@@ -97,12 +148,13 @@ export class Player {
   }
 
   eye() {
-    return { ...this.pos, y: this.pos.y + EYE };
+    return { ...this.pos, y: this.pos.y + (this.crouching ? CROUCH_EYE : EYE) };
   }
 
   submerged(w) {
-    const eyeBlk = w.get(Math.floor(this.pos.x), Math.floor(this.pos.y + EYE), Math.floor(this.pos.z));
-    return eyeBlk === B.Water || eyeBlk === B.HotSpring;
+    const eyeH = this.crouching ? CROUCH_EYE : EYE;
+    const eyeBlk = w.get(Math.floor(this.pos.x), Math.floor(this.pos.y + eyeH), Math.floor(this.pos.z));
+    return isLiquidWater(eyeBlk);
   }
 
   step(w, dt, keys, envOpts = null) {
@@ -112,26 +164,41 @@ export class Player {
       l = Math.hypot(forward, right) || 1;
 
     if (this.flying) {
+      this.crouching = false;
       const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 13 : 8.5) / l;
       const dx = (right * Math.cos(this.yaw) - forward * Math.sin(this.yaw)) * speed * dt,
         dz = (-right * Math.sin(this.yaw) - forward * Math.cos(this.yaw)) * speed * dt;
       this.vy = (Number(keys.has('Space')) - Number(keys.has('KeyC'))) * 8;
-      this.move(w, 'x', dx);
-      this.move(w, 'z', dz);
-      this.move(w, 'y', this.vy * dt);
+      this.move(w, 'x', dx, false, BODY, false);
+      this.move(w, 'z', dz, false, BODY, false);
+      this.move(w, 'y', this.vy * dt, false, BODY, false);
       this.grounded = false;
       this.fallStartY = null;
       return;
     }
 
-    const bodyBlk = w.get(Math.floor(this.pos.x), Math.floor(this.pos.y + .6), Math.floor(this.pos.z));
-    const water = bodyBlk === B.Water || bodyBlk === B.HotSpring;
-    const footBlk = w.get(Math.floor(this.pos.x), Math.floor(this.pos.y - 0.1), Math.floor(this.pos.z));
+    const fx = Math.floor(this.pos.x), fz = Math.floor(this.pos.z);
+    const feetBlk = w.get(fx, Math.floor(this.pos.y + 0.08), fz);
+    const bodyBlk = w.get(fx, Math.floor(this.pos.y + 0.6), fz);
+    const headBlk = w.get(fx, Math.floor(this.pos.y + 1.45), fz);
+    const water = isLiquidWater(feetBlk) || isLiquidWater(bodyBlk);
+
+    const crouchPressed = keys.has('KeyC') || keys.has('ControlLeft');
+    if (water) {
+      this.crouching = false;
+    } else if (crouchPressed) {
+      this.crouching = true;
+    } else if (this.crouching) {
+      this.crouching = collidesAt(w, this.pos.x, this.pos.y, this.pos.z, BODY);
+    }
+    const bodyH = this.crouching ? CROUCH_BODY : BODY;
+
+    const footBlk = w.get(fx, Math.floor(this.pos.y - 0.1), fz);
     const onIce = this.grounded && footBlk === B.Ice;
     const inMud = this.grounded && footBlk === B.Clay;
-    const allowSprint = envOpts?.canSprint !== false;
+    const allowSprint = envOpts?.canSprint !== false && !this.crouching;
     const sprinting = allowSprint && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
-    const speed = (water ? 2.8 : inMud ? 2.6 : sprinting ? 7.5 : 4.5) / l;
+    const speed = (water ? 2.8 : this.crouching ? 2.2 : inMud ? 2.6 : sprinting ? 7.5 : 4.5) / l;
 
     const wishVx = (right * Math.cos(this.yaw) - forward * Math.sin(this.yaw)) * speed;
     const wishVz = (-right * Math.sin(this.yaw) - forward * Math.cos(this.yaw)) * speed;
@@ -157,22 +224,73 @@ export class Player {
     const gravity = 20 * gravScale;
     const maxFall = -28 * Math.sqrt(gravScale);
 
-    if (keys.has('Space') && this.grounded) {
+    if (keys.has('Space') && this.grounded && !water) {
       this.vy = 7.2;
       this.grounded = false;
       this.fallStartY = this.pos.y;
     }
-    if (water && keys.has('Space')) this.vy = Math.min(3.3, this.vy + 18 * dt);
-    else this.vy = Math.max(water ? -2.4 : maxFall, this.vy - (water ? 5 : gravity) * dt);
+    if (water) {
+      if (keys.has('Space')) {
+        this.vy = Math.min(4.4, this.vy + 22 * dt);
+        const waterBlockY = isLiquidWater(bodyBlk) ? Math.floor(this.pos.y + 0.6) : Math.floor(this.pos.y + 0.08);
+        if (!isLiquidWater(headBlk) && this.pos.y >= waterBlockY + 0.15) {
+          const atSurface = !isLiquidWater(bodyBlk) && isLiquidWater(feetBlk);
+          let againstLedge = false;
+          if (!atSurface && (Math.abs(this.vx) > 0.01 || Math.abs(this.vz) > 0.01)) {
+            const hLen = Math.hypot(this.vx, this.vz) || 1;
+            const probeX = this.pos.x + (this.vx / hLen) * 0.18;
+            const probeZ = this.pos.z + (this.vz / hLen) * 0.18;
+            const e = 1e-5;
+            const boxes = collectWorldBoxes(
+              w,
+              probeX - WIDTH + e, this.pos.y + e, probeZ - WIDTH + e,
+              probeX + WIDTH - e, this.pos.y + bodyH - e, probeZ + WIDTH - e,
+            );
+            for (const b of boxes) {
+              if (
+                probeX + WIDTH - e > b[0] && probeX - WIDTH + e < b[3] &&
+                this.pos.y + bodyH - e > b[1] && this.pos.y + e < b[4] &&
+                probeZ + WIDTH - e > b[2] && probeZ - WIDTH + e < b[5] &&
+                b[4] <= this.pos.y + 1.15
+              ) {
+                againstLedge = true;
+                break;
+              }
+            }
+          }
+          if (atSurface || againstLedge) {
+            this.vy = Math.max(this.vy, 6.4 * Math.sqrt(gravScale));
+          }
+        }
+      } else if (crouchPressed) {
+        this.vy = Math.max(-4.8, this.vy - 14 * dt);
+      } else {
+        this.vy = Math.max(-2.6, this.vy - 5.2 * dt);
+      }
+    } else {
+      this.vy = Math.max(maxFall, this.vy - gravity * dt);
+    }
 
     const canStep = this.grounded && !water;
+    const ledgeSafe = this.crouching && this.grounded && !water;
     const startY = this.pos.y;
-    this.move(w, 'x', dx, canStep);
+    const startX = this.pos.x;
+    const startZ = this.pos.z;
+    const okX = this.move(w, 'x', dx, canStep, bodyH, ledgeSafe);
     const steppedX = this.pos.y > startY;
-    this.move(w, 'z', dz, canStep && !steppedX);
+    const okZ = this.move(w, 'z', dz, canStep && !steppedX, bodyH, ledgeSafe);
+    // Corner-safe sliding: retry residual blocked axis after perpendicular slide
+    if (!okX && Math.abs(this.pos.z - startZ) > 1e-6) {
+      const remX = dx - (this.pos.x - startX);
+      if (Math.abs(remX) > 1e-6) this.move(w, 'x', remX, canStep && this.pos.y === startY, bodyH, ledgeSafe);
+    } else if (!okZ && Math.abs(this.pos.x - startX) > 1e-6) {
+      const remZ = dz - (this.pos.z - startZ);
+      if (Math.abs(remZ) > 1e-6) this.move(w, 'z', remZ, canStep && this.pos.y === startY, bodyH, ledgeSafe);
+    }
+
     const dy = this.vy * dt;
     this.grounded = false;
-    if (!this.move(w, 'y', dy, false)) {
+    if (!this.move(w, 'y', dy, false, bodyH, false)) {
       if (dy < 0) {
         this.grounded = true;
         if (!water && this.fallStartY !== null) {
@@ -186,31 +304,107 @@ export class Player {
     }
   }
 
-  move(w, axis, d, allowAutoStep = false) {
+  resolveAxis(w, axis, d, bodyH = BODY) {
+    const old = this.pos[axis];
+    if (!d) return { pos: old, hit: false };
+    const e = 1e-5;
+    let xMin = this.pos.x - WIDTH + e, xMax = this.pos.x + WIDTH - e;
+    let yMin = this.pos.y + e, yMax = this.pos.y + bodyH - e;
+    let zMin = this.pos.z - WIDTH + e, zMax = this.pos.z + WIDTH - e;
+    if (axis === 'x') {
+      if (d > 0) xMax += d; else xMin += d;
+    } else if (axis === 'y') {
+      if (d > 0) yMax += d; else yMin += d;
+    } else {
+      if (d > 0) zMax += d; else zMin += d;
+    }
+    const boxes = collectWorldBoxes(w, xMin, yMin, zMin, xMax, yMax, zMax);
+    let target = old + d;
+    let hit = false;
+    for (const b of boxes) {
+      if (xMax <= b[0] || xMin >= b[3] || yMax <= b[1] || yMin >= b[4] || zMax <= b[2] || zMin >= b[5]) continue;
+      if (axis === 'x') {
+        if (d > 0 && old + WIDTH <= b[0] + 1e-3) {
+          const lim = Math.max(old, b[0] - WIDTH - 1e-4);
+          if (lim < target) { target = lim; hit = true; }
+        } else if (d < 0 && old - WIDTH >= b[3] - 1e-3) {
+          const lim = Math.min(old, b[3] + WIDTH + 1e-4);
+          if (lim > target) { target = lim; hit = true; }
+        }
+      } else if (axis === 'z') {
+        if (d > 0 && old + WIDTH <= b[2] + 1e-3) {
+          const lim = Math.max(old, b[2] - WIDTH - 1e-4);
+          if (lim < target) { target = lim; hit = true; }
+        } else if (d < 0 && old - WIDTH >= b[5] - 1e-3) {
+          const lim = Math.min(old, b[5] + WIDTH + 1e-4);
+          if (lim > target) { target = lim; hit = true; }
+        }
+      } else {
+        if (d > 0 && old + bodyH <= b[1] + 1e-3) {
+          const lim = Math.max(old, b[1] - bodyH - 1e-4);
+          if (lim < target) { target = lim; hit = true; }
+        } else if (d < 0 && old >= b[4] - 1e-3) {
+          const lim = Math.min(old, b[4]);
+          if (lim > target) { target = lim; hit = true; }
+        }
+      }
+    }
+    return { pos: target, hit };
+  }
+
+  move(w, axis, d, allowAutoStep = false, bodyH = BODY, ledgeSafe = false) {
     if (!d) return true;
     const old = this.pos[axis];
-    this.pos[axis] = old + d;
-    if (!collides(w, this.pos)) return true;
+    const { pos: resolved, hit } = this.resolveAxis(w, axis, d, bodyH);
 
-    // 遇半磚／階梯（高度 <= 0.52）自動平滑上階，無須按跳躍
-    if (allowAutoStep && (axis === 'x' || axis === 'z')) {
+    if (hit && allowAutoStep && (axis === 'x' || axis === 'z')) {
       const oldY = this.pos.y;
-      const lifted = { x: this.pos.x, y: oldY + 0.52, z: this.pos.z };
-      if (!collides(w, lifted)) {
-        this.pos.y = oldY + 0.52;
-        return true;
+      const nx = axis === 'x' ? old + d : this.pos.x;
+      const nz = axis === 'z' ? old + d : this.pos.z;
+      const e = 1e-5;
+      const bx0 = nx - WIDTH + e, bx1 = nx + WIDTH - e;
+      const by0 = oldY + e, by1 = oldY + bodyH - e;
+      const bz0 = nz - WIDTH + e, bz1 = nz + WIDTH - e;
+      const boxes = collectWorldBoxes(w, bx0, by0, bz0, bx1, by1, bz1);
+      let maxBoxTop = -Infinity;
+      for (const b of boxes) {
+        if (bx1 > b[0] && bx0 < b[3] && by1 > b[1] && by0 < b[4] && bz1 > b[2] && bz0 < b[5]) {
+          if (b[4] > maxBoxTop) maxBoxTop = b[4];
+        }
+      }
+      const stepH = maxBoxTop - oldY;
+      if (stepH > 0 && stepH <= 0.55) {
+        const liftY = maxBoxTop + 1e-4;
+        if (!collidesAt(w, nx, liftY, nz, bodyH)) {
+          this.pos.y = liftY;
+          this.pos[axis] = old + d;
+          return true;
+        }
       }
     }
 
-    let lo = 0, hi = 1;
-    for (let i = 0; i < 10; i++) {
-      const mid = (lo + hi) / 2;
-      this.pos[axis] = old + d * mid;
-      if (collides(w, this.pos)) hi = mid;
-      else lo = mid;
+    let nextVal = resolved;
+    if (ledgeSafe && (axis === 'x' || axis === 'z')) {
+      const testX = axis === 'x' ? nextVal : this.pos.x;
+      const testZ = axis === 'z' ? nextVal : this.pos.z;
+      if (hasGroundSupport(w, this.pos.x, this.pos.y, this.pos.z) && !hasGroundSupport(w, testX, this.pos.y, testZ)) {
+        let lo = 0, hi = 1;
+        const delta = nextVal - old;
+        for (let i = 0; i < 8; i++) {
+          const mid = (lo + hi) * 0.5;
+          const cx = axis === 'x' ? old + delta * mid : this.pos.x;
+          const cz = axis === 'z' ? old + delta * mid : this.pos.z;
+          if (hasGroundSupport(w, cx, this.pos.y, cz)) lo = mid;
+          else hi = mid;
+        }
+        nextVal = old + delta * lo;
+        this.pos[axis] = nextVal;
+        return false;
+      }
     }
-    this.pos[axis] = old + d * lo;
-    return false;
+
+    this.pos[axis] = nextVal;
+    return !hit;
   }
 }
 

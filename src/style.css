@@ -100,10 +100,12 @@ footer{margin:12px 0}
 .world-empty{font-size:12px;color:#9bb6a9;margin:4px 0}
 #debugpanel{position:fixed;right:12px;bottom:12px;max-width:420px;margin:0;padding:8px 10px;background:#0d1e1ce0;border:1px solid #c8e6a444;border-radius:8px;color:#d5e8a3;font:10px/1.4 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;pointer-events:none;z-index:20}
 .slot .cnt{position:absolute;bottom:2px;right:4px;font:700 10px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
-#mineRing{position:fixed;left:50%;top:50%;width:36px;height:36px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}
-#mineRing circle{fill:none;stroke-width:3}
-#mineRing .bg{stroke:#ffffff28}
-#mineRing .fg{stroke:#d5e8a3;stroke-linecap:round}
+#mineRing{position:fixed;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.85))}
+#mineRing circle{fill:none;stroke-width:4}
+#mineRing .bg{stroke:#0a191799}
+#mineRing .fg{stroke:#e4f4b2;stroke-linecap:round;transition:stroke .12s}
+#mineRing.finishing .fg{stroke:#fff8cc;animation:minePulse .28s ease-in-out infinite alternate}
+@keyframes minePulse{from{opacity:.78}to{opacity:1}}
 #vitals{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 auto 6px;padding:0 4px;font-size:13px;text-shadow:0 1px 3px #000}
 #hearts,#oxygen{letter-spacing:1px}
 #hearts{color:#ff7b7b}
@@ -158,6 +160,8 @@ footer{margin:12px 0}
 .craft-btn:disabled{opacity:.4;cursor:not-allowed}
 .craft-cost{font-size:10px;color:#a6bdb4}
 .overlay.death{justify-content:center;background:#2a0b0bcc;z-index:30}
+.overlay.sleep{justify-content:center;background:rgba(6,12,24,0.88);z-index:28;transition:opacity .3s ease}
+.sleep-box{padding:20px 32px;border-radius:14px;background:rgba(15,31,29,0.72);border:1px solid #86fae844;color:#f3f1e2;font-size:16px;letter-spacing:2px;text-align:center}
 .death-box{width:min(360px,100%);background:#1f1616e8;border:1px solid #ff9a9a44;padding:24px;border-radius:14px;text-align:center}
 .death-box h2{margin:0 0 8px;color:#ffb4a8}
 .death-box p{color:#d8c3c0;font-size:13px;margin:0 0 18px}

@@ -264,11 +264,18 @@ kbd{display:inline-block;min-width:78px;background:#0d211c;border:1px solid rgba
 body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after{
   animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important
 }
+.saddlebag-grid{display:grid;grid-template-columns:repeat(9,44px);gap:5px;margin-bottom:10px}
+.boss-bar{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(440px,calc(100vw - 32px));padding:8px 14px;z-index:25;pointer-events:none;border-radius:12px;border:1px solid rgba(230,189,128,.35)}
+.boss-head{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;color:#f6e7c8;margin-bottom:5px}
+.boss-phase{font-size:11px;font-weight:600;color:#e6bd80}
+.boss-track{width:100%;height:8px;background:rgba(8,16,18,.72);border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.14)}
+.boss-fill{height:100%;width:100%;background:linear-gradient(90deg,#c93b3b,#e88d4f);transition:width .14s ease-out}
+.boss-status{margin-top:4px;font-size:11px;color:#86fae8;text-align:center}
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div><div id="portalFlash" hidden></div>
-<div id="hud" hidden><div class="top"><div class="brand"><svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke-opacity="0.45"/><path d="M4 20l6.5-9 3.5 5 3.5-7 6.5 11"/><path d="M14 2v4M2 14h3M23 14h3" stroke-opacity="0.7"/></svg><span>ABOVE THE WORLD<small id="hudMode">穹頂之上 · 自由創造</small></span></div><button id="pause" class="glass icon-btn" aria-label="暫停遊戲"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span class="btn-label" data-i18n="pauseBtn">暫停</span></button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 隱藏 · B 地標</div></div><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 C 蹲伏　 SPACE 跳躍　 E 物品欄　 M 小地圖　 B 地標　 F 飛行(創造)　 左鍵破壞 / 右鍵放置</div></div></div>
+<div id="hud" hidden><div class="top"><div class="brand"><svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke-opacity="0.45"/><path d="M4 20l6.5-9 3.5 5 3.5-7 6.5 11"/><path d="M14 2v4M2 14h3M23 14h3" stroke-opacity="0.7"/></svg><span>ABOVE THE WORLD<small id="hudMode">穹頂之上 · 自由創造</small></span></div><button id="pause" class="glass icon-btn" aria-label="暫停遊戲"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span class="btn-label" data-i18n="pauseBtn">暫停</span></button></div><div id="bossBar" class="boss-bar glass" hidden><div class="boss-head"><span id="bossName"></span><span id="bossPhase" class="boss-phase"></span></div><div class="boss-track"><div id="bossHpFill" class="boss-fill"></div></div><div id="bossStatus" class="boss-status" hidden></div></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 隱藏 · B 地標</div></div><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 C 蹲伏　 SPACE 跳躍　 E 物品欄　 M 小地圖　 B 地標　 F 飛行(創造)　 左鍵破壞 / 右鍵放置</div></div></div>
 <main id="menu" class="overlay">
   <div class="menu-shell">
     <div class="menu-col-main">
@@ -817,12 +824,22 @@ function getRegionAnchor(rx, rz, seed, sampleColFn) {
     surfaceKind = 'moss_workshop';
   }
 
+  const bcx = rx * REGION_CHUNKS + 11;
+  const bcz = rz * REGION_CHUNKS + 11;
+  const bx = bcx * SIZE + 8;
+  const bz = bcz * SIZE + 8;
+  const bCol = sampleColFn(bx, bz, seed);
+
   return {
     ax,
     ay: col.h,
     az,
     biome: col.biome,
     surfaceKind,
+    bx,
+    by: bCol.h,
+    bz,
+    bossKind: bCol.h < SEA - 4 ? 'abyssal_leviathan' : 'sylvan_heartwarden',
     dungeonX: ax + (h > 0.5 ? 24 : -24),
     dungeonY: 16,
     dungeonZ: az + (h > 0.5 ? -24 : 24),
@@ -855,6 +872,56 @@ function findNearestStructure(px, pz, seed, sampleColFn) {
           best = { ...c, dist: Math.round(dist) };
         }
       }
+    }
+  }
+  return best;
+}
+
+function findNearestBossAltar(px, pz, dimId, seed, sampleColFn) {
+  if (dimId === 'overworld') {
+    const regionW = SIZE * REGION_CHUNKS;
+    const rx0 = Math.floor(px / regionW);
+    const rz0 = Math.floor(pz / regionW);
+    let best = null;
+    for (let drz = -1; drz <= 1; drz++) {
+      for (let drx = -1; drx <= 1; drx++) {
+        const a = getRegionAnchor(rx0 + drx, rz0 + drz, seed, sampleColFn);
+        const candidates = [{ bossId: 'crystal_monarch', x: a.bx, y: 19, z: a.bz }];
+        if (a.by < SEA - 4 || (a.by >= SEA + 3 && a.by < HEIGHT - 20)) {
+          candidates.push({ bossId: a.bossKind, x: a.bx, y: a.by + 1, z: a.bz });
+        }
+        for (const c of candidates) {
+          const dist = Math.round(Math.hypot(c.x - px, c.z - pz));
+          if (!best || dist < best.dist) best = { ...c, dist };
+        }
+      }
+    }
+    return best;
+  }
+
+  const regionW = SIZE * DIM_REGION_CHUNKS;
+  const rx0 = Math.floor(px / regionW);
+  const rz0 = Math.floor(pz / regionW);
+  const dimSalt = dimId === 'aetheris' ? 0x2f1a7b3d : dimId === 'pyroclasm' ? 0x6b41c895 : 0x9e74b521;
+  const s = (seed ^ dimSalt) >>> 0;
+  let best = null;
+  for (let drz = -1; drz <= 1; drz++) {
+    for (let drx = -1; drx <= 1; drx++) {
+      const rx = rx0 + drx, rz = rz0 + drz;
+      const acx = rx * DIM_REGION_CHUNKS + 3 + Math.floor(hash(rx, rz, s ^ 0x1234) * 8);
+      const acz = rz * DIM_REGION_CHUNKS + 3 + Math.floor(hash(rx, rz, s ^ 0x2345) * 8);
+      const bcx = rx * DIM_REGION_CHUNKS + 3 + ((acx - rx * DIM_REGION_CHUNKS + 4) % 8);
+      const bcz = rz * DIM_REGION_CHUNKS + 3 + ((acz - rz * DIM_REGION_CHUNKS + 4) % 8);
+      let cand;
+      if (dimId === 'astral_rift') {
+        cand = { bossId: 'astral_weaver', x: acx * SIZE + 8, y: 91, z: acz * SIZE + 8 };
+      } else if (dimId === 'aetheris') {
+        cand = { bossId: 'aether_archon', x: bcx * SIZE + 8, y: 103, z: bcz * SIZE + 8 };
+      } else {
+        cand = { bossId: (Math.abs(rx + rz) & 1) ? 'obsidian_colossus' : 'ignis_forge_lord', x: bcx * SIZE + 8, y: 53, z: bcz * SIZE + 8 };
+      }
+      const dist = Math.round(Math.hypot(cand.x - px, cand.z - pz));
+      if (!best || dist < best.dist) best = { ...cand, dist };
     }
   }
   return best;
@@ -1071,6 +1138,62 @@ function stampStructures(cx, cz, seed, blocks, sampleColFn) {
     }
   }
 
+  // 3. 主世界 Boss 競技場（位於區域末梢 (11,11)，含 Sacred Grove / Sunken Astrolabe 與地下 Trial Dungeon 晶王廳）
+  const dxB = Math.abs(ox + 8 - anchor.bx);
+  const dzB = Math.abs(oz + 8 - anchor.bz);
+  if (dxB <= 7 && dzB <= 7) {
+    const { bx, by, bz, bossKind } = anchor;
+    if (bossKind === 'abyssal_leviathan' && by < SEA - 4) {
+      for (let dz = -5; dz <= 5; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 28) continue;
+          put(bx + dx, by, bz + dz, d2 > 16 ? B.DeepSlate : B.ObsidianBrick);
+          fillFoundation(bx + dx, by, bz + dz, B.DeepSlate, 5);
+          if ((Math.abs(dx) === 3 && dx !== 0 && dz === 0) || (Math.abs(dz) === 3 && dz !== 0 && dx === 0)) {
+            for (let p = 1; p <= 4; p++) put(bx + dx, by + p, bz + dz, B.BasaltPillar);
+            put(bx + dx, by + 5, bz + dz, B.SeaLanternBlock);
+          }
+        }
+      }
+      put(bx, by + 1, bz, B.BossAltar);
+      chests.push({ x: bx, y: by + 1, z: bz, type: 'boss_altar', bossId: 'abyssal_leviathan' });
+    } else if (by >= SEA + 3 && by < HEIGHT - 20) {
+      for (let dz = -5; dz <= 5; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 28) continue;
+          put(bx + dx, by, bz + dz, d2 < 9 ? B.Planks : B.Grass);
+          fillFoundation(bx + dx, by, bz + dz, B.Dirt, 6);
+          for (let h = 1; h <= 5; h++) put(bx + dx, by + h, bz + dz, B.Air);
+          if (Math.abs(dx) === 3 && Math.abs(dz) === 3) {
+            for (let p = 1; p <= 4; p++) put(bx + dx, by + p, bz + dz, B.Log);
+            put(bx + dx, by + 5, bz + dz, B.GlowCrystal);
+          } else if (d2 >= 16 && d2 <= 21 && ((dx + dz) & 3) === 0) {
+            put(bx + dx, by + 1, bz + dz, B.WildFlower);
+          }
+        }
+      }
+      put(bx, by + 1, bz, B.BossAltar);
+      chests.push({ x: bx, y: by + 1, z: bz, type: 'boss_altar', bossId: 'sylvan_heartwarden' });
+    }
+
+    // 地底 Trial Dungeon Boss Chamber（晶王廳 y = 18）
+    const cy = 18;
+    for (let dz = -5; dz <= 5; dz++) {
+      for (let dx = -5; dx <= 5; dx++) {
+        const wall = Math.abs(dx) === 5 || Math.abs(dz) === 5;
+        for (let dy = 0; dy <= 5; dy++) {
+          put(bx + dx, cy + dy, bz + dz, (dy === 0 || dy === 5 || wall) ? B.DeepSlate : B.Air);
+        }
+      }
+    }
+    put(bx - 3, cy + 2, bz - 3, B.GlowCrystal);
+    put(bx + 3, cy + 2, bz + 3, B.GlowCrystal);
+    put(bx, cy + 1, bz, B.BossAltar);
+    chests.push({ x: bx, y: cy + 1, z: bz, type: 'boss_altar', bossId: 'crystal_monarch' });
+  }
+
   return chests;
 }
 
@@ -1100,6 +1223,7 @@ function stampDimensionStructures(dimId, cx, cz, baseSeed, blocks) {
     if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
     put(wx, wy, wz, B.BossAltar);
     bossAltars.push({ x: wx, y: wy, z: wz, bossId });
+    chests.push({ x: wx, y: wy, z: wz, type: 'boss_altar', bossId });
   };
 
   const dimSalt = dimId === 'aetheris' ? 0x2f1a7b3d : dimId === 'pyroclasm' ? 0x6b41c895 : 0x9e74b521;
@@ -1234,7 +1358,7 @@ function stampDimensionStructures(dimId, cx, cz, baseSeed, blocks) {
   return { chests, bossAltars };
 }
 
-return { REGION_CHUNKS, DIM_REGION_CHUNKS, findNearestStructure, stampStructures, stampDimensionStructures };
+return { REGION_CHUNKS, DIM_REGION_CHUNKS, findNearestStructure, findNearestBossAltar, stampStructures, stampDimensionStructures };
 })();
 
 // ---- worldgen.js ----
@@ -2437,11 +2561,22 @@ class World {
     if (!Array.isArray(chests) || chests.length === 0) return;
     for (const ch of chests) {
       if (!ch || !Number.isInteger(ch.x) || !Number.isInteger(ch.y) || !Number.isInteger(ch.z)) continue;
-      if (this.get(ch.x, ch.y, ch.z) !== B.Chest) continue;
       const cx = chunkCoord(ch.x), cz = chunkCoord(ch.z);
       const ck = key(cx, cz);
       const cellIdx = index(ch.x - cx * SIZE, ch.y, ch.z - cz * SIZE);
       if (this.edits.get(ck)?.has(cellIdx)) continue;
+      if (ch.type === 'boss_altar') {
+        if (this.get(ch.x, ch.y, ch.z) !== B.BossAltar) continue;
+        if (!this.blockEntities.get(this.activeDim, ch.x, ch.y, ch.z)) {
+          this.blockEntities.set(this.activeDim, ch.x, ch.y, ch.z, {
+            type: 'boss_altar',
+            bossId: ch.bossId || 'sylvan_heartwarden',
+            awakened: false,
+          });
+        }
+        continue;
+      }
+      if (this.get(ch.x, ch.y, ch.z) !== B.Chest) continue;
       if (!this.blockEntities.get(this.activeDim, ch.x, ch.y, ch.z)) {
         this.blockEntities.set(this.activeDim, ch.x, ch.y, ch.z, {
           type: 'chest',
@@ -5074,6 +5209,15 @@ const ITEMS = Object.freeze({
   1084: Object.freeze({ id: 1084, key: 'AnimalWhistle',   name: '馴獸哨笛',     enName: 'Beast Whistle',    cat: 'tool',    maxStack: 1,  color: '#e0c678', desc: '右鍵吹響哨音，將 48 格內所有已馴服的夥伴與坐騎召回身邊！', enDesc: 'Use (RMB) to recall all tamed pets and mounts within 48m.' }),
   1085: Object.freeze({ id: 1085, key: 'HorizonShield',   name: '星紋圓盾',     enName: 'Horizon Shield',   cat: 'weapon',  maxStack: 1,  maxDurability: 380, tier: 2, damage: 3, blockRatio: 0.70, color: '#7ab8c6', desc: '手持並按右鍵格擋：減免 70% 正面傷害並反彈敵方飛彈！', enDesc: 'Hold RMB in hand to block 70% frontal damage and reflect projectiles.' }),
   1086: Object.freeze({ id: 1086, key: 'FrostCrystalOrb', name: '冷凍晶彈',     enName: 'Frost Orb',        cat: 'weapon',  maxStack: 16, color: '#9ef2ff', desc: '右鍵拋出冷卻晶彈，可凍結熾熱目標並打斷熾核鍛爐霸主過熱護甲！', enDesc: 'Use (RMB) to throw a frost orb that cools and stuns overheated foes.' }),
+  // Phase 19.5 Boss 傳奇遺物與專屬武器 (1090..1097)
+  1090: Object.freeze({ id: 1090, key: 'HeartOfTheGrove',    name: '古林生命之心', enName: 'Heart of the Grove',    cat: 'mat',    maxStack: 16, color: '#58c978', desc: '擊敗古林樹心巨像取得的躍動樹心，可在手藝台鍛造「森心自然法杖」。', enDesc: 'Pulsing forest relic from Sylvan Heartwarden; crafts the Verdant Nature Staff.' }),
+  1091: Object.freeze({ id: 1091, key: 'NatureStaff',         name: '森心自然法杖', enName: 'Verdant Nature Staff',  cat: 'weapon', maxStack: 1, maxDurability: 520, tier: 4, damage: 11, color: '#47db85', desc: '右鍵施放翠綠晶彈同時恢復 +3 生命，揮擊具自然破敵之力。', enDesc: 'RMB fires an emerald nature bolt and heals +3 HP.' }),
+  1092: Object.freeze({ id: 1092, key: 'AbyssalAquaCore',     name: '深海避水核',   enName: 'Abyssal Aqua Core',     cat: 'mat',    maxStack: 16, color: '#39c2e8', desc: '擊敗深海星盤巨獸掉落的古代水壓晶核，象徵征服幽海之證。', enDesc: 'Hydro-pressure core dropped by the Abyssal Leviathan.' }),
+  1093: Object.freeze({ id: 1093, key: 'IgnisForgeHeart',     name: '熾核鍛心',     enName: 'Ignis Forge Heart',     cat: 'mat',    maxStack: 16, color: '#ff6e36', desc: '擊敗熾核鍛爐霸主取得的熾熱鍛心，蘊藏地淵無盡熔火脈動。', enDesc: 'Molten core dropped by the Ignis Forge-Lord.' }),
+  1094: Object.freeze({ id: 1094, key: 'AstralCrownRelic',    name: '星穹織界冠印', enName: 'Astral Weaver Relic',   cat: 'mat',    maxStack: 16, color: '#c486ff', desc: '擊敗星淵終局首領「星穹織界者」的終極冠印，見證星界滑翔之力覺醒！', enDesc: 'Ultimate relic of the Astral Weaver; marks awakening of permanent Astral Glide.' }),
+  1095: Object.freeze({ id: 1095, key: 'ZephyrCrest',         name: '風穹徽章',     enName: 'Zephyr Archon Crest',   cat: 'mat',    maxStack: 16, color: '#a8efe4', desc: '擊敗雲穹風暴執政官掉落的御風徽章，凝聚高空天風之力。', enDesc: 'Sky-storm crest dropped by the Aether Archon.' }),
+  1096: Object.freeze({ id: 1096, key: 'MonarchResonanceCore',name: '晶王共鳴核',   enName: 'Crystal Monarch Core',  cat: 'mat',    maxStack: 16, color: '#6ff7e6', desc: '擊敗地下試煉地城晶王取得的純淨共鳴晶核。', enDesc: 'Pure resonance core dropped by the Trial Dungeon Crystal Monarch.' }),
+  1097: Object.freeze({ id: 1097, key: 'ColossusEmberPlate',  name: '玄武炎甲片',   enName: 'Colossus Ember Plate',  cat: 'mat',    maxStack: 16, color: '#b55c42', desc: '擊敗黑曜熔岩巨像剝落的結晶炎甲片。', enDesc: 'Volcanic armor shard dropped by the Obsidian Colossus.' }),
 });
 
 const ITEM_LIST = Object.freeze(Object.values(ITEMS));
@@ -6302,6 +6446,8 @@ function createGameState(settings, seedText = '', initialMode = 'creative') {
     dodgeDir: { x: 0, z: -1 },
     shieldUntil: 0,
     mountedMobId: null,
+    defeatedBosses: new Set(),
+    astralWings: false,
     spawn: { x: 0.5, y: SEA + 12, z: 0.5, dim: 'overworld' },
     dead: false,
     modalMode: null,
@@ -8193,8 +8339,667 @@ class MobSystem {
 return { MAX_DROPS, MAX_PROJECTILES, EntitySystem, MAX_PERSISTED_MOBS_PER_CHUNK, MOB_DEFS, ANIMAL_TYPES, HOSTILE_TYPES, serializeChunkMobs, restoreChunkMobs, MobSystem };
 })();
 
-// ---- i18n.js ----
+// ---- bosses.js ----
 const __m12 = (() => {
+const { B } = __s0;
+const { isSolid } = __s1;
+const { itemOf } = __m3;
+const { sampleAnimationPose, appendRigGeometry } = __m9;
+// 七大階梯式多階段 Boss、專屬破防機制、紅區預警幾何與召喚星壇觸發系統（純邏輯，不碰 DOM；絕不 import entities.js/structures.js）。
+
+
+
+
+
+const BOSS_DEFS = Object.freeze({
+  sylvan_heartwarden: Object.freeze({
+    id: 'sylvan_heartwarden',
+    i18nKey: 'boss_sylvan_heartwarden',
+    name: '古林樹心巨像',
+    enName: 'Sylvan Heartwarden',
+    dim: 'overworld',
+    rigId: 'golem',
+    maxHp: 280,
+    phases: 2,
+    scale: 1.55,
+    damage: 6,
+    speed: 3.2,
+    weakTool: 'axe',
+    drop: 1090,
+    drops: Object.freeze([Object.freeze([1090, 1]), Object.freeze([1013, 2])]),
+    palette: Object.freeze({
+      body: [0.34, 0.25, 0.16],
+      core: [0.28, 0.88, 0.48],
+      head: [0.30, 0.44, 0.22],
+      armL: [0.36, 0.27, 0.18],
+      armR: [0.36, 0.27, 0.18],
+      legL: [0.28, 0.21, 0.14],
+      legR: [0.28, 0.21, 0.14],
+      crown: [0.46, 0.92, 0.56],
+    }),
+  }),
+  abyssal_leviathan: Object.freeze({
+    id: 'abyssal_leviathan',
+    i18nKey: 'boss_abyssal_leviathan',
+    name: '深海星盤巨獸',
+    enName: 'Abyssal Leviathan',
+    dim: 'overworld',
+    rigId: 'aquatic',
+    maxHp: 260,
+    phases: 2,
+    scale: 1.85,
+    damage: 7,
+    speed: 3.8,
+    aquatic: true,
+    drop: 1092,
+    drops: Object.freeze([Object.freeze([1092, 1]), Object.freeze([1013, 2])]),
+    palette: Object.freeze({
+      body: [0.14, 0.36, 0.54],
+      head: [0.18, 0.48, 0.68],
+      finL: [0.32, 0.84, 0.92],
+      finR: [0.32, 0.84, 0.92],
+      tail: [0.12, 0.32, 0.48],
+    }),
+  }),
+  ignis_forge_lord: Object.freeze({
+    id: 'ignis_forge_lord',
+    i18nKey: 'boss_ignis_forge_lord',
+    name: '熾核鍛爐霸主',
+    enName: 'Ignis Forge-Lord',
+    dim: 'pyroclasm',
+    rigId: 'golem',
+    maxHp: 300,
+    phases: 2,
+    scale: 1.70,
+    damage: 8,
+    speed: 3.4,
+    drop: 1093,
+    drops: Object.freeze([Object.freeze([1093, 1]), Object.freeze([1018, 3])]),
+    palette: Object.freeze({
+      body: [0.24, 0.14, 0.14],
+      core: [1.0, 0.44, 0.12],
+      head: [0.34, 0.18, 0.16],
+      armL: [0.42, 0.20, 0.16],
+      armR: [0.85, 0.38, 0.14],
+      legL: [0.22, 0.14, 0.14],
+      legR: [0.22, 0.14, 0.14],
+      crown: [1.0, 0.68, 0.22],
+    }),
+  }),
+  astral_weaver: Object.freeze({
+    id: 'astral_weaver',
+    i18nKey: 'boss_astral_weaver',
+    name: '星穹織界者',
+    enName: 'Astral Weaver',
+    dim: 'astral_rift',
+    rigId: 'weaver',
+    maxHp: 360,
+    phases: 3,
+    scale: 1.85,
+    damage: 9,
+    speed: 4.0,
+    flying: true,
+    drop: 1094,
+    drops: Object.freeze([Object.freeze([1094, 1]), Object.freeze([1013, 4])]),
+    palette: Object.freeze({
+      body: [0.22, 0.16, 0.42],
+      core: [0.58, 0.92, 1.0],
+      head: [0.34, 0.22, 0.62],
+      wingL: [0.52, 0.36, 0.88],
+      wingR: [0.52, 0.36, 0.88],
+      crown: [0.95, 0.82, 0.44],
+    }),
+  }),
+  aether_archon: Object.freeze({
+    id: 'aether_archon',
+    i18nKey: 'boss_aether_archon',
+    name: '雲穹風暴執政官',
+    enName: 'Aether Archon',
+    dim: 'aetheris',
+    rigId: 'avian',
+    maxHp: 240,
+    phases: 2,
+    scale: 1.75,
+    damage: 6,
+    speed: 4.4,
+    flying: true,
+    drop: 1095,
+    drops: Object.freeze([Object.freeze([1095, 1]), Object.freeze([1017, 3])]),
+    palette: Object.freeze({
+      body: [0.84, 0.92, 0.96],
+      head: [0.92, 0.96, 1.0],
+      wingL: [0.52, 0.88, 0.92],
+      wingR: [0.52, 0.88, 0.92],
+      tail: [0.68, 0.92, 0.95],
+      crown: [0.96, 0.84, 0.48],
+    }),
+  }),
+  crystal_monarch: Object.freeze({
+    id: 'crystal_monarch',
+    i18nKey: 'boss_crystal_monarch',
+    name: '試煉晶王',
+    enName: 'Crystal Monarch',
+    dim: 'overworld',
+    rigId: 'golem',
+    maxHp: 250,
+    phases: 2,
+    scale: 1.60,
+    damage: 7,
+    speed: 3.3,
+    weakTool: 'pickaxe',
+    drop: 1096,
+    drops: Object.freeze([Object.freeze([1096, 1]), Object.freeze([1006, 4])]),
+    palette: Object.freeze({
+      body: [0.22, 0.56, 0.64],
+      core: [0.68, 0.98, 0.96],
+      head: [0.32, 0.72, 0.82],
+      armL: [0.28, 0.62, 0.72],
+      armR: [0.28, 0.62, 0.72],
+      legL: [0.20, 0.48, 0.56],
+      legR: [0.20, 0.48, 0.56],
+      crown: [0.86, 0.98, 1.0],
+    }),
+  }),
+  obsidian_colossus: Object.freeze({
+    id: 'obsidian_colossus',
+    i18nKey: 'boss_obsidian_colossus',
+    name: '黑曜熔岩巨像',
+    enName: 'Obsidian Colossus',
+    dim: 'pyroclasm',
+    rigId: 'golem',
+    maxHp: 320,
+    phases: 2,
+    scale: 1.80,
+    damage: 9,
+    speed: 3.0,
+    weakTool: 'pickaxe',
+    drop: 1097,
+    drops: Object.freeze([Object.freeze([1097, 1]), Object.freeze([1008, 1])]),
+    palette: Object.freeze({
+      body: [0.14, 0.12, 0.18],
+      core: [0.96, 0.36, 0.14],
+      head: [0.20, 0.16, 0.24],
+      armL: [0.24, 0.18, 0.26],
+      armR: [0.24, 0.18, 0.26],
+      legL: [0.14, 0.12, 0.16],
+      legR: [0.14, 0.12, 0.16],
+      crown: [1.0, 0.52, 0.20],
+    }),
+  }),
+});
+
+function pushSolidBox(pos, col, cx, cy, cz, hx, hy, hz, rgb) {
+  const shades = [0.85, 0.72, 1.0, 0.60, 0.90, 0.78];
+  const faces = [
+    [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],
+    [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
+    [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
+    [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
+    [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
+    [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
+  ];
+  for (let f = 0; f < 6; f++) {
+    const sh = shades[f];
+    const r = rgb[0] * sh, g = rgb[1] * sh, b = rgb[2] * sh;
+    const fc = faces[f];
+    const q = new Array(4);
+    for (let i = 0; i < 4; i++) {
+      q[i] = [cx + fc[i][0] * hx, cy + fc[i][1] * hy, cz + fc[i][2] * hz];
+    }
+    pos.push(
+      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
+      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
+    );
+    for (let v = 0; v < 6; v++) col.push(r, g, b);
+  }
+}
+
+function hasLineOfSightObstacle(world, a, b) {
+  if (!world) return false;
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+  const dist = Math.hypot(dx, dy, dz);
+  const steps = Math.max(2, Math.ceil(dist * 2));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const bx = Math.floor(a.x + dx * t);
+    const by = Math.floor(a.y + dy * t);
+    const bz = Math.floor(a.z + dz * t);
+    const blk = world.get(bx, by, bz);
+    if (isSolid(blk) && blk !== B.Water && blk !== B.HotSpring) return true;
+  }
+  return false;
+}
+
+class BossManager {
+  activeBoss = null;
+  floatingEvents = [];
+  defeatedSet = new Set();
+  clock = 0;
+
+  clear() {
+    this.activeBoss = null;
+    this.floatingEvents.length = 0;
+  }
+
+  getActiveBoss() {
+    return this.activeBoss;
+  }
+
+  spawnBoss(bossId, pos = { x: 0, y: 70, z: 0 }, dim = 'overworld', altarKey = null) {
+    const def = BOSS_DEFS[bossId];
+    if (!def) return null;
+    const x = Number(pos.x) || 0;
+    const y = Number(pos.y) || 70;
+    const z = Number(pos.z) || 0;
+    const aKey = altarKey || `${dim}:${Math.floor(x)},${Math.floor(y)},${Math.floor(z)}`;
+    const anchors = def.id === 'astral_weaver'
+      ? [
+          { idx: 0, x: x + 11, y: y + 6, z, alive: true, hp: 30 },
+          { idx: 1, x: x - 11, y: y + 6, z: z + 6, alive: true, hp: 30 },
+          { idx: 2, x: x - 11, y: y + 6, z: z - 6, alive: true, hp: 30 },
+        ]
+      : null;
+
+    this.activeBoss = {
+      id: def.id,
+      name: def.name,
+      enName: def.enName,
+      rigId: def.rigId,
+      dim: dim || def.dim || 'overworld',
+      altarKey: aKey,
+      x,
+      y,
+      z,
+      homeX: x,
+      homeY: y,
+      homeZ: z,
+      yaw: 0,
+      hp: def.maxHp,
+      maxHp: def.maxHp,
+      phase: 1,
+      maxPhases: def.phases || 2,
+      scale: def.scale || 1.6,
+      height: 2.8 * (def.scale || 1.6),
+      damage: def.damage || 6,
+      speed: def.speed || 3.4,
+      shellIntegrity: (def.id === 'sylvan_heartwarden' || def.id === 'crystal_monarch') ? 100 : 0,
+      overheated: false,
+      overheatAcc: 0,
+      stunTimer: 0,
+      shielded: Boolean(anchors),
+      anchors,
+      gravityPulse: false,
+      telegraphTimer: 0,
+      telegraphMax: 1.0,
+      telegraphKind: 'slam',
+      telegraphX: x,
+      telegraphY: y,
+      telegraphZ: z,
+      telegraphRadius: 4.5,
+      attackCooldown: 1.6,
+      hitFlash: 0,
+      animPhase: 0,
+      dead: false,
+    };
+    return this.activeBoss;
+  }
+
+  breakAnchor(idx) {
+    const boss = this.activeBoss;
+    if (!boss || !Array.isArray(boss.anchors) || !boss.anchors[idx]) return false;
+    if (!boss.anchors[idx].alive) return false;
+    boss.anchors[idx].alive = false;
+    boss.shielded = boss.anchors.some(a => a.alive);
+    if (!boss.shielded) {
+      boss.stunTimer = Math.max(boss.stunTimer || 0, 2.2);
+    }
+    return true;
+  }
+
+  applyFrostOrb(pos = null) {
+    const boss = this.activeBoss;
+    if (!boss || boss.dead) return { cooled: false, stunned: false };
+    if (boss.id !== 'ignis_forge_lord') return { cooled: false, stunned: false };
+    if (pos && Math.hypot((pos.x ?? boss.x) - boss.x, (pos.z ?? boss.z) - boss.z) > 14) {
+      return { cooled: false, stunned: false };
+    }
+    boss.overheated = false;
+    boss.overheatAcc = 0;
+    boss.stunTimer = Math.max(boss.stunTimer || 0, 3.5);
+    this.floatingEvents.push({
+      x: boss.x,
+      y: boss.y + boss.height + 0.5,
+      z: boss.z,
+      vy: 1.2,
+      age: 0,
+      maxLife: 0.9,
+      color: [0.55, 0.94, 1.0],
+    });
+    return { cooled: true, stunned: true };
+  }
+
+  damageBoss(amount, weaponCtx = {}, attackerPos = null, opts = null) {
+    const boss = this.activeBoss;
+    if (!boss || boss.dead) return { damage: 0, killed: false, drops: [] };
+
+    const raw = Math.max(1, Number(amount) || 1);
+    const it = weaponCtx?.weaponId ? itemOf(weaponCtx.weaponId) : null;
+    const toolType = weaponCtx?.toolType || it?.toolType || null;
+    const projKind = weaponCtx?.projectileKind || null;
+
+    let dmg = raw;
+    if (weaponCtx?.isCrit) dmg *= 1.5;
+
+    if (boss.id === 'sylvan_heartwarden' && boss.phase === 1) {
+      if (toolType === 'axe') {
+        dmg *= 1.30;
+        boss.shellIntegrity = Math.max(0, boss.shellIntegrity - dmg);
+      } else if (boss.shellIntegrity > 0) {
+        dmg *= 0.85;
+      }
+    } else if (boss.id === 'crystal_monarch') {
+      if (toolType === 'pickaxe') {
+        dmg *= 2.2;
+        boss.shellIntegrity = Math.max(0, boss.shellIntegrity - dmg);
+      } else if (boss.shellIntegrity > 0) {
+        dmg *= 0.85;
+      }
+    } else if (boss.id === 'obsidian_colossus' && toolType === 'pickaxe') {
+      dmg *= 1.8;
+    } else if (boss.id === 'ignis_forge_lord') {
+      if (projKind === 'frost_orb') {
+        this.applyFrostOrb({ x: boss.x, y: boss.y, z: boss.z });
+        dmg *= 1.5;
+      } else if (boss.overheated) {
+        dmg *= 0.2;
+      } else if (boss.stunTimer > 0) {
+        dmg *= 1.4;
+      }
+    } else if (boss.id === 'astral_weaver') {
+      const aliveAnchors = Array.isArray(boss.anchors) && boss.anchors.some(a => a.alive);
+      boss.shielded = aliveAnchors;
+      if (aliveAnchors) {
+        dmg *= 0.15;
+      }
+    }
+
+    const finalDmg = Math.max(1, Math.round(dmg));
+    boss.hp = Math.max(0, boss.hp - finalDmg);
+    boss.hitFlash = 0.24;
+
+    if (boss.hp > 0) {
+      const hpRatio = boss.hp / Math.max(1, boss.maxHp);
+      if (boss.maxPhases >= 3) {
+        if (hpRatio <= 0.33 && boss.phase < 3) boss.phase = 3;
+        else if (hpRatio <= 0.66 && boss.phase < 2) boss.phase = 2;
+      } else if (hpRatio <= 0.50 && boss.phase < 2) {
+        boss.phase = 2;
+        if (boss.id === 'sylvan_heartwarden') boss.shellIntegrity = 0;
+      }
+    }
+
+    if (attackerPos) {
+      const dx = boss.x - attackerPos.x;
+      const dz = boss.z - attackerPos.z;
+      const d = Math.hypot(dx, dz) || 1;
+      boss.x += (dx / d) * 0.22;
+      boss.z += (dz / d) * 0.22;
+    }
+
+    this.floatingEvents.push({
+      x: boss.x,
+      y: boss.y + boss.height + 0.4,
+      z: boss.z,
+      vy: 1.4,
+      age: 0,
+      maxLife: 0.75,
+      color: weaponCtx?.isCrit ? [1.0, 0.88, 0.28] : [1.0, 0.92, 0.84],
+    });
+
+    if (boss.hp <= 0) {
+      boss.dead = true;
+      const def = BOSS_DEFS[boss.id];
+      const drops = def?.drops ? def.drops.map(d => [d[0], d[1]]) : [];
+      if (opts?.defeatedBosses) {
+        if (boss.altarKey) opts.defeatedBosses.add(boss.altarKey);
+        opts.defeatedBosses.add(boss.id);
+      }
+      if (boss.altarKey) this.defeatedSet.add(boss.altarKey);
+      this.defeatedSet.add(boss.id);
+      for (const [did, qty] of drops) {
+        opts?.onDrop?.(did, qty);
+      }
+      const altarPos = { x: boss.homeX, y: boss.homeY, z: boss.homeZ, dim: boss.dim, altarKey: boss.altarKey };
+      const defeatedId = boss.id;
+      this.activeBoss = null;
+      return {
+        damage: finalDmg,
+        killed: true,
+        bossId: defeatedId,
+        drops,
+        altarPos,
+      };
+    }
+
+    return {
+      damage: finalDmg,
+      killed: false,
+      shielded: Boolean(boss.shielded),
+      overheated: Boolean(boss.overheated),
+    };
+  }
+
+  step(world, dt, playerCtx = null, options = null) {
+    const safeDt = Math.min(0.05, Math.max(0, Number(dt) || 0));
+    this.clock += safeDt;
+    for (let i = this.floatingEvents.length - 1; i >= 0; i--) {
+      const fe = this.floatingEvents[i];
+      fe.age += safeDt;
+      fe.y += fe.vy * safeDt;
+      if (fe.age >= fe.maxLife) this.floatingEvents.splice(i, 1);
+    }
+
+    const boss = this.activeBoss;
+    if (!boss || boss.dead) return null;
+
+    if (playerCtx?.worldDifficulty === 'peaceful') {
+      this.activeBoss = null;
+      return null;
+    }
+
+    boss.hitFlash = Math.max(0, (boss.hitFlash || 0) - safeDt);
+    boss.stunTimer = Math.max(0, (boss.stunTimer || 0) - safeDt);
+    boss.animPhase += safeDt * (boss.phase >= 2 ? 5.2 : 3.2);
+
+    // 階段轉換
+    const hpRatio = boss.hp / Math.max(1, boss.maxHp);
+    const prevPhase = boss.phase;
+    if (boss.maxPhases >= 3) {
+      if (hpRatio <= 0.33 && boss.phase < 3) boss.phase = 3;
+      else if (hpRatio <= 0.66 && boss.phase < 2) boss.phase = 2;
+    } else if (hpRatio <= 0.50 && boss.phase < 2) {
+      boss.phase = 2;
+    }
+    if (boss.phase !== prevPhase) {
+      if (boss.id === 'sylvan_heartwarden') boss.shellIntegrity = 0;
+      if (boss.id === 'astral_weaver') {
+        boss.gravityPulse = true;
+        if (boss.phase === 3 && Array.isArray(boss.anchors)) {
+          for (const a of boss.anchors) a.alive = true;
+          boss.shielded = true;
+        }
+      }
+      options?.onPhaseChange?.(boss);
+    }
+
+    // 熾核鍛爐霸主：溫泉冷卻 + 過熱蓄能
+    if (boss.id === 'ignis_forge_lord') {
+      if (world && world.get(Math.floor(boss.x), Math.floor(boss.y - 0.2), Math.floor(boss.z)) === B.HotSpring) {
+        if (boss.overheated) {
+          boss.overheated = false;
+          boss.stunTimer = Math.max(boss.stunTimer, 2.5);
+        }
+      } else if (boss.stunTimer <= 0) {
+        boss.overheatAcc += safeDt;
+        if (boss.overheatAcc >= 14) {
+          boss.overheatAcc = 0;
+          boss.overheated = true;
+        }
+      }
+    }
+
+    if (boss.stunTimer > 0) return boss;
+
+    const pPos = playerCtx?.pos;
+    if (pPos && playerCtx?.mode !== 'spectator') {
+      const dx = pPos.x - boss.x;
+      const dz = pPos.z - boss.z;
+      const dist = Math.hypot(dx, dz) || 1;
+      boss.yaw = Math.atan2(-dx, -dz);
+
+      // 移動靠近
+      if (boss.telegraphTimer <= 0 && dist > 3.2) {
+        const moveSpd = boss.speed * (boss.phase >= 2 ? 1.25 : 1.0);
+        const nx = boss.x + (dx / dist) * moveSpd * safeDt;
+        const nz = boss.z + (dz / dist) * moveSpd * safeDt;
+        boss.x = nx;
+        boss.z = nz;
+      }
+
+      if (boss.telegraphTimer > 0) {
+        boss.telegraphTimer -= safeDt;
+        if (boss.telegraphTimer <= 0) {
+          boss.telegraphTimer = 0;
+          boss.attackCooldown = boss.phase >= 2 ? 1.9 : 2.6;
+          const hitDist = Math.hypot(pPos.x - boss.telegraphX, pPos.z - boss.telegraphZ);
+          const blockedByPillar = boss.id === 'abyssal_leviathan'
+            && boss.telegraphKind === 'beam'
+            && hasLineOfSightObstacle(world, { x: boss.x, y: boss.y + 1.4, z: boss.z }, { x: pPos.x, y: pPos.y + 1.0, z: pPos.z });
+          if (!blockedByPillar && hitDist <= boss.telegraphRadius && playerCtx?.mode === 'survival') {
+            options?.onBossAttack?.(boss, boss.telegraphKind, boss.damage + (boss.phase - 1) * 2, { x: boss.x, y: boss.y, z: boss.z });
+          }
+        }
+      } else {
+        boss.attackCooldown -= safeDt;
+        if (boss.attackCooldown <= 0 && dist <= 18) {
+          boss.telegraphMax = boss.phase >= 2 ? 0.85 : 1.15;
+          boss.telegraphTimer = boss.telegraphMax;
+          boss.telegraphX = pPos.x;
+          boss.telegraphY = pPos.y;
+          boss.telegraphZ = pPos.z;
+          boss.telegraphRadius = boss.id === 'ignis_forge_lord' ? 5.2 : 4.2;
+          boss.telegraphKind = boss.id === 'abyssal_leviathan' ? 'beam'
+            : boss.id === 'astral_weaver' ? 'star_barrage'
+              : 'slam';
+          options?.onTelegraph?.(boss);
+        }
+      }
+    }
+    return boss;
+  }
+
+  checkAltarProximity(world, playerPos, dim = 'overworld', defeatedBosses = null, worldDifficulty = 'normal') {
+    if (worldDifficulty === 'peaceful' || this.activeBoss || !world?.blockEntities?.map || !playerPos) return null;
+    const prefix = `${dim}:`;
+    for (const [k, ent] of world.blockEntities.map) {
+      if (!k.startsWith(prefix) || ent?.type !== 'boss_altar') continue;
+      if (ent.awakened) continue;
+      if (defeatedBosses?.has?.(k) || this.defeatedSet.has(k)) continue;
+      const [, coords] = k.split(':');
+      const [ax, ay, az] = coords.split(',').map(Number);
+      if (world.get(ax, ay, az) !== B.BossAltar) continue;
+      const dist = Math.hypot(ax + 0.5 - playerPos.x, ay - playerPos.y, az + 0.5 - playerPos.z);
+      if (dist <= 22) {
+        ent.awakened = true;
+        world.blockEntities.set(dim, ax, ay, az, ent);
+        return this.spawnBoss(ent.bossId, { x: ax + 0.5, y: ay + 1, z: az + 0.5 }, dim, k);
+      }
+    }
+    return null;
+  }
+
+  interactAltar(world, x, y, z, dim = 'overworld', opts = null) {
+    if (!world?.blockEntities) return { ok: false, reason: 'not_altar' };
+    const ent = world.blockEntities.get(dim, x, y, z);
+    if (!ent || ent.type !== 'boss_altar') return { ok: false, reason: 'not_altar' };
+    if (this.activeBoss) return { ok: false, reason: 'busy' };
+    if (opts?.worldDifficulty === 'peaceful') return { ok: false, reason: 'peaceful' };
+    if (opts?.mode === 'survival' && typeof opts?.consumeEssence === 'function') {
+      if (!opts.consumeEssence()) return { ok: false, reason: 'need_essence' };
+    }
+    ent.awakened = true;
+    world.blockEntities.set(dim, x, y, z, ent);
+    const altarKey = `${dim}:${x},${y},${z}`;
+    const boss = this.spawnBoss(ent.bossId, { x: x + 0.5, y: y + 1, z: z + 0.5 }, dim, altarKey);
+    return { ok: Boolean(boss), boss };
+  }
+
+  buildGeometry(activeDim = null) {
+    const pos = [];
+    const col = [];
+    const boss = this.activeBoss;
+    if (boss && !boss.dead && (!activeDim || !boss.dim || boss.dim === activeDim)) {
+      const def = BOSS_DEFS[boss.id];
+      if (def) {
+        const animState = boss.telegraphTimer > 0
+          ? 'cast'
+          : boss.stunTimer > 0
+            ? 'sleep'
+            : def.aquatic
+              ? 'swim'
+              : def.flying
+                ? 'glide'
+                : 'walk';
+        const pose = sampleAnimationPose(def.rigId, animState, boss.animPhase, 0, 0);
+        const tint = boss.hitFlash > 0
+          ? [1.0, 0.22, 0.22, 0.72]
+          : boss.overheated
+            ? [1.0, 0.48, 0.14, 0.45]
+            : boss.stunTimer > 0
+              ? [0.55, 0.92, 1.0, 0.45]
+              : null;
+        appendRigGeometry(pos, col, def.rigId, pose, { x: boss.x, y: boss.y, z: boss.z }, boss.yaw, boss.scale, def.palette, tint);
+
+        // 共鳴錨點水晶（Astral Weaver）
+        if (Array.isArray(boss.anchors)) {
+          for (const a of boss.anchors) {
+            if (!a.alive) continue;
+            pushSolidBox(pos, col, a.x, a.y + 0.6 + Math.sin(this.clock * 2.5 + a.idx) * 0.2, a.z, 0.48, 0.75, 0.48, [0.72, 0.44, 1.0]);
+          }
+        }
+
+        // 紅色地面/區域攻擊預警幾何
+        if (boss.telegraphTimer > 0) {
+          const rad = boss.telegraphRadius || 4.0;
+          const pulse = 0.75 + 0.25 * Math.sin(this.clock * 16);
+          const red = [0.98 * pulse, 0.14, 0.12];
+          for (let k = 0; k < 8; k++) {
+            const ang = (k / 8) * Math.PI * 2;
+            const wx = boss.telegraphX + Math.cos(ang) * rad;
+            const wz = boss.telegraphZ + Math.sin(ang) * rad;
+            pushSolidBox(pos, col, wx, boss.telegraphY + 0.12, wz, 0.42, 0.12, 0.42, red);
+          }
+          pushSolidBox(pos, col, boss.telegraphX, boss.telegraphY + 0.10, boss.telegraphZ, 0.65, 0.08, 0.65, [0.96, 0.18, 0.16]);
+        }
+      }
+    }
+
+    for (const fe of this.floatingEvents) {
+      const sz = 0.09;
+      const c = fe.color || [1, 0.85, 0.3];
+      pos.push(fe.x - sz, fe.y, fe.z, fe.x + sz, fe.y, fe.z, fe.x, fe.y + sz * 1.8, fe.z);
+      for (let v = 0; v < 3; v++) col.push(c[0], c[1], c[2]);
+    }
+
+    return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+  }
+}
+
+return { BOSS_DEFS, BossManager };
+})();
+
+// ---- i18n.js ----
+const __m13 = (() => {
 const { blockOf } = __s1;
 const { itemOf } = __m3;
 // 多語系字串表與翻譯工具（純邏輯，不碰 DOM）。
@@ -8322,6 +9127,7 @@ const EN_RECIPES = {
   animal_whistle: 'Beast Whistle ×1',
   horizon_shield: 'Horizon Shield ×1',
   frost_crystal_orb: 'Frost Orb ×4',
+  nature_staff: 'Verdant Nature Staff',
 };
 
 const BIOMES = Object.freeze({
@@ -8643,6 +9449,24 @@ const STRINGS = Object.freeze({
     summonOk: '已召喚 {type} 於 ({x}, {y}, {z})',
     summonUnknown: '未知的生物類型：{type}',
     mobDeath: '遭 {type} 擊倒',
+    boss_sylvan_heartwarden: '古林樹心巨像',
+    boss_abyssal_leviathan: '深海星盤巨獸',
+    boss_ignis_forge_lord: '熾核鍛爐霸主',
+    boss_astral_weaver: '星穹織界者',
+    boss_aether_archon: '雲穹風暴執政官',
+    boss_crystal_monarch: '試煉晶王',
+    boss_obsidian_colossus: '黑曜熔岩巨像',
+    bossAwakened: '首領降臨：{name}！',
+    bossDefeated: '已討伐首領：{name}！',
+    bossPhase: '第 {phase}/{max} 階段',
+    bossShielded: '共鳴護盾（擊碎 {left} 座錨點水晶）',
+    bossOverheated: '過熱無敵（投擲冷凍晶彈或引導至溫泉冷卻）',
+    bossCooled: '過熱護甲已冷卻破防！',
+    bossStunned: '硬直破防中',
+    bossAltarNeedEssence: '再次喚醒首領需要 1 枚「星辰精華」',
+    bossAltarBusy: '目前已有首領正在交戰中',
+    bossVictoryMonument: '星穹織界者已隕落——獲得「星界滑翔」與星界紀念碑！',
+    natureStaffCast: '森心自然法杖：恢復 +3 生命並發射翠綠晶彈',
     cancelBtn: '取消',
     confirmBtn: '確定',
     touchJump: '跳躍',
@@ -8929,6 +9753,24 @@ const STRINGS = Object.freeze({
     summonOk: 'Summoned {type} at ({x}, {y}, {z})',
     summonUnknown: 'Unknown creature type: {type}',
     mobDeath: 'Defeated by {type}',
+    boss_sylvan_heartwarden: 'Sylvan Heartwarden',
+    boss_abyssal_leviathan: 'Abyssal Leviathan',
+    boss_ignis_forge_lord: 'Ignis Forge-Lord',
+    boss_astral_weaver: 'Astral Weaver',
+    boss_aether_archon: 'Aether Archon',
+    boss_crystal_monarch: 'Crystal Monarch',
+    boss_obsidian_colossus: 'Obsidian Colossus',
+    bossAwakened: 'Boss Awakened: {name}!',
+    bossDefeated: 'Boss Defeated: {name}!',
+    bossPhase: 'Phase {phase}/{max}',
+    bossShielded: 'Shielded ({left} anchor crystal(s) remaining)',
+    bossOverheated: 'Overheated Armor (Cool with Frost Orb or Hot Spring)',
+    bossCooled: 'Boss armor cooled and stunned!',
+    bossStunned: 'Staggered',
+    bossAltarNeedEssence: 'Requires 1 Star Essence to re-summon in Survival',
+    bossAltarBusy: 'A boss encounter is already active',
+    bossVictoryMonument: 'Astral Weaver vanquished! Unlocked Astral Glide & Starlight Monument!',
+    natureStaffCast: 'Verdant Nature Staff: healed +3 HP and fired emerald bolt',
     cancelBtn: 'Cancel',
     confirmBtn: 'Confirm',
     touchJump: 'Jump',
@@ -8986,19 +9828,21 @@ return { BIOMES, COMPASS, STRINGS, t, localizedBlockName, localizedRecipeName, l
 })();
 
 // ---- commands.js ----
-const __m13 = (() => {
+const __m14 = (() => {
 const { chunkCoord } = __s0;
 const { BLOCKS } = __s1;
 const { ITEM_LIST, isValidEntryId } = __m3;
 const { addItem } = __m6;
 const { DIMENSION_IDS } = __s6;
 const { WEATHERS } = __m0;
-const { findNearestStructure } = __s4;
+const { findNearestStructure, findNearestBossAltar } = __s4;
 const { sampleColumn } = __s5;
 const { GAME_MODES } = __m8;
 const { ANIMAL_TYPES, HOSTILE_TYPES } = __m11;
-const { t, localizedBlockName } = __m12;
+const { BOSS_DEFS } = __m12;
+const { t, localizedBlockName } = __m13;
 // 遊戲內指令解析器、自動補全與純邏輯執行引擎（不碰 DOM，由注入 ctx 運作）。
+
 
 
 
@@ -9155,7 +9999,9 @@ function getCommandSuggestions(prefix, context = null) {
       ...ITEM_LIST.map(it => it.key),
     ];
   } else if (cmd === 'summon' && argIdx === 0) {
-    pool = Array.isArray(context?.summonTypes) ? context.summonTypes : [...ANIMAL_TYPES, ...HOSTILE_TYPES];
+    pool = Array.isArray(context?.summonTypes)
+      ? context.summonTypes
+      : [...ANIMAL_TYPES, ...HOSTILE_TYPES, ...Object.keys(BOSS_DEFS)];
   }
 
   return pool.filter(item => !curArg || String(item).toLowerCase().startsWith(curArg)).slice(0, 24);
@@ -9412,6 +10258,9 @@ function executeCommand(raw, ctx = {}) {
           if (!nearest || dist < nearest.dist) nearest = { x: bx, y: by, z: bz, dist, bossId: ent.bossId };
         }
       }
+      if (!nearest) {
+        nearest = findNearestBossAltar(state.player.pos.x, state.player.pos.z, dim, world.seed, sampleColumn);
+      }
       if (!nearest) return fail(tr('cmdLocateNone'));
       return ok(tr('cmdLocated', { name: nearest.bossId || 'Boss Altar', x: nearest.x, y: nearest.y, z: nearest.z, dist: nearest.dist }));
     }
@@ -9433,6 +10282,11 @@ function executeCommand(raw, ctx = {}) {
     if (!Number.isFinite(sx) || !Number.isFinite(sy) || !Number.isFinite(sz)) {
       return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('summon').usage }));
     }
+    if (BOSS_DEFS[type] && typeof ctx.bossManager?.spawnBoss === 'function') {
+      const b = ctx.bossManager.spawnBoss(type, { x: sx, y: sy, z: sz }, world?.activeDim || 'overworld');
+      if (!b) return fail(tr('summonUnknown', { type }));
+      return ok(tr('summonOk', { type: b.id, x: sx.toFixed(1), y: sy.toFixed(1), z: sz.toFixed(1) }));
+    }
     if (typeof ctx.summonEntity === 'function') {
       const res = ctx.summonEntity(type, { x: sx, y: sy, z: sz });
       return res?.ok ? ok(res.message || type) : fail(res?.message || tr('cmdSummonUnavailable'));
@@ -9452,7 +10306,7 @@ return { COMMAND_DEFS, parseCommand, getCommandSuggestions, executeCommand };
 })();
 
 // ---- save.js ----
-const __m14 = (() => {
+const __m15 = (() => {
 const { DEFAULT_DIM } = __s0;
 const { BlockEntityStore } = __s7;
 const { normalizeWaypoints } = __m7;
@@ -9585,6 +10439,8 @@ function serialize(state) {
     inventory: state.inventory ?? null,
     equipment: state.equipment ?? null,
     discoveredRecipes: state.discoveredRecipes ? [...state.discoveredRecipes] : [],
+    defeatedBosses: state.defeatedBosses ? [...state.defeatedBosses] : [],
+    astralWings: Boolean(state.astralWings),
     waypoints: normalizeWaypoints(state.waypoints),
   });
 }
@@ -9718,6 +10574,8 @@ function deserialize(json) {
       inventory: data.inventory ?? null,
       equipment: data.equipment && typeof data.equipment === 'object' ? data.equipment : null,
       discoveredRecipes: Array.isArray(data.discoveredRecipes) ? data.discoveredRecipes.filter(x => typeof x === 'string') : [],
+      defeatedBosses: Array.isArray(data.defeatedBosses) ? data.defeatedBosses.filter(x => typeof x === 'string') : [],
+      astralWings: Boolean(data.astralWings),
       waypoints: normalizeWaypoints(data.waypoints),
     },
   };
@@ -9737,8 +10595,8 @@ return { SAVE_FORMAT, LEGACY_SAVE_FORMAT, SAVE_VERSION, WORLDS_KEY, worldKey, LE
 })();
 
 // ---- storage.js ----
-const __m15 = (() => {
-const { WORLDS_KEY, worldKey, LEGACY_WORLDS_KEY, legacyWorldKey } = __m14;
+const __m16 = (() => {
+const { WORLDS_KEY, worldKey, LEGACY_WORLDS_KEY, legacyWorldKey } = __m15;
 // 世界儲存封裝：主用 localStorage（支援同步 beforeunload），大型存檔或配額不足時備援鏡像至 IndexedDB。
 
 
@@ -10113,7 +10971,7 @@ return { createWorldStorage };
 })();
 
 // ---- crafting.js ----
-const __m16 = (() => {
+const __m17 = (() => {
 const { B } = __s0;
 const { isValidEntryId, entryName } = __m3;
 const { addItem, consumeItems, countItem } = __m6;
@@ -10161,6 +11019,7 @@ const I = {
   MapScroll: 1076, RecallScroll: 1077,
   AetherKey: 1078, PyroKey: 1079, AstralKey: 1080,
   Venison: 1081, CookedVenison: 1082, Saddlebag: 1083, AnimalWhistle: 1084, HorizonShield: 1085, FrostOrb: 1086,
+  HeartOfTheGrove: 1090, NatureStaff: 1091,
 };
 
 function compileRecipe(spec) {
@@ -10331,6 +11190,7 @@ const RAW_RECIPES = [
   { id: 'astral_key',      category: 'dimensional', ingredients: [[I.AncientKeyShard, 1], [I.Aetherium, 2], [I.Pyrite, 2], [I.StarEssence, 1]], out: [I.AstralKey, 1] },
   { id: 'dimension_portal',category: 'dimensional', pattern: ['OGO', 'CSC', 'OGO'], key: { O: B.Obsidian, G: I.GoldIngot, C: B.GlowCrystal, S: I.StarEssence }, out: [B.DimensionPortal, 2] },
   { id: 'astral_core_ingot',category: 'dimensional', ingredients: [[I.Aetherium, 1], [I.Pyrite, 1], [I.Astralite, 1], [I.StarSteel, 1]], out: [I.AstralIngot, 2] },
+  { id: 'nature_staff', category: 'tools', station: 'artisan', pattern: [' H ', ' C ', ' S '], key: { H: I.HeartOfTheGrove, C: I.CrystalShard, S: I.StarSteel }, out: [I.NatureStaff, 1] },
 ];
 
 const CRAFTING_RECIPES = Object.freeze(RAW_RECIPES.map(compileRecipe));
@@ -10563,11 +11423,11 @@ return { RECIPE_CATEGORIES, LOG_GROUP, LEAF_GROUP, CRAFTING_RECIPES, ingredientG
 })();
 
 // ---- stations.js ----
-const __m17 = (() => {
+const __m18 = (() => {
 const { B } = __s0;
 const { addItem, consumeItems, normalizeSlot } = __m6;
 const { AFFIXES, applyAffix } = __m3;
-const { CRAFTING_RECIPES, canCraftRecipe } = __m16;
+const { CRAFTING_RECIPES, canCraftRecipe } = __m17;
 const { findNearestStructure } = __s4;
 const { sampleColumn } = __s5;
 // 五大工藝工作站、儲物箱、告示牌與營火/床鋪純邏輯系統（搭配 BlockEntityStore 持久化；不碰 DOM）。
@@ -10765,7 +11625,7 @@ return { CHEST_SIZE, SMELT_MAP, FUEL_BURN, ensureKilnEntity, stepKilns, infuseTo
 })();
 
 // ---- falling.js ----
-const __m18 = (() => {
+const __m19 = (() => {
 const { B } = __s0;
 const { isSolid, blockOf, blockShape } = __s1;
 // 重力方塊實體與鬆動洞頂坍塌模擬系統（沙、紅沙、礫石、雪；純邏輯，不碰 DOM）。
@@ -10929,7 +11789,7 @@ return { GRAVITY_BLOCKS, FallingBlockSystem };
 })();
 
 // ---- fluid.js ----
-const __m19 = (() => {
+const __m20 = (() => {
 const { B, HEIGHT } = __s0;
 const { isSolid } = __s1;
 // 元胞自動機流體模擬引擎（水流／熔岩流／無限水源／水岩化合黑曜石與溫泉水；純邏輯，不碰 DOM）。
@@ -11132,7 +11992,7 @@ return { MAX_FLUID_UPDATES, FluidSystem };
 })();
 
 // ---- combat.js ----
-const __m20 = (() => {
+const __m21 = (() => {
 const { itemOf } = __m3;
 // 戰鬥傷害運算、弧形掃擊、R 鍵翻滾無敵幀、星紋圓盾格擋與世界難度常數（純邏輯，不碰 DOM；絕不 import bosses.js）。
 
@@ -11363,7 +12223,7 @@ return { WORLD_DIFFICULTIES, computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, 
 })();
 
 // ---- glider.js ----
-const __m21 = (() => {
+const __m22 = (() => {
 const { B } = __s0;
 const { isSolid } = __s1;
 const { ray } = __m4;
@@ -11497,7 +12357,7 @@ return { GliderGrappleController };
 })();
 
 // ---- resonance.js ----
-const __m22 = (() => {
+const __m23 = (() => {
 const { B, HEIGHT, SIZE } = __s0;
 const { isSolid } = __s1;
 // 原創共鳴晶能無線光束網路：風車/太陽/地熱採能、16 格點對點無線光束、邏輯稜鏡（OR/AND/NOT/PULSE）防迴圈求解與執行機械（純邏輯，不碰 DOM）。
@@ -11714,7 +12574,7 @@ return { ResonanceNetwork };
 })();
 
 // ---- audio.js ----
-const __m23 = (() => {
+const __m24 = (() => {
 const { B } = __s0;
 // WebAudio 程序化音效與環境音合成（不需外部音檔；無 AudioContext 時安全降級）。
 
@@ -11964,6 +12824,20 @@ class AudioEngine {
     this.emitTone(1320, 0.18, 0.22, 'sine', 1680);
   }
 
+  playBossRoar() {
+    this.emitTone(110, 0.45, 0.34, 'sawtooth', 52);
+    this.emitNoise(160, 0.6, 0.42, 0.36, 70);
+  }
+
+  playBossTelegraph() {
+    this.emitTone(440, 0.22, 0.20, 'triangle', 660);
+  }
+
+  playBossBeam() {
+    this.emitTone(290, 0.35, 0.28, 'sawtooth', 145);
+    this.emitNoise(920, 1.2, 0.28, 0.26, 360);
+  }
+
   updateAmbient(dt, playing, daylight, weather = 'clear', biome = 'plains', activeDim = 'overworld') {
     if (!this.ctx || !this.windGain) return;
     const t = this.ctx.currentTime;
@@ -12038,7 +12912,7 @@ return { materialOf, AudioEngine };
 })();
 
 // ---- music.js ----
-const __m24 = (() => {
+const __m25 = (() => {
 
 // 程序化適應配樂引擎（純 WebAudio 五聲音階古箏/鋼琴＋Pad＋洞窟迴音，無外部音檔；Node 環境安全空轉）。
 const PENTA_HZ = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
@@ -12046,6 +12920,7 @@ const NIGHT_HZ = [220.00, 261.63, 293.66, 329.63, 392.00, 440.00];
 const AETHER_HZ = [329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
 const PYRO_HZ = [146.83, 164.81, 174.61, 220.00, 233.08, 293.66];
 const ASTRAL_HZ = [246.94, 293.66, 369.99, 440.00, 493.88, 587.33];
+const BOSS_HZ = [146.83, 174.61, 196.00, 220.00, 261.63, 293.66, 349.23];
 
 class MusicEngine {
   audio = null;
@@ -12066,7 +12941,8 @@ class MusicEngine {
     this.enabled = Boolean(yes);
   }
 
-  detectMood(eyeY, underwater, daylight, weather, activeDim = 'overworld') {
+  detectMood(eyeY, underwater, daylight, weather, activeDim = 'overworld', bossActive = false) {
+    if (bossActive) return 'boss_epic';
     if (underwater) return 'ocean_breeze';
     if (activeDim === 'aetheris') return 'aether_sky';
     if (activeDim === 'pyroclasm') return 'pyro_deep';
@@ -12134,7 +13010,8 @@ class MusicEngine {
     const daylight = envState?.daylight ?? 1;
     const weather = envState?.weather ?? 'clear';
     const activeDim = envState?.activeDim ?? 'overworld';
-    this.mood = this.detectMood(eyeY, underwater, daylight, weather, activeDim);
+    const bossActive = Boolean(envState?.bossActive);
+    this.mood = this.detectMood(eyeY, underwater, daylight, weather, activeDim, bossActive);
 
     const a = this.audio;
     if (!a || !a.ctx || a.volume <= 0) return this.mood;
@@ -12158,45 +13035,53 @@ class MusicEngine {
     this.timer -= Math.min(0.1, Math.max(0, dt || 0));
     if (this.timer > 0) return this.mood;
 
-    const scale = this.mood === 'aether_sky'
-      ? AETHER_HZ
-      : this.mood === 'pyro_deep'
-        ? PYRO_HZ
-        : this.mood === 'astral_void'
-          ? ASTRAL_HZ
-          : (this.mood === 'night_astral' || this.mood === 'cave_echo')
-            ? NIGHT_HZ
-            : PENTA_HZ;
+    const scale = this.mood === 'boss_epic'
+      ? BOSS_HZ
+      : this.mood === 'aether_sky'
+        ? AETHER_HZ
+        : this.mood === 'pyro_deep'
+          ? PYRO_HZ
+          : this.mood === 'astral_void'
+            ? ASTRAL_HZ
+            : (this.mood === 'night_astral' || this.mood === 'cave_echo')
+              ? NIGHT_HZ
+              : PENTA_HZ;
     const pick = ((this.stepIdx * 5 + (this.stepIdx >> 1)) % scale.length);
     const octaveMul = (this.mood === 'cave_echo' || this.mood === 'pyro_deep') ? 0.5 : 1.0;
     const baseHz = scale[pick] * octaveMul;
     this.stepIdx++;
 
-    const vol = this.mood === 'storm_tense' ? 0.06 : this.mood === 'pyro_deep' ? 0.052 : 0.045;
-    const dur = (this.mood === 'cave_echo' || this.mood === 'astral_void')
-      ? 2.4
-      : this.mood === 'pyro_deep'
-        ? 2.2
-        : this.mood === 'aether_sky'
-          ? 2.0
-          : 1.6;
-    const wave = (this.mood === 'night_astral' || this.mood === 'astral_void' || this.mood === 'aether_sky') ? 'sine' : 'triangle';
+    const vol = this.mood === 'boss_epic' ? 0.068 : this.mood === 'storm_tense' ? 0.06 : this.mood === 'pyro_deep' ? 0.052 : 0.045;
+    const dur = this.mood === 'boss_epic'
+      ? 1.15
+      : (this.mood === 'cave_echo' || this.mood === 'astral_void')
+        ? 2.4
+        : this.mood === 'pyro_deep'
+          ? 2.2
+          : this.mood === 'aether_sky'
+            ? 2.0
+            : 1.6;
+    const wave = this.mood === 'boss_epic'
+      ? 'sawtooth'
+      : (this.mood === 'night_astral' || this.mood === 'astral_void' || this.mood === 'aether_sky') ? 'sine' : 'triangle';
     this.playNote(baseHz, dur, vol, wave);
 
     // 每四音疊加一聲低音五聲音階 Pad
-    if (this.stepIdx % 4 === 0) {
-      this.playNote(baseHz * 0.5, 3.2, vol * 0.65, 'sine');
+    if (this.stepIdx % 4 === 0 || (this.mood === 'boss_epic' && this.stepIdx % 2 === 0)) {
+      this.playNote(baseHz * 0.5, this.mood === 'boss_epic' ? 1.8 : 3.2, vol * 0.65, 'sine');
     }
 
-    this.timer = this.mood === 'storm_tense'
-      ? 1.1
-      : (this.mood === 'cave_echo' || this.mood === 'astral_void')
-        ? 2.6
-        : this.mood === 'pyro_deep'
-          ? 2.3
-          : this.mood === 'aether_sky'
-            ? 1.8
-            : 1.9;
+    this.timer = this.mood === 'boss_epic'
+      ? 0.72
+      : this.mood === 'storm_tense'
+        ? 1.1
+        : (this.mood === 'cave_echo' || this.mood === 'astral_void')
+          ? 2.6
+          : this.mood === 'pyro_deep'
+            ? 2.3
+            : this.mood === 'aether_sky'
+              ? 1.8
+              : 1.9;
     return this.mood;
   }
 }
@@ -12205,7 +13090,7 @@ return { MusicEngine };
 })();
 
 // ---- shaders.js ----
-const __m25 = (() => {
+const __m26 = (() => {
 const { ATLAS_COLS, ATLAS_ROWS } = __s10;
 // WebGL 2 分級原創著色器建構器（Low / Medium / High / Ultra＋Sky Dome＋Shadow Map＋Bloom/God Rays Post；純字串模組，不碰 DOM）。
 
@@ -12690,10 +13575,10 @@ return { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, 
 })();
 
 // ---- renderer.js ----
-const __m26 = (() => {
+const __m27 = (() => {
 const { SIZE, HEIGHT, SEA } = __s0;
 const { buildAtlases } = __m2;
-const { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } = __m25;
+const { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } = __m26;
 // WebGL 2 分級原創光影渲染器：Low/Medium/High/Ultra、大氣 Sky Dome＋雙月極光、風格化水體、1024×1024 PCF 陰影、Bloom＋God Rays＋ACES。
 
 
@@ -13884,7 +14769,7 @@ return { SKY, highlight, skyState, Renderer };
 })();
 
 // ---- minimap.js ----
-const __m27 = (() => {
+const __m28 = (() => {
 const { SIZE, HEIGHT, SEA, B, chunkCoord, key, index } = __s0;
 const { BLOCKS, blockTile } = __s1;
 const { DEFAULT_TILES_RGB } = __m1;
@@ -14188,7 +15073,7 @@ return { blockMapColor, Minimap };
 })();
 
 // ---- wildlife.js ----
-const __m28 = (() => {
+const __m29 = (() => {
 const { B, SEA, HEIGHT } = __s0;
 const { blockOf, blockTile } = __s1;
 const { DEFAULT_TILES_RGB } = __m1;
@@ -14943,7 +15828,7 @@ return { BIRD_MIN_Y, BIRD_MAX_Y, blockParticleColor, ParticleSystem, WildlifeMan
 })();
 
 // ---- icons.js ----
-const __m29 = (() => {
+const __m30 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockOf, blockTile, blockShape } = __s1;
 const { itemOf, describeEntry } = __m3;
@@ -15522,18 +16407,18 @@ return { createIconFactory, createTooltipController };
 })();
 
 // ---- hud.js ----
-const __m30 = (() => {
+const __m31 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockTile } = __s1;
 const { biomeAt } = __s5;
 const { DIMENSION_IDS, getDimension } = __s6;
-const { createIconFactory, createTooltipController } = __m29;
+const { createIconFactory, createTooltipController } = __m30;
 const { ITEM_LIST, AFFIXES, itemOf, entryMaxStack } = __m3;
 const { addItem, countItem, MAX_STACK, canStackMerge, applyDragDistribute } = __m6;
-const { getCommandSuggestions } = __m13;
-const { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } = __m16;
-const { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } = __m17;
-const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m12;
+const { getCommandSuggestions } = __m14;
+const { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } = __m17;
+const { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } = __m18;
+const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m13;
 const { MAX_WAYPOINTS, WAYPOINT_COLORS, addWaypoint, removeWaypoint, waypointBearing } = __m7;
 // HUD、熱鍵列、背包、3×3 自由合成與配方書、五大工藝站視窗、生理條與地標管理（DOM 層）。
 
@@ -17361,6 +18246,31 @@ function createHud(state, settings, callbacks) {
     $('mineArc').setAttribute('stroke-dashoffset', (RING_C * (1 - Math.min(1, state.mineProgress))).toFixed(2));
   }
 
+  function updateBossBar(boss) {
+    const bar = $('bossBar');
+    if (!bar) return;
+    if (!boss || boss.dead) {
+      bar.hidden = true;
+      return;
+    }
+    bar.hidden = false;
+    $('bossName').textContent = tr(`boss_${boss.id}`);
+    $('bossPhase').textContent = tr('bossPhase', { phase: boss.phase || 1, max: boss.maxPhases || 2 });
+    const pct = Math.max(0, Math.min(100, (boss.hp / Math.max(1, boss.maxHp)) * 100));
+    $('bossHpFill').style.width = `${pct.toFixed(1)}%`;
+    const st = $('bossStatus');
+    let cue = '';
+    if (boss.overheated) cue = tr('bossOverheated');
+    else if (boss.shielded && Array.isArray(boss.anchors)) {
+      const left = boss.anchors.filter(a => a.alive).length;
+      if (left > 0) cue = tr('bossShielded', { left });
+    } else if (boss.stunTimer > 0) {
+      cue = tr('bossStunned');
+    }
+    st.hidden = !cue;
+    st.textContent = cue;
+  }
+
   return {
     setAtlasCanvas,
     show,
@@ -17379,6 +18289,7 @@ function createHud(state, settings, callbacks) {
     updateStats,
     updateCompassAndTarget,
     updateMineRing,
+    updateBossBar,
     openCommandPanel,
     closeCommandPanel,
   };
@@ -17388,15 +18299,15 @@ return { createHud };
 })();
 
 // ---- menu.js ----
-const __m31 = (() => {
+const __m32 = (() => {
 const { DEFAULT_HOTBAR } = __s1;
 const { isValidEntryId } = __m3;
 const { seedOf, generateRandomSeed } = __s2;
 const { GAME_MODES } = __m8;
 const { saveSettings } = __m5;
-const { serialize, deserialize, summaryOf } = __m14;
+const { serialize, deserialize, summaryOf } = __m15;
 const { createInventory, normalizeInventory, normalizeSlot } = __m6;
-const { t } = __m12;
+const { t } = __m13;
 const { normalizeWaypoints } = __m7;
 // 主選單、世界清單存讀（經 storage.js）、匯入匯出與設定 UI 綁定。
 
@@ -18049,7 +18960,7 @@ return { createMenu };
 })();
 
 // ---- touch.js ----
-const __m32 = (() => {
+const __m33 = (() => {
 
 // 觸控虛擬搖桿、觸控視角與行動裝置按鈕（需要 DOM）。
 function initTouch(handlers) {
@@ -18164,12 +19075,12 @@ return { initTouch };
 })();
 
 // ---- input.js ----
-const __m33 = (() => {
+const __m34 = (() => {
 const { blockOf } = __s1;
 const { ray } = __m4;
 const { saveSettings } = __m5;
-const { t, localizedBlockName } = __m12;
-const { initTouch } = __m32;
+const { t, localizedBlockName } = __m13;
+const { initTouch } = __m33;
 // 輸入系統：鍵盤、滑鼠、指標鎖定、觸控橋接與視窗焦點事件。
 
 
@@ -18509,7 +19420,7 @@ return { createInput };
 })();
 
 // ---- workerPool.js ----
-const __m34 = (() => {
+const __m35 = (() => {
 const { key, chunkCoord } = __s0;
 const { computeChunkLight } = __s9;
 const { meshChunk } = __s10;
@@ -18771,7 +19682,7 @@ return { createWorkerPool };
 })();
 
 // ---- actions.js ----
-const __m35 = (() => {
+const __m36 = (() => {
 const { HEIGHT, B, chunkCoord } = __s0;
 const { blockOf, blockShape } = __s1;
 const { elevation, findSpawn } = __s5;
@@ -18782,12 +19693,12 @@ const { updateLightAround } = __s9;
 const { Player, BODY, CROUCH_BODY, collides, overlaps, ray } = __m4;
 const { GAME_MODES } = __m8;
 const { itemOf, isBlockId, canHarvest, damageTool, getArmorStats } = __m3;
-const { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } = __m20;
+const { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } = __m21;
 const { addItem, removeItem, consumeItems } = __m6;
-const { unlockRecipesForItem } = __m16;
-const { computeAstrolabeClue } = __m17;
+const { unlockRecipesForItem } = __m17;
+const { computeAstrolabeClue } = __m18;
 const { WAYPOINT_COLORS, addWaypoint, normalizeWaypoints } = __m7;
-const { t, localizedBlockName } = __m12;
+const { t, localizedBlockName } = __m13;
 // 玩家互動動作、世界重置、多維度切換、存檔套用與重生控制（從 game.js 抽出）。
 
 
@@ -18809,7 +19720,7 @@ const { t, localizedBlockName } = __m12;
 const $ = (id) => document.getElementById(id);
 
 function createActions(state, settings, systems, callbacks) {
-  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, glider, resonance, hud, workerPool } = systems;
+  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, bossManager, glider, resonance, hud, workerPool } = systems;
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -18913,17 +19824,84 @@ function createActions(state, settings, systems, callbacks) {
     return true;
   }
 
+  function handleBossDefeated(res) {
+    if (!res?.killed) return;
+    if (Array.isArray(res.drops)) {
+      for (const [did, qty] of res.drops) {
+        entities.spawnDrop(did, qty, res.altarPos.x, res.altarPos.y + 0.6, res.altarPos.z);
+      }
+    }
+    if (res.altarPos?.altarKey) {
+      const [, coords] = res.altarPos.altarKey.split(':');
+      const [ax, ay, az] = (coords || '').split(',').map(Number);
+      if (Number.isInteger(ax) && Number.isInteger(ay) && Number.isInteger(az)) {
+        const ent = state.world.blockEntities.get(res.altarPos.dim || state.world.activeDim, ax, ay, az);
+        if (ent && ent.type === 'boss_altar') {
+          ent.awakened = false;
+          state.world.blockEntities.set(res.altarPos.dim || state.world.activeDim, ax, ay, az, ent);
+        }
+      }
+    }
+    if (res.bossId === 'astral_weaver') {
+      state.astralWings = true;
+      const mx = Math.floor(res.altarPos.x) + 2;
+      const my = Math.floor(res.altarPos.y);
+      const mz = Math.floor(res.altarPos.z);
+      if (state.world.get(mx, my, mz) === B.Air && state.world.set(mx, my, mz, B.StarMonument)) {
+        onWorldBlockChanged(mx, my, mz, B.StarMonument);
+      }
+      hud.show(tr('bossVictoryMonument'));
+    } else {
+      hud.show(tr('bossDefeated', { name: tr(`boss_${res.bossId}`) }));
+    }
+    callbacks.autosave?.(false);
+  }
+
   function attackMelee() {
-    if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0 || !mobSystem) return false;
-    const activeMobs = mobSystem.mobs.filter(m => !m.dead && (!m.dim || m.dim === state.world.activeDim));
+    if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0) return false;
+    const activeMobs = mobSystem ? mobSystem.mobs.filter(m => !m.dead && (!m.dim || m.dim === state.world.activeDim)) : [];
     const hits = sweepMeleeTargets(state.player, activeMobs, 3.4, 0.45);
-    if (hits.length === 0) return false;
+    const activeBoss = bossManager?.getActiveBoss?.();
 
     const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
     const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
     const weaponSlot = slot || (heldId >= 1000 ? { id: heldId } : null);
     const heldBlock = heldId > 0 && heldId < 1000 ? heldId : null;
     const isCrit = !state.player.onGround && state.player.vy < -0.5;
+    const it = heldId >= 1000 ? itemOf(heldId) : null;
+
+    let hitSomething = false;
+    if (activeBoss && (!activeBoss.dim || activeBoss.dim === state.world.activeDim)) {
+      const origin = state.player.eye();
+      const dir = state.player.direction();
+      if (Array.isArray(activeBoss.anchors)) {
+        for (const a of activeBoss.anchors) {
+          if (!a.alive) continue;
+          const adx = a.x - origin.x, ady = (a.y + 0.6) - origin.y, adz = a.z - origin.z;
+          const ad = Math.hypot(adx, ady, adz);
+          if (ad <= 4.0 && ad > 0.1 && (adx * dir.x + ady * dir.y + adz * dir.z) / ad >= 0.55) {
+            if (bossManager.breakAnchor(a.idx)) hitSomething = true;
+          }
+        }
+      }
+      const bdx = activeBoss.x - origin.x;
+      const bdy = (activeBoss.y + activeBoss.height * 0.5) - origin.y;
+      const bdz = activeBoss.z - origin.z;
+      const bDist = Math.hypot(bdx, bdy, bdz);
+      if (bDist <= 4.5 && bDist > 0.1 && (bdx * dir.x + bdy * dir.y + bdz * dir.z) / bDist >= 0.30) {
+        const baseHit = computeWeaponHit({ voxelLight: 8 }, activeBoss, weaponSlot, isCrit, heldBlock);
+        const bossRes = bossManager.damageBoss(
+          baseHit.damage,
+          { toolType: it?.toolType, weaponId: heldId, isCrit, affixes: slot?.affixes },
+          state.player.pos,
+          { defeatedBosses: state.defeatedBosses },
+        );
+        handleBossDefeated(bossRes);
+        hitSomething = true;
+      }
+    }
+
+    if (hits.length === 0 && !hitSomething) return false;
 
     for (const { mob, knockback } of hits) {
       const dmgInfo = computeWeaponHit({ voxelLight: mob.light || 0 }, mob, weaponSlot, isCrit, heldBlock);
@@ -18933,13 +19911,14 @@ function createActions(state, settings, systems, callbacks) {
           entities.spawnDrop(dropId, qty, mob.x, mob.y + 0.5, mob.z);
         }
       }
+      hitSomething = true;
     }
-    audio.playHit?.();
+    audio.playHit?.(isCrit);
     if (state.mode === 'survival' && slot) {
       state.inventory[state.selected - 1] = damageTool(slot, 1);
       hud.renderHotbar();
     }
-    return true;
+    return hitSomething;
   }
 
   function onWorldBlockChanged(wx, wy, wz, bVal) {
@@ -19093,6 +20072,7 @@ function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
+    bossManager?.clear?.();
     for (const c of state.world.chunks.values()) {
       mobSystem?.restoreForChunk?.(state.world, dest, c.cx, c.cz);
     }
@@ -19120,6 +20100,19 @@ function createActions(state, settings, systems, callbacks) {
       const n = mobSystem?.recallTamed?.(state.player.pos, 48, state.world.activeDim) ?? 0;
       audio.playWhistle?.();
       hud.show(tr('petRecalled', { count: n }));
+      return true;
+    }
+
+    if (heldItem && heldItem.key === 'NatureStaff') {
+      entities.spawnProjectile('nature_bolt', state.player.eye(), state.player.direction(), 26);
+      state.health = Math.min(20, state.health + 3);
+      if (state.mode === 'survival' && slot) {
+        state.inventory[state.selected - 1] = damageTool(slot, 1);
+        hud.renderHotbar();
+      }
+      hud.renderVitals();
+      audio.playSplash();
+      hud.show(tr('natureStaffCast'));
       return true;
     }
 
@@ -19304,6 +20297,23 @@ function createActions(state, settings, systems, callbacks) {
       hud.renderVitals();
       return true;
     }
+    if (hitInfo.station === 'boss_altar') {
+      const res = bossManager?.interactAltar?.(state.world, state.hit.x, state.hit.y, state.hit.z, state.world.activeDim, {
+        mode: state.mode,
+        worldDifficulty: state.worldDifficulty,
+        consumeEssence: () => consumeItems(state.inventory, [[1013, 1]]),
+      });
+      if (!res?.ok) {
+        if (res?.reason === 'need_essence') hud.show(tr('bossAltarNeedEssence'));
+        else if (res?.reason === 'busy') hud.show(tr('bossAltarBusy'));
+        else if (res?.reason === 'peaceful') hud.show(tr('worldDiffPeaceful'));
+        return true;
+      }
+      hud.renderHotbar();
+      audio.playBossRoar?.();
+      hud.show(tr('bossAwakened', { name: tr(`boss_${res.boss.id}`) }));
+      return true;
+    }
     if (hitInfo.station) {
       hud.openInventory({ kind: hitInfo.station, x: state.hit.x, y: state.hit.y, z: state.hit.z });
       return true;
@@ -19404,6 +20414,8 @@ function createActions(state, settings, systems, callbacks) {
     state.dodgeCooldown = 0;
     state.shieldUntil = 0;
     state.mountedMobId = null;
+    state.defeatedBosses = new Set();
+    state.astralWings = false;
     state.worldDifficulty = settings.worldDifficulty || 'normal';
     particles.clear();
     wildlife.reset();
@@ -19411,6 +20423,7 @@ function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
+    bossManager?.clear?.();
     glider.reset();
     resonance.clear();
     weather.reset(state.world.seed, state.worldTime, 0);
@@ -19446,6 +20459,8 @@ function createActions(state, settings, systems, callbacks) {
     state.dodgeCooldown = 0;
     state.shieldUntil = 0;
     state.mountedMobId = null;
+    state.defeatedBosses = new Set(Array.isArray(data.defeatedBosses) ? data.defeatedBosses : []);
+    state.astralWings = Boolean(data.astralWings);
     state.discoveredRecipes = new Set(Array.isArray(data.discoveredRecipes) ? data.discoveredRecipes : []);
     state.oxygen = 10;
     state.lastDamageAgo = 99;
@@ -19462,6 +20477,7 @@ function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
+    bossManager?.clear?.();
     for (const c of state.world.chunks.values()) {
       mobSystem?.restoreForChunk?.(state.world, state.world.activeDim, c.cx, c.cz);
     }
@@ -19506,6 +20522,7 @@ function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
+    bossManager?.clear?.();
     glider.reset();
     resonance.clear();
     weather.reset(state.world.seed, state.worldTime);
@@ -19536,6 +20553,7 @@ function createActions(state, settings, systems, callbacks) {
     breakBlock,
     placeBlock,
     attackMelee,
+    handleBossDefeated,
     dodgeRoll,
     dismountMob,
     flushChunkEntities,
@@ -19551,7 +20569,7 @@ return { createActions };
 })();
 
 // ---- game.js ----
-const __m36 = (() => {
+const __m37 = (() => {
 const { HEIGHT, SEA, B, key, chunkCoord } = __s0;
 const { blockOf } = __s1;
 const { biomeAt } = __s5;
@@ -19563,30 +20581,32 @@ const { resolvePack, validateCustomPack, exportPackTemplate, loadCustomPack, CUS
 const { ray, fallDamage, stepPhysiology, blockCollisionBox } = __m4;
 const { generateRandomSeed } = __s2;
 const { loadSettings, saveSettings } = __m5;
-const { executeCommand } = __m13;
-const { createWorldStorage } = __m15;
+const { executeCommand } = __m14;
+const { createWorldStorage } = __m16;
 const { miningSpeed, computeArmorStats } = __m3;
-const { CRAFTING_RECIPES } = __m16;
-const { stepKilns } = __m17;
-const { FallingBlockSystem } = __m18;
-const { FluidSystem } = __m19;
+const { CRAFTING_RECIPES } = __m17;
+const { stepKilns } = __m18;
+const { FallingBlockSystem } = __m19;
+const { FluidSystem } = __m20;
 const { EntitySystem, MobSystem } = __m11;
-const { stepDodge, computeWeaponHit } = __m20;
-const { GliderGrappleController } = __m21;
-const { ResonanceNetwork } = __m22;
-const { AudioEngine } = __m23;
-const { MusicEngine } = __m24;
-const { skyState } = __m26;
-const { t } = __m12;
-const { Minimap } = __m27;
-const { ParticleSystem, WildlifeManager } = __m28;
+const { BossManager, BOSS_DEFS } = __m12;
+const { stepDodge, computeWeaponHit } = __m21;
+const { GliderGrappleController } = __m22;
+const { ResonanceNetwork } = __m23;
+const { AudioEngine } = __m24;
+const { MusicEngine } = __m25;
+const { skyState } = __m27;
+const { t } = __m13;
+const { Minimap } = __m28;
+const { ParticleSystem, WildlifeManager } = __m29;
 const { createGameState } = __m8;
-const { createHud } = __m30;
-const { createMenu } = __m31;
-const { createInput } = __m33;
-const { createWorkerPool } = __m34;
-const { createActions } = __m35;
+const { createHud } = __m31;
+const { createMenu } = __m32;
+const { createInput } = __m34;
+const { createWorkerPool } = __m35;
+const { createActions } = __m36;
 // 遊戲主迴圈與各模組協調器（串接 state / hud / menu / input / workerPool / actions / renderer）。
+
 
 
 
@@ -19655,6 +20675,7 @@ function start(factory) {
   const fluid = new FluidSystem();
   const entities = new EntitySystem();
   const mobSystem = new MobSystem();
+  const bossManager = new BossManager();
   const glider = new GliderGrappleController();
   const resonance = new ResonanceNetwork();
   let resonanceAcc = 0;
@@ -19732,11 +20753,14 @@ function start(factory) {
         saveSettings,
         hud,
         mobSystem,
+        bossManager,
         setGameMode: actions.setGameMode,
         travelToDimension: actions.travelToDimension,
         triggerDeath: actions.triggerDeath,
         clearHostiles: actions.clearHostiles,
-        summonEntity: (type, pos) => mobSystem.spawnMob(type, pos, { dim: state.world.activeDim }),
+        summonEntity: (type, pos) => BOSS_DEFS[type]
+          ? { ok: Boolean(bossManager.spawnBoss(type, pos, state.world.activeDim)), message: type }
+          : (() => { const m = mobSystem.spawnMob(type, pos, { dim: state.world.activeDim }); return { ok: Boolean(m), message: m ? m.type : type }; })(),
         updateTargets: workerPool.updateTargets,
         resetMinimap: () => minimap.reset(),
         renderHotbar: () => hud.renderHotbar(),
@@ -19762,6 +20786,7 @@ function start(factory) {
     fluid,
     entities,
     mobSystem,
+    bossManager,
     glider,
     resonance,
     hud,
@@ -19870,7 +20895,7 @@ function start(factory) {
     resetMinimap() { minimap.reset(); },
     onSpaceAir() {
       const { passiveAcc } = computeArmorStats(state.equipment);
-      const canGlide = state.mode === 'creative' || passiveAcc.has('HorizonGlider');
+      const canGlide = state.mode === 'creative' || Boolean(state.astralWings) || passiveAcc.has('HorizonGlider');
       const on = glider.toggleGlide(state.player, canGlide);
       if (canGlide) hud.show(tr(on ? 'gliderOn' : 'gliderOff'));
     },
@@ -20018,6 +21043,11 @@ function start(factory) {
             mobSystem.restoreForChunk(state.world, state.world.activeDim, ch.cx, ch.cz);
           }
         }
+        const awakened = bossManager.checkAltarProximity(state.world, state.player.pos, state.world.activeDim, state.defeatedBosses, state.worldDifficulty);
+        if (awakened) {
+          audio.playBossRoar?.();
+          hud.show(tr('bossAwakened', { name: tr(`boss_${awakened.id}`) }));
+        }
       }
       stepDodge(state, dt);
       let mountedMob = state.mountedMobId ? mobSystem.getMobById(state.mountedMobId) : null;
@@ -20031,6 +21061,10 @@ function start(factory) {
       const featherLvl = (frameArmor?.passiveAcc?.has('feather_fall') ? 1 : 0) + ((state.featherFallUntil || 0) > nowSec ? 1 : 0);
       const canSprint = state.mode !== 'survival' || settings.survivalDifficulty !== 'full' || (state.hunger ?? 20) >= 6;
       const dimCfg = getDimension(state.world.activeDim);
+      const activeBossPre = bossManager.getActiveBoss();
+      const effGravScale = (activeBossPre?.id === 'astral_weaver' && activeBossPre.gravityPulse)
+        ? dimCfg.gravityScale * 0.45
+        : dimCfg.gravityScale;
       if ((state.sleeping || 0) > 0) {
         state.acc = 0;
         state.sleeping -= dt;
@@ -20042,7 +21076,7 @@ function start(factory) {
             state.player.step(state.world, 1 / 120, state.keys, {
               canSprint,
               pushVec,
-              gravityScale: dimCfg.gravityScale,
+              gravityScale: effGravScale,
               noclip: state.mode === 'spectator',
               flySpeedMult: state.mode === 'spectator' ? (state.spectatorSpeed || 1) : 1,
             });
@@ -20154,7 +21188,39 @@ function start(factory) {
             }
             return false;
           }
-          if (p.kind !== 'arrow' && p.kind !== 'bolt' && p.kind !== 'frost_orb') return false;
+          if (p.kind !== 'arrow' && p.kind !== 'bolt' && p.kind !== 'nature_bolt' && p.kind !== 'frost_orb') return false;
+          const boss = bossManager.getActiveBoss();
+          if (boss && !boss.dead && (!boss.dim || boss.dim === state.world.activeDim)) {
+            if (Array.isArray(boss.anchors)) {
+              for (const a of boss.anchors) {
+                if (a.alive && Math.hypot(p.x - a.x, p.y - (a.y + 0.6), p.z - a.z) <= 1.15) {
+                  bossManager.breakAnchor(a.idx);
+                  audio.playHit?.();
+                  return true;
+                }
+              }
+            }
+            const bHitR = 1.1 * (boss.scale || 1.6);
+            if (Math.hypot(p.x - boss.x, p.y - (boss.y + boss.height * 0.5), p.z - boss.z) <= bHitR) {
+              if (p.kind === 'frost_orb') {
+                const cooled = bossManager.applyFrostOrb({ x: p.x, y: p.y, z: p.z });
+                if (cooled.cooled) {
+                  audio.playSplash();
+                  hud.show(tr('bossCooled'));
+                }
+              }
+              const baseDmg = p.kind === 'nature_bolt' ? 11 : p.kind === 'bolt' ? 9 : p.kind === 'frost_orb' ? 5 : 7;
+              const bossRes = bossManager.damageBoss(
+                baseDmg,
+                { projectileKind: p.kind, weaponId: p.kind === 'nature_bolt' ? 1091 : p.kind === 'frost_orb' ? 1086 : 1046 },
+                { x: p.x, y: p.y, z: p.z },
+                { defeatedBosses: state.defeatedBosses },
+              );
+              actions.handleBossDefeated(bossRes);
+              audio.playHit?.();
+              return true;
+            }
+          }
           for (const m of mobSystem.mobs) {
             if (!m || m.dead || (m.dim && m.dim !== state.world.activeDim)) continue;
             const hitR = 0.75 * (m.scale || 1) + 0.35;
@@ -20204,6 +21270,19 @@ function start(factory) {
           }
           actions.applyDamage(mob.damage || 3, tr('mobDeath', { type: mob.type }), { x: mob.x, y: mob.y, z: mob.z }, { combat: true });
         },
+      });
+
+      bossManager.step(state.world, dt, {
+        pos: state.player.pos,
+        mode: state.mode,
+        worldDifficulty: state.worldDifficulty,
+      }, {
+        onBossAttack: (boss, kind, dmg, src) => {
+          if (kind === 'beam') audio.playBossBeam?.();
+          actions.applyDamage(dmg, tr('mobDeath', { type: boss.id }), src, { combat: true });
+        },
+        onTelegraph: () => audio.playBossTelegraph?.(),
+        onPhaseChange: () => audio.playBossRoar?.(),
       });
 
       resonanceAcc += dt;
@@ -20352,7 +21431,16 @@ function start(factory) {
     audio.updateAmbient(dt, state.playing && !state.dead, daylight, activeWeather, curBiome, state.world.activeDim);
     const underwater = !state.preview && state.player.submerged(state.world);
     const playerSkyLight = unpackSky(state.world.getLight(Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z)));
-    music.step(dt, state.playing && !state.dead, { eyeY: eye.y, underwater, daylight, weather: activeWeather, activeDim: state.world.activeDim });
+    const activeBoss = bossManager.getActiveBoss();
+    hud.updateBossBar(state.playing ? activeBoss : null);
+    music.step(dt, state.playing && !state.dead, {
+      eyeY: eye.y,
+      underwater,
+      daylight,
+      weather: activeWeather,
+      activeDim: state.world.activeDim,
+      bossActive: Boolean(activeBoss),
+    });
     const wildGeom = wildlife.buildGeometry(particles);
     const wGeom = weather.buildWeatherGeometry(eye, curBiome, state.worldTime, settings.weatherMode, {
       world: state.world,
@@ -20362,9 +21450,10 @@ function start(factory) {
     const fGeom = falling.buildGeometry();
     const eGeom = entities.buildGeometry();
     const mGeom = mobSystem.buildGeometry(state.world.activeDim);
+    const bGeom = bossManager.buildGeometry(state.world.activeDim);
     const gGeom = glider.buildGeometry(state.player.pos);
     const rGeom = resonance.buildGeometry(now / 1000);
-    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, gGeom, rGeom].filter(g => g && g.positions.length > 0);
+    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, bGeom, gGeom, rGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);
@@ -20456,9 +21545,9 @@ return { start };
 })();
 
 // ---- main.js ----
-const __m37 = (() => {
-const { start } = __m36;
-const { Renderer } = __m26;
+const __m38 = (() => {
+const { start } = __m37;
+const { Renderer } = __m27;
 
 
 

@@ -127,6 +127,8 @@ export function serialize(state) {
     inventory: state.inventory ?? null,
     equipment: state.equipment ?? null,
     discoveredRecipes: state.discoveredRecipes ? [...state.discoveredRecipes] : [],
+    defeatedBosses: state.defeatedBosses ? [...state.defeatedBosses] : [],
+    astralWings: Boolean(state.astralWings),
     waypoints: normalizeWaypoints(state.waypoints),
   });
 }
@@ -260,6 +262,8 @@ export function deserialize(json) {
       inventory: data.inventory ?? null,
       equipment: data.equipment && typeof data.equipment === 'object' ? data.equipment : null,
       discoveredRecipes: Array.isArray(data.discoveredRecipes) ? data.discoveredRecipes.filter(x => typeof x === 'string') : [],
+      defeatedBosses: Array.isArray(data.defeatedBosses) ? data.defeatedBosses.filter(x => typeof x === 'string') : [],
+      astralWings: Boolean(data.astralWings),
       waypoints: normalizeWaypoints(data.waypoints),
     },
   };

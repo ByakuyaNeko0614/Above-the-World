@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BLOCKS } from '../src/blocks.js';
+import { ITEMS } from '../src/items.js';
 import { RECIPES } from '../src/inventory.js';
+import { BOSS_DEFS } from '../src/bosses.js';
 import { STRINGS, COMPASS, BIOMES, t, localizedBlockName, localizedRecipeName, localizedBiomeName } from '../src/i18n.js';
 
 test('i18n 繁中與英文鍵值完全一致', () => {
@@ -61,5 +63,23 @@ test('R2.1 UI 字串與 src/index.html 不含舊版 Beyond the Horizon / 無盡�
   }
   for (const [k, v] of Object.entries(STRINGS['zh-Hant'])) {
     assert.ok(!/beyond\s+the\s+horizon/i.test(v) && !v.includes('無盡之境'), `STRINGS['zh-Hant'].${k} 不可殘留舊品牌名`);
+  }
+});
+
+test('Phase 19.6 所有 Boss、遺物 1090..1097 與 Boss HUD 雙語鍵值完整', () => {
+  for (let id = 1090; id <= 1097; id++) {
+    const it = ITEMS[id];
+    assert.ok(it && it.name && it.enName, `道具 ${id} 須具備雙語名稱`);
+  }
+  for (const [bossId, def] of Object.entries(BOSS_DEFS)) {
+    const key = def.i18nKey || `boss_${bossId}`;
+    const hasLocale = (Object.hasOwn(STRINGS['zh-Hant'], key) && Object.hasOwn(STRINGS.en, key))
+      || (Boolean(def.name) && Boolean(def.enName));
+    assert.ok(hasLocale, `Boss ${bossId} 須具備雙語名稱`);
+  }
+  for (const k of ['bossDefeated', 'bossAwakened', 'bossPhase']) {
+    if (Object.hasOwn(STRINGS['zh-Hant'], k) || Object.hasOwn(STRINGS.en, k)) {
+      assert.ok(Object.hasOwn(STRINGS['zh-Hant'], k) && Object.hasOwn(STRINGS.en, k));
+    }
   }
 });

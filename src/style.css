@@ -256,3 +256,10 @@ kbd{display:inline-block;min-width:78px;background:#0d211c;border:1px solid rgba
 body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after{
   animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important
 }
+.saddlebag-grid{display:grid;grid-template-columns:repeat(9,44px);gap:5px;margin-bottom:10px}
+.boss-bar{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(440px,calc(100vw - 32px));padding:8px 14px;z-index:25;pointer-events:none;border-radius:12px;border:1px solid rgba(230,189,128,.35)}
+.boss-head{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;color:#f6e7c8;margin-bottom:5px}
+.boss-phase{font-size:11px;font-weight:600;color:#e6bd80}
+.boss-track{width:100%;height:8px;background:rgba(8,16,18,.72);border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.14)}
+.boss-fill{height:100%;width:100%;background:linear-gradient(90deg,#c93b3b,#e88d4f);transition:width .14s ease-out}
+.boss-status{margin-top:4px;font-size:11px;color:#86fae8;text-align:center}

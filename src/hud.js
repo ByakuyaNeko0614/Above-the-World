@@ -1847,6 +1847,31 @@ export function createHud(state, settings, callbacks) {
     $('mineArc').setAttribute('stroke-dashoffset', (RING_C * (1 - Math.min(1, state.mineProgress))).toFixed(2));
   }
 
+  function updateBossBar(boss) {
+    const bar = $('bossBar');
+    if (!bar) return;
+    if (!boss || boss.dead) {
+      bar.hidden = true;
+      return;
+    }
+    bar.hidden = false;
+    $('bossName').textContent = tr(`boss_${boss.id}`);
+    $('bossPhase').textContent = tr('bossPhase', { phase: boss.phase || 1, max: boss.maxPhases || 2 });
+    const pct = Math.max(0, Math.min(100, (boss.hp / Math.max(1, boss.maxHp)) * 100));
+    $('bossHpFill').style.width = `${pct.toFixed(1)}%`;
+    const st = $('bossStatus');
+    let cue = '';
+    if (boss.overheated) cue = tr('bossOverheated');
+    else if (boss.shielded && Array.isArray(boss.anchors)) {
+      const left = boss.anchors.filter(a => a.alive).length;
+      if (left > 0) cue = tr('bossShielded', { left });
+    } else if (boss.stunTimer > 0) {
+      cue = tr('bossStunned');
+    }
+    st.hidden = !cue;
+    st.textContent = cue;
+  }
+
   return {
     setAtlasCanvas,
     show,
@@ -1865,6 +1890,7 @@ export function createHud(state, settings, callbacks) {
     updateStats,
     updateCompassAndTarget,
     updateMineRing,
+    updateBossBar,
     openCommandPanel,
     closeCommandPanel,
   };

@@ -18,6 +18,7 @@ import { stepKilns } from './stations.js';
 import { FallingBlockSystem } from './falling.js';
 import { FluidSystem } from './fluid.js';
 import { EntitySystem, MobSystem } from './entities.js';
+import { BossManager, BOSS_DEFS } from './bosses.js';
 import { stepDodge, computeWeaponHit } from './combat.js';
 import { GliderGrappleController } from './glider.js';
 import { ResonanceNetwork } from './resonance.js';
@@ -67,6 +68,7 @@ export function start(factory) {
   const fluid = new FluidSystem();
   const entities = new EntitySystem();
   const mobSystem = new MobSystem();
+  const bossManager = new BossManager();
   const glider = new GliderGrappleController();
   const resonance = new ResonanceNetwork();
   let resonanceAcc = 0;
@@ -144,11 +146,14 @@ export function start(factory) {
         saveSettings,
         hud,
         mobSystem,
+        bossManager,
         setGameMode: actions.setGameMode,
         travelToDimension: actions.travelToDimension,
         triggerDeath: actions.triggerDeath,
         clearHostiles: actions.clearHostiles,
-        summonEntity: (type, pos) => mobSystem.spawnMob(type, pos, { dim: state.world.activeDim }),
+        summonEntity: (type, pos) => BOSS_DEFS[type]
+          ? { ok: Boolean(bossManager.spawnBoss(type, pos, state.world.activeDim)), message: type }
+          : (() => { const m = mobSystem.spawnMob(type, pos, { dim: state.world.activeDim }); return { ok: Boolean(m), message: m ? m.type : type }; })(),
         updateTargets: workerPool.updateTargets,
         resetMinimap: () => minimap.reset(),
         renderHotbar: () => hud.renderHotbar(),
@@ -174,6 +179,7 @@ export function start(factory) {
     fluid,
     entities,
     mobSystem,
+    bossManager,
     glider,
     resonance,
     hud,
@@ -282,7 +288,7 @@ export function start(factory) {
     resetMinimap() { minimap.reset(); },
     onSpaceAir() {
       const { passiveAcc } = computeArmorStats(state.equipment);
-      const canGlide = state.mode === 'creative' || passiveAcc.has('HorizonGlider');
+      const canGlide = state.mode === 'creative' || Boolean(state.astralWings) || passiveAcc.has('HorizonGlider');
       const on = glider.toggleGlide(state.player, canGlide);
       if (canGlide) hud.show(tr(on ? 'gliderOn' : 'gliderOff'));
     },
@@ -430,6 +436,11 @@ export function start(factory) {
             mobSystem.restoreForChunk(state.world, state.world.activeDim, ch.cx, ch.cz);
           }
         }
+        const awakened = bossManager.checkAltarProximity(state.world, state.player.pos, state.world.activeDim, state.defeatedBosses, state.worldDifficulty);
+        if (awakened) {
+          audio.playBossRoar?.();
+          hud.show(tr('bossAwakened', { name: tr(`boss_${awakened.id}`) }));
+        }
       }
       stepDodge(state, dt);
       let mountedMob = state.mountedMobId ? mobSystem.getMobById(state.mountedMobId) : null;
@@ -443,6 +454,10 @@ export function start(factory) {
       const featherLvl = (frameArmor?.passiveAcc?.has('feather_fall') ? 1 : 0) + ((state.featherFallUntil || 0) > nowSec ? 1 : 0);
       const canSprint = state.mode !== 'survival' || settings.survivalDifficulty !== 'full' || (state.hunger ?? 20) >= 6;
       const dimCfg = getDimension(state.world.activeDim);
+      const activeBossPre = bossManager.getActiveBoss();
+      const effGravScale = (activeBossPre?.id === 'astral_weaver' && activeBossPre.gravityPulse)
+        ? dimCfg.gravityScale * 0.45
+        : dimCfg.gravityScale;
       if ((state.sleeping || 0) > 0) {
         state.acc = 0;
         state.sleeping -= dt;
@@ -454,7 +469,7 @@ export function start(factory) {
             state.player.step(state.world, 1 / 120, state.keys, {
               canSprint,
               pushVec,
-              gravityScale: dimCfg.gravityScale,
+              gravityScale: effGravScale,
               noclip: state.mode === 'spectator',
               flySpeedMult: state.mode === 'spectator' ? (state.spectatorSpeed || 1) : 1,
             });
@@ -566,7 +581,39 @@ export function start(factory) {
             }
             return false;
           }
-          if (p.kind !== 'arrow' && p.kind !== 'bolt' && p.kind !== 'frost_orb') return false;
+          if (p.kind !== 'arrow' && p.kind !== 'bolt' && p.kind !== 'nature_bolt' && p.kind !== 'frost_orb') return false;
+          const boss = bossManager.getActiveBoss();
+          if (boss && !boss.dead && (!boss.dim || boss.dim === state.world.activeDim)) {
+            if (Array.isArray(boss.anchors)) {
+              for (const a of boss.anchors) {
+                if (a.alive && Math.hypot(p.x - a.x, p.y - (a.y + 0.6), p.z - a.z) <= 1.15) {
+                  bossManager.breakAnchor(a.idx);
+                  audio.playHit?.();
+                  return true;
+                }
+              }
+            }
+            const bHitR = 1.1 * (boss.scale || 1.6);
+            if (Math.hypot(p.x - boss.x, p.y - (boss.y + boss.height * 0.5), p.z - boss.z) <= bHitR) {
+              if (p.kind === 'frost_orb') {
+                const cooled = bossManager.applyFrostOrb({ x: p.x, y: p.y, z: p.z });
+                if (cooled.cooled) {
+                  audio.playSplash();
+                  hud.show(tr('bossCooled'));
+                }
+              }
+              const baseDmg = p.kind === 'nature_bolt' ? 11 : p.kind === 'bolt' ? 9 : p.kind === 'frost_orb' ? 5 : 7;
+              const bossRes = bossManager.damageBoss(
+                baseDmg,
+                { projectileKind: p.kind, weaponId: p.kind === 'nature_bolt' ? 1091 : p.kind === 'frost_orb' ? 1086 : 1046 },
+                { x: p.x, y: p.y, z: p.z },
+                { defeatedBosses: state.defeatedBosses },
+              );
+              actions.handleBossDefeated(bossRes);
+              audio.playHit?.();
+              return true;
+            }
+          }
           for (const m of mobSystem.mobs) {
             if (!m || m.dead || (m.dim && m.dim !== state.world.activeDim)) continue;
             const hitR = 0.75 * (m.scale || 1) + 0.35;
@@ -616,6 +663,19 @@ export function start(factory) {
           }
           actions.applyDamage(mob.damage || 3, tr('mobDeath', { type: mob.type }), { x: mob.x, y: mob.y, z: mob.z }, { combat: true });
         },
+      });
+
+      bossManager.step(state.world, dt, {
+        pos: state.player.pos,
+        mode: state.mode,
+        worldDifficulty: state.worldDifficulty,
+      }, {
+        onBossAttack: (boss, kind, dmg, src) => {
+          if (kind === 'beam') audio.playBossBeam?.();
+          actions.applyDamage(dmg, tr('mobDeath', { type: boss.id }), src, { combat: true });
+        },
+        onTelegraph: () => audio.playBossTelegraph?.(),
+        onPhaseChange: () => audio.playBossRoar?.(),
       });
 
       resonanceAcc += dt;
@@ -764,7 +824,16 @@ export function start(factory) {
     audio.updateAmbient(dt, state.playing && !state.dead, daylight, activeWeather, curBiome, state.world.activeDim);
     const underwater = !state.preview && state.player.submerged(state.world);
     const playerSkyLight = unpackSky(state.world.getLight(Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z)));
-    music.step(dt, state.playing && !state.dead, { eyeY: eye.y, underwater, daylight, weather: activeWeather, activeDim: state.world.activeDim });
+    const activeBoss = bossManager.getActiveBoss();
+    hud.updateBossBar(state.playing ? activeBoss : null);
+    music.step(dt, state.playing && !state.dead, {
+      eyeY: eye.y,
+      underwater,
+      daylight,
+      weather: activeWeather,
+      activeDim: state.world.activeDim,
+      bossActive: Boolean(activeBoss),
+    });
     const wildGeom = wildlife.buildGeometry(particles);
     const wGeom = weather.buildWeatherGeometry(eye, curBiome, state.worldTime, settings.weatherMode, {
       world: state.world,
@@ -774,9 +843,10 @@ export function start(factory) {
     const fGeom = falling.buildGeometry();
     const eGeom = entities.buildGeometry();
     const mGeom = mobSystem.buildGeometry(state.world.activeDim);
+    const bGeom = bossManager.buildGeometry(state.world.activeDim);
     const gGeom = glider.buildGeometry(state.player.pos);
     const rGeom = resonance.buildGeometry(now / 1000);
-    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, gGeom, rGeom].filter(g => g && g.positions.length > 0);
+    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, bGeom, gGeom, rGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);

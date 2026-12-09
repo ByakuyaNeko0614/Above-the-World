@@ -1,0 +1,179 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SIZE, HEIGHT, B, index } from '../src/constants.js';
+import { World } from '../src/world.js';
+import { ITEMS } from '../src/items.js';
+import { RIG_PRESETS } from '../src/models.js';
+import { BOSS_DEFS, BossManager } from '../src/bosses.js';
+
+function flatBossWorld(floorY = 64) {
+  const w = new World(606);
+  for (let dz = -2; dz <= 2; dz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      const blocks = new Uint8Array(SIZE * SIZE * HEIGHT);
+      const light = new Uint16Array(SIZE * SIZE * HEIGHT);
+      light.fill(0xf000);
+      for (let z = 0; z < SIZE; z++) {
+        for (let x = 0; x < SIZE; x++) {
+          blocks[index(x, 0, z)] = B.Bedrock;
+          for (let y = 1; y <= floorY; y++) blocks[index(x, y, z)] = B.Stone;
+        }
+      }
+      w.chunks.set(`${dx},${dz}`, { cx: dx, cz: dz, blocks, light });
+    }
+  }
+  return w;
+}
+
+test('Phase 19.6 傳奇遺物 1090..1097 與 7 大階梯式 Boss 登錄表完整', () => {
+  const relicIds = [1090, 1091, 1092, 1093, 1094, 1095, 1096, 1097];
+  for (const id of relicIds) {
+    const it = ITEMS[id];
+    assert.ok(it, `缺少 Boss 遺物道具 ${id}`);
+    assert.ok(it.name && it.enName);
+  }
+  assert.equal(ITEMS[1091].cat, 'weapon');
+
+  const expectedBosses = [
+    'sylvan_heartwarden',
+    'abyssal_leviathan',
+    'ignis_forge_lord',
+    'astral_weaver',
+    'aether_archon',
+    'crystal_monarch',
+    'obsidian_colossus',
+  ];
+  for (const id of expectedBosses) {
+    const def = BOSS_DEFS[id];
+    assert.ok(def, `BOSS_DEFS 缺少 ${id}`);
+    assert.ok(RIG_PRESETS[def.rigId], `${id} rigId (${def.rigId}) 應對應 RIG_PRESETS`);
+    assert.ok(def.maxHp >= 100);
+    assert.ok((def.phases || 2) >= 2);
+  }
+  assert.equal(BOSS_DEFS.astral_weaver.phases, 3, '星穹織界者應為 3 階段 Boss');
+});
+
+test('Phase 19.6 BossManager：7 Boss 階段轉換、專屬破防機制、紅區預警幾何與遺物掉落', () => {
+  const w = flatBossWorld(64);
+  const bm = new BossManager();
+
+  // 1) Sylvan Heartwarden: P1 -> P2 + Axe shell break + HeartOfTheGrove/NatureStaff drop
+  const sylvan = bm.spawnBoss('sylvan_heartwarden', { x: 8, y: 65, z: 8 }, 'overworld', 'overworld:8,65,8');
+  assert.ok(sylvan && bm.getActiveBoss() === sylvan);
+  assert.equal(sylvan.phase, 1);
+
+  const axeRes = bm.damageBoss(60, { toolType: 'axe', weaponId: 1027 }, { x: 8, y: 65, z: 10 });
+  const swordRes = bm.damageBoss(1, { weaponId: 1041 }, { x: 8, y: 65, z: 10 });
+  assert.ok(axeRes.damage > 0 && swordRes !== null);
+
+  // Drop HP below 50% -> P2
+  bm.damageBoss(sylvan.maxHp * 0.55, { toolType: 'axe', weaponId: 1027 }, { x: 8, y: 65, z: 10 });
+  bm.step(w, 0.05, { pos: { x: 8, y: 65, z: 12 }, mode: 'survival', worldDifficulty: 'normal' });
+  assert.ok(sylvan.phase >= 2, '古林樹心守望者半血後應進入 P2');
+
+  // Force telegraph + verify red telegraph geometry + batched Float32Array
+  sylvan.telegraphTimer = 0.8;
+  sylvan.telegraphMax = 1.0;
+  sylvan.telegraphKind = 'slam';
+  const gBoss = bm.buildGeometry();
+  assert.ok(gBoss.positions instanceof Float32Array && gBoss.colors instanceof Float32Array);
+  assert.equal(gBoss.positions.length, gBoss.colors.length);
+  assert.ok(gBoss.positions.length > 0 && gBoss.positions.length % 9 === 0);
+  let hasRedTelegraph = false;
+  for (let i = 0; i < gBoss.colors.length; i += 3) {
+    if (gBoss.colors[i] > 0.7 && gBoss.colors[i + 1] < 0.35 && gBoss.colors[i + 2] < 0.35) {
+      hasRedTelegraph = true;
+      break;
+    }
+  }
+  assert.ok(hasRedTelegraph, 'Boss 預警攻擊應輸出紅色地面/區域警告幾何');
+
+  // Kill boss -> relic drops & defeatedBosses tracking
+  const defeatedBosses = new Set();
+  const drops = [];
+  const killRes = bm.damageBoss(sylvan.hp + 50, { toolType: 'axe', weaponId: 1027 }, { x: 8, y: 65, z: 10 }, {
+    defeatedBosses,
+    onDrop: (id, count) => drops.push([id, count]),
+  });
+  assert.equal(killRes.killed, true);
+  assert.equal(bm.getActiveBoss(), null);
+  assert.ok(defeatedBosses.has('overworld:8,65,8') && defeatedBosses.has('sylvan_heartwarden'));
+  assert.ok(drops.some(([id]) => id === 1090 || id === 1091), '擊敗古林樹心守望者應掉落 1090/1091 遺物');
+
+  // 2) Ignis Forge-Lord: overheat armor + FrostCrystalOrb cooling stun
+  const ignis = bm.spawnBoss('ignis_forge_lord', { x: 8, y: 65, z: 8 }, 'pyroclasm', 'pyroclasm:8,65,8');
+  ignis.overheated = true;
+  const coolRes = bm.applyFrostOrb({ x: 8, y: 65, z: 8 });
+  assert.equal(coolRes.cooled, true, '冷凍晶彈應能冷卻熾核鍛心者過熱護甲');
+  assert.equal(ignis.overheated, false);
+  assert.ok(ignis.stunTimer > 0, '冷卻後應進入硬直暈眩狀態');
+  bm.damageBoss(ignis.maxHp * 0.6, { weaponId: 1042 }, { x: 8, y: 65, z: 10 });
+  bm.step(w, 0.05, { pos: { x: 8, y: 65, z: 12 }, mode: 'survival', worldDifficulty: 'normal' });
+  assert.ok(ignis.phase >= 2);
+  bm.clear();
+
+  // 3) Astral Weaver: 3 phases + 3 Anchor crystals shield break
+  const weaver = bm.spawnBoss('astral_weaver', { x: 8, y: 95, z: 8 }, 'astral_rift', 'astral_rift:8,95,8');
+  assert.ok(Array.isArray(weaver.anchors) && weaver.anchors.length === 3, '星穹織界者應具備 3 座共鳴錨點水晶');
+  // Shielded while anchors alive
+  const shieldedHit = bm.damageBoss(40, { weaponId: 1042 }, { x: 8, y: 95, z: 10 });
+  assert.ok(shieldedHit.damage < 40, '未破壞 3 座錨點水晶前應具護盾減傷/免疫');
+  for (let i = 0; i < 3; i++) bm.breakAnchor(i);
+  const unshieldedHit = bm.damageBoss(weaver.maxHp * 0.4, { weaponId: 1042 }, { x: 8, y: 95, z: 10 });
+  assert.ok(unshieldedHit.damage >= 40);
+  bm.step(w, 0.05, { pos: { x: 8, y: 95, z: 12 }, mode: 'survival', worldDifficulty: 'normal' });
+  assert.ok(weaver.phase >= 2);
+  bm.damageBoss(weaver.maxHp * 0.4, { weaponId: 1042 }, { x: 8, y: 95, z: 10 });
+  bm.step(w, 0.05, { pos: { x: 8, y: 95, z: 12 }, mode: 'survival', worldDifficulty: 'normal' });
+  assert.equal(weaver.phase, 3, '星穹織界者低血量應進入第 3 階段');
+  bm.clear();
+
+  // 4) Crystal Monarch: Pickaxe weakness break + P1->P2
+  const monarch = bm.spawnBoss('crystal_monarch', { x: 8, y: 20, z: 8 }, 'overworld', 'overworld:8,20,8');
+  const pickDmg = bm.damageBoss(20, { toolType: 'pickaxe', weaponId: 1029 }, { x: 8, y: 20, z: 10 });
+  const swordDmg = bm.damageBoss(20, { weaponId: 1041 }, { x: 8, y: 20, z: 10 });
+  assert.ok(pickDmg.damage > swordDmg.damage * 1.5, '十字鎬對晶王共鳴護盾應造成高額破防傷害');
+  bm.clear();
+
+  // 5) Remaining bosses (abyssal_leviathan, aether_archon, obsidian_colossus) phase progression
+  for (const id of ['abyssal_leviathan', 'aether_archon', 'obsidian_colossus']) {
+    const b = bm.spawnBoss(id, { x: 8, y: 65, z: 8 }, 'overworld', `overworld:${id}`);
+    assert.equal(b.phase, 1);
+    bm.damageBoss(b.maxHp * 0.6, { weaponId: 1042 }, { x: 8, y: 65, z: 10 });
+    bm.step(w, 0.05, { pos: { x: 8, y: 65, z: 12 }, mode: 'survival', worldDifficulty: 'normal' });
+    assert.ok(b.phase >= 2, `${id} 半血後應切換至 P2`);
+    bm.clear();
+  }
+});
+
+test('Phase 19.6 召喚星壇接近自動覺醒、已擊敗不重複觸發與手動再戰', () => {
+  const w = flatBossWorld(64);
+  w.set(10, 65, 10, B.BossAltar);
+  w.blockEntities.set('overworld', 10, 65, 10, {
+    type: 'boss_altar',
+    bossId: 'sylvan_heartwarden',
+    awakened: false,
+  });
+
+  const bm = new BossManager();
+  const defeatedBosses = new Set();
+
+  // Peaceful does not auto-awaken
+  bm.checkAltarProximity(w, { x: 10, y: 65, z: 15 }, 'overworld', defeatedBosses, 'peaceful');
+  assert.equal(bm.getActiveBoss(), null, '和平模式不應自動喚醒 Boss');
+
+  // Normal within <= 22 blocks auto-awakens
+  const awakened = bm.checkAltarProximity(w, { x: 10, y: 65, z: 15 }, 'overworld', defeatedBosses, 'normal');
+  assert.ok(awakened && bm.getActiveBoss()?.id === 'sylvan_heartwarden');
+
+  // Defeat marks altar defeated -> does not auto-respawn on approach
+  bm.damageBoss(bm.getActiveBoss().hp + 100, { weaponId: 1042 }, { x: 10, y: 65, z: 12 }, { defeatedBosses });
+  assert.equal(bm.getActiveBoss(), null);
+  const noAuto = bm.checkAltarProximity(w, { x: 10, y: 65, z: 15 }, 'overworld', defeatedBosses, 'normal');
+  assert.equal(noAuto, null, '已擊敗星壇不應自動重複召喚 Boss');
+
+  // Manual rematch via interactBossAltar (creative or survival with StarEssence)
+  const rematch = bm.interactAltar(w, 10, 65, 10, 'overworld', { mode: 'creative', worldDifficulty: 'normal' });
+  assert.equal(rematch.ok, true);
+  assert.equal(bm.getActiveBoss()?.id, 'sylvan_heartwarden');
+});

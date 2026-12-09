@@ -161,3 +161,44 @@ test('R3.1 stampDimensionStructures 14×14 區域決定性跨區遺跡與主世�
     assert.deepEqual(r1, r2);
   }
 });
+
+test('Phase 19.6 boss_altar 區塊生成與 World.load/putChunk 註冊 + MusicEngine boss_epic 心情', () => {
+  const m = new MusicEngine(null, true);
+  assert.equal(m.detectMood(72, false, 1.0, 'clear', 'overworld', true), 'boss_epic');
+  assert.equal(m.step(0.05, true, { eyeY: 72, underwater: false, daylight: 1.0, weather: 'clear', activeDim: 'overworld', bossActive: true }), 'boss_epic');
+
+  // Search for a boss_altar chunk in Overworld or Aetheris and verify World.load + broken altar skip
+  const s = 12345;
+  let altarChunk = null;
+  let altarEnt = null;
+  for (let cz = 0; cz < REGION_CHUNKS && !altarEnt; cz++) {
+    for (let cx = 0; cx < REGION_CHUNKS && !altarEnt; cx++) {
+      const c = generate(cx, cz, s);
+      const found = (c.chests || []).find(item => item.type === 'boss_altar');
+      if (found) {
+        altarChunk = c;
+        altarEnt = found;
+      }
+    }
+  }
+  assert.ok(altarEnt && altarEnt.bossId, '主世界區域內應生成至少一座 boss_altar 結構');
+
+  const w = new World(s);
+  w.load(altarChunk.cx, altarChunk.cz);
+  const reg = w.blockEntities.get('overworld', altarEnt.x, altarEnt.y, altarEnt.z);
+  assert.ok(reg && reg.type === 'boss_altar' && reg.bossId === altarEnt.bossId, 'World.load 應註冊 boss_altar 方塊實體');
+
+  // Breaking altar prevents ghost re-registration on reload
+  w.set(altarEnt.x, altarEnt.y, altarEnt.z, B.Air);
+  w.blockEntities.delete('overworld', altarEnt.x, altarEnt.y, altarEnt.z);
+  w.unload(altarChunk.cx, altarChunk.cz);
+  w.load(altarChunk.cx, altarChunk.cz);
+  assert.equal(w.blockEntities.get('overworld', altarEnt.x, altarEnt.y, altarEnt.z), null);
+
+  // putChunk also registers boss_altar
+  const w2 = new World(s);
+  const fresh = generate(altarChunk.cx, altarChunk.cz, s);
+  w2.putChunk(altarChunk.cx, altarChunk.cz, fresh.blocks, null, null, fresh.chests);
+  const reg2 = w2.blockEntities.get('overworld', altarEnt.x, altarEnt.y, altarEnt.z);
+  assert.ok(reg2 && reg2.type === 'boss_altar');
+});

@@ -42,6 +42,7 @@ const I = {
   MapScroll: 1076, RecallScroll: 1077,
   AetherKey: 1078, PyroKey: 1079, AstralKey: 1080,
   Venison: 1081, CookedVenison: 1082, Saddlebag: 1083, AnimalWhistle: 1084, HorizonShield: 1085, FrostOrb: 1086,
+  HeartOfTheGrove: 1090, NatureStaff: 1091,
 };
 
 function compileRecipe(spec) {
@@ -212,6 +213,7 @@ const RAW_RECIPES = [
   { id: 'astral_key',      category: 'dimensional', ingredients: [[I.AncientKeyShard, 1], [I.Aetherium, 2], [I.Pyrite, 2], [I.StarEssence, 1]], out: [I.AstralKey, 1] },
   { id: 'dimension_portal',category: 'dimensional', pattern: ['OGO', 'CSC', 'OGO'], key: { O: B.Obsidian, G: I.GoldIngot, C: B.GlowCrystal, S: I.StarEssence }, out: [B.DimensionPortal, 2] },
   { id: 'astral_core_ingot',category: 'dimensional', ingredients: [[I.Aetherium, 1], [I.Pyrite, 1], [I.Astralite, 1], [I.StarSteel, 1]], out: [I.AstralIngot, 2] },
+  { id: 'nature_staff', category: 'tools', station: 'artisan', pattern: [' H ', ' C ', ' S '], key: { H: I.HeartOfTheGrove, C: I.CrystalShard, S: I.StarSteel }, out: [I.NatureStaff, 1] },
 ];
 
 export const CRAFTING_RECIPES = Object.freeze(RAW_RECIPES.map(compileRecipe));

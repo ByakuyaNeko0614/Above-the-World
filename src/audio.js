@@ -246,6 +246,20 @@ export class AudioEngine {
     this.emitTone(1320, 0.18, 0.22, 'sine', 1680);
   }
 
+  playBossRoar() {
+    this.emitTone(110, 0.45, 0.34, 'sawtooth', 52);
+    this.emitNoise(160, 0.6, 0.42, 0.36, 70);
+  }
+
+  playBossTelegraph() {
+    this.emitTone(440, 0.22, 0.20, 'triangle', 660);
+  }
+
+  playBossBeam() {
+    this.emitTone(290, 0.35, 0.28, 'sawtooth', 145);
+    this.emitNoise(920, 1.2, 0.28, 0.26, 360);
+  }
+
   updateAmbient(dt, playing, daylight, weather = 'clear', biome = 'plains', activeDim = 'overworld') {
     if (!this.ctx || !this.windGain) return;
     const t = this.ctx.currentTime;

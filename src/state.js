@@ -72,6 +72,8 @@ export function createGameState(settings, seedText = '', initialMode = 'creative
     dodgeDir: { x: 0, z: -1 },
     shieldUntil: 0,
     mountedMobId: null,
+    defeatedBosses: new Set(),
+    astralWings: false,
     spawn: { x: 0.5, y: SEA + 12, z: 0.5, dim: 'overworld' },
     dead: false,
     modalMode: null,

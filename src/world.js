@@ -206,11 +206,22 @@ export class World {
     if (!Array.isArray(chests) || chests.length === 0) return;
     for (const ch of chests) {
       if (!ch || !Number.isInteger(ch.x) || !Number.isInteger(ch.y) || !Number.isInteger(ch.z)) continue;
-      if (this.get(ch.x, ch.y, ch.z) !== B.Chest) continue;
       const cx = chunkCoord(ch.x), cz = chunkCoord(ch.z);
       const ck = key(cx, cz);
       const cellIdx = index(ch.x - cx * SIZE, ch.y, ch.z - cz * SIZE);
       if (this.edits.get(ck)?.has(cellIdx)) continue;
+      if (ch.type === 'boss_altar') {
+        if (this.get(ch.x, ch.y, ch.z) !== B.BossAltar) continue;
+        if (!this.blockEntities.get(this.activeDim, ch.x, ch.y, ch.z)) {
+          this.blockEntities.set(this.activeDim, ch.x, ch.y, ch.z, {
+            type: 'boss_altar',
+            bossId: ch.bossId || 'sylvan_heartwarden',
+            awakened: false,
+          });
+        }
+        continue;
+      }
+      if (this.get(ch.x, ch.y, ch.z) !== B.Chest) continue;
       if (!this.blockEntities.get(this.activeDim, ch.x, ch.y, ch.z)) {
         this.blockEntities.set(this.activeDim, ch.x, ch.y, ch.z, {
           type: 'chest',

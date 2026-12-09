@@ -19,7 +19,7 @@ import { t, localizedBlockName } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 
 export function createActions(state, settings, systems, callbacks) {
-  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, glider, resonance, hud, workerPool } = systems;
+  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, bossManager, glider, resonance, hud, workerPool } = systems;
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -123,17 +123,84 @@ export function createActions(state, settings, systems, callbacks) {
     return true;
   }
 
+  function handleBossDefeated(res) {
+    if (!res?.killed) return;
+    if (Array.isArray(res.drops)) {
+      for (const [did, qty] of res.drops) {
+        entities.spawnDrop(did, qty, res.altarPos.x, res.altarPos.y + 0.6, res.altarPos.z);
+      }
+    }
+    if (res.altarPos?.altarKey) {
+      const [, coords] = res.altarPos.altarKey.split(':');
+      const [ax, ay, az] = (coords || '').split(',').map(Number);
+      if (Number.isInteger(ax) && Number.isInteger(ay) && Number.isInteger(az)) {
+        const ent = state.world.blockEntities.get(res.altarPos.dim || state.world.activeDim, ax, ay, az);
+        if (ent && ent.type === 'boss_altar') {
+          ent.awakened = false;
+          state.world.blockEntities.set(res.altarPos.dim || state.world.activeDim, ax, ay, az, ent);
+        }
+      }
+    }
+    if (res.bossId === 'astral_weaver') {
+      state.astralWings = true;
+      const mx = Math.floor(res.altarPos.x) + 2;
+      const my = Math.floor(res.altarPos.y);
+      const mz = Math.floor(res.altarPos.z);
+      if (state.world.get(mx, my, mz) === B.Air && state.world.set(mx, my, mz, B.StarMonument)) {
+        onWorldBlockChanged(mx, my, mz, B.StarMonument);
+      }
+      hud.show(tr('bossVictoryMonument'));
+    } else {
+      hud.show(tr('bossDefeated', { name: tr(`boss_${res.bossId}`) }));
+    }
+    callbacks.autosave?.(false);
+  }
+
   function attackMelee() {
-    if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0 || !mobSystem) return false;
-    const activeMobs = mobSystem.mobs.filter(m => !m.dead && (!m.dim || m.dim === state.world.activeDim));
+    if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0) return false;
+    const activeMobs = mobSystem ? mobSystem.mobs.filter(m => !m.dead && (!m.dim || m.dim === state.world.activeDim)) : [];
     const hits = sweepMeleeTargets(state.player, activeMobs, 3.4, 0.45);
-    if (hits.length === 0) return false;
+    const activeBoss = bossManager?.getActiveBoss?.();
 
     const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
     const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
     const weaponSlot = slot || (heldId >= 1000 ? { id: heldId } : null);
     const heldBlock = heldId > 0 && heldId < 1000 ? heldId : null;
     const isCrit = !state.player.onGround && state.player.vy < -0.5;
+    const it = heldId >= 1000 ? itemOf(heldId) : null;
+
+    let hitSomething = false;
+    if (activeBoss && (!activeBoss.dim || activeBoss.dim === state.world.activeDim)) {
+      const origin = state.player.eye();
+      const dir = state.player.direction();
+      if (Array.isArray(activeBoss.anchors)) {
+        for (const a of activeBoss.anchors) {
+          if (!a.alive) continue;
+          const adx = a.x - origin.x, ady = (a.y + 0.6) - origin.y, adz = a.z - origin.z;
+          const ad = Math.hypot(adx, ady, adz);
+          if (ad <= 4.0 && ad > 0.1 && (adx * dir.x + ady * dir.y + adz * dir.z) / ad >= 0.55) {
+            if (bossManager.breakAnchor(a.idx)) hitSomething = true;
+          }
+        }
+      }
+      const bdx = activeBoss.x - origin.x;
+      const bdy = (activeBoss.y + activeBoss.height * 0.5) - origin.y;
+      const bdz = activeBoss.z - origin.z;
+      const bDist = Math.hypot(bdx, bdy, bdz);
+      if (bDist <= 4.5 && bDist > 0.1 && (bdx * dir.x + bdy * dir.y + bdz * dir.z) / bDist >= 0.30) {
+        const baseHit = computeWeaponHit({ voxelLight: 8 }, activeBoss, weaponSlot, isCrit, heldBlock);
+        const bossRes = bossManager.damageBoss(
+          baseHit.damage,
+          { toolType: it?.toolType, weaponId: heldId, isCrit, affixes: slot?.affixes },
+          state.player.pos,
+          { defeatedBosses: state.defeatedBosses },
+        );
+        handleBossDefeated(bossRes);
+        hitSomething = true;
+      }
+    }
+
+    if (hits.length === 0 && !hitSomething) return false;
 
     for (const { mob, knockback } of hits) {
       const dmgInfo = computeWeaponHit({ voxelLight: mob.light || 0 }, mob, weaponSlot, isCrit, heldBlock);
@@ -143,13 +210,14 @@ export function createActions(state, settings, systems, callbacks) {
           entities.spawnDrop(dropId, qty, mob.x, mob.y + 0.5, mob.z);
         }
       }
+      hitSomething = true;
     }
-    audio.playHit?.();
+    audio.playHit?.(isCrit);
     if (state.mode === 'survival' && slot) {
       state.inventory[state.selected - 1] = damageTool(slot, 1);
       hud.renderHotbar();
     }
-    return true;
+    return hitSomething;
   }
 
   function onWorldBlockChanged(wx, wy, wz, bVal) {
@@ -303,6 +371,7 @@ export function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
+    bossManager?.clear?.();
     for (const c of state.world.chunks.values()) {
       mobSystem?.restoreForChunk?.(state.world, dest, c.cx, c.cz);
     }
@@ -330,6 +399,19 @@ export function createActions(state, settings, systems, callbacks) {
       const n = mobSystem?.recallTamed?.(state.player.pos, 48, state.world.activeDim) ?? 0;
       audio.playWhistle?.();
       hud.show(tr('petRecalled', { count: n }));
+      return true;
+    }
+
+    if (heldItem && heldItem.key === 'NatureStaff') {
+      entities.spawnProjectile('nature_bolt', state.player.eye(), state.player.direction(), 26);
+      state.health = Math.min(20, state.health + 3);
+      if (state.mode === 'survival' && slot) {
+        state.inventory[state.selected - 1] = damageTool(slot, 1);
+        hud.renderHotbar();
+      }
+      hud.renderVitals();
+      audio.playSplash();
+      hud.show(tr('natureStaffCast'));
       return true;
     }
 
@@ -514,6 +596,23 @@ export function createActions(state, settings, systems, callbacks) {
       hud.renderVitals();
       return true;
     }
+    if (hitInfo.station === 'boss_altar') {
+      const res = bossManager?.interactAltar?.(state.world, state.hit.x, state.hit.y, state.hit.z, state.world.activeDim, {
+        mode: state.mode,
+        worldDifficulty: state.worldDifficulty,
+        consumeEssence: () => consumeItems(state.inventory, [[1013, 1]]),
+      });
+      if (!res?.ok) {
+        if (res?.reason === 'need_essence') hud.show(tr('bossAltarNeedEssence'));
+        else if (res?.reason === 'busy') hud.show(tr('bossAltarBusy'));
+        else if (res?.reason === 'peaceful') hud.show(tr('worldDiffPeaceful'));
+        return true;
+      }
+      hud.renderHotbar();
+      audio.playBossRoar?.();
+      hud.show(tr('bossAwakened', { name: tr(`boss_${res.boss.id}`) }));
+      return true;
+    }
     if (hitInfo.station) {
       hud.openInventory({ kind: hitInfo.station, x: state.hit.x, y: state.hit.y, z: state.hit.z });
       return true;
@@ -614,6 +713,8 @@ export function createActions(state, settings, systems, callbacks) {
     state.dodgeCooldown = 0;
     state.shieldUntil = 0;
     state.mountedMobId = null;
+    state.defeatedBosses = new Set();
+    state.astralWings = false;
     state.worldDifficulty = settings.worldDifficulty || 'normal';
     particles.clear();
     wildlife.reset();
@@ -621,6 +722,7 @@ export function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
+    bossManager?.clear?.();
     glider.reset();
     resonance.clear();
     weather.reset(state.world.seed, state.worldTime, 0);
@@ -656,6 +758,8 @@ export function createActions(state, settings, systems, callbacks) {
     state.dodgeCooldown = 0;
     state.shieldUntil = 0;
     state.mountedMobId = null;
+    state.defeatedBosses = new Set(Array.isArray(data.defeatedBosses) ? data.defeatedBosses : []);
+    state.astralWings = Boolean(data.astralWings);
     state.discoveredRecipes = new Set(Array.isArray(data.discoveredRecipes) ? data.discoveredRecipes : []);
     state.oxygen = 10;
     state.lastDamageAgo = 99;
@@ -672,6 +776,7 @@ export function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
+    bossManager?.clear?.();
     for (const c of state.world.chunks.values()) {
       mobSystem?.restoreForChunk?.(state.world, state.world.activeDim, c.cx, c.cz);
     }
@@ -716,6 +821,7 @@ export function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
+    bossManager?.clear?.();
     glider.reset();
     resonance.clear();
     weather.reset(state.world.seed, state.worldTime);
@@ -746,6 +852,7 @@ export function createActions(state, settings, systems, callbacks) {
     breakBlock,
     placeBlock,
     attackMelee,
+    handleBossDefeated,
     dodgeRoll,
     dismountMob,
     flushChunkEntities,

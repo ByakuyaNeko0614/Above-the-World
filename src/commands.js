@@ -5,10 +5,11 @@ import { ITEM_LIST, isValidEntryId } from './items.js';
 import { addItem } from './inventory.js';
 import { DIMENSION_IDS } from './dimensions.js';
 import { WEATHERS } from './weather.js';
-import { findNearestStructure } from './structures.js';
+import { findNearestStructure, findNearestBossAltar } from './structures.js';
 import { sampleColumn } from './worldgen.js';
 import { GAME_MODES } from './state.js';
 import { ANIMAL_TYPES, HOSTILE_TYPES } from './entities.js';
+import { BOSS_DEFS } from './bosses.js';
 import { t, localizedBlockName } from './i18n.js';
 
 const TIME_PRESETS = Object.freeze({
@@ -155,7 +156,9 @@ export function getCommandSuggestions(prefix, context = null) {
       ...ITEM_LIST.map(it => it.key),
     ];
   } else if (cmd === 'summon' && argIdx === 0) {
-    pool = Array.isArray(context?.summonTypes) ? context.summonTypes : [...ANIMAL_TYPES, ...HOSTILE_TYPES];
+    pool = Array.isArray(context?.summonTypes)
+      ? context.summonTypes
+      : [...ANIMAL_TYPES, ...HOSTILE_TYPES, ...Object.keys(BOSS_DEFS)];
   }
 
   return pool.filter(item => !curArg || String(item).toLowerCase().startsWith(curArg)).slice(0, 24);
@@ -412,6 +415,9 @@ export function executeCommand(raw, ctx = {}) {
           if (!nearest || dist < nearest.dist) nearest = { x: bx, y: by, z: bz, dist, bossId: ent.bossId };
         }
       }
+      if (!nearest) {
+        nearest = findNearestBossAltar(state.player.pos.x, state.player.pos.z, dim, world.seed, sampleColumn);
+      }
       if (!nearest) return fail(tr('cmdLocateNone'));
       return ok(tr('cmdLocated', { name: nearest.bossId || 'Boss Altar', x: nearest.x, y: nearest.y, z: nearest.z, dist: nearest.dist }));
     }
@@ -432,6 +438,11 @@ export function executeCommand(raw, ctx = {}) {
     const sz = args[3] !== undefined ? resolveCoord(args[3], pz) : pz + 2;
     if (!Number.isFinite(sx) || !Number.isFinite(sy) || !Number.isFinite(sz)) {
       return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('summon').usage }));
+    }
+    if (BOSS_DEFS[type] && typeof ctx.bossManager?.spawnBoss === 'function') {
+      const b = ctx.bossManager.spawnBoss(type, { x: sx, y: sy, z: sz }, world?.activeDim || 'overworld');
+      if (!b) return fail(tr('summonUnknown', { type }));
+      return ok(tr('summonOk', { type: b.id, x: sx.toFixed(1), y: sy.toFixed(1), z: sz.toFixed(1) }));
     }
     if (typeof ctx.summonEntity === 'function') {
       const res = ctx.summonEntity(type, { x: sx, y: sy, z: sz });

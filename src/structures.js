@@ -24,12 +24,22 @@ function getRegionAnchor(rx, rz, seed, sampleColFn) {
     surfaceKind = 'moss_workshop';
   }
 
+  const bcx = rx * REGION_CHUNKS + 11;
+  const bcz = rz * REGION_CHUNKS + 11;
+  const bx = bcx * SIZE + 8;
+  const bz = bcz * SIZE + 8;
+  const bCol = sampleColFn(bx, bz, seed);
+
   return {
     ax,
     ay: col.h,
     az,
     biome: col.biome,
     surfaceKind,
+    bx,
+    by: bCol.h,
+    bz,
+    bossKind: bCol.h < SEA - 4 ? 'abyssal_leviathan' : 'sylvan_heartwarden',
     dungeonX: ax + (h > 0.5 ? 24 : -24),
     dungeonY: 16,
     dungeonZ: az + (h > 0.5 ? -24 : 24),
@@ -62,6 +72,56 @@ export function findNearestStructure(px, pz, seed, sampleColFn) {
           best = { ...c, dist: Math.round(dist) };
         }
       }
+    }
+  }
+  return best;
+}
+
+export function findNearestBossAltar(px, pz, dimId, seed, sampleColFn) {
+  if (dimId === 'overworld') {
+    const regionW = SIZE * REGION_CHUNKS;
+    const rx0 = Math.floor(px / regionW);
+    const rz0 = Math.floor(pz / regionW);
+    let best = null;
+    for (let drz = -1; drz <= 1; drz++) {
+      for (let drx = -1; drx <= 1; drx++) {
+        const a = getRegionAnchor(rx0 + drx, rz0 + drz, seed, sampleColFn);
+        const candidates = [{ bossId: 'crystal_monarch', x: a.bx, y: 19, z: a.bz }];
+        if (a.by < SEA - 4 || (a.by >= SEA + 3 && a.by < HEIGHT - 20)) {
+          candidates.push({ bossId: a.bossKind, x: a.bx, y: a.by + 1, z: a.bz });
+        }
+        for (const c of candidates) {
+          const dist = Math.round(Math.hypot(c.x - px, c.z - pz));
+          if (!best || dist < best.dist) best = { ...c, dist };
+        }
+      }
+    }
+    return best;
+  }
+
+  const regionW = SIZE * DIM_REGION_CHUNKS;
+  const rx0 = Math.floor(px / regionW);
+  const rz0 = Math.floor(pz / regionW);
+  const dimSalt = dimId === 'aetheris' ? 0x2f1a7b3d : dimId === 'pyroclasm' ? 0x6b41c895 : 0x9e74b521;
+  const s = (seed ^ dimSalt) >>> 0;
+  let best = null;
+  for (let drz = -1; drz <= 1; drz++) {
+    for (let drx = -1; drx <= 1; drx++) {
+      const rx = rx0 + drx, rz = rz0 + drz;
+      const acx = rx * DIM_REGION_CHUNKS + 3 + Math.floor(hash(rx, rz, s ^ 0x1234) * 8);
+      const acz = rz * DIM_REGION_CHUNKS + 3 + Math.floor(hash(rx, rz, s ^ 0x2345) * 8);
+      const bcx = rx * DIM_REGION_CHUNKS + 3 + ((acx - rx * DIM_REGION_CHUNKS + 4) % 8);
+      const bcz = rz * DIM_REGION_CHUNKS + 3 + ((acz - rz * DIM_REGION_CHUNKS + 4) % 8);
+      let cand;
+      if (dimId === 'astral_rift') {
+        cand = { bossId: 'astral_weaver', x: acx * SIZE + 8, y: 91, z: acz * SIZE + 8 };
+      } else if (dimId === 'aetheris') {
+        cand = { bossId: 'aether_archon', x: bcx * SIZE + 8, y: 103, z: bcz * SIZE + 8 };
+      } else {
+        cand = { bossId: (Math.abs(rx + rz) & 1) ? 'obsidian_colossus' : 'ignis_forge_lord', x: bcx * SIZE + 8, y: 53, z: bcz * SIZE + 8 };
+      }
+      const dist = Math.round(Math.hypot(cand.x - px, cand.z - pz));
+      if (!best || dist < best.dist) best = { ...cand, dist };
     }
   }
   return best;
@@ -278,6 +338,62 @@ export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
     }
   }
 
+  // 3. 主世界 Boss 競技場（位於區域末梢 (11,11)，含 Sacred Grove / Sunken Astrolabe 與地下 Trial Dungeon 晶王廳）
+  const dxB = Math.abs(ox + 8 - anchor.bx);
+  const dzB = Math.abs(oz + 8 - anchor.bz);
+  if (dxB <= 7 && dzB <= 7) {
+    const { bx, by, bz, bossKind } = anchor;
+    if (bossKind === 'abyssal_leviathan' && by < SEA - 4) {
+      for (let dz = -5; dz <= 5; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 28) continue;
+          put(bx + dx, by, bz + dz, d2 > 16 ? B.DeepSlate : B.ObsidianBrick);
+          fillFoundation(bx + dx, by, bz + dz, B.DeepSlate, 5);
+          if ((Math.abs(dx) === 3 && dx !== 0 && dz === 0) || (Math.abs(dz) === 3 && dz !== 0 && dx === 0)) {
+            for (let p = 1; p <= 4; p++) put(bx + dx, by + p, bz + dz, B.BasaltPillar);
+            put(bx + dx, by + 5, bz + dz, B.SeaLanternBlock);
+          }
+        }
+      }
+      put(bx, by + 1, bz, B.BossAltar);
+      chests.push({ x: bx, y: by + 1, z: bz, type: 'boss_altar', bossId: 'abyssal_leviathan' });
+    } else if (by >= SEA + 3 && by < HEIGHT - 20) {
+      for (let dz = -5; dz <= 5; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+          const d2 = dx * dx + dz * dz;
+          if (d2 > 28) continue;
+          put(bx + dx, by, bz + dz, d2 < 9 ? B.Planks : B.Grass);
+          fillFoundation(bx + dx, by, bz + dz, B.Dirt, 6);
+          for (let h = 1; h <= 5; h++) put(bx + dx, by + h, bz + dz, B.Air);
+          if (Math.abs(dx) === 3 && Math.abs(dz) === 3) {
+            for (let p = 1; p <= 4; p++) put(bx + dx, by + p, bz + dz, B.Log);
+            put(bx + dx, by + 5, bz + dz, B.GlowCrystal);
+          } else if (d2 >= 16 && d2 <= 21 && ((dx + dz) & 3) === 0) {
+            put(bx + dx, by + 1, bz + dz, B.WildFlower);
+          }
+        }
+      }
+      put(bx, by + 1, bz, B.BossAltar);
+      chests.push({ x: bx, y: by + 1, z: bz, type: 'boss_altar', bossId: 'sylvan_heartwarden' });
+    }
+
+    // 地底 Trial Dungeon Boss Chamber（晶王廳 y = 18）
+    const cy = 18;
+    for (let dz = -5; dz <= 5; dz++) {
+      for (let dx = -5; dx <= 5; dx++) {
+        const wall = Math.abs(dx) === 5 || Math.abs(dz) === 5;
+        for (let dy = 0; dy <= 5; dy++) {
+          put(bx + dx, cy + dy, bz + dz, (dy === 0 || dy === 5 || wall) ? B.DeepSlate : B.Air);
+        }
+      }
+    }
+    put(bx - 3, cy + 2, bz - 3, B.GlowCrystal);
+    put(bx + 3, cy + 2, bz + 3, B.GlowCrystal);
+    put(bx, cy + 1, bz, B.BossAltar);
+    chests.push({ x: bx, y: cy + 1, z: bz, type: 'boss_altar', bossId: 'crystal_monarch' });
+  }
+
   return chests;
 }
 
@@ -307,6 +423,7 @@ export function stampDimensionStructures(dimId, cx, cz, baseSeed, blocks) {
     if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
     put(wx, wy, wz, B.BossAltar);
     bossAltars.push({ x: wx, y: wy, z: wz, bossId });
+    chests.push({ x: wx, y: wy, z: wz, type: 'boss_altar', bossId });
   };
 
   const dimSalt = dimId === 'aetheris' ? 0x2f1a7b3d : dimId === 'pyroclasm' ? 0x6b41c895 : 0x9e74b521;

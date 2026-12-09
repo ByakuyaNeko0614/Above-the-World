@@ -403,7 +403,7 @@ server/
     - `熾核鍛甲兵（Pyrite Sentinel，熾核地淵持重錘巡邏）`
     - `星淵虛影（Astral Shade，星淵裂境瞬移襲擊）`
   - `combat.js` 打擊感細節：近戰弧形橫掃判定＋跳躍暴擊（金色星花粒子）、盾牌／武器格擋與靈活翻滾閃避（消費微弱體力與短暫無敵幀）、受擊紅閃＋擊退向量＋3D 飄浮傷害數字。
-- [ ] 19.5 `bosses.js` **四大階梯式多階段 Boss 戰**（各有獨特破防機制而非單純木樁互砍）：
+- [x] 19.5 `bosses.js` **七大階梯式多階段 Boss 戰**（原 4 大＋3 座神殿地城 Boss，各有獨特破防機制而非單純木樁互砍）：
   1. **主世界聖林｜古林樹心巨像（Sylvan Heartwarden）**：
      - P1（100%–50%）：召喚纏繞藤蔓定身＋地震波重踏；需以斧擊或火系晶能打破護木外殼。
      - P2（<50%）：暴露發光樹心弱點並高速衝撞；擊敗掉落「古林生命之心（合成高階回血／自然法杖）」。
@@ -415,7 +415,7 @@ server/
   4. **星淵裂境｜星穹織界者（Astral Weaver — 終局 Boss）**：
      - 三階段機制：階段切換翻轉局部重力方向、施放規律星軌光束彈幕與空間裂隙、需運用滑翔翼＋鉤索躍上漂浮水晶柱擊碎 3 座共鳴錨點破除無敵盾；擊敗解鎖永久稱號、雙翼「星界滑翔」與世界紀念星碑。
   - 專屬頂部 Boss 血條與多階段狀態 HUD、招式紅框／蓄力音預警、獨立 Boss 配樂切換。
-- [ ] 19.6 測試：骨骼幾何矩陣行列式與輸出合法性（對接 `renderer.js` `extraGeom`）、A* 避開熔岩與單格跳躍路徑正確性、傷害／護甲減傷／閃避無敵幀運算、4 位 Boss 血量階段轉換與傳奇戰利品掉落。
+- [x] 19.6 測試：骨骼幾何矩陣行列式與輸出合法性（對接 `renderer.js` `extraGeom`）、A* 避開熔岩與單格跳躍路徑正確性、傷害／護甲減傷／閃避無敵幀運算、7 位 Boss 階段轉換與傳奇戰利品掉落。
 
 **驗收**：可騎乘甲殼駝或雲穹天馬探索地圖；在洞窟照明不足處會遭遇守護晶石的晶蝕傀儡；於和平模式完全無怪打擾建築；挑戰四大 Boss 皆能體驗清楚的機制交互並順利取得終局星界紀念。
 
@@ -524,3 +524,4 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 | 2026-12-06 | Executor (Unit 4 — Crafting UI & P1 Fixes) | 完成 Unit 4 合成 UI 重構與全套 P1 玩法/流體/物理/共鳴修補：`crafting.js`/`stations.js`/`i18n.js` 實作 `anyLog`/`anyLeaf` 群組配方、琥珀木板與三種異界礦錠冶煉、`canCraftAtStation` 站點檢核及真實星象定位 `computeAstrolabeClue`；`hud.js`/`style.css` 重寫為雙欄工作區（完整可捲動配方書無 40 筆截斷、站點標籤、投入窯爐、清空合成格、Shift+Click 轉移、右鍵半組拆分、捲動與搜尋游標保留、即時窯爐進度條 `refreshKilnUI`）；`fluid.js`/`mesh.js`/`physics.js`/`glider.js`/`falling.js`/`entities.js`/`resonance.js`/`world.js`/`game.js` 修復非源頭流體消退、熔岩 3-tick 節流與高度斜坡、溫泉游泳、單軸平滑上階、四向木門／上半磚、多維度體溫、滑翔撞頂與鉤索 4s 超時、虛空落沙清除、共鳴雙向柱與暴風雨 48m 風車、3D 掉落物調色、`HomeRecallScroll`/`AstrolabeMapScroll`/`CaveSightElixir`/`FeatherDew`/`frost_walker`、分門死亡原因與批次流體光照；95 項測試全過、`node tools/build.mjs` 成功（749.3 KiB）。 | Commit Unit 4 並推送至 origin/main，接續 Unit 5（P2 效能／記憶體洩漏／打包去重／儲存加固／i18n 與觸控） |
 | 2026-12-06 | Executor (Unit 5 — P2 Memory/Bundle/Storage/i18n/Touch) | 完成 Unit 5 P2 效能／記憶體／打包／儲存／介面全面加固：`world.js`/`worker.js`/`dimensions.js` 實作 `setOrRecord`／`setMetaOrRecord` 非載入寫穿、`MAX_WORKER_CHUNKS = 144` LRU 淘汰與 `findSafeDimLanding` 掃描暫存卸載；`game.js`/`main.js`/`renderer.js`/`mesh.js` 改用單一共享 Worker Blob URL 與 `beforeunload` 釋放、啟動延遲圖集建置（`deferAtlas`）避免重複貼圖與四鄰區塊快取、`settings.js`/`index.html` 支援 150% 超高清 HiDPI 縮放；`tools/build.mjs` 提取 `__bthShared()` 與主／Worker 共用去重；`storage.js`/`save.js` 實作單一快取 `dbPromise`、IndexedDB 索引雙寫與 `hydrateFromIdb` 時間戳合併及移除 v2 頂層冗餘 `edits`；`menu.js`/`input.js`/`touch.js`/`hud.js`/`style.css`/`i18n.js` 新增自訂 `#modalPrompt` 取代原生彈窗、補齊全部英文／繁中翻譯與 `data-i18n` 覆蓋檢查、新增觸控爪鉤／地圖／地標鍵與搖桿外圈自動衝刺；98 項測試全過、`node tools/build.mjs` 打包縮減至 `643.8 KiB`。 | Commit Unit 5 並推送至 origin/main，接續 Unit 6（P3 架構拆分、統一色盤、適應音效配樂、文件更新與實機 QA） |
 | 2026-12-06 | Executor (Unit 6 — P3 Architecture/Palettes/Audio/Docs/QA) | 完成 Unit 6 P3 清理、統一色盤、適應音效配樂與 v2.0.1 收尾：抽出 `workerPool.js`（Worker 生命週期與串流排程）與 `actions.js`（破壞／放置／多維度傳送／重生）並更新 `tests/build.test.js`；`minimap.js` 與 `wildlife.js` 改用 `DEFAULT_TILES_RGB[blockTile(id, 2)]` 統一 85 方塊色盤並保留空氣／水體語義覆寫；`music.js` 與 `audio.js` 加入 `aether_sky`／`pyro_deep`／`astral_void` 維度音階與曲風、生態域風聲濾波及 `.onended` 節點釋放；更新 `constants.js` 至 `2.0.1`、`README.md` 與 `CHANGELOG.md`，通過全部單元測試、單檔打包及 Chromium 實機 QA。 | 全部 6 個修復與優化單元完成並推送至 origin/main |
+| 2026-12-10 | Teamwork Swarm (M1–M6 / Phase 18.5 & Phase 19) | 完成 **Phase 18.5 與 Phase 19（v2.1.0）**：`R1.1–R1.9` 水中游泳躍岸、背包拖曳平分／單顆、3D 八階破壞裂紋（`mode == 7`）與加粗準心環、3D 六面迷你掉落物、床鋪睡眠跳夜與清晨晴朗、創造／生存／旁觀三模式、`/`／`T` 指令面板、精確掃掠 AABB 碰撞與 `C` 蹲伏防墜、開局隨機種子碼；`R2.1–R2.2` 更名為《Above the World》含 `bth.*→atw.*` 無損遷移與雙欄工作室主畫面重製；`R3.1` 異界 14×14 區域結構充實與寶箱減量 85–90%；`19.1–19.6` 新增方塊 `85..89`（`8×14` 圖集）與道具 `1081..1097`、`models.js` 骨骼樹、`ai.js` 3D A* 群聚與前搖、12 種馴服／繁殖／騎乘動物與 11 種敵怪、`combat.js` 三難度／`R` 翻滾／圓盾反彈、7 位多階段 Boss 與遺跡祭壇＋頂部 `#bossBar` 與 `boss_epic` 配樂；130 項測試全過、`node tools/build.mjs` 打包成功（`872.9 KiB`）。 | 待接續 Phase 20（NPC 與聚落） |

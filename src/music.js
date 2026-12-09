@@ -4,6 +4,7 @@ const NIGHT_HZ = [220.00, 261.63, 293.66, 329.63, 392.00, 440.00];
 const AETHER_HZ = [329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
 const PYRO_HZ = [146.83, 164.81, 174.61, 220.00, 233.08, 293.66];
 const ASTRAL_HZ = [246.94, 293.66, 369.99, 440.00, 493.88, 587.33];
+const BOSS_HZ = [146.83, 174.61, 196.00, 220.00, 261.63, 293.66, 349.23];
 
 export class MusicEngine {
   audio = null;
@@ -24,7 +25,8 @@ export class MusicEngine {
     this.enabled = Boolean(yes);
   }
 
-  detectMood(eyeY, underwater, daylight, weather, activeDim = 'overworld') {
+  detectMood(eyeY, underwater, daylight, weather, activeDim = 'overworld', bossActive = false) {
+    if (bossActive) return 'boss_epic';
     if (underwater) return 'ocean_breeze';
     if (activeDim === 'aetheris') return 'aether_sky';
     if (activeDim === 'pyroclasm') return 'pyro_deep';
@@ -92,7 +94,8 @@ export class MusicEngine {
     const daylight = envState?.daylight ?? 1;
     const weather = envState?.weather ?? 'clear';
     const activeDim = envState?.activeDim ?? 'overworld';
-    this.mood = this.detectMood(eyeY, underwater, daylight, weather, activeDim);
+    const bossActive = Boolean(envState?.bossActive);
+    this.mood = this.detectMood(eyeY, underwater, daylight, weather, activeDim, bossActive);
 
     const a = this.audio;
     if (!a || !a.ctx || a.volume <= 0) return this.mood;
@@ -116,45 +119,53 @@ export class MusicEngine {
     this.timer -= Math.min(0.1, Math.max(0, dt || 0));
     if (this.timer > 0) return this.mood;
 
-    const scale = this.mood === 'aether_sky'
-      ? AETHER_HZ
-      : this.mood === 'pyro_deep'
-        ? PYRO_HZ
-        : this.mood === 'astral_void'
-          ? ASTRAL_HZ
-          : (this.mood === 'night_astral' || this.mood === 'cave_echo')
-            ? NIGHT_HZ
-            : PENTA_HZ;
+    const scale = this.mood === 'boss_epic'
+      ? BOSS_HZ
+      : this.mood === 'aether_sky'
+        ? AETHER_HZ
+        : this.mood === 'pyro_deep'
+          ? PYRO_HZ
+          : this.mood === 'astral_void'
+            ? ASTRAL_HZ
+            : (this.mood === 'night_astral' || this.mood === 'cave_echo')
+              ? NIGHT_HZ
+              : PENTA_HZ;
     const pick = ((this.stepIdx * 5 + (this.stepIdx >> 1)) % scale.length);
     const octaveMul = (this.mood === 'cave_echo' || this.mood === 'pyro_deep') ? 0.5 : 1.0;
     const baseHz = scale[pick] * octaveMul;
     this.stepIdx++;
 
-    const vol = this.mood === 'storm_tense' ? 0.06 : this.mood === 'pyro_deep' ? 0.052 : 0.045;
-    const dur = (this.mood === 'cave_echo' || this.mood === 'astral_void')
-      ? 2.4
-      : this.mood === 'pyro_deep'
-        ? 2.2
-        : this.mood === 'aether_sky'
-          ? 2.0
-          : 1.6;
-    const wave = (this.mood === 'night_astral' || this.mood === 'astral_void' || this.mood === 'aether_sky') ? 'sine' : 'triangle';
+    const vol = this.mood === 'boss_epic' ? 0.068 : this.mood === 'storm_tense' ? 0.06 : this.mood === 'pyro_deep' ? 0.052 : 0.045;
+    const dur = this.mood === 'boss_epic'
+      ? 1.15
+      : (this.mood === 'cave_echo' || this.mood === 'astral_void')
+        ? 2.4
+        : this.mood === 'pyro_deep'
+          ? 2.2
+          : this.mood === 'aether_sky'
+            ? 2.0
+            : 1.6;
+    const wave = this.mood === 'boss_epic'
+      ? 'sawtooth'
+      : (this.mood === 'night_astral' || this.mood === 'astral_void' || this.mood === 'aether_sky') ? 'sine' : 'triangle';
     this.playNote(baseHz, dur, vol, wave);
 
     // 每四音疊加一聲低音五聲音階 Pad
-    if (this.stepIdx % 4 === 0) {
-      this.playNote(baseHz * 0.5, 3.2, vol * 0.65, 'sine');
+    if (this.stepIdx % 4 === 0 || (this.mood === 'boss_epic' && this.stepIdx % 2 === 0)) {
+      this.playNote(baseHz * 0.5, this.mood === 'boss_epic' ? 1.8 : 3.2, vol * 0.65, 'sine');
     }
 
-    this.timer = this.mood === 'storm_tense'
-      ? 1.1
-      : (this.mood === 'cave_echo' || this.mood === 'astral_void')
-        ? 2.6
-        : this.mood === 'pyro_deep'
-          ? 2.3
-          : this.mood === 'aether_sky'
-            ? 1.8
-            : 1.9;
+    this.timer = this.mood === 'boss_epic'
+      ? 0.72
+      : this.mood === 'storm_tense'
+        ? 1.1
+        : (this.mood === 'cave_echo' || this.mood === 'astral_void')
+          ? 2.6
+          : this.mood === 'pyro_deep'
+            ? 2.3
+            : this.mood === 'aether_sky'
+              ? 1.8
+              : 1.9;
     return this.mood;
   }
 }

@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { bundle, buildHtml } from '../tools/build.mjs';
 import { BLOCKS } from '../src/blocks.js';
 import { ATLAS_ROWS } from '../src/mesh.js';
+import { serialize, deserialize } from '../src/save.js';
 
 test('bundle 拓撲順序正確且語法有效', () => {
   const { js, order } = bundle();
   assert.equal(order.at(-1), 'main.js');
-  for (const mod of ['constants.js', 'pack.js', 'items.js', 'crafting.js', 'stations.js', 'icons.js', 'falling.js', 'fluid.js', 'entities.js', 'glider.js', 'resonance.js', 'loot.js', 'structures.js', 'dimensions.js', 'music.js', 'lighting.js', 'weather.js', 'shaders.js', 'blockEntities.js', 'world.js', 'state.js', 'hud.js', 'menu.js', 'input.js', 'storage.js', 'workerPool.js', 'actions.js', 'models.js', 'ai.js', 'combat.js', 'game.js']) {
+  for (const mod of ['constants.js', 'pack.js', 'items.js', 'crafting.js', 'stations.js', 'icons.js', 'falling.js', 'fluid.js', 'entities.js', 'glider.js', 'resonance.js', 'loot.js', 'structures.js', 'dimensions.js', 'music.js', 'lighting.js', 'weather.js', 'shaders.js', 'blockEntities.js', 'world.js', 'state.js', 'hud.js', 'menu.js', 'input.js', 'storage.js', 'workerPool.js', 'actions.js', 'models.js', 'ai.js', 'combat.js', 'bosses.js', 'game.js']) {
     assert.ok(order.includes(mod), `缺少模組 ${mod}`);
   }
   assert.ok(order.indexOf('constants.js') < order.indexOf('world.js'));
@@ -40,4 +41,16 @@ test('buildHtml 產出完整單檔且不含 type="module"', () => {
   assert.equal(mBundle.order.at(-1), 'models.js');
   const aiBundle = bundle('ai.js');
   assert.equal(aiBundle.order.at(-1), 'ai.js');
+
+  // save.js preserves defeatedBosses
+  const saved = serialize({
+    id: 'w_boss_save',
+    name: 'Boss Save',
+    seed: 123,
+    player: { x: 0, y: 70, z: 0 },
+    defeatedBosses: ['overworld:8,65,8', 'sylvan_heartwarden'],
+  });
+  const loaded = deserialize(saved);
+  assert.equal(loaded.ok, true);
+  assert.deepEqual(loaded.data.defeatedBosses, ['overworld:8,65,8', 'sylvan_heartwarden']);
 });

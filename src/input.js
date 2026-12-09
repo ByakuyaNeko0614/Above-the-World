@@ -23,7 +23,7 @@ export function createInput(canvas, state, settings, callbacks) {
       state.player.pitch = Math.max(-1.53, Math.min(1.53, state.player.pitch - dy * sens * (settings.invertY ? -1 : 1)));
     },
     breakStart() {
-      if (!state.playing) return;
+      if (!state.playing || state.mode === 'spectator') return;
       callbacks.unlockAudio();
       if (state.mode === 'creative') {
         state.hit = ray(state.world, state.player.eye(), state.player.direction());
@@ -37,7 +37,7 @@ export function createInput(canvas, state, settings, callbacks) {
       callbacks.resetMining();
     },
     place() {
-      if (state.playing) {
+      if (state.playing && state.mode !== 'spectator') {
         callbacks.unlockAudio();
         callbacks.placeBlock();
       }
@@ -50,12 +50,12 @@ export function createInput(canvas, state, settings, callbacks) {
       }
     },
     jumpDown() {
-      if (state.playing && !state.player.grounded && !state.player.flying) {
+      if (state.playing && state.mode !== 'spectator' && !state.player.grounded && !state.player.flying) {
         callbacks.onSpaceAir?.();
       }
     },
     grapple() {
-      if (state.playing) callbacks.onGrapple?.();
+      if (state.playing && state.mode !== 'spectator') callbacks.onGrapple?.();
     },
     map() {
       if (!state.playing) return;
@@ -68,7 +68,7 @@ export function createInput(canvas, state, settings, callbacks) {
       if (state.playing) callbacks.openWpDialog();
     },
     inv() {
-      if (state.playing) callbacks.openInventory();
+      if (state.playing && state.mode !== 'spectator') callbacks.openInventory();
     },
     pause() {
       if (!state.playing) return;
@@ -180,6 +180,14 @@ export function createInput(canvas, state, settings, callbacks) {
         }
         return;
       }
+      const cmdOv = $('cmdOverlay');
+      if (cmdOv && !cmdOv.hidden) {
+        if (e.code === 'Escape') {
+          e.preventDefault();
+          callbacks.closeCommandPanel?.(true);
+        }
+        return;
+      }
       if (typing || document.querySelector('dialog[open]') || state.dead) return;
 
       if (e.code === 'F1') {
@@ -205,19 +213,32 @@ export function createInput(canvas, state, settings, callbacks) {
       }
       if (!state.playing) return;
 
+      if (e.key === '/' || e.code === 'Slash') {
+        e.preventDefault();
+        callbacks.openCommandPanel?.('/');
+        return;
+      }
+      if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        callbacks.openCommandPanel?.('');
+        return;
+      }
+
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) {
         e.preventDefault();
-        if (e.code === 'Space' && !e.repeat && !state.player.grounded && !state.player.flying) {
+        if (e.code === 'Space' && !e.repeat && state.mode !== 'spectator' && !state.player.grounded && !state.player.flying) {
           callbacks.onSpaceAir?.();
         }
         state.keys.add(e.code);
+      } else if (e.code === 'ControlLeft') {
+        state.keys.add(e.code);
       }
-      if (e.code === 'KeyG' && !e.repeat) {
+      if (e.code === 'KeyG' && !e.repeat && state.mode !== 'spectator') {
         callbacks.onGrapple?.();
       }
       if (e.code === 'KeyE') {
         e.preventDefault();
-        callbacks.openInventory();
+        if (state.mode !== 'spectator') callbacks.openInventory();
         return;
       }
       if (e.code === 'KeyM') {
@@ -246,7 +267,13 @@ export function createInput(canvas, state, settings, callbacks) {
     document.addEventListener('wheel', e => {
       if (state.playing) {
         e.preventDefault();
-        callbacks.choose(state.selected + (e.deltaY > 0 ? 1 : -1));
+        if (state.mode === 'spectator') {
+          const step = e.deltaY < 0 ? 0.25 : -0.25;
+          state.spectatorSpeed = Math.max(0.5, Math.min(3.0, Math.round(((state.spectatorSpeed || 1) + step) * 100) / 100));
+          callbacks.show(tr('spectatorSpeedNotice', { speed: state.spectatorSpeed.toFixed(2) }));
+        } else {
+          callbacks.choose(state.selected + (e.deltaY > 0 ? 1 : -1));
+        }
       }
     }, { passive: false });
 
@@ -260,6 +287,7 @@ export function createInput(canvas, state, settings, callbacks) {
         if (state.started && !state.dead && !state.modalMode && $('menu').hidden) lock(true);
         return;
       }
+      if (state.mode === 'spectator') return;
       if (e.button === 0 || e.button === 1 || e.button === 2) e.preventDefault();
       if (e.button === 0) {
         if (state.mode === 'creative') {

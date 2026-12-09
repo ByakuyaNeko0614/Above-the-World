@@ -1,7 +1,8 @@
 // 主選單、世界清單存讀（經 storage.js）、匯入匯出與設定 UI 綁定。
 import { DEFAULT_HOTBAR } from './blocks.js';
 import { isValidEntryId } from './items.js';
-import { seedOf } from './noise.js';
+import { seedOf, generateRandomSeed } from './noise.js';
+import { GAME_MODES } from './state.js';
 import { saveSettings } from './settings.js';
 import { serialize, deserialize, summaryOf } from './save.js';
 import { createInventory, normalizeInventory, normalizeSlot } from './inventory.js';
@@ -130,6 +131,8 @@ export function createMenu(state, settings, storage, callbacks) {
     state.keys.clear();
     state.mouseHeld = false;
     callbacks.resetMining();
+    const cmdOv = $('cmdOverlay');
+    if (cmdOv) cmdOv.hidden = true;
     autosave(false);
     renderWorlds();
     $('hud').hidden = true;
@@ -140,7 +143,8 @@ export function createMenu(state, settings, storage, callbacks) {
     seed.disabled = true;
     $('random').disabled = true;
     worldname.disabled = true;
-    modeSelect.disabled = true;
+    modeSelect.value = state.mode;
+    modeSelect.disabled = false;
   }
 
   async function loadSavedWorld(id) {
@@ -170,7 +174,7 @@ export function createMenu(state, settings, storage, callbacks) {
     }
 
     modeSelect.value = state.mode;
-    modeSelect.disabled = true;
+    modeSelect.disabled = false;
     seed.value = data.seedText || String(data.seed);
     worldname.value = data.name;
     seed.disabled = true;
@@ -206,7 +210,7 @@ export function createMenu(state, settings, storage, callbacks) {
       const sub = document.createElement('div');
       sub.className = 'world-sub';
       const dt = item.updated ? new Date(item.updated).toLocaleString(settings.language, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-      const mLabel = item.mode === 'survival' ? tr('modeSurvival') : tr('modeCreative');
+      const mLabel = item.mode === 'survival' ? tr('modeSurvival') : item.mode === 'spectator' ? tr('modeSpectator') : tr('modeCreative');
       sub.textContent = `${mLabel} · ${item.seedText || '-'} · ${dt}`;
       meta.append(title, sub);
 
@@ -302,10 +306,13 @@ export function createMenu(state, settings, storage, callbacks) {
 
   function bindMenuUI() {
     modeSelect.onchange = () => {
+      const next = GAME_MODES.includes(modeSelect.value) ? modeSelect.value : 'creative';
       if (!state.started) {
-        state.mode = modeSelect.value === 'survival' ? 'survival' : 'creative';
+        state.mode = next;
         callbacks.syncModeUI();
         callbacks.renderHotbar();
+      } else {
+        callbacks.setGameMode?.(next);
       }
     };
 
@@ -341,8 +348,10 @@ export function createMenu(state, settings, storage, callbacks) {
     play.onclick = () => {
       callbacks.unlockAudio();
       if (!state.started) {
+        if (!seed.value.trim()) seed.value = generateRandomSeed();
         if (state.world.seed !== seedOf(seed.value)) callbacks.resetWorld(seed.value);
-        state.mode = modeSelect.value === 'survival' ? 'survival' : 'creative';
+        state.mode = GAME_MODES.includes(modeSelect.value) ? modeSelect.value : 'creative';
+        if (state.mode === 'spectator') state.player.flying = true;
         const idx = storage.readIndex();
         state.currentWorldId = `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
         state.currentWorldName = worldname.value.trim() || tr('defaultWorldName', { n: idx.length + 1 });
@@ -382,7 +391,7 @@ export function createMenu(state, settings, storage, callbacks) {
     };
 
     $('random').onclick = () => {
-      seed.value = 'horizon-' + Math.random().toString(36).slice(2, 9);
+      seed.value = generateRandomSeed();
       callbacks.resetWorld(seed.value);
     };
     seed.addEventListener('change', () => {

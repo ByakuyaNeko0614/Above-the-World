@@ -8,7 +8,9 @@ import { WeatherSystem } from './weather.js';
 import { buildAtlases } from './textures.js';
 import { CUSTOM_PACK_KEY, resolvePack, validateCustomPack, exportPackTemplate } from './pack.js';
 import { ray, fallDamage, stepPhysiology, blockCollisionBox } from './physics.js';
-import { loadSettings } from './settings.js';
+import { generateRandomSeed } from './noise.js';
+import { loadSettings, saveSettings } from './settings.js';
+import { executeCommand } from './commands.js';
 import { createWorldStorage } from './storage.js';
 import { miningSpeed, computeArmorStats } from './items.js';
 import { CRAFTING_RECIPES } from './crafting.js';
@@ -48,6 +50,7 @@ export function start(factory) {
 
   const settings = loadSettings();
   const storage = createWorldStorage();
+  if (!seed.value.trim()) seed.value = generateRandomSeed();
   const state = createGameState(settings, seed.value, modeSelect.value);
   state.lastStat = performance.now();
   state.last = state.lastStat;
@@ -128,6 +131,29 @@ export function start(factory) {
       if (state.mode === 'survival' && slot && slot.id && slot.count > 0) {
         entities.spawnDrop(slot.id, slot.count, state.player.pos.x, state.player.pos.y + 0.6, state.player.pos.z, slot);
       }
+    },
+    executeCommand(raw) {
+      return executeCommand(raw, {
+        state,
+        world: state.world,
+        settings,
+        weather,
+        saveSettings,
+        hud,
+        setGameMode: actions.setGameMode,
+        travelToDimension: actions.travelToDimension,
+        triggerDeath: actions.triggerDeath,
+        updateTargets: workerPool.updateTargets,
+        resetMinimap: () => minimap.reset(),
+        renderHotbar: () => hud.renderHotbar(),
+        renderVitals: () => hud.renderVitals(),
+        syncModeUI: () => hud.syncModeUI(),
+        onOverflowDrop(slot) {
+          if (state.mode === 'survival' && slot && slot.id && slot.count > 0) {
+            entities.spawnDrop(slot.id, slot.count, state.player.pos.x, state.player.pos.y + 0.6, state.player.pos.z, slot);
+          }
+        },
+      });
     },
   });
 
@@ -216,6 +242,7 @@ export function start(factory) {
     renderHotbar: hud.renderHotbar,
     syncModeUI: hud.syncModeUI,
     renderWpModal: hud.renderWpModal,
+    setGameMode: actions.setGameMode,
     enterPlay(fp) { input.enterPlay(fp); },
     resetWorld: actions.resetWorld,
     applyLoadedWorld: actions.applyLoadedWorld,
@@ -241,6 +268,8 @@ export function start(factory) {
     closeInventory: hud.closeInventory,
     openWpDialog: hud.openWpDialog,
     closeWpDialog: hud.closeWpDialog,
+    openCommandPanel: hud.openCommandPanel,
+    closeCommandPanel: hud.closeCommandPanel,
     pause: menu.pause,
     autosave: menu.autosave,
     choose: hud.choose,
@@ -390,8 +419,14 @@ export function start(factory) {
       } else {
         state.acc += dt;
         while (state.acc >= 1 / 120) {
-          if (!glider.stepGlide(state.world, state.player, 1 / 120) && !glider.stepGrapple(state.world, state.player, 1 / 120)) {
-            state.player.step(state.world, 1 / 120, state.keys, { canSprint, pushVec, gravityScale: dimCfg.gravityScale });
+          if (state.mode === 'spectator' || (!glider.stepGlide(state.world, state.player, 1 / 120) && !glider.stepGrapple(state.world, state.player, 1 / 120))) {
+            state.player.step(state.world, 1 / 120, state.keys, {
+              canSprint,
+              pushVec,
+              gravityScale: dimCfg.gravityScale,
+              noclip: state.mode === 'spectator',
+              flySpeedMult: state.mode === 'spectator' ? (state.spectatorSpeed || 1) : 1,
+            });
           }
           if (state.mode === 'survival' && !state.dead) {
             const dmg = fallDamage(state.player.lastFallDist, featherLvl);
@@ -473,7 +508,8 @@ export function start(factory) {
       }
       const { passiveAcc: pAcc } = computeArmorStats(state.equipment);
       const magnetRadius = (pAcc.has('MagnetRing') || pAcc.has('magnet')) ? 4.4 : 1.10;
-      const picked = entities.step(state.world, dt, state.player.pos, state.mode === 'survival' ? state.inventory : null, {
+      const dropPlayerPos = state.mode === 'spectator' ? null : state.player.pos;
+      const picked = entities.step(state.world, dt, dropPlayerPos, state.mode === 'survival' ? state.inventory : null, {
         magnetRadius,
         flowVecFn: (w, wx, wy, wz) => fluid.flowVectorAt(w, wx, wy, wz),
         onFlareLand: (posAir) => {
@@ -520,7 +556,7 @@ export function start(factory) {
         state.stepDist = 0;
       }
       workerPool.updateTargets();
-      state.hit = ray(state.world, state.player.eye(), state.player.direction());
+      state.hit = state.mode === 'spectator' ? null : ray(state.world, state.player.eye(), state.player.direction());
 
       if (state.mode === 'survival' && !state.dead) {
         const heldSlot = state.inventory[state.selected - 1];

@@ -7,6 +7,7 @@ import { seedOf } from './noise.js';
 import { World } from './world.js';
 import { updateLightAround } from './lighting.js';
 import { Player, BODY, CROUCH_BODY, collides, overlaps, ray } from './physics.js';
+import { GAME_MODES } from './state.js';
 import { itemOf, isBlockId, canHarvest, damageTool } from './items.js';
 import { addItem, removeItem, consumeItems } from './inventory.js';
 import { unlockRecipesForItem } from './crafting.js';
@@ -45,6 +46,8 @@ export function createActions(state, settings, systems, callbacks) {
 
   function triggerDeath(reason) {
     cancelSleep();
+    const cmdOv = $('cmdOverlay');
+    if (cmdOv) cmdOv.hidden = true;
     state.dead = true;
     state.modalMode = 'dead';
     state.playing = false;
@@ -73,7 +76,34 @@ export function createActions(state, settings, systems, callbacks) {
     workerPool.broadcast({ type: 'edit', dim: state.world.activeDim, x: wx, y: wy, z: wz, b: bVal });
   }
 
+  function setGameMode(nextMode) {
+    if (!GAME_MODES.includes(nextMode)) return state.mode;
+    state.mode = nextMode;
+    if (nextMode === 'spectator') {
+      state.player.flying = true;
+      state.player.gliding = false;
+      state.player.crouching = false;
+      state.mouseHeld = false;
+      hud.resetMining();
+      glider.reset();
+      state.dead = false;
+      const dOv = $('deathOverlay');
+      if (dOv) dOv.hidden = true;
+    } else if (nextMode === 'survival') {
+      state.player.flying = false;
+    }
+    const modeSel = $('mode');
+    if (modeSel) modeSel.value = nextMode;
+    hud.syncModeUI();
+    hud.renderHotbar();
+    hud.renderVitals();
+    const mKey = nextMode === 'survival' ? 'modeSurvival' : nextMode === 'spectator' ? 'modeSpectator' : 'modeCreative';
+    hud.show(tr('modeChanged', { mode: tr(mKey) }));
+    return nextMode;
+  }
+
   function breakBlock(h) {
+    if (state.mode === 'spectator') return false;
     if (!blockOf(h.block).breakable) {
       hud.show(tr('unbreakable', { name: bName(h.block) }));
       return false;
@@ -203,6 +233,7 @@ export function createActions(state, settings, systems, callbacks) {
   }
 
   function placeBlock() {
+    if (state.mode === 'spectator') return false;
     const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
     const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
     const heldItem = heldId >= 1000 ? itemOf(heldId) : null;
@@ -466,7 +497,8 @@ export function createActions(state, settings, systems, callbacks) {
     state.dayCount = Math.max(0, Math.floor(data.dayCount ?? 0));
     state.nightVisionUntil = 0;
     state.featherFallUntil = 0;
-    state.mode = data.mode === 'survival' ? 'survival' : 'creative';
+    state.mode = GAME_MODES.includes(data.mode) ? data.mode : 'creative';
+    if (state.mode === 'spectator') state.player.flying = true;
     state.health = (data.health ?? 20) <= 0 ? 20 : (data.health ?? 20);
     state.hunger = data.hunger ?? 20;
     state.temperature = data.temperature ?? 50;
@@ -543,6 +575,7 @@ export function createActions(state, settings, systems, callbacks) {
   }
 
   return {
+    setGameMode,
     applyDamage,
     triggerDeath,
     cancelSleep,

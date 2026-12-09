@@ -12,7 +12,7 @@ import {
   applyAffix,
   computeArmorStats,
 } from '../src/items.js';
-import { createInventory, addItem, countItem } from '../src/inventory.js';
+import { createInventory, addItem, countItem, canStackMerge, applyDragDistribute } from '../src/inventory.js';
 import {
   RECIPE_CATEGORIES,
   CRAFTING_RECIPES,
@@ -145,5 +145,71 @@ test('Unit 4 配方擴展：anyLog/anyLeaf 群組配對、新礦石冶煉、星�
   assert.equal(canCraftAtStation(astralRec, null), false);
   assert.equal(canCraftAtStation(astralRec, 'artisan'), true);
   assert.equal(canCraftAtStation(CRAFTING_RECIPES.find(r => r.id === 'sea_soup'), 'cauldron'), true);
+});
+
+test('R1.2 canStackMerge 與 applyDragDistribute 拖曳分配（平分／單顆放置）', () => {
+  // 1) canStackMerge: blocks/items match; tools with dur or affixes are blocked
+  assert.equal(canStackMerge({ id: B.Stone, count: 10 }, { id: B.Stone, count: 5 }), true);
+  assert.equal(canStackMerge({ id: B.Stone, count: 10 }, { id: B.Dirt, count: 5 }), false);
+  assert.equal(canStackMerge({ id: B.Stone, count: 10 }, null), false);
+  assert.equal(
+    canStackMerge(
+      { id: 1020, count: 1, dur: 59, maxDur: 59 },
+      { id: 1020, count: 1, dur: 59, maxDur: 59 },
+    ),
+    false,
+    '具耐久度之工具不可合併堆疊',
+  );
+  assert.equal(
+    canStackMerge(
+      { id: B.Stone, count: 1, affixes: ['haste'] },
+      { id: B.Stone, count: 1 },
+    ),
+    false,
+    '具詞條物件不可合併堆疊',
+  );
+
+  // 2) applyDragDistribute('split'): even distribution + remainder + maxStack clamping
+  const splitTargets = [null, { id: B.Stone, count: 60 }, { id: B.Dirt, count: 3 }, null];
+  const heldSplit = { id: B.Stone, count: 10 };
+  const splitRes = applyDragDistribute(heldSplit, splitTargets, 'split');
+  // 3 eligible slots (indices 0, 1, 3): 10 / 3 = 3 each; slot 1 clamps at 64 (adds 4? or perSlot=3 -> 60+3=63, leftover 1; if clamped at 64, remainder >= 1)
+  const outSlots = splitRes.distributed || splitRes.slots || splitTargets;
+  const remCount = typeof splitRes.remainder === 'number'
+    ? splitRes.remainder
+    : (splitRes.remainder?.count ?? 0);
+  assert.equal(outSlots[0]?.id, B.Stone);
+  assert.equal(outSlots[0]?.count, 3);
+  assert.equal(outSlots[2]?.id, B.Dirt);
+  assert.equal(outSlots[2]?.count, 3, '不相容格子不可被覆寫');
+  assert.equal(outSlots[3]?.id, B.Stone);
+  assert.equal(outSlots[3]?.count, 3);
+  assert.ok(outSlots[1]?.count <= 64);
+  assert.equal(outSlots[0].count + (outSlots[1].count - 60) + outSlots[3].count + remCount, 10, '總數量必須守恆');
+
+  // Clamping at MAX_STACK (64)
+  const clampTargets = [{ id: B.Stone, count: 62 }, null];
+  const clampRes = applyDragDistribute({ id: B.Stone, count: 10 }, clampTargets, 'split');
+  const clampOut = clampRes.distributed || clampRes.slots || clampTargets;
+  const clampRem = typeof clampRes.remainder === 'number'
+    ? clampRes.remainder
+    : (clampRes.remainder?.count ?? 0);
+  assert.equal(clampOut[0].count, 64);
+  assert.equal(clampOut[1].count, 5);
+  assert.equal(clampRem, 3);
+
+  // 3) applyDragDistribute('single'): 1 per eligible slot until empty
+  const singleTargets = [null, { id: B.Dirt, count: 1 }, { id: B.Planks, count: 2 }, null, null];
+  const singleRes = applyDragDistribute({ id: B.Planks, count: 2 }, singleTargets, 'single');
+  const singleOut = singleRes.distributed || singleRes.slots || singleTargets;
+  const singleRem = typeof singleRes.remainder === 'number'
+    ? singleRes.remainder
+    : (singleRes.remainder?.count ?? 0);
+  assert.equal(singleOut[0]?.id, B.Planks);
+  assert.equal(singleOut[0]?.count, 1);
+  assert.equal(singleOut[1]?.id, B.Dirt);
+  assert.equal(singleOut[2]?.count, 3);
+  assert.equal(singleOut[3], null, '第 4 格時游標已耗盡不應再放置');
+  assert.equal(singleRem, 0);
 });
 

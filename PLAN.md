@@ -370,14 +370,14 @@ server/
 ### Phase 18.5 — 體驗修復、介面重製、專案更名與維度充實
 > **目標**：全面修正生存物理與操作互動體驗、支援三模式與指令面板、完成《Above the World》專案更名與主畫面重製，並充實異界維度地貌與合理化寶箱密度。
 - [x] **R1.1 生存水中上浮與躍出水面**（`physics.js`）：三點水體取樣（`feetBlk`/`bodyBlk`/`headBlk`）、強化水下沉降與上浮速度、接近水面或抵住岸邊 `1` 格平台時按 `Space` 穩定躍出水面登岸。
-- [ ] **R1.2 背包與合成台滑鼠拖曳操作**（`inventory.js`、`hud.js`、`style.css`）：實作浮動游標堆疊 `#cursorItem`、左鍵拖曳平均分配／右鍵拖曳單個投放、跨背包／合成格／儲物箱／窯爐拖放與雙擊彙整。
+- [x] **R1.2 背包與合成台滑鼠拖曳操作**（`inventory.js`、`hud.js`、`style.css`）：實作浮動游標堆疊 `#cursorItem`、左鍵拖曳平均分配／右鍵拖曳單個投放、跨背包／合成格／儲物箱／窯爐拖放與雙擊彙整。
 - [x] **R1.3 生存模式方塊破壞進度顯示**（`shaders.js`、`renderer.js`、`hud.js`、`style.css`、`game.js`）：實作 3D 表面 8 階破壞裂紋貼圖覆蓋（`mode == 7`）並強化準心進度環 `#mineRing` 視覺對比與完成脈衝。
 - [x] **R1.4 3D 迷你方塊實體掉落物**（`entities.js`、`actions.js`、`game.js`）：改為 6 面方向明暗迷你體素方塊與厚切道具板、彈跳一次後靜止、延長拾取冷卻至 `0.65s` 並收斂預設磁吸半徑至 `1.10` 格。
 - [x] **R1.5 跳過黑夜睡眠機制**（`mesh.js`、`physics.js`、`weather.js`、`actions.js`、`game.js`、`hud.js`、`index.html`、`style.css`、`i18n.js`）：為 `Bed` 補上木框床墊枕頭網格與 `[0,0,0,1,0.56,1]` 碰撞箱、日夜維度夜晚入睡淡入轉場、推進 `dayCount` 並同步清除清晨風暴（`forceClearMorning`）。
-- [ ] **R1.6 創造／生存／旁觀三模式切換**（`state.js`、`physics.js`、`actions.js`、`hud.js`、`menu.js`、`save.js`、`input.js`、`game.js`）：暫停選單開放模式切換、新增無碰撞 3D 飛行旁觀模式（`spectator`）與滾輪調速。
-- [ ] **R1.7 遊戲內指令面板**（`commands.js`、`hud.js`、`input.js`、`style.css`、`index.html`、`i18n.js`）：支援 `/` 與 `T` 開啟指令列、歷史紀錄與 Tab 補全，實作 `/gamemode`、`/tp`、`/time`、`/weather`、`/give`、`/difficulty`、`/spawnpoint`、`/dim`、`/heal`、`/kill`、`/seed`、`/locate`、`/summon`。
+- [x] **R1.6 創造／生存／旁觀三模式切換**（`state.js`、`physics.js`、`actions.js`、`hud.js`、`menu.js`、`save.js`、`input.js`、`game.js`）：暫停選單開放模式切換、新增無碰撞 3D 飛行旁觀模式（`spectator`）與滾輪調速。
+- [x] **R1.7 遊戲內指令面板**（`commands.js`、`hud.js`、`input.js`、`style.css`、`index.html`、`i18n.js`）：支援 `/` 與 `T` 開啟指令列、歷史紀錄與 Tab 補全，實作 `/gamemode`、`/tp`、`/time`、`/weather`、`/give`、`/difficulty`、`/spawnpoint`、`/dim`、`/heal`、`/kill`、`/seed`、`/locate`、`/summon`。
 - [x] **R1.8 玩家 AABB 碰撞箱行為改善**（`physics.js`、`actions.js`、`index.html`、`i18n.js`）：精確掃掠軸向碰撞（`resolveAxis`）、對角滑牆、平滑無微落踏階、`C` / `Left Ctrl` 蹲伏（高度 `1.45`、頭頂保留蹲姿）與純腳部防墜落保護（`hasGroundSupport`）。
-- [ ] **R1.9 載入網頁隨機種子碼**（`noise.js`、`index.html`、`menu.js`、`state.js`、`game.js`）：新增 `generateRandomSeed()` 取代寫死的 `horizon-08`，同時維持輸入固定種子的決定性地形。
+- [x] **R1.9 載入網頁隨機種子碼**（`noise.js`、`index.html`、`menu.js`、`state.js`、`game.js`）：新增 `generateRandomSeed()` 取代寫死的 `horizon-08`，同時維持輸入固定種子的決定性地形。
 - [ ] **R2.1 專案更名為《Above the World》**（`package.json`、設定／存檔鍵、`workerPool.js`、`build.mjs`、`serve.mjs`、文件與雙語字串）：全面更新標題與識別符，並對舊 `bth.*`／`bth_db`／`beyond-the-horizon-save` 提供無損自動遷移。
 - [ ] **R2.2 主畫面 UI 重製**（`index.html`、`style.css`、`menu.js`、`i18n.js`）：依 `ui-ux-pro-max` 與 `impeccable` 規範打造雙欄工作室介面、自訂 SVG 圖示與離線星象徽章，支援桌機與行動端響應式版面。
 - [ ] **R3.1 異界維度充實與寶箱生成減量**（`dimensions.js`、`structures.js`、`loot.js`）：以 `14×14` 區域網格取代高頻隨機寶箱（減量約 `85–90%`），並為雲穹浮界、熾核地淵與星淵裂境補入多元生態地貌、礦洞遺跡與地標建築。

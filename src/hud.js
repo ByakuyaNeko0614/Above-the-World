@@ -4,8 +4,9 @@ import { BLOCKS, blockTile } from './blocks.js';
 import { biomeAt } from './worldgen.js';
 import { DIMENSION_IDS, getDimension } from './dimensions.js';
 import { createIconFactory, createTooltipController } from './icons.js';
-import { ITEM_LIST, AFFIXES, itemOf } from './items.js';
-import { addItem, countItem, MAX_STACK } from './inventory.js';
+import { ITEM_LIST, AFFIXES, itemOf, entryMaxStack } from './items.js';
+import { addItem, countItem, MAX_STACK, canStackMerge, applyDragDistribute } from './inventory.js';
+import { getCommandSuggestions } from './commands.js';
 import {
   RECIPE_CATEGORIES,
   matchGrid,
@@ -40,6 +41,17 @@ const RING_C = 87.96;
 export function createHud(state, settings, callbacks) {
   let atlasCanvas = null;
   let kilnRefs = null;
+  let activeDrag = null;
+  let slotEls = new Map();
+  let craftOutBtnRef = null;
+  let craftGridSizeRef = 2;
+  let lastPtrX = 0;
+  let lastPtrY = 0;
+  let lastPickTime = 0;
+  let lastPickKey = '';
+  let cursorSig = '';
+  let cmdHistIdx = 0;
+  let cmdDraft = '';
   const icons = createIconFactory();
   const tooltip = createTooltipController();
 
@@ -98,7 +110,9 @@ export function createHud(state, settings, callbacks) {
   function choose(n) {
     state.selected = ((n - 1 + 9) % 9) + 1;
     Array.from($('hotbar').children).forEach((x, i) => x.classList.toggle('active', i + 1 === state.selected));
-    if (state.mode === 'survival') {
+    if (state.mode === 'spectator') {
+      $('selected').textContent = '';
+    } else if (state.mode === 'survival') {
       const s = state.inventory[state.selected - 1];
       $('selected').textContent = s ? `${bName(s.id)} × ${s.count}` : tr('emptyHand');
     } else {
@@ -161,9 +175,14 @@ export function createHud(state, settings, callbacks) {
 
   function syncModeUI() {
     state.survivalDifficulty = settings.survivalDifficulty;
-    $('modeTag').textContent = state.mode === 'survival' ? tr('modeSurvival') : tr('modeCreative');
-    $('hudMode').textContent = state.mode === 'survival' ? tr('hudSurvival') : tr('hudCreative');
-    $('vitals').hidden = state.mode !== 'survival';
+    const isSpec = state.mode === 'spectator';
+    const isSurv = state.mode === 'survival';
+    $('modeTag').textContent = isSurv ? tr('modeSurvival') : isSpec ? tr('modeSpectator') : tr('modeCreative');
+    $('hudMode').textContent = isSurv ? tr('hudSurvival') : isSpec ? tr('hudSpectator') : tr('hudCreative');
+    $('vitals').hidden = !isSurv;
+    $('hotbar').hidden = isSpec;
+    $('selected').hidden = isSpec;
+    if (isSpec) $('mineRing').hidden = true;
     callbacks.onSyncTouchCreative?.(state.mode === 'creative');
     renderVitals();
   }
@@ -175,6 +194,283 @@ export function createHud(state, settings, callbacks) {
     ring.hidden = true;
     ring.classList.remove('finishing');
     $('mineArc').setAttribute('stroke-dashoffset', String(RING_C));
+  }
+
+  function cloneSlotObj(s) {
+    if (!s) return null;
+    const out = { ...s };
+    if (Array.isArray(s.affixes)) out.affixes = [...s.affixes];
+    return out;
+  }
+
+  function renderCursorItem(cx = null, cy = null) {
+    if (typeof cx === 'number' && Number.isFinite(cx)) lastPtrX = cx;
+    if (typeof cy === 'number' && Number.isFinite(cy)) lastPtrY = cy;
+    const el = $('cursorItem');
+    if (!el) return;
+    const dlg = $('invDialog');
+    if (dlg?.open && el.parentElement !== dlg) dlg.append(el);
+    const cur = state.heldCursor;
+    if (!cur || state.modalMode !== 'inventory' || cur.count <= 0) {
+      el.hidden = true;
+      if (cursorSig !== '') {
+        el.innerHTML = '';
+        cursorSig = '';
+      }
+      return;
+    }
+    const sig = `${cur.id}:${cur.count}:${cur.dur ?? ''}`;
+    if (sig !== cursorSig) {
+      cursorSig = sig;
+      el.innerHTML = '';
+      el.append(makeIcon(cur.id, 30));
+      if (cur.count > 1 || (cur.id < 1000 && cur.count > 0)) {
+        const cnt = document.createElement('span');
+        cnt.className = 'cnt';
+        cnt.textContent = String(cur.count);
+        el.append(cnt);
+      }
+    }
+    el.hidden = false;
+    if (lastPtrX > 0 || lastPtrY > 0) {
+      el.style.left = `${lastPtrX}px`;
+      el.style.top = `${lastPtrY}px`;
+    }
+  }
+
+  function activeStationChest() {
+    const st = state.activeStation;
+    if (st?.kind !== 'chest') return null;
+    return ensureChestEntity(state.world.blockEntities, state.world.activeDim, st.x, st.y, st.z);
+  }
+
+  function activeStationKiln() {
+    const st = state.activeStation;
+    if (st?.kind !== 'kiln') return null;
+    return ensureKilnEntity(state.world.blockEntities, state.world.activeDim, st.x, st.y, st.z);
+  }
+
+  function getSlotRef(group, idx) {
+    if (group === 'inv') return state.inventory[Number(idx)] ?? null;
+    if (group === 'craft') return state.craftGrid[Number(idx)] ?? null;
+    if (group === 'equip') return state.equipment[idx] ?? null;
+    if (group === 'altar') return state.altarItem ?? null;
+    if (group === 'chest') return activeStationChest()?.slots?.[Number(idx)] ?? null;
+    if (group === 'kiln') {
+      const k = activeStationKiln();
+      return Number(idx) === 0 ? (k?.input ?? null) : (k?.fuel ?? null);
+    }
+    return null;
+  }
+
+  function setSlotRef(group, idx, val) {
+    const dim = state.world.activeDim;
+    const st = state.activeStation;
+    if (group === 'inv') state.inventory[Number(idx)] = val;
+    else if (group === 'craft') state.craftGrid[Number(idx)] = val;
+    else if (group === 'equip') state.equipment[idx] = val;
+    else if (group === 'altar') state.altarItem = val;
+    else if (group === 'chest') {
+      const ch = activeStationChest();
+      if (ch) {
+        ch.slots[Number(idx)] = val;
+        state.world.blockEntities.set(dim, st.x, st.y, st.z, ch);
+      }
+    } else if (group === 'kiln') {
+      const k = activeStationKiln();
+      if (k) {
+        if (Number(idx) === 0) k.input = val;
+        else k.fuel = val;
+        state.world.blockEntities.set(dim, st.x, st.y, st.z, k);
+      }
+    }
+  }
+
+  function canAcceptSlot(group, idx, item) {
+    if (!item) return false;
+    if (group === 'inv' || group === 'craft' || group === 'chest') return true;
+    if (group === 'kiln') return Number(idx) === 0 ? Boolean(SMELT_MAP[item.id]) : Boolean(FUEL_BURN[item.id]);
+    if (group === 'equip') {
+      const it = itemOf(item.id);
+      return Boolean(it && (it.armorSlot === idx || (it.accessorySlot && String(idx).startsWith('acc'))));
+    }
+    if (group === 'altar') {
+      const it = itemOf(item.id);
+      return Boolean(it && (it.cat === 'tool' || it.cat === 'weapon' || it.cat === 'armor'));
+    }
+    return false;
+  }
+
+  function updateSlotDomInPlace(group, idx, slotObj, highlight = false) {
+    const btn = slotEls.get(`${group}:${idx}`);
+    if (!btn) return;
+    btn.classList.toggle('drag-over', highlight);
+    btn.innerHTML = '';
+    if (slotObj) {
+      decorateSlot(btn, slotObj, group === 'inv' ? 26 : 22);
+    } else if (group === 'kiln') {
+      btn.textContent = Number(idx) === 0 ? (settings.language === 'en' ? 'Input' : '原料') : (settings.language === 'en' ? 'Fuel' : '燃料');
+    } else if (group === 'equip') {
+      const sp = document.createElement('span');
+      sp.className = 'equip-empty';
+      sp.textContent = btn.dataset.emptyLabel || String(idx);
+      btn.append(sp);
+    }
+    if (group === 'craft' && craftOutBtnRef) {
+      const sub = [];
+      for (let k = 0; k < craftGridSizeRef * craftGridSizeRef; k++) {
+        const key = `craft:${k}`;
+        if (activeDrag?.previewMap?.has(key)) sub.push(activeDrag.previewMap.get(key));
+        else sub.push(state.craftGrid[k] || null);
+      }
+      const m = matchGrid(sub, craftGridSizeRef, craftGridSizeRef === 3);
+      craftOutBtnRef.innerHTML = '';
+      if (m) decorateSlot(craftOutBtnRef, { id: m.out[0], count: m.out[1] }, 26);
+      else craftOutBtnRef.textContent = '→';
+    }
+  }
+
+  function shiftTransferSlot(group, idx) {
+    if (group === 'inv') return shiftTransferFromInv(Number(idx));
+    const src = getSlotRef(group, idx);
+    if (!src) return false;
+    const rem = addItem(state.inventory, src.id, src.count || 1, src);
+    if (rem === (src.count || 1)) {
+      show(tr('invFull'));
+      return false;
+    }
+    setSlotRef(group, idx, rem > 0 ? { ...src, count: rem } : null);
+    return true;
+  }
+
+  function craftFromGridOutput(shiftKey) {
+    const gSize = craftGridSizeRef;
+    const slice = [];
+    for (let i = 0; i < gSize * gSize; i++) slice.push(state.craftGrid[i] || null);
+    const matched = matchGrid(slice, gSize, gSize === 3);
+    if (!matched) return false;
+
+    if (shiftKey) {
+      let made = 0;
+      for (let k = 0; k < 64; k++) {
+        const curSlice = [];
+        for (let i = 0; i < gSize * gSize; i++) curSlice.push(state.craftGrid[i] || null);
+        const curMatch = matchGrid(curSlice, gSize, gSize === 3);
+        if (!curMatch || curMatch.id !== matched.id) break;
+        const sim = state.inventory.map(s => (s ? { ...s } : null));
+        if (addItem(sim, curMatch.out[0], curMatch.out[1]) !== 0) {
+          if (made === 0) show(tr('invFull'));
+          break;
+        }
+        addItem(state.inventory, curMatch.out[0], curMatch.out[1]);
+        for (let i = 0; i < gSize * gSize; i++) {
+          const cSlot = state.craftGrid[i];
+          if (!cSlot) continue;
+          cSlot.count--;
+          if (cSlot.count <= 0) state.craftGrid[i] = null;
+        }
+        made++;
+      }
+      return made > 0;
+    }
+
+    const outItem = { id: matched.out[0], count: matched.out[1] };
+    const maxS = entryMaxStack(outItem.id);
+    if (state.heldCursor) {
+      if (!canStackMerge(state.heldCursor, outItem) || state.heldCursor.count + outItem.count > maxS) return false;
+      state.heldCursor.count += outItem.count;
+    } else {
+      state.heldCursor = outItem;
+    }
+    for (let i = 0; i < gSize * gSize; i++) {
+      const cSlot = state.craftGrid[i];
+      if (!cSlot) continue;
+      cSlot.count--;
+      if (cSlot.count <= 0) state.craftGrid[i] = null;
+    }
+    return true;
+  }
+
+  function applySplitPreviewInPlace() {
+    if (!activeDrag || activeDrag.mode !== 'split') return;
+    const targetCopies = activeDrag.visited.map(v => cloneSlotObj(activeDrag.origSlots.get(v.key)));
+    const res = applyDragDistribute(cloneSlotObj(activeDrag.origHeld), targetCopies, 'split');
+    activeDrag.previewMap.clear();
+    for (let i = 0; i < activeDrag.visited.length; i++) {
+      const v = activeDrag.visited[i];
+      activeDrag.previewMap.set(v.key, res.slots[i]);
+      updateSlotDomInPlace(v.group, v.idx, res.slots[i], true);
+    }
+    state.heldCursor = res.remainder > 0 ? cloneSlotObj({ ...activeDrag.origHeld, count: res.remainder }) : null;
+    renderCursorItem();
+  }
+
+  function finishActiveDrag(commit = true) {
+    if (!activeDrag) return;
+    const drag = activeDrag;
+    activeDrag = null;
+    if (!commit) {
+      if (drag.mode === 'split') {
+        state.heldCursor = drag.origHeld;
+      }
+      renderCursorItem();
+      return;
+    }
+    if (drag.mode === 'split') {
+      if (drag.visited.length === 1) {
+        const { group, idx } = drag.visited[0];
+        state.heldCursor = drag.origHeld;
+        const dst = getSlotRef(group, idx);
+        if (canAcceptSlot(group, idx, state.heldCursor)) {
+          if (!dst) {
+            setSlotRef(group, idx, state.heldCursor);
+            state.heldCursor = null;
+          } else if (canStackMerge(state.heldCursor, dst)) {
+            const maxS = entryMaxStack(dst.id);
+            const mv = Math.min(state.heldCursor.count, maxS - dst.count);
+            if (mv > 0) {
+              dst.count += mv;
+              state.heldCursor.count -= mv;
+              if (state.heldCursor.count <= 0) state.heldCursor = null;
+            }
+          } else {
+            setSlotRef(group, idx, state.heldCursor);
+            state.heldCursor = dst;
+          }
+        }
+      } else {
+        const targetCopies = drag.visited.map(v => cloneSlotObj(drag.origSlots.get(v.key)));
+        const res = applyDragDistribute(cloneSlotObj(drag.origHeld), targetCopies, 'split');
+        for (let i = 0; i < drag.visited.length; i++) {
+          const v = drag.visited[i];
+          setSlotRef(v.group, v.idx, res.slots[i]);
+        }
+        state.heldCursor = res.remainder > 0 ? cloneSlotObj({ ...drag.origHeld, count: res.remainder }) : null;
+      }
+    } else if (drag.mode === 'single') {
+      if (state.heldCursor && state.heldCursor.count <= 0) state.heldCursor = null;
+    }
+    renderCursorItem();
+    renderHotbar();
+    renderInvModal();
+  }
+
+  function gatherMatchingToCursor() {
+    const cur = state.heldCursor;
+    if (!cur) return false;
+    const maxS = entryMaxStack(cur.id);
+    if (cur.count >= maxS) return false;
+    let moved = false;
+    for (let i = 0; i < state.inventory.length && cur.count < maxS; i++) {
+      const s = state.inventory[i];
+      if (!canStackMerge(cur, s)) continue;
+      const take = Math.min(s.count, maxS - cur.count);
+      cur.count += take;
+      s.count -= take;
+      if (s.count <= 0) state.inventory[i] = null;
+      moved = true;
+    }
+    return moved;
   }
 
   function renderStationSection(body, st) {
@@ -196,61 +492,29 @@ export function createHud(state, settings, callbacks) {
       box.append(h, progWrap);
       const row = document.createElement('div');
       row.className = 'equip-row';
-      const mkBtn = (label, slot, onClick) => {
+      const mkBtn = (label, slot, group = null, idx = null) => {
         const b = document.createElement('button');
         b.className = 'inv-slot';
         b.style.width = '54px';
         b.title = label;
         b.dataset.sig = slot ? `${slot.id}:${slot.count}` : 'empty';
+        if (group !== null) {
+          b.dataset.slotGroup = group;
+          b.dataset.slotIdx = String(idx);
+          slotEls.set(`${group}:${idx}`, b);
+        }
         if (slot) decorateSlot(b, slot, 24);
         else b.textContent = label;
-        b.onclick = onClick;
         return b;
       };
       const inLbl = settings.language === 'en' ? 'Input' : '原料';
       const fuelLbl = settings.language === 'en' ? 'Fuel' : '燃料';
       const outLbl = settings.language === 'en' ? 'Output' : '產出';
-      const inBtn = mkBtn(inLbl, kiln.input, () => {
-        if (kiln.input) {
-          const rem = addItem(state.inventory, kiln.input.id, kiln.input.count, kiln.input);
-          if (rem === kiln.input.count) { show(tr('invFull')); return; }
-          if (rem > 0) { kiln.input.count = rem; show(tr('invFull')); }
-          else kiln.input = null;
-        } else if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx] && SMELT_MAP[state.inventory[state.invSwapIdx].id]) {
-          kiln.input = { id: state.inventory[state.invSwapIdx].id, count: state.inventory[state.invSwapIdx].count };
-          state.inventory[state.invSwapIdx] = null;
-          state.invSwapIdx = -1;
-        }
-        state.world.blockEntities.set(dim, st.x, st.y, st.z, kiln);
-        renderHotbar();
-        renderInvModal();
-      });
-      const fuelBtn = mkBtn(fuelLbl, kiln.fuel, () => {
-        if (kiln.fuel) {
-          const rem = addItem(state.inventory, kiln.fuel.id, kiln.fuel.count, kiln.fuel);
-          if (rem === kiln.fuel.count) { show(tr('invFull')); return; }
-          if (rem > 0) { kiln.fuel.count = rem; show(tr('invFull')); }
-          else kiln.fuel = null;
-        } else if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx] && FUEL_BURN[state.inventory[state.invSwapIdx].id]) {
-          kiln.fuel = { id: state.inventory[state.invSwapIdx].id, count: state.inventory[state.invSwapIdx].count };
-          state.inventory[state.invSwapIdx] = null;
-          state.invSwapIdx = -1;
-        }
-        state.world.blockEntities.set(dim, st.x, st.y, st.z, kiln);
-        renderHotbar();
-        renderInvModal();
-      });
-      const outBtnK = mkBtn(outLbl, kiln.output, () => {
-        if (kiln.output) {
-          const rem = addItem(state.inventory, kiln.output.id, kiln.output.count, kiln.output);
-          if (rem === kiln.output.count) { show(tr('invFull')); return; }
-          if (rem > 0) { kiln.output.count = rem; show(tr('invFull')); }
-          else kiln.output = null;
-          state.world.blockEntities.set(dim, st.x, st.y, st.z, kiln);
-          renderHotbar();
-          renderInvModal();
-        }
-      });
+      const inBtn = mkBtn(inLbl, kiln.input, 'kiln', 0);
+      const fuelBtn = mkBtn(fuelLbl, kiln.fuel, 'kiln', 1);
+      const outBtnK = mkBtn(outLbl, kiln.output, 'kilnOut', 0);
+      outBtnK.dataset.slotGroup = 'kilnOut';
+      outBtnK.dataset.slotIdx = '0';
       row.append(inBtn, fuelBtn, outBtnK);
       box.append(row);
       kilnRefs = { box, head: h, barFill: progFill, inBtn, fuelBtn, outBtn: outBtnK };
@@ -258,7 +522,23 @@ export function createHud(state, settings, callbacks) {
       const h = document.createElement('div');
       h.className = 'inv-sep';
       h.textContent = tr('altarTitle');
-      box.append(h);
+      const targetRow = document.createElement('div');
+      targetRow.className = 'equip-row';
+      const aBtn = document.createElement('button');
+      aBtn.className = 'inv-slot';
+      aBtn.style.width = '54px';
+      aBtn.dataset.slotGroup = 'altar';
+      aBtn.dataset.slotIdx = '0';
+      slotEls.set('altar:0', aBtn);
+      if (state.altarItem) decorateSlot(aBtn, state.altarItem, 26);
+      else {
+        const sp = document.createElement('span');
+        sp.className = 'equip-empty';
+        sp.textContent = settings.language === 'en' ? 'Gear' : '裝備';
+        aBtn.append(sp);
+      }
+      targetRow.append(aBtn);
+      box.append(h, targetRow);
       const list = document.createElement('div');
       list.className = 'craft-list';
       for (const af of Object.values(AFFIXES)) {
@@ -266,11 +546,14 @@ export function createHud(state, settings, callbacks) {
         b.className = 'craft-btn';
         const nm = settings.language === 'en' ? af.enName : af.name;
         b.textContent = `${nm} (${af.cost.map(([id, q]) => `${bName(id)}×${q}`).join('+')})`;
-        b.disabled = state.invSwapIdx < 0 || !state.inventory[state.invSwapIdx];
+        b.disabled = !state.altarItem;
         b.onclick = () => {
-          const res = infuseToolWithAffix(state.inventory, state.invSwapIdx, af.id);
+          if (!state.altarItem) return;
+          const tmp = [state.altarItem, ...state.inventory];
+          const res = infuseToolWithAffix(tmp, 0, af.id);
           if (res.ok) {
-            state.invSwapIdx = -1;
+            state.altarItem = tmp[0];
+            for (let i = 0; i < state.inventory.length; i++) state.inventory[i] = tmp[i + 1];
             renderHotbar();
             renderInvModal();
             show(nm);
@@ -377,19 +660,10 @@ export function createHud(state, settings, callbacks) {
         const s = chest.slots[i];
         const btn = document.createElement('button');
         btn.className = 'inv-slot';
+        btn.dataset.slotGroup = 'chest';
+        btn.dataset.slotIdx = String(i);
+        slotEls.set(`chest:${i}`, btn);
         if (s) decorateSlot(btn, s, 22);
-        btn.onclick = () => {
-          if (s && quickTransferSlot(chest.slots, i, state.inventory)) {
-            state.world.blockEntities.set(dim, st.x, st.y, st.z, chest);
-            renderHotbar();
-            renderInvModal();
-          } else if (!s && state.invSwapIdx >= 0 && quickTransferSlot(state.inventory, state.invSwapIdx, chest.slots)) {
-            state.invSwapIdx = -1;
-            state.world.blockEntities.set(dim, st.x, st.y, st.z, chest);
-            renderHotbar();
-            renderInvModal();
-          }
-        };
         grid.append(btn);
       }
       box.append(grid);
@@ -566,6 +840,8 @@ export function createHud(state, settings, callbacks) {
     const prevList = body.querySelector('[data-role="recipe-list"]');
     const savedScroll = prevList ? prevList.scrollTop : (state._recipeScrollTop || 0);
     kilnRefs = null;
+    slotEls.clear();
+    craftOutBtnRef = null;
 
     body.innerHTML = '';
 
@@ -665,6 +941,7 @@ export function createHud(state, settings, callbacks) {
 
     // 1. 自由合成格（隨身 2×2 / 手藝台 3×3）與結果預覽 + 清空合成格
     const gSize = state.activeStation?.kind === 'artisan' ? 3 : 2;
+    craftGridSizeRef = gSize;
     const bench = document.createElement('div');
     bench.className = 'craft-bench';
     const cGrid = document.createElement('div');
@@ -678,66 +955,10 @@ export function createHud(state, settings, callbacks) {
         const slot = state.craftGrid[gIdx];
         const cellBtn = document.createElement('button');
         cellBtn.className = 'inv-slot';
+        cellBtn.dataset.slotGroup = 'craft';
+        cellBtn.dataset.slotIdx = String(gIdx);
+        slotEls.set(`craft:${gIdx}`, cellBtn);
         if (slot) decorateSlot(cellBtn, slot, 22);
-        cellBtn.onclick = () => {
-          if (slot) {
-            const rem = addItem(state.inventory, slot.id, slot.count || 1, slot);
-            if (rem > 0) {
-              slot.count = rem;
-              show(tr('invFull'));
-              return;
-            }
-            state.craftGrid[gIdx] = null;
-          } else if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx]) {
-            const src = state.inventory[state.invSwapIdx];
-            const taken = { ...src, count: 1 };
-            if (Array.isArray(src.affixes)) taken.affixes = [...src.affixes];
-            state.craftGrid[gIdx] = taken;
-            src.count--;
-            if (src.count <= 0) {
-              state.inventory[state.invSwapIdx] = null;
-              state.invSwapIdx = -1;
-            }
-          }
-          renderHotbar();
-          renderInvModal();
-        };
-        cellBtn.addEventListener('contextmenu', (e) => {
-          e.preventDefault();
-          if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx]) {
-            const src = state.inventory[state.invSwapIdx];
-            const cur = state.craftGrid[gIdx];
-            if (!cur) {
-              const taken = { ...src, count: 1 };
-              if (Array.isArray(src.affixes)) taken.affixes = [...src.affixes];
-              state.craftGrid[gIdx] = taken;
-              src.count--;
-            } else if (cur.id === src.id && !(src.affixes?.length) && !(cur.affixes?.length) && cur.count < MAX_STACK) {
-              cur.count++;
-              src.count--;
-            } else {
-              return;
-            }
-            if (src.count <= 0) {
-              state.inventory[state.invSwapIdx] = null;
-              state.invSwapIdx = -1;
-            }
-          } else if (slot && slot.count > 1) {
-            const mv = Math.floor(slot.count / 2);
-            const rem = addItem(state.inventory, slot.id, mv, slot);
-            const moved = mv - rem;
-            if (moved <= 0) { show(tr('invFull')); return; }
-            slot.count -= moved;
-          } else if (slot) {
-            const rem = addItem(state.inventory, slot.id, slot.count || 1, slot);
-            if (rem > 0) { show(tr('invFull')); return; }
-            state.craftGrid[gIdx] = null;
-          } else {
-            return;
-          }
-          renderHotbar();
-          renderInvModal();
-        });
         cGrid.append(cellBtn);
       }
     }
@@ -746,38 +967,11 @@ export function createHud(state, settings, callbacks) {
     const outBtn = document.createElement('button');
     outBtn.className = 'inv-slot pick';
     outBtn.style.width = '50px';
-    if (matched) {
-      decorateSlot(outBtn, { id: matched.out[0], count: matched.out[1] }, 26);
-      outBtn.onclick = (e) => {
-        const maxCraft = e.shiftKey ? 64 : 1;
-        let made = 0;
-        for (let k = 0; k < maxCraft; k++) {
-          const curSlice = [];
-          for (let i = 0; i < gSize * gSize; i++) curSlice.push(state.craftGrid[i] || null);
-          const curMatch = matchGrid(curSlice, gSize, gSize === 3);
-          if (!curMatch || curMatch.id !== matched.id) break;
-          const sim = state.inventory.map(s => (s ? { ...s } : null));
-          if (addItem(sim, curMatch.out[0], curMatch.out[1]) !== 0) {
-            if (made === 0) show(tr('invFull'));
-            break;
-          }
-          addItem(state.inventory, curMatch.out[0], curMatch.out[1]);
-          for (let i = 0; i < gSize * gSize; i++) {
-            const cSlot = state.craftGrid[i];
-            if (!cSlot) continue;
-            cSlot.count--;
-            if (cSlot.count <= 0) state.craftGrid[i] = null;
-          }
-          made++;
-        }
-        if (made > 0) {
-          renderHotbar();
-          renderInvModal();
-        }
-      };
-    } else {
-      outBtn.textContent = '→';
-    }
+    outBtn.dataset.slotGroup = 'craftOut';
+    outBtn.dataset.slotIdx = '0';
+    craftOutBtnRef = outBtn;
+    if (matched) decorateSlot(outBtn, { id: matched.out[0], count: matched.out[1] }, 26);
+    else outBtn.textContent = '→';
     const clearBtn = document.createElement('button');
     clearBtn.className = 'mini';
     clearBtn.textContent = tr('clearGridBtn');
@@ -790,10 +984,10 @@ export function createHud(state, settings, callbacks) {
     bench.append(cGrid, outBtn, clearBtn);
     leftCol.append(bench);
 
-    // 2. 背包 36 格（支援點擊交換、Shift+Click 快速轉移、右鍵半組拆分）
+    // 2. 背包 36 格（支援點擊交換、拖曳平分／單放、Shift+Click 快速轉移、右鍵半組拆分）
     const tip = document.createElement('div');
     tip.className = 'inv-sep';
-    tip.textContent = state.invSwapIdx >= 0 ? tr('invSwapTip') : tr('invTip');
+    tip.textContent = state.heldCursor ? tr('invSwapTip') : tr('invTip');
     leftCol.append(tip);
 
     const grid = document.createElement('div');
@@ -803,45 +997,11 @@ export function createHud(state, settings, callbacks) {
       const btn = document.createElement('button');
       btn.className = 'inv-slot';
       if (i < 9) btn.classList.add('hot');
-      if (state.invSwapIdx === i) btn.classList.add('pick');
+      btn.dataset.slotGroup = 'inv';
+      btn.dataset.slotIdx = String(i);
+      slotEls.set(`inv:${i}`, btn);
       btn.setAttribute('aria-label', s ? `${bName(s.id)} × ${s.count}` : tr('emptySlot'));
       if (s) decorateSlot(btn, s, 26);
-      btn.onclick = (e) => {
-        if (e.shiftKey && state.inventory[i]) {
-          if (shiftTransferFromInv(i)) {
-            state.invSwapIdx = -1;
-            renderHotbar();
-            renderInvModal();
-          }
-          return;
-        }
-        if (state.invSwapIdx < 0) {
-          if (state.inventory[i]) state.invSwapIdx = i;
-        } else if (state.invSwapIdx === i) {
-          state.invSwapIdx = -1;
-        } else {
-          const aSlot = state.inventory[state.invSwapIdx], bSlot = state.inventory[i];
-          if (aSlot && bSlot && aSlot.id === bSlot.id && !(aSlot.affixes?.length) && !(bSlot.affixes?.length) && bSlot.count < MAX_STACK) {
-            const mv = Math.min(aSlot.count, MAX_STACK - bSlot.count);
-            bSlot.count += mv;
-            aSlot.count -= mv;
-            if (aSlot.count <= 0) state.inventory[state.invSwapIdx] = null;
-          } else {
-            state.inventory[state.invSwapIdx] = bSlot;
-            state.inventory[i] = aSlot;
-          }
-          state.invSwapIdx = -1;
-        }
-        renderHotbar();
-        renderInvModal();
-      };
-      btn.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-        if (splitInvSlot(i)) {
-          renderHotbar();
-          renderInvModal();
-        }
-      });
       grid.append(btn);
     }
     leftCol.append(grid);
@@ -862,6 +1022,10 @@ export function createHud(state, settings, callbacks) {
       const b = document.createElement('button');
       b.className = 'inv-slot';
       b.style.width = '48px';
+      b.dataset.slotGroup = 'equip';
+      b.dataset.slotIdx = keyName;
+      b.dataset.emptyLabel = EQUIP_NAMES[keyName];
+      slotEls.set(`equip:${keyName}`, b);
       b.setAttribute('aria-label', slot ? bName(slot.id) : EQUIP_NAMES[keyName]);
       if (slot) decorateSlot(b, slot, 26);
       else {
@@ -870,32 +1034,10 @@ export function createHud(state, settings, callbacks) {
         sp.textContent = EQUIP_NAMES[keyName];
         b.append(sp);
       }
-      b.onclick = () => {
-        const pick = state.invSwapIdx >= 0 ? state.inventory[state.invSwapIdx] : null;
-        if (pick) {
-          const it = itemOf(pick.id);
-          const match = (it?.armorSlot === keyName) || (it?.accessorySlot && keyName.startsWith('acc'));
-          if (match) {
-            state.inventory[state.invSwapIdx] = slot;
-            state.equipment[keyName] = pick;
-            state.invSwapIdx = -1;
-            renderHotbar();
-            renderInvModal();
-          }
-        } else if (slot) {
-          const rem = addItem(state.inventory, slot.id, 1, slot);
-          if (rem === 0) {
-            state.equipment[keyName] = null;
-            renderHotbar();
-            renderInvModal();
-          } else {
-            show(tr('invFull'));
-          }
-        }
-      };
       eqRow.append(b);
     }
     leftCol.append(eqRow);
+    renderCursorItem();
 
     // 4. 右欄：完整可捲動藍圖配方書（7 頁籤 + 工作站標籤 + 搜尋 + 投入窯爐 / ×1 / ×5 / Max）
     const rHead = document.createElement('div');
@@ -1086,7 +1228,7 @@ export function createHud(state, settings, callbacks) {
   }
 
   function openInventory(station = null) {
-    if (!state.playing || state.dead) return;
+    if (!state.playing || state.dead || state.mode === 'spectator') return;
     state.activeStation = station;
     state.modalMode = 'inventory';
     state.playing = false;
@@ -1094,16 +1236,32 @@ export function createHud(state, settings, callbacks) {
     state.mouseHeld = false;
     resetMining();
     state.invSwapIdx = -1;
+    state.heldCursor = null;
+    activeDrag = null;
     renderInvModal();
     if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
     callbacks.openDialog($('invDialog'));
+    renderCursorItem();
   }
 
   function closeInventory(resume = true) {
     tooltip.hide();
+    finishActiveDrag(false);
+    if (state.heldCursor) {
+      const rem = addItem(state.inventory, state.heldCursor.id, state.heldCursor.count || 1, state.heldCursor);
+      if (rem > 0) callbacks.onOverflowDrop?.({ ...state.heldCursor, count: rem });
+      state.heldCursor = null;
+    }
+    if (state.altarItem) {
+      const rem = addItem(state.inventory, state.altarItem.id, state.altarItem.count || 1, state.altarItem);
+      if (rem > 0) callbacks.onOverflowDrop?.({ ...state.altarItem, count: rem });
+      state.altarItem = null;
+    }
+    renderCursorItem();
     // 關閉時把未製作的合成格物品還回背包，滿格則掉落於玩家腳邊
     returnCraftGridToInv();
     kilnRefs = null;
+    slotEls.clear();
     state.activeStation = null;
     state.modalMode = null;
     if ($('invDialog').open) $('invDialog').close();
@@ -1115,6 +1273,349 @@ export function createHud(state, settings, callbacks) {
     e.preventDefault();
     closeInventory(true);
   });
+  $('invDialog').addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+  });
+
+  $('invDialog').addEventListener('pointerdown', (e) => {
+    if (state.modalMode !== 'inventory') return;
+    lastPtrX = e.clientX;
+    lastPtrY = e.clientY;
+    const btn = e.target.closest('[data-slot-group][data-slot-idx]');
+    if (!btn) {
+      if (state.heldCursor && !e.target.closest('#invBody, .inv-head')) {
+        e.preventDefault();
+        if (e.button === 0) {
+          callbacks.onOverflowDrop?.(state.heldCursor);
+          state.heldCursor = null;
+        } else if (e.button === 2) {
+          callbacks.onOverflowDrop?.({ ...cloneSlotObj(state.heldCursor), count: 1 });
+          state.heldCursor.count -= 1;
+          if (state.heldCursor.count <= 0) state.heldCursor = null;
+        }
+        renderCursorItem();
+        renderHotbar();
+      }
+      return;
+    }
+    if (e.button !== 0 && e.button !== 2) return;
+    e.preventDefault();
+    tooltip.hide();
+
+    const group = btn.dataset.slotGroup;
+    const rawIdx = btn.dataset.slotIdx;
+    const idx = group === 'equip' ? rawIdx : Number(rawIdx);
+    const key = `${group}:${idx}`;
+
+    if (group === 'craftOut') {
+      if (e.button === 0 && craftFromGridOutput(e.shiftKey)) {
+        renderCursorItem(e.clientX, e.clientY);
+        renderHotbar();
+        renderInvModal();
+      }
+      return;
+    }
+
+    if (group === 'kilnOut') {
+      const k = activeStationKiln();
+      if (!k?.output) return;
+      if (e.shiftKey) {
+        const rem = addItem(state.inventory, k.output.id, k.output.count, k.output);
+        if (rem === k.output.count) { show(tr('invFull')); return; }
+        k.output = rem > 0 ? { ...k.output, count: rem } : null;
+      } else if (!state.heldCursor) {
+        state.heldCursor = k.output;
+        k.output = null;
+      } else if (canStackMerge(state.heldCursor, k.output)) {
+        const maxS = entryMaxStack(k.output.id);
+        const mv = Math.min(k.output.count, maxS - state.heldCursor.count);
+        if (mv > 0) {
+          state.heldCursor.count += mv;
+          k.output.count -= mv;
+          if (k.output.count <= 0) k.output = null;
+        }
+      }
+      state.world.blockEntities.set(state.world.activeDim, state.activeStation.x, state.activeStation.y, state.activeStation.z, k);
+      renderCursorItem(e.clientX, e.clientY);
+      renderHotbar();
+      renderInvModal();
+      return;
+    }
+
+    if (e.button === 0 && e.shiftKey) {
+      if (shiftTransferSlot(group, idx)) {
+        renderHotbar();
+        renderInvModal();
+      }
+      return;
+    }
+
+    const nowMs = performance.now();
+    if (e.button === 0 && state.heldCursor && lastPickKey === key && nowMs - lastPickTime < 320) {
+      lastPickTime = 0;
+      gatherMatchingToCursor();
+      renderCursorItem(e.clientX, e.clientY);
+      renderHotbar();
+      renderInvModal();
+      return;
+    }
+
+    if (!state.heldCursor) {
+      const slot = getSlotRef(group, idx);
+      if (!slot) return;
+      if (e.button === 0) {
+        state.heldCursor = cloneSlotObj(slot);
+        setSlotRef(group, idx, null);
+        lastPickTime = nowMs;
+        lastPickKey = key;
+      } else if (e.button === 2) {
+        const take = Math.ceil(slot.count / 2);
+        const left = slot.count - take;
+        state.heldCursor = cloneSlotObj({ ...slot, count: take });
+        setSlotRef(group, idx, left > 0 ? cloneSlotObj({ ...slot, count: left }) : null);
+      }
+      renderCursorItem(e.clientX, e.clientY);
+      renderHotbar();
+      renderInvModal();
+      return;
+    }
+
+    if (group === 'equip' || group === 'altar') {
+      if (e.button === 0 && canAcceptSlot(group, idx, state.heldCursor)) {
+        const prev = getSlotRef(group, idx);
+        setSlotRef(group, idx, state.heldCursor);
+        state.heldCursor = prev;
+        renderCursorItem(e.clientX, e.clientY);
+        renderHotbar();
+        renderInvModal();
+      }
+      return;
+    }
+
+    if (e.button === 0) {
+      activeDrag = {
+        mode: 'split',
+        button: 0,
+        visited: [{ group, idx, key }],
+        visitedSet: new Set([key]),
+        origHeld: cloneSlotObj(state.heldCursor),
+        origSlots: new Map([[key, cloneSlotObj(getSlotRef(group, idx))]]),
+        previewMap: new Map(),
+      };
+    } else if (e.button === 2) {
+      activeDrag = {
+        mode: 'single',
+        button: 2,
+        visited: [],
+        visitedSet: new Set(),
+      };
+      if (canAcceptSlot(group, idx, state.heldCursor)) {
+        const cur = getSlotRef(group, idx);
+        const maxS = entryMaxStack(state.heldCursor.id);
+        if (!cur || (canStackMerge(state.heldCursor, cur) && cur.count < maxS)) {
+          if (!cur) setSlotRef(group, idx, cloneSlotObj({ ...state.heldCursor, count: 1 }));
+          else { cur.count += 1; setSlotRef(group, idx, cur); }
+          state.heldCursor.count -= 1;
+          if (state.heldCursor.count <= 0) state.heldCursor = null;
+          activeDrag.visitedSet.add(key);
+          updateSlotDomInPlace(group, idx, getSlotRef(group, idx), true);
+          renderCursorItem(e.clientX, e.clientY);
+        }
+      }
+    }
+  });
+
+  addEventListener('pointermove', (e) => {
+    if (state.modalMode !== 'inventory') return;
+    lastPtrX = e.clientX;
+    lastPtrY = e.clientY;
+    if (state.heldCursor) renderCursorItem(e.clientX, e.clientY);
+    if (!activeDrag) return;
+    const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-slot-group][data-slot-idx]');
+    if (!hit) return;
+    const group = hit.dataset.slotGroup;
+    if (group !== 'inv' && group !== 'craft' && group !== 'chest' && group !== 'kiln') return;
+    const idx = Number(hit.dataset.slotIdx);
+    const key = `${group}:${idx}`;
+    if (activeDrag.visitedSet.has(key)) return;
+
+    if (activeDrag.mode === 'split') {
+      if (!canAcceptSlot(group, idx, activeDrag.origHeld)) return;
+      const cur = getSlotRef(group, idx);
+      const maxS = entryMaxStack(activeDrag.origHeld.id);
+      if (cur && (!canStackMerge(activeDrag.origHeld, cur) || cur.count >= maxS)) return;
+      activeDrag.visitedSet.add(key);
+      activeDrag.visited.push({ group, idx, key });
+      activeDrag.origSlots.set(key, cloneSlotObj(cur));
+      applySplitPreviewInPlace();
+    } else if (activeDrag.mode === 'single') {
+      if (!state.heldCursor || state.heldCursor.count <= 0) return;
+      if (!canAcceptSlot(group, idx, state.heldCursor)) return;
+      const cur = getSlotRef(group, idx);
+      const maxS = entryMaxStack(state.heldCursor.id);
+      if (cur && (!canStackMerge(state.heldCursor, cur) || cur.count >= maxS)) return;
+      if (!cur) setSlotRef(group, idx, cloneSlotObj({ ...state.heldCursor, count: 1 }));
+      else { cur.count += 1; setSlotRef(group, idx, cur); }
+      state.heldCursor.count -= 1;
+      if (state.heldCursor.count <= 0) state.heldCursor = null;
+      activeDrag.visitedSet.add(key);
+      updateSlotDomInPlace(group, idx, getSlotRef(group, idx), true);
+      renderCursorItem(e.clientX, e.clientY);
+    }
+  });
+
+  addEventListener('pointerup', () => {
+    if (activeDrag) finishActiveDrag(true);
+  });
+  addEventListener('pointercancel', () => {
+    if (activeDrag) finishActiveDrag(false);
+  });
+
+  function renderCommandSuggestions() {
+    const box = $('cmdSuggest');
+    const inp = $('cmdInput');
+    if (!box || !inp) return;
+    const val = inp.value;
+    if (!val.startsWith('/')) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    const list = getCommandSuggestions(val, {});
+    box.innerHTML = '';
+    if (!list.length) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    for (const s of list.slice(0, 10)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cmd-chip';
+      b.textContent = s;
+      b.onclick = () => {
+        applyCommandSuggestion(s);
+        inp.focus();
+      };
+      box.append(b);
+    }
+  }
+
+  function applyCommandSuggestion(chosen) {
+    const inp = $('cmdInput');
+    if (!inp || !chosen) return;
+    const val = inp.value;
+    if (!/\s/.test(val)) {
+      inp.value = `${chosen} `;
+    } else {
+      const endsWithSpace = /\s$/.test(val);
+      if (endsWithSpace) {
+        inp.value = `${val}${chosen} `;
+      } else {
+        const parts = val.split(/\s+/);
+        parts[parts.length - 1] = chosen;
+        inp.value = `${parts.join(' ')} `;
+      }
+    }
+    renderCommandSuggestions();
+  }
+
+  function appendCmdLog(text, isOk = true) {
+    const log = $('cmdLog');
+    if (!log) return;
+    const line = document.createElement('div');
+    line.className = `cmd-entry ${isOk ? 'ok' : 'err'}`;
+    line.textContent = text;
+    log.append(line);
+    while (log.children.length > 40) log.firstChild.remove();
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function openCommandPanel(prefill = '') {
+    if (!state.playing || state.dead) return;
+    const ov = $('cmdOverlay');
+    const inp = $('cmdInput');
+    if (!ov || !inp) return;
+    state.modalMode = 'command';
+    state.playing = false;
+    state.keys.clear();
+    state.mouseHeld = false;
+    resetMining();
+    if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
+    ov.hidden = false;
+    inp.placeholder = tr('cmdPlaceholder');
+    inp.value = prefill;
+    cmdHistIdx = state.cmdHistory.length;
+    cmdDraft = prefill;
+    renderCommandSuggestions();
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  }
+
+  function closeCommandPanel(resume = true) {
+    const ov = $('cmdOverlay');
+    if (ov) ov.hidden = true;
+    state.modalMode = null;
+    if (resume && state.started && !state.dead) callbacks.enterPlay(true);
+  }
+
+  const cmdInp = $('cmdInput');
+  if (cmdInp) {
+    cmdInp.addEventListener('input', () => {
+      if (cmdHistIdx === state.cmdHistory.length) cmdDraft = cmdInp.value;
+      renderCommandSuggestions();
+    });
+    cmdInp.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeCommandPanel(true);
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const suggs = getCommandSuggestions(cmdInp.value, {});
+        if (suggs.length > 0) applyCommandSuggestion(suggs[0]);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!state.cmdHistory.length) return;
+        if (cmdHistIdx === state.cmdHistory.length) cmdDraft = cmdInp.value;
+        cmdHistIdx = Math.max(0, cmdHistIdx - 1);
+        cmdInp.value = state.cmdHistory[cmdHistIdx];
+        cmdInp.setSelectionRange(cmdInp.value.length, cmdInp.value.length);
+        renderCommandSuggestions();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (cmdHistIdx < state.cmdHistory.length - 1) {
+          cmdHistIdx++;
+          cmdInp.value = state.cmdHistory[cmdHistIdx];
+        } else {
+          cmdHistIdx = state.cmdHistory.length;
+          cmdInp.value = cmdDraft;
+        }
+        cmdInp.setSelectionRange(cmdInp.value.length, cmdInp.value.length);
+        renderCommandSuggestions();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const raw = cmdInp.value.trim();
+        if (!raw) {
+          closeCommandPanel(true);
+          return;
+        }
+        if (state.cmdHistory.at(-1) !== raw) {
+          state.cmdHistory.push(raw);
+          if (state.cmdHistory.length > 30) state.cmdHistory.shift();
+        }
+        const res = callbacks.executeCommand?.(raw);
+        if (res) {
+          appendCmdLog(`> ${raw}`, true);
+          appendCmdLog(res.message, res.ok);
+          show(res.message);
+        }
+        cmdInp.value = '';
+        cmdDraft = '';
+        cmdHistIdx = state.cmdHistory.length;
+        renderCommandSuggestions();
+      }
+    });
+  }
 
   function renderWpColors() {
     const box = $('wpColors');
@@ -1312,5 +1813,7 @@ export function createHud(state, settings, callbacks) {
     updateStats,
     updateCompassAndTarget,
     updateMineRing,
+    openCommandPanel,
+    closeCommandPanel,
   };
 }

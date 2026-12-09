@@ -127,6 +127,85 @@ export function canCraft(inv, recipe) {
   return addItem(copy, recipe.out[0], recipe.out[1]) === 0;
 }
 
+export function canStackMerge(a, b) {
+  return Boolean(
+    a &&
+    b &&
+    a.id === b.id &&
+    !(a.affixes?.length) &&
+    !(b.affixes?.length) &&
+    typeof a.dur !== 'number' &&
+    typeof b.dur !== 'number',
+  );
+}
+
+function cloneEntry(slot, count) {
+  const out = { id: slot.id, count };
+  if (typeof slot.maxDur === 'number') out.maxDur = slot.maxDur;
+  if (typeof slot.dur === 'number') out.dur = slot.dur;
+  if (Array.isArray(slot.affixes) && slot.affixes.length > 0) out.affixes = slot.affixes.slice(0, 3);
+  return out;
+}
+
+export function applyDragDistribute(held, targetSlots, mode = 'split') {
+  if (!held || !Number.isInteger(held.count) || held.count <= 0 || !Array.isArray(targetSlots)) {
+    return { distributed: targetSlots, slots: targetSlots, remainder: held?.count ?? 0, count: 0 };
+  }
+  const maxStack = entryMaxStack(held.id);
+  const eligible = [];
+  for (let i = 0; i < targetSlots.length; i++) {
+    const cur = targetSlots[i];
+    if (!cur) {
+      eligible.push(i);
+    } else if (canStackMerge(held, cur) && cur.count < maxStack) {
+      eligible.push(i);
+    }
+  }
+  if (eligible.length === 0) {
+    return { distributed: targetSlots, slots: targetSlots, remainder: held.count, count: 0 };
+  }
+
+  let distributedCount = 0;
+  if (mode === 'single') {
+    let rem = held.count;
+    for (const idx of eligible) {
+      if (rem <= 0) break;
+      const cur = targetSlots[idx];
+      if (!cur) {
+        targetSlots[idx] = cloneEntry(held, 1);
+      } else {
+        cur.count += 1;
+      }
+      rem -= 1;
+      distributedCount += 1;
+    }
+    return { distributed: targetSlots, slots: targetSlots, remainder: rem, count: distributedCount };
+  }
+
+  const perSlot = Math.floor(held.count / eligible.length);
+  if (perSlot <= 0) {
+    return { distributed: targetSlots, slots: targetSlots, remainder: held.count, count: 0 };
+  }
+  for (const idx of eligible) {
+    const cur = targetSlots[idx];
+    const space = cur ? (maxStack - cur.count) : maxStack;
+    const add = Math.min(perSlot, space);
+    if (add <= 0) continue;
+    if (!cur) {
+      targetSlots[idx] = cloneEntry(held, add);
+    } else {
+      cur.count += add;
+    }
+    distributedCount += add;
+  }
+  return {
+    distributed: targetSlots,
+    slots: targetSlots,
+    remainder: held.count - distributedCount,
+    count: distributedCount,
+  };
+}
+
 export function craft(inv, recipe) {
   if (!canCraft(inv, recipe)) return false;
   consumeItems(inv, recipe.cost);

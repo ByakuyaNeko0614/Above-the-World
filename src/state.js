@@ -1,15 +1,18 @@
 // 遊戲執行時期狀態容器與初始工廠（純邏輯，不碰 DOM）。
 import { SEA } from './constants.js';
 import { DEFAULT_HOTBAR } from './blocks.js';
-import { seedOf } from './noise.js';
+import { seedOf, generateRandomSeed } from './noise.js';
 import { World } from './world.js';
 import { Player } from './physics.js';
 import { createInventory } from './inventory.js';
 import { WAYPOINT_COLORS } from './waypoints.js';
 
-export function createGameState(settings, seedText = 'horizon-08', initialMode = 'creative') {
-  const world = new World(seedOf(seedText));
-  const mode = initialMode === 'survival' ? 'survival' : 'creative';
+export const GAME_MODES = Object.freeze(['creative', 'survival', 'spectator']);
+
+export function createGameState(settings, seedText = '', initialMode = 'creative') {
+  const effectiveSeed = typeof seedText === 'string' && seedText.trim() ? seedText.trim() : generateRandomSeed();
+  const world = new World(seedOf(effectiveSeed));
+  const mode = GAME_MODES.includes(initialMode) ? initialMode : 'creative';
   return {
     world,
     player: new Player(),
@@ -36,16 +39,20 @@ export function createGameState(settings, seedText = 'horizon-08', initialMode =
     lastCompassText: '',
     currentWorldId: null,
     currentWorldName: '',
-    currentSeedText: seedText,
+    currentSeedText: effectiveSeed,
     worldCreated: 0,
     worldTime: 0.14,
     dayCount: 0,
+    sleeping: 0,
     nightVisionUntil: 0,
     featherFallUntil: 0,
     mode,
+    spectatorSpeed: 1.0,
     inventory: createInventory(),
     equipment: { head: null, chest: null, legs: null, feet: null, acc1: null, acc2: null },
     craftGrid: [null, null, null, null, null, null, null, null, null],
+    heldCursor: null,
+    altarItem: null,
     discoveredRecipes: new Set(),
     activeStation: null,
     recipeCat: 'all',
@@ -70,6 +77,7 @@ export function createGameState(settings, seedText = 'horizon-08', initialMode =
     keys: new Set(),
     waypoints: [],
     wpColor: WAYPOINT_COLORS[0],
+    cmdHistory: [],
     stepDist: 0,
     wasInWater: false,
     wantScreenshot: false,

@@ -163,15 +163,31 @@ export class Player {
       right = Number(keys.has('KeyD')) - Number(keys.has('KeyA')),
       l = Math.hypot(forward, right) || 1;
 
+    const noclip = Boolean(envOpts?.noclip);
+    if (noclip) {
+      this.flying = true;
+      this.gliding = false;
+    }
+
     if (this.flying) {
       this.crouching = false;
-      const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 13 : 8.5) / l;
+      const mult = Number.isFinite(envOpts?.flySpeedMult) && envOpts.flySpeedMult > 0 ? envOpts.flySpeedMult : 1;
+      const baseSpeed = noclip
+        ? (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 18 : 10) * mult
+        : (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 13 : 8.5);
+      const speed = baseSpeed / l;
       const dx = (right * Math.cos(this.yaw) - forward * Math.sin(this.yaw)) * speed * dt,
         dz = (-right * Math.sin(this.yaw) - forward * Math.cos(this.yaw)) * speed * dt;
-      this.vy = (Number(keys.has('Space')) - Number(keys.has('KeyC'))) * 8;
-      this.move(w, 'x', dx, false, BODY, false);
-      this.move(w, 'z', dz, false, BODY, false);
-      this.move(w, 'y', this.vy * dt, false, BODY, false);
+      this.vy = (Number(keys.has('Space')) - Number(keys.has('KeyC') || keys.has('ControlLeft'))) * (noclip ? 10 * mult : 8);
+      if (noclip) {
+        this.pos.x += dx;
+        this.pos.z += dz;
+        this.pos.y += this.vy * dt;
+      } else {
+        this.move(w, 'x', dx, false, BODY, false);
+        this.move(w, 'z', dz, false, BODY, false);
+        this.move(w, 'y', this.vy * dt, false, BODY, false);
+      }
       this.grounded = false;
       this.fallStartY = null;
       return;
@@ -352,8 +368,12 @@ export class Player {
     return { pos: target, hit };
   }
 
-  move(w, axis, d, allowAutoStep = false, bodyH = BODY, ledgeSafe = false) {
+  move(w, axis, d, allowAutoStep = false, bodyH = BODY, ledgeSafe = false, noclip = false) {
     if (!d) return true;
+    if (noclip) {
+      this.pos[axis] += d;
+      return true;
+    }
     const old = this.pos[axis];
     const { pos: resolved, hit } = this.resolveAxis(w, axis, d, bodyH);
 

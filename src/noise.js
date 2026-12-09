@@ -1,4 +1,17 @@
 // 種子化雜湊與 2D / 3D 值雜訊、FBM 與山脊雜訊（純邏輯，不碰 DOM）。
+export function generateRandomSeed() {
+  let num = 0;
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const buf = new Uint32Array(2);
+    crypto.getRandomValues(buf);
+    num = (buf[0] ^ buf[1]) >>> 0;
+  } else {
+    num = Math.floor(Math.random() * 0x100000000) >>> 0;
+  }
+  const body = num.toString(36).padStart(6, '0').slice(0, 7);
+  return `atw-${body}`;
+}
+
 export function seedOf(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);

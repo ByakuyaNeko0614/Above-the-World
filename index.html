@@ -208,12 +208,26 @@ footer{margin:12px 0}
 #portalFlash{position:fixed;inset:0;pointer-events:none;z-index:40;background:radial-gradient(circle,#9af0ff88 0%,#263668cc 65%,#0a0c18 100%);opacity:0;transition:opacity .45s ease}
 #portalFlash.on{opacity:1}
 .dim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-top:8px}
+.inv-slot.drag-over{border-color:#86fae8;background:#244842}
+.cursor-item{position:fixed;z-index:10000;pointer-events:none;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:36px;height:36px}
+.cursor-item canvas{width:30px;height:30px;image-rendering:pixelated;filter:drop-shadow(1px 2px 3px rgba(0,0,0,0.85))}
+.cursor-item .cnt{position:absolute;bottom:0;right:2px;font:700 11px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
+.cmd-overlay{position:fixed;left:18px;right:18px;bottom:18px;max-width:740px;z-index:26;display:flex;flex-direction:column;gap:6px;background:rgba(12,24,23,0.92);border:1px solid rgba(186,218,196,0.28);border-radius:10px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,0.55)}
+.cmd-log{max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:4px;font:12px/1.45 ui-monospace,monospace;color:#e5efd8}
+.cmd-entry.err{color:#ffb3a2}
+.cmd-entry.ok{color:#d4e7b1}
+.cmd-suggest{display:flex;flex-wrap:wrap;gap:5px;max-height:76px;overflow:auto}
+.cmd-chip{font:11px/1.2 ui-monospace,monospace;padding:3px 7px;border-radius:5px;background:#172f2b;border:1px solid #9bb6a944;color:#d4e7b1;cursor:pointer}
+.cmd-chip:hover,.cmd-chip.active{background:#294e47;border-color:#d4e7b1}
+.cmd-row{display:flex;flex-direction:column;gap:5px}
+.cmd-input{font:13px/1.4 ui-monospace,monospace;padding:8px 10px}
+.cmd-hint{font-size:11px;color:#9ebcb2}
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div><div id="portalFlash" hidden></div>
 <div id="hud" hidden><div class="top"><div class="brand"><i></i><span>BEYOND THE HORIZON<small id="hudMode">無盡之境 · 自由創造</small></span></div><button id="pause" class="glass" aria-label="暫停遊戲" data-i18n="pauseBtn">Ⅱ 暫停</button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 隱藏 · B 地標</div></div><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 C 蹲伏　 SPACE 跳躍　 E 物品欄　 F 飛行(創造)　 左鍵破壞 / 右鍵放置</div></div></div>
-<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle" data-i18n="subtitle">無 盡 之 境</div><p id="heroDesc">越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span id="modeTag" class="tag">自由創造</span></div><div id="newFields"><label for="worldname"><span data-i18n="worldNameLabel">世界名稱</span> <small data-i18n="worldNameHint">留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="mode" data-i18n="modeLabel">遊戲模式</label><select id="mode"><option value="creative" selected data-i18n="modeCreativeOpt">自由創造（無限方塊與飛行）</option><option value="survival" data-i18n="modeSurvivalOpt">生存探索（採集、合成與生命）</option></select><label for="seed"><span data-i18n="seedLabel">世界種子</span> <small data-i18n="seedHint">相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="horizon-08" maxlength="80" autocomplete="off"><button id="random" title="隨機種子" aria-label="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden data-i18n="newWorldBtn">新世界</button><button id="settings" data-i18n="settingsBtn">設定</button><button id="help" data-i18n="helpBtn">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span data-i18n="myWorlds">我的世界</span><button id="importWorld" class="mini" data-i18n="importBtn">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v2.0</span></footer></div></main>
+<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle" data-i18n="subtitle">無 盡 之 境</div><p id="heroDesc">越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span id="modeTag" class="tag">自由創造</span></div><div id="newFields"><label for="worldname"><span data-i18n="worldNameLabel">世界名稱</span> <small data-i18n="worldNameHint">留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="mode" data-i18n="modeLabel">遊戲模式</label><select id="mode"><option value="creative" selected data-i18n="modeCreativeOpt">自由創造（無限方塊與飛行）</option><option value="survival" data-i18n="modeSurvivalOpt">生存探索（採集、合成與生命）</option><option value="spectator" data-i18n="modeSpectatorOpt">旁觀模式（穿牆飛行與自由觀察）</option></select><label for="seed"><span data-i18n="seedLabel">世界種子</span> <small data-i18n="seedHint">相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="" maxlength="80" autocomplete="off"><button id="random" title="隨機種子" aria-label="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden data-i18n="newWorldBtn">新世界</button><button id="settings" data-i18n="settingsBtn">設定</button><button id="help" data-i18n="helpBtn">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span data-i18n="myWorlds">我的世界</span><button id="importWorld" class="mini" data-i18n="importBtn">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v2.0</span></footer></div></main>
 <dialog id="settingsDialog"><h2 data-i18n="settingsTitle">遊戲與畫質設定</h2><p data-i18n="settingsDesc">為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius"><span data-i18n="radiusLabel">區塊半徑</span> <output id="radOut">4</output></label><input type="range" id="radius" min="1" max="8" step="1" value="4"><div class="scale"><span data-i18n="scaleMin">9 區塊</span><span data-i18n="scaleMax">289 區塊（高負載）</span></div><label for="fog" data-i18n="fogLabel">霧化距離</label><select id="fog"><option value="far" selected data-i18n="fogFar">遠距</option><option value="normal" data-i18n="fogNormal">標準</option><option value="off" data-i18n="fogOff">關閉</option></select><label for="shaderPreset" data-i18n="shaderPresetLabel">原創光影等級</label><select id="shaderPreset"><option value="low" data-i18n="presetLow">Low · 輕量體素光影</option><option value="medium" data-i18n="presetMed">Medium · 大氣天空與風格水體</option><option value="high" selected data-i18n="presetHigh">High · 太陽陰影與微風草木（預設）</option><option value="ultra" data-i18n="presetUltra">Ultra · Bloom 泛光與體積光束</option></select><label for="weatherMode" data-i18n="weatherLabel">天氣模式</label><select id="weatherMode"><option value="auto" selected data-i18n="weatherAuto">自動四季流轉</option><option value="clear" data-i18n="weatherClear">晴朗</option><option value="mist" data-i18n="weatherMist">晨昏山嵐</option><option value="rain" data-i18n="weatherRain">細雨</option><option value="storm" data-i18n="weatherStorm">雷暴</option><option value="snow" data-i18n="weatherSnow">飄雪</option><option value="sandstorm" data-i18n="weatherSandstorm">沙塵暴</option><option value="stardust" data-i18n="weatherStardust">星塵雨</option></select><label for="pack" data-i18n="packLabel">原創材質風格</label><select id="pack"><option value="horizon_ink" selected data-i18n="packInk">青嵐水墨（預設）</option><option value="astral_poly" data-i18n="packAstral">星塵幾何</option><option value="terracotta_storybook" data-i18n="packStorybook">暖陶繪本</option><option value="custom" data-i18n="packCustom">自訂匯入包</option></select><div class="pack-actions"><button type="button" id="importPack" class="mini" data-i18n="importPackBtn">匯入材質包</button><button type="button" id="exportPack" class="mini" data-i18n="exportPackBtn">匯出範本</button><button type="button" id="resetPack" class="mini" data-i18n="resetPackBtn">還原預設</button><input type="file" id="importPackFile" accept=".json,application/json" hidden></div><div id="packStatus" class="scale" role="status"></div><label for="texRes" data-i18n="texResLabel">貼圖解析度</label><select id="texRes"><option value="32" selected data-i18n="texRes32">32×32（精緻筆觸）</option><option value="16" data-i18n="texRes16">16×16（流暢）</option></select><label for="quality" data-i18n="qualityLabel">渲染解析度</label><select id="quality"><option value="0.5" data-i18n="qLow">極低 · 50%</option><option value="0.75" data-i18n="qMed">低 · 75%</option><option value="1" selected data-i18n="qHigh">標準 · 100%</option><option value="1.5" data-i18n="qUltra">超高清 · 150%</option></select><label for="fov"><span data-i18n="fovLabel">視野（FOV）</span> <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity"><span data-i18n="sensLabel">滑鼠靈敏度</span> <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label for="volume"><span data-i18n="volLabel">主音量</span> <output id="volOut">70%</output></label><input type="range" id="volume" min="0" max="100" step="5" value="70"><label for="language" data-i18n="langLabel">介面語言</label><select id="language"><option value="zh-Hant">繁體中文</option><option value="en">English</option></select><label for="survivalDifficulty" data-i18n="survDiffLabel">生存難度與生理</label><select id="survivalDifficulty"><option value="classic" selected data-i18n="survClassic">經典輕量生存</option><option value="full" data-i18n="survFull">完整生理（飽食與冷暖溫度）</option></select><label class="toggle"><input type="checkbox" id="showAllRecipes" checked> <span data-i18n="showAllRecipesLabel">配方書顯示全部藍圖</span></label><label class="toggle"><input type="checkbox" id="looseCaveCeiling"> <span data-i18n="looseCaveLabel">鬆動岩頂（挖礦坍塌預警）</span></label><label class="toggle"><input type="checkbox" id="directPickup"> <span data-i18n="directPickupLabel">關閉 3D 掉落物直接入袋</span></label><label class="toggle"><input type="checkbox" id="musicEnabled" checked> <span data-i18n="musicLabel">動態配樂與洞窟迴音</span></label><label class="toggle"><input type="checkbox" id="invertY"> <span data-i18n="invertYLabel">反轉滑鼠 Y 軸</span></label><label class="toggle"><input type="checkbox" id="showstats" checked> <span data-i18n="showStatsLabel">顯示效能資訊</span></label><label class="toggle"><input type="checkbox" id="reducedMotion"> <span data-i18n="reducedMotionLabel">減少動態效果（關閉預覽旋轉）</span></label><div class="fixed" data-i18n="fixedNote">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close" data-i18n="doneBtn">完成</button></dialog>
 <dialog id="helpDialog">
   <h2 data-i18n="helpTitle">探索指南</h2>
@@ -229,6 +243,7 @@ footer{margin:12px 0}
     <span><kbd>右鍵 / 中鍵</kbd> <span data-i18n="helpCtrlPlace">放置方塊 / 互動</span></span>
     <span><kbd>1 – 9</kbd> <span data-i18n="helpCtrlSlot">切換快捷欄</span></span>
     <span><kbd>M / B</kbd> <span data-i18n="helpMapDesc">顯示或隱藏小地圖 / 地標管理</span></span>
+    <span><kbd>/ / T</kbd> <span data-i18n="helpCtrlCmd">開啟指令面板</span></span>
     <span><kbd>F1 / F2 / F3</kbd> <span data-i18n="helpCtrlFn">隱藏 / 截圖 / 效能</span></span>
     <span><kbd>ESC</kbd> <span data-i18n="helpCtrlEsc">暫停 / 解鎖游標</span></span>
   </div>
@@ -244,10 +259,11 @@ footer{margin:12px 0}
     <button type="button" id="promptOk" class="primary" data-i18n="confirmBtn">確定</button>
   </div>
 </dialog>
-<dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><button id="invClose" class="mini" data-i18n="invClose">完成 (E)</button></div><div id="invBody"></div></dialog>
+<dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><button id="invClose" class="mini" data-i18n="invClose">完成 (E)</button></div><div id="invBody"></div><div id="cursorItem" class="cursor-item" hidden></div></dialog>
 <dialog id="wpDialog" class="wp-dialog"><div class="inv-head"><h2 data-i18n="wpTitle">地標管理</h2><button id="wpClose" class="mini" data-i18n="wpCloseBtn">完成 (B)</button></div><label for="wpName" data-i18n="wpNameLabel">地標名稱</label><input id="wpName" class="field" maxlength="40" placeholder="例如：海岸基地（留空自動命名）" autocomplete="off"><label data-i18n="wpColorLabel">標記顏色</label><div id="wpColors" class="wp-colors" role="radiogroup"></div><button id="wpAdd" class="primary"><span data-i18n="wpAddBtn">新增目前位置標記</span> <span>+</span></button><p class="wp-hint" data-i18n="wpHint">地標會顯示於右上角小地圖（超出範圍以邊緣箭頭指示方向）；自由創造模式可點擊傳送。</p><div id="wpList" class="wp-list"></div></dialog>
 <div id="deathOverlay" class="overlay death" hidden><div class="death-box"><h2 data-i18n="deathTitle">你倒下了</h2><p id="deathReason">生命值歸零，物品欄已保留。</p><button id="respawn" class="primary"><span data-i18n="respawnBtn">在出生點重生</span> <span>→</span></button></div></div>
 <div id="sleepOverlay" class="overlay sleep" hidden><div class="sleep-box"><p data-i18n="sleepingText">正在休息至黎明…</p></div></div>
+<div id="cmdOverlay" class="cmd-overlay" hidden><div id="cmdLog" class="cmd-log"></div><div id="cmdSuggest" class="cmd-suggest" hidden></div><div class="cmd-row"><input id="cmdInput" class="field cmd-input" maxlength="200" autocomplete="off" spellcheck="false" placeholder="/help"><div class="cmd-hint" data-i18n="cmdHint">Enter 執行 · Tab 補全 · ↑↓ 歷史 · Esc 關閉</div></div></div>
 <pre id="debugpanel" hidden></pre>
 <script>
 (() => {
@@ -477,6 +493,19 @@ return { BLOCKS, DEFAULT_HOTBAR, blockOf, isSolid, isOpaque, blockName, blockSha
 const __s2 = (() => {
 
 // 種子化雜湊與 2D / 3D 值雜訊、FBM 與山脊雜訊（純邏輯，不碰 DOM）。
+function generateRandomSeed() {
+  let num = 0;
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const buf = new Uint32Array(2);
+    crypto.getRandomValues(buf);
+    num = (buf[0] ^ buf[1]) >>> 0;
+  } else {
+    num = Math.floor(Math.random() * 0x100000000) >>> 0;
+  }
+  const body = num.toString(36).padStart(6, '0').slice(0, 7);
+  return `atw-${body}`;
+}
+
 function seedOf(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -548,7 +577,7 @@ function ridged2(x, z, s, scale, octaves = 3) {
   return sum / norm;
 }
 
-return { seedOf, hash, hash3, noise2, noise3, fbm2, ridged2 };
+return { generateRandomSeed, seedOf, hash, hash3, noise2, noise3, fbm2, ridged2 };
 })();
 
 // ---- loot.js ----
@@ -4965,15 +4994,31 @@ class Player {
       right = Number(keys.has('KeyD')) - Number(keys.has('KeyA')),
       l = Math.hypot(forward, right) || 1;
 
+    const noclip = Boolean(envOpts?.noclip);
+    if (noclip) {
+      this.flying = true;
+      this.gliding = false;
+    }
+
     if (this.flying) {
       this.crouching = false;
-      const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 13 : 8.5) / l;
+      const mult = Number.isFinite(envOpts?.flySpeedMult) && envOpts.flySpeedMult > 0 ? envOpts.flySpeedMult : 1;
+      const baseSpeed = noclip
+        ? (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 18 : 10) * mult
+        : (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 13 : 8.5);
+      const speed = baseSpeed / l;
       const dx = (right * Math.cos(this.yaw) - forward * Math.sin(this.yaw)) * speed * dt,
         dz = (-right * Math.sin(this.yaw) - forward * Math.cos(this.yaw)) * speed * dt;
-      this.vy = (Number(keys.has('Space')) - Number(keys.has('KeyC'))) * 8;
-      this.move(w, 'x', dx, false, BODY, false);
-      this.move(w, 'z', dz, false, BODY, false);
-      this.move(w, 'y', this.vy * dt, false, BODY, false);
+      this.vy = (Number(keys.has('Space')) - Number(keys.has('KeyC') || keys.has('ControlLeft'))) * (noclip ? 10 * mult : 8);
+      if (noclip) {
+        this.pos.x += dx;
+        this.pos.z += dz;
+        this.pos.y += this.vy * dt;
+      } else {
+        this.move(w, 'x', dx, false, BODY, false);
+        this.move(w, 'z', dz, false, BODY, false);
+        this.move(w, 'y', this.vy * dt, false, BODY, false);
+      }
       this.grounded = false;
       this.fallStartY = null;
       return;
@@ -5154,8 +5199,12 @@ class Player {
     return { pos: target, hit };
   }
 
-  move(w, axis, d, allowAutoStep = false, bodyH = BODY, ledgeSafe = false) {
+  move(w, axis, d, allowAutoStep = false, bodyH = BODY, ledgeSafe = false, noclip = false) {
     if (!d) return true;
+    if (noclip) {
+      this.pos[axis] += d;
+      return true;
+    }
     const old = this.pos[axis];
     const { pos: resolved, hit } = this.resolveAxis(w, axis, d, bodyH);
 
@@ -5373,8 +5422,230 @@ function saveSettings(settings, storage = typeof localStorage !== 'undefined' ? 
 return { SETTINGS_KEY, DEFAULT_SETTINGS, clampSettings, loadSettings, saveSettings };
 })();
 
-// ---- waypoints.js ----
+// ---- inventory.js ----
 const __m6 = (() => {
+const { B } = __s0;
+const { itemOf, isValidEntryId, entryMaxStack } = __m3;
+// 物品欄管理：支援方塊 (1..999) 與獨立道具/裝備 (1000+)、耐久度、詞條與舊版簡易合成配方保留（純邏輯，不碰 DOM）。
+
+
+
+const INV_SIZE = 36;
+const MAX_STACK = 64;
+
+const RECIPES = Object.freeze([
+  Object.freeze({ id: 'planks_oak',     name: '木板 ×4（原木）',     out: [B.Planks, 4],     cost: [[B.Log, 1]] }),
+  Object.freeze({ id: 'planks_spruce',  name: '木板 ×4（雲杉原木）', out: [B.Planks, 4],     cost: [[B.SpruceLog, 1]] }),
+  Object.freeze({ id: 'planks_jungle',  name: '木板 ×4（叢林原木）', out: [B.Planks, 4],     cost: [[B.JungleLog, 1]] }),
+  Object.freeze({ id: 'planks_birch',   name: '木板 ×4（樺木原木）', out: [B.Planks, 4],     cost: [[B.BirchLog, 1]] }),
+  Object.freeze({ id: 'planks_cherry',  name: '木板 ×4（櫻花原木）', out: [B.Planks, 4],     cost: [[B.CherryLog, 1]] }),
+  Object.freeze({ id: 'sandstone',      name: '砂岩 ×1',             out: [B.Sandstone, 1],  cost: [[B.Sand, 4]] }),
+  Object.freeze({ id: 'glass',          name: '玻璃 ×1',             out: [B.Glass, 1],      cost: [[B.Sand, 1], [B.CoalOre, 1]] }),
+  Object.freeze({ id: 'bricks',         name: '紅磚 ×1',             out: [B.Bricks, 1],     cost: [[B.Dirt, 2], [B.CoalOre, 1]] }),
+  Object.freeze({ id: 'bricks_clay',    name: '紅磚 ×2（黏土）',     out: [B.Bricks, 2],     cost: [[B.Clay, 2], [B.CoalOre, 1]] }),
+  Object.freeze({ id: 'terracotta_clay',name: '陶瓦 ×4',             out: [B.Terracotta, 4], cost: [[B.Clay, 2], [B.RedSand, 2]] }),
+  Object.freeze({ id: 'stone',          name: '石頭 ×2',             out: [B.Stone, 2],      cost: [[B.Cobblestone, 4]] }),
+  Object.freeze({ id: 'sand_gravel',    name: '沙子 ×1',             out: [B.Sand, 1],       cost: [[B.Gravel, 2]] }),
+  Object.freeze({ id: 'ice_snow',       name: '冰 ×1',               out: [B.Ice, 1],        cost: [[B.Snow, 4]] }),
+]);
+
+function createInventory() {
+  return Array(INV_SIZE).fill(null);
+}
+
+function normalizeSlot(s) {
+  if (!s || !Number.isInteger(s.id) || !isValidEntryId(s.id) || !Number.isInteger(s.count) || s.count <= 0) {
+    return null;
+  }
+  const lim = entryMaxStack(s.id);
+  const out = { id: s.id, count: Math.min(lim, s.count) };
+  const it = itemOf(s.id);
+  if (it && it.maxDurability) {
+    out.maxDur = it.maxDurability;
+    out.dur = typeof s.dur === 'number' && s.dur > 0 ? Math.min(it.maxDurability, Math.round(s.dur)) : it.maxDurability;
+  }
+  if (Array.isArray(s.affixes) && s.affixes.length > 0) {
+    out.affixes = s.affixes.slice(0, 3);
+  }
+  return out;
+}
+
+function normalizeInventory(raw) {
+  const out = createInventory();
+  if (!Array.isArray(raw)) return out;
+  for (let i = 0; i < INV_SIZE && i < raw.length; i++) {
+    out[i] = normalizeSlot(raw[i]);
+  }
+  return out;
+}
+
+function addItem(inv, id, count = 1, meta = null) {
+  if (!id || count <= 0 || !isValidEntryId(id)) return count;
+  const lim = entryMaxStack(id);
+  let rem = count;
+  const hasUniqueMeta = Boolean(meta && (typeof meta.dur === 'number' || (Array.isArray(meta.affixes) && meta.affixes.length)));
+  if (lim > 1 && !hasUniqueMeta) {
+    for (let i = 0; i < inv.length && rem > 0; i++) {
+      const s = inv[i];
+      if (s && s.id === id && s.count < lim && !(s.affixes?.length)) {
+        const add = Math.min(rem, lim - s.count);
+        s.count += add;
+        rem -= add;
+      }
+    }
+  }
+  for (let i = 0; i < inv.length && rem > 0; i++) {
+    if (!inv[i]) {
+      const add = Math.min(rem, lim);
+      const slot = { id, count: add };
+      const it = itemOf(id);
+      if (it && it.maxDurability) {
+        slot.maxDur = it.maxDurability;
+        slot.dur = typeof meta?.dur === 'number' ? Math.max(1, Math.min(it.maxDurability, meta.dur)) : it.maxDurability;
+      }
+      if (Array.isArray(meta?.affixes) && meta.affixes.length) {
+        slot.affixes = meta.affixes.slice(0, 3);
+      }
+      inv[i] = slot;
+      rem -= add;
+    }
+  }
+  return rem;
+}
+
+function removeItem(inv, slotIndex, count = 1) {
+  const s = inv[slotIndex];
+  if (!s || count <= 0 || s.count < count) return false;
+  s.count -= count;
+  if (s.count <= 0) inv[slotIndex] = null;
+  return true;
+}
+
+function countItem(inv, id) {
+  let total = 0;
+  for (const s of inv) if (s && s.id === id) total += s.count;
+  return total;
+}
+
+function consumeItems(inv, cost) {
+  for (const [id, qty] of cost) {
+    if (countItem(inv, id) < qty) return false;
+  }
+  for (const [id, qty] of cost) {
+    let rem = qty;
+    for (let i = 0; i < inv.length && rem > 0; i++) {
+      const s = inv[i];
+      if (s && s.id === id) {
+        const take = Math.min(rem, s.count);
+        s.count -= take;
+        rem -= take;
+        if (s.count <= 0) inv[i] = null;
+      }
+    }
+  }
+  return true;
+}
+
+function canCraft(inv, recipe) {
+  for (const [id, qty] of recipe.cost) {
+    if (countItem(inv, id) < qty) return false;
+  }
+  const copy = inv.map(s => (s ? { ...s } : null));
+  consumeItems(copy, recipe.cost);
+  return addItem(copy, recipe.out[0], recipe.out[1]) === 0;
+}
+
+function canStackMerge(a, b) {
+  return Boolean(
+    a &&
+    b &&
+    a.id === b.id &&
+    !(a.affixes?.length) &&
+    !(b.affixes?.length) &&
+    typeof a.dur !== 'number' &&
+    typeof b.dur !== 'number',
+  );
+}
+
+function cloneEntry(slot, count) {
+  const out = { id: slot.id, count };
+  if (typeof slot.maxDur === 'number') out.maxDur = slot.maxDur;
+  if (typeof slot.dur === 'number') out.dur = slot.dur;
+  if (Array.isArray(slot.affixes) && slot.affixes.length > 0) out.affixes = slot.affixes.slice(0, 3);
+  return out;
+}
+
+function applyDragDistribute(held, targetSlots, mode = 'split') {
+  if (!held || !Number.isInteger(held.count) || held.count <= 0 || !Array.isArray(targetSlots)) {
+    return { distributed: targetSlots, slots: targetSlots, remainder: held?.count ?? 0, count: 0 };
+  }
+  const maxStack = entryMaxStack(held.id);
+  const eligible = [];
+  for (let i = 0; i < targetSlots.length; i++) {
+    const cur = targetSlots[i];
+    if (!cur) {
+      eligible.push(i);
+    } else if (canStackMerge(held, cur) && cur.count < maxStack) {
+      eligible.push(i);
+    }
+  }
+  if (eligible.length === 0) {
+    return { distributed: targetSlots, slots: targetSlots, remainder: held.count, count: 0 };
+  }
+
+  let distributedCount = 0;
+  if (mode === 'single') {
+    let rem = held.count;
+    for (const idx of eligible) {
+      if (rem <= 0) break;
+      const cur = targetSlots[idx];
+      if (!cur) {
+        targetSlots[idx] = cloneEntry(held, 1);
+      } else {
+        cur.count += 1;
+      }
+      rem -= 1;
+      distributedCount += 1;
+    }
+    return { distributed: targetSlots, slots: targetSlots, remainder: rem, count: distributedCount };
+  }
+
+  const perSlot = Math.floor(held.count / eligible.length);
+  if (perSlot <= 0) {
+    return { distributed: targetSlots, slots: targetSlots, remainder: held.count, count: 0 };
+  }
+  for (const idx of eligible) {
+    const cur = targetSlots[idx];
+    const space = cur ? (maxStack - cur.count) : maxStack;
+    const add = Math.min(perSlot, space);
+    if (add <= 0) continue;
+    if (!cur) {
+      targetSlots[idx] = cloneEntry(held, add);
+    } else {
+      cur.count += add;
+    }
+    distributedCount += add;
+  }
+  return {
+    distributed: targetSlots,
+    slots: targetSlots,
+    remainder: held.count - distributedCount,
+    count: distributedCount,
+  };
+}
+
+function craft(inv, recipe) {
+  if (!canCraft(inv, recipe)) return false;
+  consumeItems(inv, recipe.cost);
+  addItem(inv, recipe.out[0], recipe.out[1]);
+  return true;
+}
+
+return { INV_SIZE, MAX_STACK, RECIPES, createInventory, normalizeSlot, normalizeInventory, addItem, removeItem, countItem, consumeItems, canCraft, canStackMerge, applyDragDistribute, craft };
+})();
+
+// ---- waypoints.js ----
+const __m7 = (() => {
 
 // 路標（Waypoint）資料正規化、增刪與方位計算（純邏輯，不碰 DOM）。
 
@@ -5478,11 +5749,1318 @@ function waypointBearing(fromX, fromZ, yaw, wp) {
 return { MAX_WAYPOINTS, WAYPOINT_COLORS, normalizeWaypoints, addWaypoint, removeWaypoint, waypointBearing };
 })();
 
+// ---- state.js ----
+const __m8 = (() => {
+const { SEA } = __s0;
+const { DEFAULT_HOTBAR } = __s1;
+const { seedOf, generateRandomSeed } = __s2;
+const { World } = __s8;
+const { Player } = __m4;
+const { createInventory } = __m6;
+const { WAYPOINT_COLORS } = __m7;
+// 遊戲執行時期狀態容器與初始工廠（純邏輯，不碰 DOM）。
+
+
+
+
+
+
+
+
+const GAME_MODES = Object.freeze(['creative', 'survival', 'spectator']);
+
+function createGameState(settings, seedText = '', initialMode = 'creative') {
+  const effectiveSeed = typeof seedText === 'string' && seedText.trim() ? seedText.trim() : generateRandomSeed();
+  const world = new World(seedOf(effectiveSeed));
+  const mode = GAME_MODES.includes(initialMode) ? initialMode : 'creative';
+  return {
+    world,
+    player: new Player(),
+    selected: 1,
+    playing: false,
+    started: false,
+    ready: false,
+    hit: null,
+    metrics: { calls: 0, triangles: 0, bytes: 0 },
+    acc: 0,
+    noticeUntil: 0,
+    frames: 0,
+    fps: 0,
+    frameMs: 0,
+    lastStat: 0,
+    last: 0,
+    lastAutoSave: 0,
+    lastJob: 0,
+    maxJob: 0,
+    preview: true,
+    targets: world.target(0, 0, settings.radius),
+    targetKey: '',
+    lastHitName: '',
+    lastCompassText: '',
+    currentWorldId: null,
+    currentWorldName: '',
+    currentSeedText: effectiveSeed,
+    worldCreated: 0,
+    worldTime: 0.14,
+    dayCount: 0,
+    sleeping: 0,
+    nightVisionUntil: 0,
+    featherFallUntil: 0,
+    mode,
+    spectatorSpeed: 1.0,
+    inventory: createInventory(),
+    equipment: { head: null, chest: null, legs: null, feet: null, acc1: null, acc2: null },
+    craftGrid: [null, null, null, null, null, null, null, null, null],
+    heldCursor: null,
+    altarItem: null,
+    discoveredRecipes: new Set(),
+    activeStation: null,
+    recipeCat: 'all',
+    recipeQuery: '',
+    recipeCraftableOnly: false,
+    health: 20,
+    hunger: 20,
+    temperature: 50,
+    survivalDifficulty: settings.survivalDifficulty || 'classic',
+    oxygen: 10,
+    lastDamageAgo: 99,
+    drownAcc: 0,
+    regenAcc: 0,
+    spawn: { x: 0.5, y: SEA + 12, z: 0.5, dim: 'overworld' },
+    dead: false,
+    modalMode: null,
+    mouseHeld: false,
+    mineTarget: '',
+    mineProgress: 0,
+    invSwapIdx: -1,
+    hotbar: [...DEFAULT_HOTBAR],
+    keys: new Set(),
+    waypoints: [],
+    wpColor: WAYPOINT_COLORS[0],
+    cmdHistory: [],
+    stepDist: 0,
+    wasInWater: false,
+    wantScreenshot: false,
+    lastDialogFocus: null,
+    worldGenId: 0,
+    inFlight: new Set(),
+    streamed: new Set(),
+  };
+}
+
+return { GAME_MODES, createGameState };
+})();
+
+// ---- i18n.js ----
+const __m9 = (() => {
+const { blockOf } = __s1;
+const { itemOf } = __m3;
+// 多語系字串表與翻譯工具（純邏輯，不碰 DOM）。
+
+
+
+const EN_BLOCKS = {
+  Air: 'Air',
+  Grass: 'Grass',
+  Dirt: 'Dirt',
+  Stone: 'Stone',
+  Sand: 'Sand',
+  Log: 'Oak Log',
+  Leaves: 'Oak Leaves',
+  Water: 'Water',
+  Bedrock: 'Bedrock',
+  Cobblestone: 'Cobblestone',
+  Planks: 'Planks',
+  Glass: 'Glass',
+  Snow: 'Snow',
+  Gravel: 'Gravel',
+  CoalOre: 'Coal Ore',
+  IronOre: 'Iron Ore',
+  Cactus: 'Cactus',
+  Sandstone: 'Sandstone',
+  Bricks: 'Bricks',
+  Ice: 'Ice',
+  SpruceLog: 'Spruce Log',
+  SpruceLeaves: 'Spruce Leaves',
+  DeepSlate: 'Deepslate',
+  GoldOre: 'Gold Ore',
+  DiamondOre: 'Diamond Ore',
+  Terracotta: 'Terracotta',
+  RedSand: 'Red Sand',
+  JungleLog: 'Jungle Log',
+  JungleLeaves: 'Jungle Leaves',
+  BirchLog: 'Birch Log',
+  BirchLeaves: 'Birch Leaves',
+  CherryLog: 'Cherry Log',
+  CherryLeaves: 'Cherry Leaves',
+  Clay: 'Clay',
+  SavannaGrass: 'Savanna Grass',
+  GlowCrystal: 'Glow Crystal',
+  ArtisanBench: 'Artisan Bench',
+  Kiln: 'Blast Kiln',
+  ResonanceAltar: 'Resonance Altar',
+  Cauldron: 'Alchemical Cauldron',
+  AstrolabeTable: 'Astrolabe Desk',
+  Chest: 'Storage Chest',
+  Sign: 'Wooden Sign',
+  Campfire: 'Campfire',
+  Bed: 'Camp Bed',
+  Lantern: 'Crystal Lantern',
+  WoodSlab: 'Wood Slab',
+  StoneSlab: 'Stone Slab',
+  WoodStairs: 'Wood Stairs',
+  StoneStairs: 'Stone Stairs',
+  BasaltPillar: 'Basalt Pillar',
+  WoodFence: 'Wood Fence',
+  WoodDoor: 'Wood Door',
+  Trapdoor: 'Trapdoor',
+  WildFlower: 'Wild Flower',
+  Torch: 'Amber Torch',
+  Lava: 'Lava',
+  HotSpring: 'Hot Spring',
+  Obsidian: 'Obsidian',
+  Windmill: 'Windmill Rotor',
+  SolarCrystal: 'Solar Crystal Array',
+  ResonancePillar: 'Resonance Pylon',
+  ResonancePrism: 'Beam Logic Prism',
+  LevitationPad: 'Levitation Pad',
+  BeamGate: 'Beam Barrier Gate',
+  WarpPad: 'Resonance Warp Pad',
+  MyceliumGrass: 'Starlit Mycelium',
+  StarShroomStem: 'Starshroom Stem',
+  StarShroomCap: 'Starshroom Cap',
+  BasaltHex: 'Hexagonal Basalt',
+  FloatStone: 'Lodestone Float Rock',
+  SaltCrust: 'Glass Salt Crust',
+  SeaLanternBlock: 'Astrolabe Sea Lantern',
+  CrimsonBamboo: 'Crimson Bamboo',
+  CrimsonLeaves: 'Crimson Foliage',
+  AmberLog: 'Amberwood Trunk',
+  AmberBlock: 'Ancient Amber Block',
+  AetherGrass: 'Aetheris Turf',
+  AetherStone: 'Cloudstone',
+  AetheriumOre: 'Aetherium Ore',
+  PyroStone: 'Pyroclasm Basalt',
+  PyriteOre: 'Pyrite Core Ore',
+  AstralStone: 'Astral Stone',
+  AstraliteOre: 'Astralite Ore',
+  DimensionPortal: 'Dimension Gate',
+};
+
+const EN_RECIPES = {
+  planks_oak: 'Planks ×4 (Oak Log)',
+  planks_spruce: 'Planks ×4 (Spruce Log)',
+  planks_jungle: 'Planks ×4 (Jungle Log)',
+  planks_birch: 'Planks ×4 (Birch Log)',
+  planks_cherry: 'Planks ×4 (Cherry Log)',
+  planks_amber: 'Planks ×4 (Amberwood Log)',
+  aetherium_smelt: 'Aetherium Ingot ×1',
+  pyrite_smelt: 'Pyrite Core Ingot ×1',
+  astralite_smelt: 'Astralite Shard Ingot ×1',
+  sandstone: 'Sandstone ×1',
+  glass: 'Glass ×1',
+  bricks: 'Bricks ×1',
+  bricks_clay: 'Bricks ×2 (Clay)',
+  terracotta_clay: 'Terracotta ×4',
+  stone: 'Stone ×2',
+  sand_gravel: 'Sand ×1',
+  ice_snow: 'Ice ×1',
+  aether_key: 'Aether Gale Core ×1',
+  pyro_key: 'Pyroclasm Rift Sigil ×1',
+  astral_key: 'Astral Tri-Core ×1',
+  dimension_portal: 'Dimension Gate ×2',
+  astral_core_ingot: 'Astral Core Alloy ×2',
+};
+
+const BIOMES = Object.freeze({
+  'zh-Hant': Object.freeze({
+    deep_ocean: '深海',
+    ocean: '海洋',
+    beach: '沙灘',
+    swamp: '沼澤',
+    taiga: '針葉雪原',
+    mountain: '高山雪峰',
+    badlands: '惡地峽谷',
+    desert: '沙漠',
+    savanna: '熱帶莽原',
+    jungle: '熱帶雨林',
+    cherry_grove: '櫻花林',
+    birch_forest: '白樺林',
+    forest: '橡樹森林',
+    plains: '草原',
+    luminescent_mycelia: '星螢蕈林',
+    basalt_prism_coast: '玄武晶柱海灣',
+    wind_spires: '浮石風谷',
+    glass_salt_flats: '琉璃鹽漠',
+    sunken_ruins: '沉沒古星城',
+    crimson_bamboo: '緋紅竹海溫泉',
+    amber_canopy: '琥珀巨樹冠層',
+  }),
+  en: Object.freeze({
+    deep_ocean: 'Deep Ocean',
+    ocean: 'Ocean',
+    beach: 'Beach',
+    swamp: 'Swamp',
+    taiga: 'Snowy Taiga',
+    mountain: 'Alpine Peaks',
+    badlands: 'Badlands',
+    desert: 'Desert',
+    savanna: 'Savanna',
+    jungle: 'Jungle',
+    cherry_grove: 'Cherry Grove',
+    birch_forest: 'Birch Forest',
+    forest: 'Oak Forest',
+    plains: 'Plains',
+    luminescent_mycelia: 'Luminescent Mycelia',
+    basalt_prism_coast: 'Basalt Prism Coast',
+    wind_spires: 'Wind-Carved Spires',
+    glass_salt_flats: 'Glass Salt Flats',
+    sunken_ruins: 'Sunken Astrolabe Ruins',
+    crimson_bamboo: 'Crimson Bamboo Springs',
+    amber_canopy: 'Amber Canopy',
+  }),
+});
+
+const COMPASS = Object.freeze({
+  'zh-Hant': ['N · 北', 'NE · 東北', 'E · 東', 'SE · 東南', 'S · 南', 'SW · 西南', 'W · 西', 'NW · 西北'],
+  en: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
+});
+
+const STRINGS = Object.freeze({
+  'zh-Hant': {
+    subtitle: '無 盡 之 境',
+    heroDesc: '越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。',
+    startTitle: '開啟你的旅程',
+    pausedTitle: '旅程暫停',
+    modeCreative: '自由創造',
+    modeSurvival: '生存探索',
+    modeSpectator: '旁觀模式',
+    modeCreativeOpt: '自由創造（無限方塊與飛行）',
+    modeSurvivalOpt: '生存探索（採集、合成與生命）',
+    modeSpectatorOpt: '旁觀模式（穿牆飛行與自由觀察）',
+    worldNameLabel: '世界名稱',
+    worldNameHint: '留空將自動命名',
+    worldNamePlaceholder: '例如：海岸小屋',
+    modeLabel: '遊戲模式',
+    seedLabel: '世界種子',
+    seedHint: '相同種子，重現相同世界',
+    startBtn: '開始探索',
+    resumeBtn: '繼續探索',
+    newWorldBtn: '新世界',
+    settingsBtn: '設定',
+    helpBtn: '操作指南',
+    myWorlds: '我的世界',
+    importBtn: '匯入存檔',
+    footerLeft: '低硬體需求 · 無限地形串流',
+    pauseBtn: 'Ⅱ 暫停',
+    hudCreative: '無盡之境 · 自由創造',
+    hudSurvival: '無盡之境 · 生存探索',
+    hudSpectator: '無盡之境 · 旁觀模式',
+    hudHints: 'WASD 移動　 C 蹲伏　 SPACE 跳躍　 E 物品欄　 M 小地圖　 B 地標　 F 飛行(創造)　 左鍵破壞 / 右鍵放置',
+    settingsTitle: '遊戲與畫質設定',
+    settingsDesc: '為低階硬體提供輕量渲染。調整後即時生效並自動儲存。',
+    radiusLabel: '區塊半徑',
+    scaleMin: '9 區塊',
+    scaleMax: '289 區塊（高負載）',
+    fogLabel: '霧化距離',
+    fogFar: '遠距',
+    fogNormal: '標準',
+    fogOff: '關閉',
+    packLabel: '原創材質風格',
+    packInk: '青嵐水墨（預設）',
+    packAstral: '星塵幾何',
+    packStorybook: '暖陶繪本',
+    packCustom: '自訂匯入包',
+    texResLabel: '貼圖解析度',
+    texRes32: '32×32（精緻筆觸）',
+    texRes16: '16×16（流暢）',
+    importPackBtn: '匯入材質包',
+    exportPackBtn: '匯出範本',
+    resetPackBtn: '還原預設',
+    packImported: '已套用材質包「{name}」',
+    packReset: '已還原預設材質風格',
+    packInvalid: '材質包匯入失敗：{err}',
+    shaderPresetLabel: '原創光影等級',
+    presetLow: 'Low · 輕量體素光影',
+    presetMed: 'Medium · 大氣天空與風格水體',
+    presetHigh: 'High · 太陽陰影與微風草木（預設）',
+    presetUltra: 'Ultra · Bloom 泛光與體積光束',
+    weatherLabel: '天氣模式',
+    weatherAuto: '自動四季流轉',
+    weatherClear: '晴朗',
+    weatherMist: '晨昏山嵐',
+    weatherRain: '細雨',
+    weatherStorm: '雷暴',
+    weatherSnow: '飄雪',
+    weatherSandstorm: '沙塵暴',
+    weatherStardust: '星塵雨',
+    seasonSpring: '春',
+    seasonSummer: '夏',
+    seasonAutumn: '秋',
+    seasonWinter: '冬',
+    survDiffLabel: '生存難度與生理',
+    survClassic: '經典輕量生存',
+    survFull: '完整生理（飽食與冷暖溫度）',
+    showAllRecipesLabel: '配方書顯示全部藍圖',
+    looseCaveLabel: '鬆動岩頂（挖礦坍塌預警）',
+    directPickupLabel: '關閉 3D 掉落物直接入袋',
+    musicLabel: '動態配樂與洞窟迴音',
+    gliderOn: '展開滑翔翼',
+    gliderOff: '收起滑翔翼',
+    warpNotice: '共鳴陣傳送完成',
+    qualityLabel: '渲染解析度',
+    qLow: '極低 · 50%',
+    qMed: '低 · 75%',
+    qHigh: '標準 · 100%',
+    qUltra: '超高清 · 150%',
+    fovLabel: '視野（FOV）',
+    sensLabel: '滑鼠靈敏度',
+    volLabel: '主音量',
+    langLabel: '介面語言',
+    invertYLabel: '反轉滑鼠 Y 軸',
+    showStatsLabel: '顯示效能資訊',
+    reducedMotionLabel: '減少動態效果（關閉預覽旋轉）',
+    fixedNote: '支援分級原創 WebGL 2 光影與真體素 RGB 光照',
+    doneBtn: '完成',
+    helpTitle: '探索指南',
+    helpDesc: '可選擇自由創造或生存探索模式；世界修改、地標、物品欄與玩家狀態會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層基岩不可破壞。M 切換小地圖、B 管理地標、F1 隱藏 HUD、F2 截圖、F3 切換效能面板。',
+    helpMapDesc: '顯示或隱藏小地圖 / 地標管理',
+    mapAria: '小地圖',
+    mapHint: 'M 隱藏 · B 地標',
+    mapShown: '已顯示小地圖',
+    mapHidden: '已隱藏小地圖',
+    wpTitle: '地標管理',
+    wpNameLabel: '地標名稱',
+    wpNamePlaceholder: '例如：海岸基地（留空自動命名）',
+    wpColorLabel: '標記顏色',
+    wpAddBtn: '新增目前位置標記',
+    wpHint: '地標會顯示於右上角小地圖（超出範圍以邊緣箭頭指示方向）；自由創造模式可點擊傳送。',
+    wpEmpty: '尚無已儲存的地標',
+    wpTpBtn: '傳送',
+    wpTpCreativeOnly: '僅自由創造模式支援傳送',
+    wpDelBtn: '刪除',
+    wpCloseBtn: '完成 (B)',
+    wpAdded: '已新增地標「{name}」',
+    wpRemoved: '已刪除地標「{name}」',
+    wpTeleported: '已傳送至「{name}」',
+    wpFull: '已達地標上限（{max} 個）',
+    wpDefaultName: '地標 {n}',
+    understandBtn: '了解',
+    invClose: '完成 (E)',
+    blockPickerTitle: '方塊與道具選擇器',
+    pickerAll: '全部',
+    pickerBlocks: '地形與建築',
+    pickerStations: '工藝與共鳴',
+    pickerItems: '工具裝備',
+    pickerSearchPlaceholder: '搜尋名稱或功能...',
+    invTitle: '物品欄與合成',
+    invSwapTip: '移動滑鼠點擊放置、左鍵拖曳平分、右鍵單格放置',
+    invTip: '上方 9 格為熱鍵列｜左鍵拿起/拖曳平分、右鍵半組/拖曳單放、Shift+點擊快轉',
+    craftHead: '自由合成格與藍圖配方書',
+    tabAll: '全部',
+    tabTools: '工具',
+    tabBuilding: '建築',
+    tabSmelting: '冶煉',
+    tabResonance: '共鳴',
+    tabArmor: '護甲',
+    tabAlchemy: '煉金',
+    tabDimensional: '星圖',
+    searchPlaceholder: '搜尋配方或產物...',
+    craftableOnly: '僅顯示可製作',
+    fillGridBtn: '填入格子',
+    clearGridBtn: '清空合成格',
+    loadKilnBtn: '投入窯爐',
+    stationHand: '隨身 2×2',
+    stationArtisan: '需 3×3 手藝台',
+    stationKiln: '需熔煉窯燒製',
+    stationCauldron: '需煉金營火鍋',
+    needStation: '請先開啟對應工作站（{station}）',
+    kilnLoaded: '已將原料填入風箱熔煉窯',
+    equipHead: '護甲與飾品欄（點擊裝備/卸下）',
+    kilnTitle: '風箱熔煉窯（離線持續燃燒）',
+    altarTitle: '晶石共鳴台（選擇詞條強化）',
+    cauldronTitle: '煉金營火鍋',
+    astrolabeTitle: '製圖星盤桌',
+    chestTitle: '儲物箱（27 格）',
+    chestSortBtn: '自動整理',
+    signTitle: '編輯告示牌文字',
+    signSaveBtn: '儲存告示',
+    blueprintFound: '發現新藍圖：{name}',
+    bedSaved: '已設定個人重生點並跳過黑夜',
+    bedSpawnOnly: '已設定個人重生點（夜晚可休息至黎明）',
+    bedNoDayCycle: '已設定個人重生點（此維度無日夜循環，無法跳過夜晚）',
+    sleepingText: '正在休息至黎明…',
+    invFull: '背包空間不足',
+    tierTooLow: '需要更高階的專用工具才能開採 {name}',
+    hungerLabel: '飽食',
+    tempLabel: '體溫',
+    deathTitle: '你倒下了',
+    respawnBtn: '在出生點重生',
+    emptyHand: '空手',
+    emptySlot: '空槽',
+    noWorlds: '尚無已儲存的世界',
+    noStorage: '本機儲存不可用',
+    contBtn: '繼續',
+    renBtn: '改名',
+    expBtn: '匯出',
+    delBtn: '刪除',
+    savedNotice: '已儲存',
+    shotNotice: '已擷取畫面',
+    unbreakable: '{name}不可破壞',
+    cantPlaceSelf: '不能將方塊放在自己身上',
+    editLimit: '無法修改（世界邊界或修改上限）',
+    pickedBlock: '已吸取：{name}',
+    pickedSlot: '已放入第 {slot} 格：{name}',
+    flyOn: '飛行模式：開啟（Space 上升 / C 下降）',
+    flyOff: '飛行模式：關閉',
+    imported: '已匯入「{name}」',
+    oldGenConfirm: '此世界由舊版地形產生，地形將會不同，確定要繼續嗎？',
+    newWorldConfirm: '要切換回建立新世界嗎？（目前世界已自動儲存）',
+    delConfirm: '確定要刪除「{name}」嗎？此動作無法復原。',
+    renPrompt: '輸入新的世界名稱',
+    oxygenLabel: '氣泡',
+    fallDeath: '從高處墜落',
+    drownDeath: '在水中溺水',
+    lavaDeath: '墜入炙熱熔岩',
+    starveDeath: '飢餓體力耗盡',
+    freezeDeath: '失溫凍傷致死',
+    heatDeath: '高溫中暑致死',
+    caveSightOn: '開啟地底夜視感知（3 分鐘）',
+    featherDewOn: '賦予羽落抗摔緩衝（3 分鐘）',
+    astrolabePinned: '星盤推算：已標記「{name}」({x}, {z})',
+    deathNote: '{reason}。你的物品欄與世界進度皆已保留。',
+    dim_overworld: '主世界 · 無盡大陸',
+    dim_aetheris: '雲穹浮界 · Aetheris',
+    dim_pyroclasm: '熾核地淵 · Pyroclasm Core',
+    dim_astral_rift: '星淵裂境 · Astral Rift',
+    dimTravelHead: '異界傳送星陣（切換維度）',
+    dimArrivedNotice: '已降臨「{dim}」',
+    dimAetherFallNotice: '穿破雲穹雲海墜回主世界！展開滑翔翼或落水保命！',
+    dimPyroWaterNotice: '熾核地淵高溫瞬間汽化了清水！',
+    helpCtrlMove: '移動',
+    helpCtrlLook: '環顧視野',
+    helpCtrlJump: '跳躍 / 滑翔',
+    helpCtrlSprint: '衝刺 / 下降',
+    helpCtrlFly: '切換飛行 / C 蹲伏與潛水',
+    helpCtrlGrapple: '拋射爪鉤',
+    helpCtrlInv: '背包 / 合成',
+    helpCtrlBreak: '破壞方塊 / 攻擊',
+    helpCtrlPlace: '放置方塊 / 互動',
+    helpCtrlSlot: '切換快捷欄',
+    helpCtrlFn: '隱藏 / 截圖 / 效能',
+    helpCtrlEsc: '暫停 / 解鎖游標',
+    helpCtrlCmd: '開啟指令面板',
+    modeChanged: '已切換為「{mode}」',
+    spectatorSpeedNotice: '旁觀飛行速度：{speed}×',
+    cmdPlaceholder: '輸入指令（例如 /help、/tp ~ ~10 ~、/time set noon）...',
+    cmdHint: 'Enter 執行 · Tab 補全 · ↑↓ 歷史 · Esc 關閉',
+    cmdEmpty: '請輸入指令（輸入 /help 查看清單）',
+    cmdUnknown: '未知指令：/{cmd}（輸入 /help 查看清單）',
+    cmdHelpList: '可用指令：{list}',
+    cmdBadArgs: '參數格式錯誤，用法：{usage}',
+    cmdNoWorld: '尚未載入世界',
+    cmdTeleported: '已傳送至 [{dim}] ({x}, {y}, {z})',
+    cmdTimeQuery: '第 {day} 天 · {ticks} ticks（{norm}）',
+    cmdTimeSet: '時間已設定：第 {day} 天（{norm}）',
+    cmdWeatherSet: '天氣已切換為：{weather}',
+    cmdUnknownItem: '找不到方塊或道具：{item}',
+    cmdGave: '已發送 {name} ×{count}',
+    cmdDifficultySet: '難度已設定為：{diff}',
+    cmdSpawnSet: '重生點已設為 [{dim}] ({x}, {y}, {z})',
+    cmdHealed: '已恢復滿生命、飽食、氧氣與體溫',
+    killCommand: '執行 /kill 指令',
+    cmdKilled: '已於生存模式觸發倒下',
+    cmdKilledSpawn: '已返回重生點',
+    cmdSeedOut: '世界種子：{text}（{num}）',
+    cmdLocateNone: '此維度附近找不到目標結構',
+    cmdLocated: '最近目標 {name} 位於 ({x}, {y}, {z})，距離 {dist}m',
+    cmdSummonUnavailable: '此階段尚未啟用生物召喚系統',
+    cancelBtn: '取消',
+    confirmBtn: '確定',
+    touchJump: '跳躍',
+    touchBreak: '破壞',
+    touchPlace: '放置',
+    touchFly: '飛行',
+    touchGrapple: '爪鉤',
+    touchMap: '地圖',
+    touchWp: '地標',
+    touchInv: '背包',
+    touchPause: '暫停',
+    statsChunks: '區塊',
+    statsDirty: '待建',
+    saveError: '無法儲存世界資料（瀏覽器空間可能已滿）',
+    worldNotFound: '找不到該世界的存檔資料',
+    importError: '匯入失敗：檔案格式無效或已損毀',
+    defaultWorldName: '探險世界',
+    pointerLockRetry: '瀏覽器暫時阻擋游標鎖定，請再點擊畫面一次',
+    pointerLockUnsupported: '此裝置不支援滑鼠游標鎖定',
+    pointerLockError: '無法鎖定滑鼠游標，請點擊畫面重試',
+    noStorageWarning: '無法使用本機儲存，進度將不會保留',
+  },
+  en: {
+    subtitle: 'BEYOND THE HORIZON',
+    heroDesc: 'Cross forests and shores toward an endless horizon.<br>Every world begins from a single seed.',
+    startTitle: 'Begin Your Journey',
+    pausedTitle: 'Paused',
+    modeCreative: 'Creative',
+    modeSurvival: 'Survival',
+    modeSpectator: 'Spectator',
+    modeCreativeOpt: 'Creative (Unlimited blocks & flight)',
+    modeSurvivalOpt: 'Survival (Mining, crafting & health)',
+    modeSpectatorOpt: 'Spectator (Noclip flight & observe)',
+    worldNameLabel: 'World Name',
+    worldNameHint: 'Leave blank to auto-name',
+    worldNamePlaceholder: 'e.g. Coastal Cabin',
+    modeLabel: 'Game Mode',
+    seedLabel: 'World Seed',
+    seedHint: 'Same seed, same world',
+    startBtn: 'Start Exploring',
+    resumeBtn: 'Resume',
+    newWorldBtn: 'New World',
+    settingsBtn: 'Settings',
+    helpBtn: 'Controls',
+    myWorlds: 'My Worlds',
+    importBtn: 'Import',
+    footerLeft: 'Low Hardware · Infinite Streaming',
+    pauseBtn: 'Ⅱ Pause',
+    hudCreative: 'BEYOND THE HORIZON · Creative',
+    hudSurvival: 'BEYOND THE HORIZON · Survival',
+    hudSpectator: 'BEYOND THE HORIZON · Spectator',
+    hudHints: 'WASD Move   C Crouch   SPACE Jump   E Inventory   M Map   B Waypoints   F Fly   LMB Break / RMB Place',
+    settingsTitle: 'Game & Graphics Settings',
+    settingsDesc: 'Lightweight rendering for low-end hardware. Changes apply and save automatically.',
+    radiusLabel: 'Chunk Radius',
+    scaleMin: '9 chunks',
+    scaleMax: '289 chunks (High load)',
+    fogLabel: 'Fog Distance',
+    fogFar: 'Far',
+    fogNormal: 'Normal',
+    fogOff: 'Off',
+    packLabel: 'Texture Style Pack',
+    packInk: 'Horizon Ink (Default)',
+    packAstral: 'Astral Poly',
+    packStorybook: 'Terracotta Storybook',
+    packCustom: 'Custom Imported Pack',
+    texResLabel: 'Texture Resolution',
+    texRes32: '32×32 (Stylized HD)',
+    texRes16: '16×16 (Fast)',
+    importPackBtn: 'Import Pack',
+    exportPackBtn: 'Export Template',
+    resetPackBtn: 'Reset Style',
+    packImported: 'Applied texture pack "{name}"',
+    packReset: 'Restored default texture style',
+    packInvalid: 'Pack import failed: {err}',
+    shaderPresetLabel: 'Shader Quality',
+    presetLow: 'Low · Fast Voxel Lighting',
+    presetMed: 'Medium · Sky Dome & Stylized Water',
+    presetHigh: 'High · Sun Shadows & Wind Sway (Default)',
+    presetUltra: 'Ultra · Bloom, God Rays & ACES',
+    weatherLabel: 'Weather Mode',
+    weatherAuto: 'Dynamic Seasons (Auto)',
+    weatherClear: 'Clear',
+    weatherMist: 'Morning Mist',
+    weatherRain: 'Rain',
+    weatherStorm: 'Thunderstorm',
+    weatherSnow: 'Snowfall',
+    weatherSandstorm: 'Sandstorm',
+    weatherStardust: 'Stardust Shower',
+    seasonSpring: 'Spring',
+    seasonSummer: 'Summer',
+    seasonAutumn: 'Autumn',
+    seasonWinter: 'Winter',
+    survDiffLabel: 'Survival Physiology',
+    survClassic: 'Classic Lightweight',
+    survFull: 'Full Survival (Hunger & Temp)',
+    showAllRecipesLabel: 'Show All Blueprints in Book',
+    looseCaveLabel: 'Loose Cave Ceilings (Tremor Collapse)',
+    directPickupLabel: 'Auto Direct Item Pickup (Skip 3D Drops)',
+    musicLabel: 'Adaptive Music & Cave Reverb',
+    gliderOn: 'Horizon Glider Deployed',
+    gliderOff: 'Horizon Glider Stowed',
+    warpNotice: 'Warped via Resonance Pad',
+    qualityLabel: 'Render Scale',
+    qLow: 'Very Low · 50%',
+    qMed: 'Low · 75%',
+    qHigh: 'Native · 100%',
+    qUltra: 'Ultra · 150%',
+    fovLabel: 'Field of View',
+    sensLabel: 'Mouse Sensitivity',
+    volLabel: 'Master Volume',
+    langLabel: 'Language',
+    invertYLabel: 'Invert Mouse Y',
+    showStatsLabel: 'Show Performance Stats',
+    reducedMotionLabel: 'Reduce Motion (Stop menu orbit)',
+    fixedNote: 'Supports tiered custom WebGL 2 shaders & RGB voxel lighting',
+    doneBtn: 'Done',
+    helpTitle: 'Explorer Guide',
+    helpDesc: 'Play in Creative or Survival mode. World edits, waypoints, inventory, and position auto-save locally and can be exported/imported. Bedrock is unbreakable. M toggles minimap, B opens waypoints, F1 hides HUD, F2 takes screenshot, F3 toggles stats.',
+    helpMapDesc: 'Toggle minimap / Manage waypoints',
+    mapAria: 'Minimap',
+    mapHint: 'M Hide · B Pins',
+    mapShown: 'Minimap shown',
+    mapHidden: 'Minimap hidden',
+    wpTitle: 'Waypoints',
+    wpNameLabel: 'Waypoint Name',
+    wpNamePlaceholder: 'e.g. Coastal Base (auto if blank)',
+    wpColorLabel: 'Pin Color',
+    wpAddBtn: 'Add Current Location',
+    wpHint: 'Waypoints appear on the minimap (edge arrows when distant). Creative mode supports teleport.',
+    wpEmpty: 'No waypoints saved yet',
+    wpTpBtn: 'Teleport',
+    wpTpCreativeOnly: 'Teleport is Creative-only',
+    wpDelBtn: 'Delete',
+    wpCloseBtn: 'Done (B)',
+    wpAdded: 'Added waypoint "{name}"',
+    wpRemoved: 'Deleted waypoint "{name}"',
+    wpTeleported: 'Teleported to "{name}"',
+    wpFull: 'Waypoint limit reached ({max})',
+    wpDefaultName: 'Waypoint {n}',
+    understandBtn: 'Got it',
+    invClose: 'Done (E)',
+    blockPickerTitle: 'Block & Item Picker',
+    pickerAll: 'All',
+    pickerBlocks: 'Blocks',
+    pickerStations: 'Tech & Stations',
+    pickerItems: 'Gear & Items',
+    pickerSearchPlaceholder: 'Search blocks or items...',
+    invTitle: 'Inventory & Crafting',
+    invSwapTip: 'Click or drag to distribute; RMB places 1',
+    invTip: 'Top 9 hotbar | LMB pick/drag-split, RMB half/drag-1, Shift+Click transfer',
+    craftHead: 'Crafting Grid & Recipe Book',
+    tabAll: 'All',
+    tabTools: 'Tools',
+    tabBuilding: 'Building',
+    tabSmelting: 'Smelting',
+    tabResonance: 'Resonance',
+    tabArmor: 'Armor',
+    tabAlchemy: 'Alchemy',
+    tabDimensional: 'Astrolabe',
+    searchPlaceholder: 'Search recipes...',
+    craftableOnly: 'Craftable only',
+    fillGridBtn: 'Fill Grid',
+    clearGridBtn: 'Clear Grid',
+    loadKilnBtn: 'Load Kiln',
+    stationHand: 'Hand 2×2',
+    stationArtisan: 'Artisan 3×3',
+    stationKiln: 'Blast Kiln',
+    stationCauldron: 'Cauldron',
+    needStation: 'Open required station first ({station})',
+    kilnLoaded: 'Loaded ingredients into Blast Kiln',
+    equipHead: 'Equipment & Accessories',
+    kilnTitle: 'Blast Kiln (Runs continuously)',
+    altarTitle: 'Resonance Altar (Deterministic Affixes)',
+    cauldronTitle: 'Alchemical Cauldron',
+    astrolabeTitle: 'Cartographer Astrolabe',
+    chestTitle: 'Storage Chest (27 Slots)',
+    chestSortBtn: 'Sort Chest',
+    signTitle: 'Edit Sign Text',
+    signSaveBtn: 'Save Sign',
+    blueprintFound: 'Discovered Blueprint: {name}',
+    bedSaved: 'Spawn updated and night rested',
+    bedSpawnOnly: 'Spawn updated (rest at night to skip to dawn)',
+    bedNoDayCycle: 'Spawn updated (no day/night cycle in this realm)',
+    sleepingText: 'Resting until dawn...',
+    invFull: 'Inventory full',
+    tierTooLow: 'Higher tool tier required for {name}',
+    hungerLabel: 'Food',
+    tempLabel: 'Temp',
+    deathTitle: 'You Fell',
+    respawnBtn: 'Respawn at Spawn',
+    emptyHand: 'Empty',
+    emptySlot: 'Empty',
+    noWorlds: 'No saved worlds yet',
+    noStorage: 'Local storage unavailable',
+    contBtn: 'Play',
+    renBtn: 'Rename',
+    expBtn: 'Export',
+    delBtn: 'Delete',
+    savedNotice: 'Saved',
+    shotNotice: 'Screenshot saved',
+    unbreakable: '{name} cannot be broken',
+    cantPlaceSelf: 'Cannot place block inside yourself',
+    editLimit: 'Cannot modify (world limit reached)',
+    pickedBlock: 'Picked: {name}',
+    pickedSlot: 'Slot {slot}: {name}',
+    flyOn: 'Flight: ON (Space up / C down)',
+    flyOff: 'Flight: OFF',
+    imported: 'Imported "{name}"',
+    oldGenConfirm: 'This world uses an older terrain generator. New chunks will differ. Continue?',
+    newWorldConfirm: 'Return to New World setup? (Current world is auto-saved)',
+    delConfirm: 'Delete "{name}"? This cannot be undone.',
+    renPrompt: 'Enter new world name',
+    oxygenLabel: 'Air',
+    fallDeath: 'Fell from a high place',
+    drownDeath: 'Drowned underwater',
+    lavaDeath: 'Melted in molten lava',
+    starveDeath: 'Starved to exhaustion',
+    freezeDeath: 'Froze in bitter cold',
+    heatDeath: 'Succumbed to extreme heat',
+    caveSightOn: 'Cave night vision active (3 min)',
+    featherDewOn: 'Featherfall protection active (3 min)',
+    astrolabePinned: 'Astrolabe locked onto "{name}" ({x}, {z})',
+    deathNote: '{reason}. Your inventory and world were kept.',
+    dim_overworld: 'Overworld · Endless Lands',
+    dim_aetheris: 'Aetheris · Sky Archipelago',
+    dim_pyroclasm: 'Pyroclasm Core · Molten Depths',
+    dim_astral_rift: 'Astral Rift · Starlit Void',
+    dimTravelHead: 'Dimensional Transit (Choose Realm)',
+    dimArrivedNotice: 'Entered "{dim}"',
+    dimAetherFallNotice: 'Fell through Aetheris clouds back into Overworld sky!',
+    dimPyroWaterNotice: 'Water vaporized instantly in Pyroclasm heat!',
+    helpCtrlMove: 'Move',
+    helpCtrlLook: 'Look around',
+    helpCtrlJump: 'Jump / Glide',
+    helpCtrlSprint: 'Sprint / Descend',
+    helpCtrlFly: 'Toggle flight / C Crouch & dive',
+    helpCtrlGrapple: 'Fire grapple hook',
+    helpCtrlInv: 'Inventory & craft',
+    helpCtrlBreak: 'Break / Attack',
+    helpCtrlPlace: 'Place / Interact',
+    helpCtrlSlot: 'Switch hotbar slot',
+    helpCtrlFn: 'HUD / Shot / Stats',
+    helpCtrlEsc: 'Pause / Unlock cursor',
+    helpCtrlCmd: 'Command panel',
+    modeChanged: 'Game mode set to {mode}',
+    spectatorSpeedNotice: 'Spectator speed: {speed}×',
+    cmdPlaceholder: 'Enter command (e.g. /help, /tp ~ ~10 ~, /time set noon)...',
+    cmdHint: 'Enter Run · Tab Complete · Up/Down History · Esc Close',
+    cmdEmpty: 'Enter a command (/help for list)',
+    cmdUnknown: 'Unknown command: /{cmd} (/help for list)',
+    cmdHelpList: 'Commands: {list}',
+    cmdBadArgs: 'Invalid arguments. Usage: {usage}',
+    cmdNoWorld: 'No active world loaded',
+    cmdTeleported: 'Teleported to [{dim}] ({x}, {y}, {z})',
+    cmdTimeQuery: 'Day {day} · {ticks} ticks ({norm})',
+    cmdTimeSet: 'Time set to Day {day} ({norm})',
+    cmdWeatherSet: 'Weather set to: {weather}',
+    cmdUnknownItem: 'Unknown block or item: {item}',
+    cmdGave: 'Gave {name} ×{count}',
+    cmdDifficultySet: 'Difficulty set to: {diff}',
+    cmdSpawnSet: 'Spawnpoint set to [{dim}] ({x}, {y}, {z})',
+    cmdHealed: 'Restored health, food, oxygen, and temperature',
+    killCommand: '/kill command',
+    cmdKilled: 'Triggered death in survival',
+    cmdKilledSpawn: 'Returned to spawnpoint',
+    cmdSeedOut: 'World Seed: {text} ({num})',
+    cmdLocateNone: 'No matching structure found in this realm',
+    cmdLocated: 'Nearest {name} at ({x}, {y}, {z}), {dist}m away',
+    cmdSummonUnavailable: 'Creature summoning is not active yet',
+    cancelBtn: 'Cancel',
+    confirmBtn: 'Confirm',
+    touchJump: 'Jump',
+    touchBreak: 'Break',
+    touchPlace: 'Place',
+    touchFly: 'Fly',
+    touchGrapple: 'Hook',
+    touchMap: 'Map',
+    touchWp: 'Pins',
+    touchInv: 'Bag',
+    touchPause: 'Pause',
+    statsChunks: 'Chunk',
+    statsDirty: 'Dirty',
+    saveError: 'Unable to save world data (storage may be full)',
+    worldNotFound: 'Saved world data not found',
+    importError: 'Import failed: invalid or corrupted world file',
+    defaultWorldName: 'Horizon World',
+    pointerLockRetry: 'Browser blocked pointer lock; click the canvas again',
+    pointerLockUnsupported: 'Pointer lock is not supported on this device',
+    pointerLockError: 'Could not lock cursor; click the canvas to retry',
+    noStorageWarning: 'Local storage unavailable; progress will not be saved',
+  },
+});
+
+function t(lang, key, vars = null) {
+  const dict = STRINGS[lang] ?? STRINGS['zh-Hant'];
+  let s = dict[key] ?? STRINGS['zh-Hant'][key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      s = s.replaceAll(`{${k}}`, String(v));
+    }
+  }
+  return s;
+}
+
+function localizedBlockName(id, lang = 'zh-Hant') {
+  const it = itemOf(id);
+  if (it) return lang === 'en' ? it.enName : it.name;
+  const b = blockOf(id);
+  if (lang === 'en') return EN_BLOCKS[b.key] ?? b.key;
+  return b.name;
+}
+
+function localizedRecipeName(recipe, lang = 'zh-Hant') {
+  if (lang === 'en') return EN_RECIPES[recipe.id] ?? recipe.name;
+  return recipe.name;
+}
+
+function localizedBiomeName(biome, lang = 'zh-Hant') {
+  const dict = BIOMES[lang] ?? BIOMES['zh-Hant'];
+  return dict[biome] ?? BIOMES['zh-Hant'][biome] ?? String(biome ?? '');
+}
+
+return { BIOMES, COMPASS, STRINGS, t, localizedBlockName, localizedRecipeName, localizedBiomeName };
+})();
+
+// ---- commands.js ----
+const __m10 = (() => {
+const { chunkCoord } = __s0;
+const { BLOCKS } = __s1;
+const { ITEM_LIST, isValidEntryId } = __m3;
+const { addItem } = __m6;
+const { DIMENSION_IDS } = __s6;
+const { WEATHERS } = __m0;
+const { findNearestStructure } = __s4;
+const { sampleColumn } = __s5;
+const { GAME_MODES } = __m8;
+const { t, localizedBlockName } = __m9;
+// 遊戲內指令解析器、自動補全與純邏輯執行引擎（不碰 DOM，由注入 ctx 運作）。
+
+
+
+
+
+
+
+
+
+
+
+const TIME_PRESETS = Object.freeze({
+  dawn: 0.0,
+  day: 0.14,
+  noon: 0.25,
+  sunset: 0.50,
+  dusk: 0.50,
+  night: 0.60,
+  midnight: 0.75,
+});
+
+const MODE_ALIASES = Object.freeze({
+  survival: 'survival',
+  s: 'survival',
+  0: 'survival',
+  creative: 'creative',
+  c: 'creative',
+  1: 'creative',
+  spectator: 'spectator',
+  sp: 'spectator',
+  3: 'spectator',
+});
+
+const CMD_ALIASES = Object.freeze({
+  gm: 'gamemode',
+  setworldspawn: 'spawnpoint',
+  '?': 'help',
+});
+
+const WEATHER_CHOICES = Object.freeze(['auto', ...WEATHERS]);
+const DIFFICULTY_CHOICES = Object.freeze(['peaceful', 'normal', 'hardcore', 'classic', 'full']);
+const TIME_SUBS = Object.freeze(['set', 'add', 'query', ...Object.keys(TIME_PRESETS)]);
+const LOCATE_CHOICES = Object.freeze([
+  'structure', 'boss', 'star_observatory', 'moss_workshop',
+  'wind_watchtower', 'sunken_astrolabe', 'underground_dungeon',
+]);
+
+const COMMAND_DEFS = Object.freeze([
+  Object.freeze({ name: 'help', aliases: ['?'], usage: '/help [cmd]', desc: '列出所有指令或查詢用法', enDesc: 'List commands or show usage' }),
+  Object.freeze({ name: 'gamemode', aliases: ['gm'], usage: '/gamemode <survival|creative|spectator>', desc: '切換遊戲模式', enDesc: 'Switch game mode' }),
+  Object.freeze({ name: 'tp', aliases: [], usage: '/tp [dim] <x> <y> <z>', desc: '傳送至指定座標或維度', enDesc: 'Teleport to coordinates or dimension' }),
+  Object.freeze({ name: 'time', aliases: [], usage: '/time <set|add|query> [value]', desc: '設定、推進或查詢世界時間', enDesc: 'Set, add, or query world time' }),
+  Object.freeze({ name: 'weather', aliases: [], usage: '/weather <auto|clear|mist|rain|storm|snow|sandstorm|stardust>', desc: '切換天氣狀態', enDesc: 'Change weather mode' }),
+  Object.freeze({ name: 'give', aliases: [], usage: '/give <id|key> [count=1]', desc: '獲得指定方塊或道具', enDesc: 'Give a block or item' }),
+  Object.freeze({ name: 'difficulty', aliases: [], usage: '/difficulty <peaceful|normal|hardcore|classic|full>', desc: '調整世界或生理難度', enDesc: 'Change world or survival difficulty' }),
+  Object.freeze({ name: 'spawnpoint', aliases: ['setworldspawn'], usage: '/spawnpoint [x y z]', desc: '設定重生點座標', enDesc: 'Set spawn coordinates' }),
+  Object.freeze({ name: 'dim', aliases: [], usage: '/dim <overworld|aetheris|pyroclasm|astral_rift>', desc: '傳送至指定維度', enDesc: 'Travel to a dimension' }),
+  Object.freeze({ name: 'heal', aliases: [], usage: '/heal', desc: '恢復生命、飽食、氧氣與體溫', enDesc: 'Restore health, hunger, oxygen & temp' }),
+  Object.freeze({ name: 'kill', aliases: [], usage: '/kill', desc: '立即倒下（生存）或返回重生點', enDesc: 'Trigger death in survival or return to spawn' }),
+  Object.freeze({ name: 'seed', aliases: [], usage: '/seed', desc: '顯示目前世界種子碼', enDesc: 'Show current world seed' }),
+  Object.freeze({ name: 'locate', aliases: [], usage: '/locate <structure|boss>', desc: '尋找最近遺跡或首領祭壇', enDesc: 'Locate nearest structure or boss altar' }),
+  Object.freeze({ name: 'summon', aliases: [], usage: '/summon <type> [x y z]', desc: '召喚生物或首領', enDesc: 'Summon a creature or boss' }),
+]);
+
+const DEF_MAP = new Map(COMMAND_DEFS.map(d => [d.name, d]));
+
+function parseCommand(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const body = trimmed.startsWith('/') ? trimmed.slice(1).trim() : trimmed;
+  if (!body) return null;
+  const parts = body.split(/\s+/);
+  const rawName = parts[0].toLowerCase();
+  const cmd = CMD_ALIASES[rawName] || rawName;
+  return { cmd, name: cmd, rawName, args: parts.slice(1), raw };
+}
+
+function resolveCoord(token, base) {
+  if (typeof token !== 'string' || !token.length) return NaN;
+  if (token === '~') return base;
+  if (token.startsWith('~')) {
+    const off = Number(token.slice(1));
+    return Number.isFinite(off) ? base + off : NaN;
+  }
+  const v = Number(token);
+  return Number.isFinite(v) ? v : NaN;
+}
+
+function resolveEntryId(token) {
+  if (token === undefined || token === null) return 0;
+  const str = String(token).trim();
+  if (!str) return 0;
+  if (/^\d+$/.test(str)) {
+    const n = Number(str);
+    return isValidEntryId(n) ? n : 0;
+  }
+  const low = str.toLowerCase();
+  for (const b of BLOCKS) {
+    if (b.id > 0 && b.key.toLowerCase() === low) return b.id;
+  }
+  for (const it of ITEM_LIST) {
+    if (it.key.toLowerCase() === low) return it.id;
+  }
+  for (const it of ITEM_LIST) {
+    if (it.enName.toLowerCase() === low || it.name.toLowerCase() === low) return it.id;
+  }
+  return 0;
+}
+
+function parseTimeVal(token) {
+  if (token === undefined) return null;
+  const low = String(token).toLowerCase();
+  if (Object.hasOwn(TIME_PRESETS, low)) return TIME_PRESETS[low];
+  const n = Number(token);
+  if (!Number.isFinite(n)) return null;
+  if (n > 1 || n < 0) return (((n % 24000) + 24000) % 24000) / 24000;
+  return n === 1 ? 0 : n;
+}
+
+function getCommandSuggestions(prefix, context = null) {
+  const str = typeof prefix === 'string' ? prefix : '';
+  const body = str.startsWith('/') ? str.slice(1) : str;
+  const hasSpace = /\s/.test(body);
+  if (!hasSpace) {
+    const q = body.trim().toLowerCase();
+    return COMMAND_DEFS
+      .map(d => `/${d.name}`)
+      .filter(s => !q || s.slice(1).startsWith(q));
+  }
+  const parts = body.trim().split(/\s+/);
+  const trailingSpace = /\s$/.test(body);
+  const rawName = parts[0].toLowerCase();
+  const cmd = CMD_ALIASES[rawName] || rawName;
+  const argIdx = trailingSpace ? parts.length - 1 : parts.length - 2;
+  const curArg = trailingSpace ? '' : (parts[parts.length - 1] || '').toLowerCase();
+
+  let pool = [];
+  if (cmd === 'help' && argIdx === 0) pool = COMMAND_DEFS.map(d => d.name);
+  else if (cmd === 'gamemode' && argIdx === 0) pool = [...GAME_MODES];
+  else if (cmd === 'weather' && argIdx === 0) pool = [...WEATHER_CHOICES];
+  else if (cmd === 'difficulty' && argIdx === 0) pool = [...DIFFICULTY_CHOICES];
+  else if (cmd === 'dim' && argIdx === 0) pool = [...DIMENSION_IDS];
+  else if (cmd === 'tp' && argIdx === 0) pool = [...DIMENSION_IDS, '~'];
+  else if (cmd === 'time') {
+    if (argIdx === 0) pool = [...TIME_SUBS];
+    else if (argIdx === 1 && parts[1]?.toLowerCase() === 'set') pool = Object.keys(TIME_PRESETS);
+  } else if (cmd === 'locate' && argIdx === 0) {
+    pool = [...LOCATE_CHOICES];
+  } else if (cmd === 'give' && argIdx === 0) {
+    pool = [
+      ...BLOCKS.filter(b => b.id > 0 && b.placeable).map(b => b.key),
+      ...ITEM_LIST.map(it => it.key),
+    ];
+  } else if (cmd === 'summon' && argIdx === 0 && Array.isArray(context?.summonTypes)) {
+    pool = context.summonTypes;
+  }
+
+  return pool.filter(item => !curArg || String(item).toLowerCase().startsWith(curArg)).slice(0, 24);
+}
+
+function executeCommand(raw, ctx = {}) {
+  const parsed = parseCommand(raw);
+  const lang = ctx.settings?.language || 'zh-Hant';
+  const tr = (k, vars) => t(lang, k, vars);
+
+  if (!parsed) {
+    return { ok: false, message: tr('cmdEmpty') };
+  }
+
+  const { cmd, args } = parsed;
+  const state = ctx.state;
+  const world = ctx.world ?? state?.world;
+  const settings = ctx.settings;
+  const weather = ctx.weather;
+
+  const fail = (message) => ({ ok: false, message });
+  const ok = (message, extra = null) => (extra ? { ok: true, message, ...extra } : { ok: true, message });
+
+  if (cmd === 'help') {
+    if (args[0]) {
+      const target = CMD_ALIASES[args[0].toLowerCase()] || args[0].toLowerCase();
+      const def = DEF_MAP.get(target);
+      if (!def) return fail(tr('cmdUnknown', { cmd: args[0] }));
+      return ok(`${def.usage} — ${lang === 'en' ? def.enDesc : def.desc}`);
+    }
+    const list = COMMAND_DEFS.map(d => `/${d.name}`).join(', ');
+    return ok(tr('cmdHelpList', { list }));
+  }
+
+  if (cmd === 'gamemode') {
+    const rawMode = String(args[0] ?? '').toLowerCase();
+    const nextMode = MODE_ALIASES[rawMode];
+    if (!nextMode) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('gamemode').usage }));
+    if (typeof ctx.setGameMode === 'function') {
+      ctx.setGameMode(nextMode);
+    } else if (state) {
+      state.mode = nextMode;
+      if (nextMode === 'spectator' && state.player) state.player.flying = true;
+      if (nextMode === 'survival' && state.player) state.player.flying = false;
+      ctx.hud?.syncModeUI?.();
+    }
+    const modeLbl = tr(nextMode === 'survival' ? 'modeSurvival' : nextMode === 'spectator' ? 'modeSpectator' : 'modeCreative');
+    return ok(tr('modeChanged', { mode: modeLbl }), { mode: nextMode });
+  }
+
+  if (cmd === 'tp') {
+    if (!state?.player || !world) return fail(tr('cmdNoWorld'));
+    let dim = world.activeDim || 'overworld';
+    let idx = 0;
+    if (args.length >= 4 && DIMENSION_IDS.includes(args[0].toLowerCase())) {
+      dim = args[0].toLowerCase();
+      idx = 1;
+    } else if (args.length !== 3) {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('tp').usage }));
+    }
+    const px = state.player.pos.x, py = state.player.pos.y, pz = state.player.pos.z;
+    const tx = resolveCoord(args[idx], px);
+    const tyRaw = resolveCoord(args[idx + 1], py);
+    const tz = resolveCoord(args[idx + 2], pz);
+    if (!Number.isFinite(tx) || !Number.isFinite(tyRaw) || !Number.isFinite(tz)) {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('tp').usage }));
+    }
+    const ty = Math.max(-32, Math.min(256, tyRaw));
+
+    if (dim !== world.activeDim && typeof ctx.travelToDimension === 'function') {
+      const beforeX = state.player.pos.x, beforeY = state.player.pos.y, beforeZ = state.player.pos.z;
+      ctx.travelToDimension(dim, tx, tz, null, false, ty);
+      if (state.player.pos.x === beforeX && state.player.pos.y === beforeY && state.player.pos.z === beforeZ) {
+        state.player.pos = { x: tx, y: ty, z: tz };
+      }
+    } else {
+      world.load?.(chunkCoord(tx), chunkCoord(tz));
+      state.player.pos = { x: tx, y: ty, z: tz };
+      state.player.vy = 0;
+      state.player.fallStartY = null;
+      ctx.updateTargets?.();
+      ctx.resetMinimap?.();
+    }
+    return ok(tr('cmdTeleported', { dim, x: tx.toFixed(1), y: ty.toFixed(1), z: tz.toFixed(1) }));
+  }
+
+  if (cmd === 'time') {
+    if (!state) return fail(tr('cmdNoWorld'));
+    const sub = String(args[0] ?? 'query').toLowerCase();
+    if (sub === 'query') {
+      const ticks = Math.round((((state.worldTime % 1) + 1) % 1) * 24000);
+      return ok(tr('cmdTimeQuery', { day: state.dayCount ?? 0, ticks, norm: state.worldTime.toFixed(2) }));
+    }
+    if (sub === 'add') {
+      const val = Number(args[1]);
+      if (!Number.isFinite(val)) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('time').usage }));
+      const delta = Math.abs(val) > 1 ? val / 24000 : val;
+      const sum = (state.worldTime || 0) + delta;
+      const dayDelta = Math.floor(sum);
+      state.dayCount = Math.max(0, (state.dayCount || 0) + dayDelta);
+      state.worldTime = ((sum % 1) + 1) % 1;
+    } else {
+      const valToken = sub === 'set' ? args[1] : args[0];
+      const nextT = parseTimeVal(valToken);
+      if (nextT === null) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('time').usage }));
+      state.worldTime = nextT;
+    }
+    if (weather) {
+      weather.dayCount = state.dayCount ?? 0;
+      weather.lastWorldTime = state.worldTime;
+    }
+    return ok(tr('cmdTimeSet', { day: state.dayCount ?? 0, norm: state.worldTime.toFixed(2) }));
+  }
+
+  if (cmd === 'weather') {
+    const mode = String(args[0] ?? '').toLowerCase();
+    if (!WEATHER_CHOICES.includes(mode)) {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('weather').usage }));
+    }
+    if (settings) {
+      settings.weatherMode = mode;
+      ctx.saveSettings?.(settings);
+    }
+    if (weather) {
+      if (mode === 'clear') {
+        weather.intensity = 0;
+        weather.lightningFlash = 0;
+        weather.thunderPending = false;
+      }
+      weather.step?.(0, state?.worldTime ?? 0.25, 'plains', mode);
+    }
+    return ok(tr('cmdWeatherSet', { weather: mode }));
+  }
+
+  if (cmd === 'give') {
+    if (!state) return fail(tr('cmdNoWorld'));
+    const entryId = resolveEntryId(args[0]);
+    if (!entryId) return fail(tr('cmdUnknownItem', { item: String(args[0] ?? '') }));
+    const rawCount = args[1] === undefined ? 1 : Number(args[1]);
+    if (!Number.isFinite(rawCount) || rawCount <= 0) {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('give').usage }));
+    }
+    const count = Math.min(640, Math.floor(rawCount));
+    if (state.mode === 'creative' && Array.isArray(state.hotbar)) {
+      const slotIdx = Math.max(0, (state.selected ?? 1) - 1);
+      state.hotbar[slotIdx] = entryId;
+    }
+    if (Array.isArray(state.inventory)) {
+      const rem = addItem(state.inventory, entryId, count);
+      if (rem > 0 && typeof ctx.onOverflowDrop === 'function') {
+        ctx.onOverflowDrop({ id: entryId, count: rem });
+      }
+    }
+    (ctx.renderHotbar ?? ctx.hud?.renderHotbar)?.();
+    return ok(tr('cmdGave', { name: localizedBlockName(entryId, lang), count }));
+  }
+
+  if (cmd === 'difficulty') {
+    const val = String(args[0] ?? '').toLowerCase();
+    if (!DIFFICULTY_CHOICES.includes(val)) {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('difficulty').usage }));
+    }
+    if (val === 'classic' || val === 'full') {
+      if (settings) settings.survivalDifficulty = val;
+      if (state) state.survivalDifficulty = val;
+    } else {
+      if (settings) settings.worldDifficulty = val;
+      if (state) state.worldDifficulty = val;
+    }
+    ctx.saveSettings?.(settings);
+    (ctx.syncModeUI ?? ctx.hud?.syncModeUI)?.();
+    return ok(tr('cmdDifficultySet', { diff: val }));
+  }
+
+  if (cmd === 'spawnpoint') {
+    if (!state?.player || !world) return fail(tr('cmdNoWorld'));
+    let x = Math.floor(state.player.pos.x) + 0.5;
+    let y = state.player.pos.y;
+    let z = Math.floor(state.player.pos.z) + 0.5;
+    if (args.length >= 3) {
+      x = resolveCoord(args[0], state.player.pos.x);
+      y = resolveCoord(args[1], state.player.pos.y);
+      z = resolveCoord(args[2], state.player.pos.z);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+        return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('spawnpoint').usage }));
+      }
+    }
+    state.spawn = { x, y, z, dim: world.activeDim || 'overworld' };
+    return ok(tr('cmdSpawnSet', { x: x.toFixed(1), y: y.toFixed(1), z: z.toFixed(1), dim: state.spawn.dim }));
+  }
+
+  if (cmd === 'dim') {
+    const dim = String(args[0] ?? '').toLowerCase();
+    if (!DIMENSION_IDS.includes(dim)) {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('dim').usage }));
+    }
+    if (typeof ctx.travelToDimension === 'function') {
+      ctx.travelToDimension(dim);
+    } else if (world) {
+      world.activeDim = dim;
+    }
+    return ok(tr('dimArrivedNotice', { dim: tr(`dim_${dim}`) }));
+  }
+
+  if (cmd === 'heal') {
+    if (!state) return fail(tr('cmdNoWorld'));
+    state.health = 20;
+    state.hunger = 20;
+    state.oxygen = 10;
+    state.temperature = 50;
+    (ctx.renderVitals ?? ctx.hud?.renderVitals)?.();
+    return ok(tr('cmdHealed'));
+  }
+
+  if (cmd === 'kill') {
+    if (!state) return fail(tr('cmdNoWorld'));
+    if (state.mode === 'survival') {
+      if (typeof ctx.triggerDeath === 'function') ctx.triggerDeath(tr('killCommand'));
+      else { state.health = 0; state.dead = true; }
+      return ok(tr('cmdKilled'));
+    }
+    if (state.spawn && state.player) {
+      if (state.spawn.dim && world && state.spawn.dim !== world.activeDim && typeof ctx.travelToDimension === 'function') {
+        ctx.travelToDimension(state.spawn.dim, state.spawn.x, state.spawn.z, null, false, state.spawn.y);
+      } else {
+        state.player.pos = { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z };
+        state.player.vy = 0;
+        ctx.updateTargets?.();
+      }
+    }
+    return ok(tr('cmdKilledSpawn'));
+  }
+
+  if (cmd === 'seed') {
+    const seedText = state?.currentSeedText ?? state?.seedText ?? '';
+    const seedNum = world?.seed ?? state?.seed ?? 0;
+    return ok(tr('cmdSeedOut', { text: seedText || '-', num: seedNum }));
+  }
+
+  if (cmd === 'locate') {
+    if (!state?.player || !world) return fail(tr('cmdNoWorld'));
+    const kind = String(args[0] ?? 'structure').toLowerCase();
+    if (kind === 'boss') {
+      const dim = world.activeDim || 'overworld';
+      let nearest = null;
+      if (world.blockEntities?.map) {
+        for (const [k, ent] of world.blockEntities.map) {
+          if (ent?.type !== 'boss_altar') continue;
+          const [edim, coords] = k.split(':');
+          if (edim !== dim) continue;
+          const [bx, by, bz] = coords.split(',').map(Number);
+          const dist = Math.round(Math.hypot(bx - state.player.pos.x, bz - state.player.pos.z));
+          if (!nearest || dist < nearest.dist) nearest = { x: bx, y: by, z: bz, dist, bossId: ent.bossId };
+        }
+      }
+      if (!nearest) return fail(tr('cmdLocateNone'));
+      return ok(tr('cmdLocated', { name: nearest.bossId || 'Boss Altar', x: nearest.x, y: nearest.y, z: nearest.z, dist: nearest.dist }));
+    }
+    if (world.activeDim !== 'overworld') return fail(tr('cmdLocateNone'));
+    const found = findNearestStructure(state.player.pos.x, state.player.pos.z, world.seed, sampleColumn);
+    if (!found) return fail(tr('cmdLocateNone'));
+    return ok(tr('cmdLocated', { name: found.type, x: found.x, y: found.y, z: found.z, dist: found.dist }));
+  }
+
+  if (cmd === 'summon') {
+    const type = args[0];
+    if (!type) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('summon').usage }));
+    if (typeof ctx.summonEntity === 'function') {
+      const px = state?.player?.pos?.x ?? 0;
+      const py = state?.player?.pos?.y ?? 70;
+      const pz = state?.player?.pos?.z ?? 0;
+      const sx = args[1] !== undefined ? resolveCoord(args[1], px) : px + 2;
+      const sy = args[2] !== undefined ? resolveCoord(args[2], py) : py;
+      const sz = args[3] !== undefined ? resolveCoord(args[3], pz) : pz + 2;
+      const res = ctx.summonEntity(type, { x: sx, y: sy, z: sz });
+      return res?.ok ? ok(res.message || type) : fail(res?.message || tr('cmdSummonUnavailable'));
+    }
+    return fail(tr('cmdSummonUnavailable'));
+  }
+
+  return fail(tr('cmdUnknown', { cmd: parsed.rawName }));
+}
+
+return { COMMAND_DEFS, parseCommand, getCommandSuggestions, executeCommand };
+})();
+
 // ---- save.js ----
-const __m7 = (() => {
+const __m11 = (() => {
 const { DEFAULT_DIM } = __s0;
 const { BlockEntityStore } = __s7;
-const { normalizeWaypoints } = __m6;
+const { normalizeWaypoints } = __m7;
 // 世界存檔序列化、驗證與 v1 → v2 無損遷移（純邏輯，不碰 DOM 與儲存 API）。
 
 
@@ -5571,7 +7149,7 @@ function serialize(state) {
     name: String(state.name || '未命名世界').slice(0, 60),
     seedText: String(state.seedText ?? ''),
     seed: (state.seed ?? state.world?.seed ?? 0) >>> 0,
-    mode: state.mode === 'survival' ? 'survival' : 'creative',
+    mode: state.mode === 'survival' ? 'survival' : state.mode === 'spectator' ? 'spectator' : 'creative',
     created: finite(state.created, now),
     updated: finite(state.updated, now),
     player: {
@@ -5693,7 +7271,7 @@ function deserialize(json) {
       name: String(data.name || '未命名世界').slice(0, 60),
       seedText: String(data.seedText ?? ''),
       seed: data.seed >>> 0,
-      mode: data.mode === 'survival' ? 'survival' : 'creative',
+      mode: data.mode === 'survival' ? 'survival' : data.mode === 'spectator' ? 'spectator' : 'creative',
       created: finite(data.created, Date.now()),
       updated: finite(data.updated, Date.now()),
       player: {
@@ -5740,8 +7318,8 @@ return { SAVE_FORMAT, SAVE_VERSION, WORLDS_KEY, worldKey, serialize, validate, m
 })();
 
 // ---- storage.js ----
-const __m8 = (() => {
-const { WORLDS_KEY, worldKey } = __m7;
+const __m12 = (() => {
+const { WORLDS_KEY, worldKey } = __m11;
 // 世界儲存封裝：主用 localStorage（支援同步 beforeunload），大型存檔或配額不足時備援鏡像至 IndexedDB。
 
 
@@ -5977,154 +7555,11 @@ function createWorldStorage() {
 return { createWorldStorage };
 })();
 
-// ---- inventory.js ----
-const __m9 = (() => {
-const { B } = __s0;
-const { itemOf, isValidEntryId, entryMaxStack } = __m3;
-// 物品欄管理：支援方塊 (1..999) 與獨立道具/裝備 (1000+)、耐久度、詞條與舊版簡易合成配方保留（純邏輯，不碰 DOM）。
-
-
-
-const INV_SIZE = 36;
-const MAX_STACK = 64;
-
-const RECIPES = Object.freeze([
-  Object.freeze({ id: 'planks_oak',     name: '木板 ×4（原木）',     out: [B.Planks, 4],     cost: [[B.Log, 1]] }),
-  Object.freeze({ id: 'planks_spruce',  name: '木板 ×4（雲杉原木）', out: [B.Planks, 4],     cost: [[B.SpruceLog, 1]] }),
-  Object.freeze({ id: 'planks_jungle',  name: '木板 ×4（叢林原木）', out: [B.Planks, 4],     cost: [[B.JungleLog, 1]] }),
-  Object.freeze({ id: 'planks_birch',   name: '木板 ×4（樺木原木）', out: [B.Planks, 4],     cost: [[B.BirchLog, 1]] }),
-  Object.freeze({ id: 'planks_cherry',  name: '木板 ×4（櫻花原木）', out: [B.Planks, 4],     cost: [[B.CherryLog, 1]] }),
-  Object.freeze({ id: 'sandstone',      name: '砂岩 ×1',             out: [B.Sandstone, 1],  cost: [[B.Sand, 4]] }),
-  Object.freeze({ id: 'glass',          name: '玻璃 ×1',             out: [B.Glass, 1],      cost: [[B.Sand, 1], [B.CoalOre, 1]] }),
-  Object.freeze({ id: 'bricks',         name: '紅磚 ×1',             out: [B.Bricks, 1],     cost: [[B.Dirt, 2], [B.CoalOre, 1]] }),
-  Object.freeze({ id: 'bricks_clay',    name: '紅磚 ×2（黏土）',     out: [B.Bricks, 2],     cost: [[B.Clay, 2], [B.CoalOre, 1]] }),
-  Object.freeze({ id: 'terracotta_clay',name: '陶瓦 ×4',             out: [B.Terracotta, 4], cost: [[B.Clay, 2], [B.RedSand, 2]] }),
-  Object.freeze({ id: 'stone',          name: '石頭 ×2',             out: [B.Stone, 2],      cost: [[B.Cobblestone, 4]] }),
-  Object.freeze({ id: 'sand_gravel',    name: '沙子 ×1',             out: [B.Sand, 1],       cost: [[B.Gravel, 2]] }),
-  Object.freeze({ id: 'ice_snow',       name: '冰 ×1',               out: [B.Ice, 1],        cost: [[B.Snow, 4]] }),
-]);
-
-function createInventory() {
-  return Array(INV_SIZE).fill(null);
-}
-
-function normalizeSlot(s) {
-  if (!s || !Number.isInteger(s.id) || !isValidEntryId(s.id) || !Number.isInteger(s.count) || s.count <= 0) {
-    return null;
-  }
-  const lim = entryMaxStack(s.id);
-  const out = { id: s.id, count: Math.min(lim, s.count) };
-  const it = itemOf(s.id);
-  if (it && it.maxDurability) {
-    out.maxDur = it.maxDurability;
-    out.dur = typeof s.dur === 'number' && s.dur > 0 ? Math.min(it.maxDurability, Math.round(s.dur)) : it.maxDurability;
-  }
-  if (Array.isArray(s.affixes) && s.affixes.length > 0) {
-    out.affixes = s.affixes.slice(0, 3);
-  }
-  return out;
-}
-
-function normalizeInventory(raw) {
-  const out = createInventory();
-  if (!Array.isArray(raw)) return out;
-  for (let i = 0; i < INV_SIZE && i < raw.length; i++) {
-    out[i] = normalizeSlot(raw[i]);
-  }
-  return out;
-}
-
-function addItem(inv, id, count = 1, meta = null) {
-  if (!id || count <= 0 || !isValidEntryId(id)) return count;
-  const lim = entryMaxStack(id);
-  let rem = count;
-  const hasUniqueMeta = Boolean(meta && (typeof meta.dur === 'number' || (Array.isArray(meta.affixes) && meta.affixes.length)));
-  if (lim > 1 && !hasUniqueMeta) {
-    for (let i = 0; i < inv.length && rem > 0; i++) {
-      const s = inv[i];
-      if (s && s.id === id && s.count < lim && !(s.affixes?.length)) {
-        const add = Math.min(rem, lim - s.count);
-        s.count += add;
-        rem -= add;
-      }
-    }
-  }
-  for (let i = 0; i < inv.length && rem > 0; i++) {
-    if (!inv[i]) {
-      const add = Math.min(rem, lim);
-      const slot = { id, count: add };
-      const it = itemOf(id);
-      if (it && it.maxDurability) {
-        slot.maxDur = it.maxDurability;
-        slot.dur = typeof meta?.dur === 'number' ? Math.max(1, Math.min(it.maxDurability, meta.dur)) : it.maxDurability;
-      }
-      if (Array.isArray(meta?.affixes) && meta.affixes.length) {
-        slot.affixes = meta.affixes.slice(0, 3);
-      }
-      inv[i] = slot;
-      rem -= add;
-    }
-  }
-  return rem;
-}
-
-function removeItem(inv, slotIndex, count = 1) {
-  const s = inv[slotIndex];
-  if (!s || count <= 0 || s.count < count) return false;
-  s.count -= count;
-  if (s.count <= 0) inv[slotIndex] = null;
-  return true;
-}
-
-function countItem(inv, id) {
-  let total = 0;
-  for (const s of inv) if (s && s.id === id) total += s.count;
-  return total;
-}
-
-function consumeItems(inv, cost) {
-  for (const [id, qty] of cost) {
-    if (countItem(inv, id) < qty) return false;
-  }
-  for (const [id, qty] of cost) {
-    let rem = qty;
-    for (let i = 0; i < inv.length && rem > 0; i++) {
-      const s = inv[i];
-      if (s && s.id === id) {
-        const take = Math.min(rem, s.count);
-        s.count -= take;
-        rem -= take;
-        if (s.count <= 0) inv[i] = null;
-      }
-    }
-  }
-  return true;
-}
-
-function canCraft(inv, recipe) {
-  for (const [id, qty] of recipe.cost) {
-    if (countItem(inv, id) < qty) return false;
-  }
-  const copy = inv.map(s => (s ? { ...s } : null));
-  consumeItems(copy, recipe.cost);
-  return addItem(copy, recipe.out[0], recipe.out[1]) === 0;
-}
-
-function craft(inv, recipe) {
-  if (!canCraft(inv, recipe)) return false;
-  consumeItems(inv, recipe.cost);
-  addItem(inv, recipe.out[0], recipe.out[1]);
-  return true;
-}
-
-return { INV_SIZE, MAX_STACK, RECIPES, createInventory, normalizeSlot, normalizeInventory, addItem, removeItem, countItem, consumeItems, canCraft, craft };
-})();
-
 // ---- crafting.js ----
-const __m10 = (() => {
+const __m13 = (() => {
 const { B } = __s0;
 const { isValidEntryId, entryName } = __m3;
-const { addItem, consumeItems, countItem } = __m9;
+const { addItem, consumeItems, countItem } = __m6;
 // 深度 2×2 / 3×3 合成系統與分類藍圖配方書（84+ 配方，支援形狀對齊、水平鏡像、無序合成、探索解鎖與批次製作；純邏輯，不碰 DOM）。
 
 
@@ -6565,11 +8000,11 @@ return { RECIPE_CATEGORIES, LOG_GROUP, LEAF_GROUP, CRAFTING_RECIPES, ingredientG
 })();
 
 // ---- stations.js ----
-const __m11 = (() => {
+const __m14 = (() => {
 const { B } = __s0;
-const { addItem, consumeItems, normalizeSlot } = __m9;
+const { addItem, consumeItems, normalizeSlot } = __m6;
 const { AFFIXES, applyAffix } = __m3;
-const { CRAFTING_RECIPES, canCraftRecipe } = __m10;
+const { CRAFTING_RECIPES, canCraftRecipe } = __m13;
 const { findNearestStructure } = __s4;
 const { sampleColumn } = __s5;
 // 五大工藝工作站、儲物箱、告示牌與營火/床鋪純邏輯系統（搭配 BlockEntityStore 持久化；不碰 DOM）。
@@ -6766,7 +8201,7 @@ return { CHEST_SIZE, SMELT_MAP, FUEL_BURN, ensureKilnEntity, stepKilns, infuseTo
 })();
 
 // ---- falling.js ----
-const __m12 = (() => {
+const __m15 = (() => {
 const { B } = __s0;
 const { isSolid, blockOf, blockShape } = __s1;
 // 重力方塊實體與鬆動洞頂坍塌模擬系統（沙、紅沙、礫石、雪；純邏輯，不碰 DOM）。
@@ -6930,7 +8365,7 @@ return { GRAVITY_BLOCKS, FallingBlockSystem };
 })();
 
 // ---- fluid.js ----
-const __m13 = (() => {
+const __m16 = (() => {
 const { B, HEIGHT } = __s0;
 const { isSolid } = __s1;
 // 元胞自動機流體模擬引擎（水流／熔岩流／無限水源／水岩化合黑曜石與溫泉水；純邏輯，不碰 DOM）。
@@ -7133,11 +8568,11 @@ return { MAX_FLUID_UPDATES, FluidSystem };
 })();
 
 // ---- entities.js ----
-const __m14 = (() => {
+const __m17 = (() => {
 const { B } = __s0;
 const { blockTile, isSolid } = __s1;
 const { DEFAULT_TILES_RGB } = __m1;
-const { addItem } = __m9;
+const { addItem } = __m6;
 const { entryMaxStack, itemOf } = __m3;
 const { ray } = __m4;
 // 3D 物理掉落物（堆疊合併／漂浮／磁吸拾取）與拋射物系統（弓箭／投擲照明晶球／共鳴彈；純邏輯，不碰 DOM）。
@@ -7390,7 +8825,7 @@ return { MAX_DROPS, MAX_PROJECTILES, EntitySystem };
 })();
 
 // ---- glider.js ----
-const __m15 = (() => {
+const __m18 = (() => {
 const { B } = __s0;
 const { isSolid } = __s1;
 const { ray } = __m4;
@@ -7524,7 +8959,7 @@ return { GliderGrappleController };
 })();
 
 // ---- resonance.js ----
-const __m16 = (() => {
+const __m19 = (() => {
 const { B, HEIGHT, SIZE } = __s0;
 const { isSolid } = __s1;
 // 原創共鳴晶能無線光束網路：風車/太陽/地熱採能、16 格點對點無線光束、邏輯稜鏡（OR/AND/NOT/PULSE）防迴圈求解與執行機械（純邏輯，不碰 DOM）。
@@ -7741,7 +9176,7 @@ return { ResonanceNetwork };
 })();
 
 // ---- audio.js ----
-const __m17 = (() => {
+const __m20 = (() => {
 const { B } = __s0;
 // WebAudio 程序化音效與環境音合成（不需外部音檔；無 AudioContext 時安全降級）。
 
@@ -8040,7 +9475,7 @@ return { materialOf, AudioEngine };
 })();
 
 // ---- music.js ----
-const __m18 = (() => {
+const __m21 = (() => {
 
 // 程序化適應配樂引擎（純 WebAudio 五聲音階古箏/鋼琴＋Pad＋洞窟迴音，無外部音檔；Node 環境安全空轉）。
 const PENTA_HZ = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
@@ -8207,7 +9642,7 @@ return { MusicEngine };
 })();
 
 // ---- shaders.js ----
-const __m19 = (() => {
+const __m22 = (() => {
 const { ATLAS_COLS, ATLAS_ROWS } = __s10;
 // WebGL 2 分級原創著色器建構器（Low / Medium / High / Ultra＋Sky Dome＋Shadow Map＋Bloom/God Rays Post；純字串模組，不碰 DOM）。
 
@@ -8692,10 +10127,10 @@ return { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, 
 })();
 
 // ---- renderer.js ----
-const __m20 = (() => {
+const __m23 = (() => {
 const { SIZE, HEIGHT, SEA } = __s0;
 const { buildAtlases } = __m2;
-const { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } = __m19;
+const { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } = __m22;
 // WebGL 2 分級原創光影渲染器：Low/Medium/High/Ultra、大氣 Sky Dome＋雙月極光、風格化水體、1024×1024 PCF 陰影、Bloom＋God Rays＋ACES。
 
 
@@ -9885,705 +11320,13 @@ class Renderer {
 return { SKY, highlight, skyState, Renderer };
 })();
 
-// ---- i18n.js ----
-const __m21 = (() => {
-const { blockOf } = __s1;
-const { itemOf } = __m3;
-// 多語系字串表與翻譯工具（純邏輯，不碰 DOM）。
-
-
-
-const EN_BLOCKS = {
-  Air: 'Air',
-  Grass: 'Grass',
-  Dirt: 'Dirt',
-  Stone: 'Stone',
-  Sand: 'Sand',
-  Log: 'Oak Log',
-  Leaves: 'Oak Leaves',
-  Water: 'Water',
-  Bedrock: 'Bedrock',
-  Cobblestone: 'Cobblestone',
-  Planks: 'Planks',
-  Glass: 'Glass',
-  Snow: 'Snow',
-  Gravel: 'Gravel',
-  CoalOre: 'Coal Ore',
-  IronOre: 'Iron Ore',
-  Cactus: 'Cactus',
-  Sandstone: 'Sandstone',
-  Bricks: 'Bricks',
-  Ice: 'Ice',
-  SpruceLog: 'Spruce Log',
-  SpruceLeaves: 'Spruce Leaves',
-  DeepSlate: 'Deepslate',
-  GoldOre: 'Gold Ore',
-  DiamondOre: 'Diamond Ore',
-  Terracotta: 'Terracotta',
-  RedSand: 'Red Sand',
-  JungleLog: 'Jungle Log',
-  JungleLeaves: 'Jungle Leaves',
-  BirchLog: 'Birch Log',
-  BirchLeaves: 'Birch Leaves',
-  CherryLog: 'Cherry Log',
-  CherryLeaves: 'Cherry Leaves',
-  Clay: 'Clay',
-  SavannaGrass: 'Savanna Grass',
-  GlowCrystal: 'Glow Crystal',
-  ArtisanBench: 'Artisan Bench',
-  Kiln: 'Blast Kiln',
-  ResonanceAltar: 'Resonance Altar',
-  Cauldron: 'Alchemical Cauldron',
-  AstrolabeTable: 'Astrolabe Desk',
-  Chest: 'Storage Chest',
-  Sign: 'Wooden Sign',
-  Campfire: 'Campfire',
-  Bed: 'Camp Bed',
-  Lantern: 'Crystal Lantern',
-  WoodSlab: 'Wood Slab',
-  StoneSlab: 'Stone Slab',
-  WoodStairs: 'Wood Stairs',
-  StoneStairs: 'Stone Stairs',
-  BasaltPillar: 'Basalt Pillar',
-  WoodFence: 'Wood Fence',
-  WoodDoor: 'Wood Door',
-  Trapdoor: 'Trapdoor',
-  WildFlower: 'Wild Flower',
-  Torch: 'Amber Torch',
-  Lava: 'Lava',
-  HotSpring: 'Hot Spring',
-  Obsidian: 'Obsidian',
-  Windmill: 'Windmill Rotor',
-  SolarCrystal: 'Solar Crystal Array',
-  ResonancePillar: 'Resonance Pylon',
-  ResonancePrism: 'Beam Logic Prism',
-  LevitationPad: 'Levitation Pad',
-  BeamGate: 'Beam Barrier Gate',
-  WarpPad: 'Resonance Warp Pad',
-  MyceliumGrass: 'Starlit Mycelium',
-  StarShroomStem: 'Starshroom Stem',
-  StarShroomCap: 'Starshroom Cap',
-  BasaltHex: 'Hexagonal Basalt',
-  FloatStone: 'Lodestone Float Rock',
-  SaltCrust: 'Glass Salt Crust',
-  SeaLanternBlock: 'Astrolabe Sea Lantern',
-  CrimsonBamboo: 'Crimson Bamboo',
-  CrimsonLeaves: 'Crimson Foliage',
-  AmberLog: 'Amberwood Trunk',
-  AmberBlock: 'Ancient Amber Block',
-  AetherGrass: 'Aetheris Turf',
-  AetherStone: 'Cloudstone',
-  AetheriumOre: 'Aetherium Ore',
-  PyroStone: 'Pyroclasm Basalt',
-  PyriteOre: 'Pyrite Core Ore',
-  AstralStone: 'Astral Stone',
-  AstraliteOre: 'Astralite Ore',
-  DimensionPortal: 'Dimension Gate',
-};
-
-const EN_RECIPES = {
-  planks_oak: 'Planks ×4 (Oak Log)',
-  planks_spruce: 'Planks ×4 (Spruce Log)',
-  planks_jungle: 'Planks ×4 (Jungle Log)',
-  planks_birch: 'Planks ×4 (Birch Log)',
-  planks_cherry: 'Planks ×4 (Cherry Log)',
-  planks_amber: 'Planks ×4 (Amberwood Log)',
-  aetherium_smelt: 'Aetherium Ingot ×1',
-  pyrite_smelt: 'Pyrite Core Ingot ×1',
-  astralite_smelt: 'Astralite Shard Ingot ×1',
-  sandstone: 'Sandstone ×1',
-  glass: 'Glass ×1',
-  bricks: 'Bricks ×1',
-  bricks_clay: 'Bricks ×2 (Clay)',
-  terracotta_clay: 'Terracotta ×4',
-  stone: 'Stone ×2',
-  sand_gravel: 'Sand ×1',
-  ice_snow: 'Ice ×1',
-  aether_key: 'Aether Gale Core ×1',
-  pyro_key: 'Pyroclasm Rift Sigil ×1',
-  astral_key: 'Astral Tri-Core ×1',
-  dimension_portal: 'Dimension Gate ×2',
-  astral_core_ingot: 'Astral Core Alloy ×2',
-};
-
-const BIOMES = Object.freeze({
-  'zh-Hant': Object.freeze({
-    deep_ocean: '深海',
-    ocean: '海洋',
-    beach: '沙灘',
-    swamp: '沼澤',
-    taiga: '針葉雪原',
-    mountain: '高山雪峰',
-    badlands: '惡地峽谷',
-    desert: '沙漠',
-    savanna: '熱帶莽原',
-    jungle: '熱帶雨林',
-    cherry_grove: '櫻花林',
-    birch_forest: '白樺林',
-    forest: '橡樹森林',
-    plains: '草原',
-    luminescent_mycelia: '星螢蕈林',
-    basalt_prism_coast: '玄武晶柱海灣',
-    wind_spires: '浮石風谷',
-    glass_salt_flats: '琉璃鹽漠',
-    sunken_ruins: '沉沒古星城',
-    crimson_bamboo: '緋紅竹海溫泉',
-    amber_canopy: '琥珀巨樹冠層',
-  }),
-  en: Object.freeze({
-    deep_ocean: 'Deep Ocean',
-    ocean: 'Ocean',
-    beach: 'Beach',
-    swamp: 'Swamp',
-    taiga: 'Snowy Taiga',
-    mountain: 'Alpine Peaks',
-    badlands: 'Badlands',
-    desert: 'Desert',
-    savanna: 'Savanna',
-    jungle: 'Jungle',
-    cherry_grove: 'Cherry Grove',
-    birch_forest: 'Birch Forest',
-    forest: 'Oak Forest',
-    plains: 'Plains',
-    luminescent_mycelia: 'Luminescent Mycelia',
-    basalt_prism_coast: 'Basalt Prism Coast',
-    wind_spires: 'Wind-Carved Spires',
-    glass_salt_flats: 'Glass Salt Flats',
-    sunken_ruins: 'Sunken Astrolabe Ruins',
-    crimson_bamboo: 'Crimson Bamboo Springs',
-    amber_canopy: 'Amber Canopy',
-  }),
-});
-
-const COMPASS = Object.freeze({
-  'zh-Hant': ['N · 北', 'NE · 東北', 'E · 東', 'SE · 東南', 'S · 南', 'SW · 西南', 'W · 西', 'NW · 西北'],
-  en: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
-});
-
-const STRINGS = Object.freeze({
-  'zh-Hant': {
-    subtitle: '無 盡 之 境',
-    heroDesc: '越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。',
-    startTitle: '開啟你的旅程',
-    pausedTitle: '旅程暫停',
-    modeCreative: '自由創造',
-    modeSurvival: '生存探索',
-    modeCreativeOpt: '自由創造（無限方塊與飛行）',
-    modeSurvivalOpt: '生存探索（採集、合成與生命）',
-    worldNameLabel: '世界名稱',
-    worldNameHint: '留空將自動命名',
-    worldNamePlaceholder: '例如：海岸小屋',
-    modeLabel: '遊戲模式',
-    seedLabel: '世界種子',
-    seedHint: '相同種子，重現相同世界',
-    startBtn: '開始探索',
-    resumeBtn: '繼續探索',
-    newWorldBtn: '新世界',
-    settingsBtn: '設定',
-    helpBtn: '操作指南',
-    myWorlds: '我的世界',
-    importBtn: '匯入存檔',
-    footerLeft: '低硬體需求 · 無限地形串流',
-    pauseBtn: 'Ⅱ 暫停',
-    hudCreative: '無盡之境 · 自由創造',
-    hudSurvival: '無盡之境 · 生存探索',
-    hudHints: 'WASD 移動　 C 蹲伏　 SPACE 跳躍　 E 物品欄　 M 小地圖　 B 地標　 F 飛行(創造)　 左鍵破壞 / 右鍵放置',
-    settingsTitle: '遊戲與畫質設定',
-    settingsDesc: '為低階硬體提供輕量渲染。調整後即時生效並自動儲存。',
-    radiusLabel: '區塊半徑',
-    scaleMin: '9 區塊',
-    scaleMax: '289 區塊（高負載）',
-    fogLabel: '霧化距離',
-    fogFar: '遠距',
-    fogNormal: '標準',
-    fogOff: '關閉',
-    packLabel: '原創材質風格',
-    packInk: '青嵐水墨（預設）',
-    packAstral: '星塵幾何',
-    packStorybook: '暖陶繪本',
-    packCustom: '自訂匯入包',
-    texResLabel: '貼圖解析度',
-    texRes32: '32×32（精緻筆觸）',
-    texRes16: '16×16（流暢）',
-    importPackBtn: '匯入材質包',
-    exportPackBtn: '匯出範本',
-    resetPackBtn: '還原預設',
-    packImported: '已套用材質包「{name}」',
-    packReset: '已還原預設材質風格',
-    packInvalid: '材質包匯入失敗：{err}',
-    shaderPresetLabel: '原創光影等級',
-    presetLow: 'Low · 輕量體素光影',
-    presetMed: 'Medium · 大氣天空與風格水體',
-    presetHigh: 'High · 太陽陰影與微風草木（預設）',
-    presetUltra: 'Ultra · Bloom 泛光與體積光束',
-    weatherLabel: '天氣模式',
-    weatherAuto: '自動四季流轉',
-    weatherClear: '晴朗',
-    weatherMist: '晨昏山嵐',
-    weatherRain: '細雨',
-    weatherStorm: '雷暴',
-    weatherSnow: '飄雪',
-    weatherSandstorm: '沙塵暴',
-    weatherStardust: '星塵雨',
-    seasonSpring: '春',
-    seasonSummer: '夏',
-    seasonAutumn: '秋',
-    seasonWinter: '冬',
-    survDiffLabel: '生存難度與生理',
-    survClassic: '經典輕量生存',
-    survFull: '完整生理（飽食與冷暖溫度）',
-    showAllRecipesLabel: '配方書顯示全部藍圖',
-    looseCaveLabel: '鬆動岩頂（挖礦坍塌預警）',
-    directPickupLabel: '關閉 3D 掉落物直接入袋',
-    musicLabel: '動態配樂與洞窟迴音',
-    gliderOn: '展開滑翔翼',
-    gliderOff: '收起滑翔翼',
-    warpNotice: '共鳴陣傳送完成',
-    qualityLabel: '渲染解析度',
-    qLow: '極低 · 50%',
-    qMed: '低 · 75%',
-    qHigh: '標準 · 100%',
-    qUltra: '超高清 · 150%',
-    fovLabel: '視野（FOV）',
-    sensLabel: '滑鼠靈敏度',
-    volLabel: '主音量',
-    langLabel: '介面語言',
-    invertYLabel: '反轉滑鼠 Y 軸',
-    showStatsLabel: '顯示效能資訊',
-    reducedMotionLabel: '減少動態效果（關閉預覽旋轉）',
-    fixedNote: '支援分級原創 WebGL 2 光影與真體素 RGB 光照',
-    doneBtn: '完成',
-    helpTitle: '探索指南',
-    helpDesc: '可選擇自由創造或生存探索模式；世界修改、地標、物品欄與玩家狀態會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層基岩不可破壞。M 切換小地圖、B 管理地標、F1 隱藏 HUD、F2 截圖、F3 切換效能面板。',
-    helpMapDesc: '顯示或隱藏小地圖 / 地標管理',
-    mapAria: '小地圖',
-    mapHint: 'M 隱藏 · B 地標',
-    mapShown: '已顯示小地圖',
-    mapHidden: '已隱藏小地圖',
-    wpTitle: '地標管理',
-    wpNameLabel: '地標名稱',
-    wpNamePlaceholder: '例如：海岸基地（留空自動命名）',
-    wpColorLabel: '標記顏色',
-    wpAddBtn: '新增目前位置標記',
-    wpHint: '地標會顯示於右上角小地圖（超出範圍以邊緣箭頭指示方向）；自由創造模式可點擊傳送。',
-    wpEmpty: '尚無已儲存的地標',
-    wpTpBtn: '傳送',
-    wpTpCreativeOnly: '僅自由創造模式支援傳送',
-    wpDelBtn: '刪除',
-    wpCloseBtn: '完成 (B)',
-    wpAdded: '已新增地標「{name}」',
-    wpRemoved: '已刪除地標「{name}」',
-    wpTeleported: '已傳送至「{name}」',
-    wpFull: '已達地標上限（{max} 個）',
-    wpDefaultName: '地標 {n}',
-    understandBtn: '了解',
-    invClose: '完成 (E)',
-    blockPickerTitle: '方塊與道具選擇器',
-    pickerAll: '全部',
-    pickerBlocks: '地形與建築',
-    pickerStations: '工藝與共鳴',
-    pickerItems: '工具裝備',
-    pickerSearchPlaceholder: '搜尋名稱或功能...',
-    invTitle: '物品欄與合成',
-    invSwapTip: '再點擊另一格即可交換或合併堆疊',
-    invTip: '上方 9 格為熱鍵列，下方 27 格為背包（點擊格子可整理）',
-    craftHead: '自由合成格與藍圖配方書',
-    tabAll: '全部',
-    tabTools: '工具',
-    tabBuilding: '建築',
-    tabSmelting: '冶煉',
-    tabResonance: '共鳴',
-    tabArmor: '護甲',
-    tabAlchemy: '煉金',
-    tabDimensional: '星圖',
-    searchPlaceholder: '搜尋配方或產物...',
-    craftableOnly: '僅顯示可製作',
-    fillGridBtn: '填入格子',
-    clearGridBtn: '清空合成格',
-    loadKilnBtn: '投入窯爐',
-    stationHand: '隨身 2×2',
-    stationArtisan: '需 3×3 手藝台',
-    stationKiln: '需熔煉窯燒製',
-    stationCauldron: '需煉金營火鍋',
-    needStation: '請先開啟對應工作站（{station}）',
-    kilnLoaded: '已將原料填入風箱熔煉窯',
-    equipHead: '護甲與飾品欄（點擊裝備/卸下）',
-    kilnTitle: '風箱熔煉窯（離線持續燃燒）',
-    altarTitle: '晶石共鳴台（選擇詞條強化）',
-    cauldronTitle: '煉金營火鍋',
-    astrolabeTitle: '製圖星盤桌',
-    chestTitle: '儲物箱（27 格）',
-    chestSortBtn: '自動整理',
-    signTitle: '編輯告示牌文字',
-    signSaveBtn: '儲存告示',
-    blueprintFound: '發現新藍圖：{name}',
-    bedSaved: '已設定個人重生點並跳過黑夜',
-    bedSpawnOnly: '已設定個人重生點（夜晚可休息至黎明）',
-    bedNoDayCycle: '已設定個人重生點（此維度無日夜循環，無法跳過夜晚）',
-    sleepingText: '正在休息至黎明…',
-    invFull: '背包空間不足',
-    tierTooLow: '需要更高階的專用工具才能開採 {name}',
-    hungerLabel: '飽食',
-    tempLabel: '體溫',
-    deathTitle: '你倒下了',
-    respawnBtn: '在出生點重生',
-    emptyHand: '空手',
-    emptySlot: '空槽',
-    noWorlds: '尚無已儲存的世界',
-    noStorage: '本機儲存不可用',
-    contBtn: '繼續',
-    renBtn: '改名',
-    expBtn: '匯出',
-    delBtn: '刪除',
-    savedNotice: '已儲存',
-    shotNotice: '已擷取畫面',
-    unbreakable: '{name}不可破壞',
-    cantPlaceSelf: '不能將方塊放在自己身上',
-    editLimit: '無法修改（世界邊界或修改上限）',
-    pickedBlock: '已吸取：{name}',
-    pickedSlot: '已放入第 {slot} 格：{name}',
-    flyOn: '飛行模式：開啟（Space 上升 / C 下降）',
-    flyOff: '飛行模式：關閉',
-    imported: '已匯入「{name}」',
-    oldGenConfirm: '此世界由舊版地形產生，地形將會不同，確定要繼續嗎？',
-    newWorldConfirm: '要切換回建立新世界嗎？（目前世界已自動儲存）',
-    delConfirm: '確定要刪除「{name}」嗎？此動作無法復原。',
-    renPrompt: '輸入新的世界名稱',
-    oxygenLabel: '氣泡',
-    fallDeath: '從高處墜落',
-    drownDeath: '在水中溺水',
-    lavaDeath: '墜入炙熱熔岩',
-    starveDeath: '飢餓體力耗盡',
-    freezeDeath: '失溫凍傷致死',
-    heatDeath: '高溫中暑致死',
-    caveSightOn: '開啟地底夜視感知（3 分鐘）',
-    featherDewOn: '賦予羽落抗摔緩衝（3 分鐘）',
-    astrolabePinned: '星盤推算：已標記「{name}」({x}, {z})',
-    deathNote: '{reason}。你的物品欄與世界進度皆已保留。',
-    dim_overworld: '主世界 · 無盡大陸',
-    dim_aetheris: '雲穹浮界 · Aetheris',
-    dim_pyroclasm: '熾核地淵 · Pyroclasm Core',
-    dim_astral_rift: '星淵裂境 · Astral Rift',
-    dimTravelHead: '異界傳送星陣（切換維度）',
-    dimArrivedNotice: '已降臨「{dim}」',
-    dimAetherFallNotice: '穿破雲穹雲海墜回主世界！展開滑翔翼或落水保命！',
-    dimPyroWaterNotice: '熾核地淵高溫瞬間汽化了清水！',
-    helpCtrlMove: '移動',
-    helpCtrlLook: '環顧視野',
-    helpCtrlJump: '跳躍 / 滑翔',
-    helpCtrlSprint: '衝刺 / 下降',
-    helpCtrlFly: '切換飛行 / C 蹲伏與潛水',
-    helpCtrlGrapple: '拋射爪鉤',
-    helpCtrlInv: '背包 / 合成',
-    helpCtrlBreak: '破壞方塊 / 攻擊',
-    helpCtrlPlace: '放置方塊 / 互動',
-    helpCtrlSlot: '切換快捷欄',
-    helpCtrlFn: '隱藏 / 截圖 / 效能',
-    helpCtrlEsc: '暫停 / 解鎖游標',
-    cancelBtn: '取消',
-    confirmBtn: '確定',
-    touchJump: '跳躍',
-    touchBreak: '破壞',
-    touchPlace: '放置',
-    touchFly: '飛行',
-    touchGrapple: '爪鉤',
-    touchMap: '地圖',
-    touchWp: '地標',
-    touchInv: '背包',
-    touchPause: '暫停',
-    statsChunks: '區塊',
-    statsDirty: '待建',
-    saveError: '無法儲存世界資料（瀏覽器空間可能已滿）',
-    worldNotFound: '找不到該世界的存檔資料',
-    importError: '匯入失敗：檔案格式無效或已損毀',
-    defaultWorldName: '探險世界',
-    pointerLockRetry: '瀏覽器暫時阻擋游標鎖定，請再點擊畫面一次',
-    pointerLockUnsupported: '此裝置不支援滑鼠游標鎖定',
-    pointerLockError: '無法鎖定滑鼠游標，請點擊畫面重試',
-    noStorageWarning: '無法使用本機儲存，進度將不會保留',
-  },
-  en: {
-    subtitle: 'BEYOND THE HORIZON',
-    heroDesc: 'Cross forests and shores toward an endless horizon.<br>Every world begins from a single seed.',
-    startTitle: 'Begin Your Journey',
-    pausedTitle: 'Paused',
-    modeCreative: 'Creative',
-    modeSurvival: 'Survival',
-    modeCreativeOpt: 'Creative (Unlimited blocks & flight)',
-    modeSurvivalOpt: 'Survival (Mining, crafting & health)',
-    worldNameLabel: 'World Name',
-    worldNameHint: 'Leave blank to auto-name',
-    worldNamePlaceholder: 'e.g. Coastal Cabin',
-    modeLabel: 'Game Mode',
-    seedLabel: 'World Seed',
-    seedHint: 'Same seed, same world',
-    startBtn: 'Start Exploring',
-    resumeBtn: 'Resume',
-    newWorldBtn: 'New World',
-    settingsBtn: 'Settings',
-    helpBtn: 'Controls',
-    myWorlds: 'My Worlds',
-    importBtn: 'Import',
-    footerLeft: 'Low Hardware · Infinite Streaming',
-    pauseBtn: 'Ⅱ Pause',
-    hudCreative: 'BEYOND THE HORIZON · Creative',
-    hudSurvival: 'BEYOND THE HORIZON · Survival',
-    hudHints: 'WASD Move   C Crouch   SPACE Jump   E Inventory   M Map   B Waypoints   F Fly   LMB Break / RMB Place',
-    settingsTitle: 'Game & Graphics Settings',
-    settingsDesc: 'Lightweight rendering for low-end hardware. Changes apply and save automatically.',
-    radiusLabel: 'Chunk Radius',
-    scaleMin: '9 chunks',
-    scaleMax: '289 chunks (High load)',
-    fogLabel: 'Fog Distance',
-    fogFar: 'Far',
-    fogNormal: 'Normal',
-    fogOff: 'Off',
-    packLabel: 'Texture Style Pack',
-    packInk: 'Horizon Ink (Default)',
-    packAstral: 'Astral Poly',
-    packStorybook: 'Terracotta Storybook',
-    packCustom: 'Custom Imported Pack',
-    texResLabel: 'Texture Resolution',
-    texRes32: '32×32 (Stylized HD)',
-    texRes16: '16×16 (Fast)',
-    importPackBtn: 'Import Pack',
-    exportPackBtn: 'Export Template',
-    resetPackBtn: 'Reset Style',
-    packImported: 'Applied texture pack "{name}"',
-    packReset: 'Restored default texture style',
-    packInvalid: 'Pack import failed: {err}',
-    shaderPresetLabel: 'Shader Quality',
-    presetLow: 'Low · Fast Voxel Lighting',
-    presetMed: 'Medium · Sky Dome & Stylized Water',
-    presetHigh: 'High · Sun Shadows & Wind Sway (Default)',
-    presetUltra: 'Ultra · Bloom, God Rays & ACES',
-    weatherLabel: 'Weather Mode',
-    weatherAuto: 'Dynamic Seasons (Auto)',
-    weatherClear: 'Clear',
-    weatherMist: 'Morning Mist',
-    weatherRain: 'Rain',
-    weatherStorm: 'Thunderstorm',
-    weatherSnow: 'Snowfall',
-    weatherSandstorm: 'Sandstorm',
-    weatherStardust: 'Stardust Shower',
-    seasonSpring: 'Spring',
-    seasonSummer: 'Summer',
-    seasonAutumn: 'Autumn',
-    seasonWinter: 'Winter',
-    survDiffLabel: 'Survival Physiology',
-    survClassic: 'Classic Lightweight',
-    survFull: 'Full Survival (Hunger & Temp)',
-    showAllRecipesLabel: 'Show All Blueprints in Book',
-    looseCaveLabel: 'Loose Cave Ceilings (Tremor Collapse)',
-    directPickupLabel: 'Auto Direct Item Pickup (Skip 3D Drops)',
-    musicLabel: 'Adaptive Music & Cave Reverb',
-    gliderOn: 'Horizon Glider Deployed',
-    gliderOff: 'Horizon Glider Stowed',
-    warpNotice: 'Warped via Resonance Pad',
-    qualityLabel: 'Render Scale',
-    qLow: 'Very Low · 50%',
-    qMed: 'Low · 75%',
-    qHigh: 'Native · 100%',
-    qUltra: 'Ultra · 150%',
-    fovLabel: 'Field of View',
-    sensLabel: 'Mouse Sensitivity',
-    volLabel: 'Master Volume',
-    langLabel: 'Language',
-    invertYLabel: 'Invert Mouse Y',
-    showStatsLabel: 'Show Performance Stats',
-    reducedMotionLabel: 'Reduce Motion (Stop menu orbit)',
-    fixedNote: 'Supports tiered custom WebGL 2 shaders & RGB voxel lighting',
-    doneBtn: 'Done',
-    helpTitle: 'Explorer Guide',
-    helpDesc: 'Play in Creative or Survival mode. World edits, waypoints, inventory, and position auto-save locally and can be exported/imported. Bedrock is unbreakable. M toggles minimap, B opens waypoints, F1 hides HUD, F2 takes screenshot, F3 toggles stats.',
-    helpMapDesc: 'Toggle minimap / Manage waypoints',
-    mapAria: 'Minimap',
-    mapHint: 'M Hide · B Pins',
-    mapShown: 'Minimap shown',
-    mapHidden: 'Minimap hidden',
-    wpTitle: 'Waypoints',
-    wpNameLabel: 'Waypoint Name',
-    wpNamePlaceholder: 'e.g. Coastal Base (auto if blank)',
-    wpColorLabel: 'Pin Color',
-    wpAddBtn: 'Add Current Location',
-    wpHint: 'Waypoints appear on the minimap (edge arrows when distant). Creative mode supports teleport.',
-    wpEmpty: 'No waypoints saved yet',
-    wpTpBtn: 'Teleport',
-    wpTpCreativeOnly: 'Teleport is Creative-only',
-    wpDelBtn: 'Delete',
-    wpCloseBtn: 'Done (B)',
-    wpAdded: 'Added waypoint "{name}"',
-    wpRemoved: 'Deleted waypoint "{name}"',
-    wpTeleported: 'Teleported to "{name}"',
-    wpFull: 'Waypoint limit reached ({max})',
-    wpDefaultName: 'Waypoint {n}',
-    understandBtn: 'Got it',
-    invClose: 'Done (E)',
-    blockPickerTitle: 'Block & Item Picker',
-    pickerAll: 'All',
-    pickerBlocks: 'Blocks',
-    pickerStations: 'Tech & Stations',
-    pickerItems: 'Gear & Items',
-    pickerSearchPlaceholder: 'Search blocks or items...',
-    invTitle: 'Inventory & Crafting',
-    invSwapTip: 'Click another slot to swap or merge stacks',
-    invTip: 'Top 9 slots are hotbar, bottom 27 are backpack (click to organize)',
-    craftHead: 'Crafting Grid & Recipe Book',
-    tabAll: 'All',
-    tabTools: 'Tools',
-    tabBuilding: 'Building',
-    tabSmelting: 'Smelting',
-    tabResonance: 'Resonance',
-    tabArmor: 'Armor',
-    tabAlchemy: 'Alchemy',
-    tabDimensional: 'Astrolabe',
-    searchPlaceholder: 'Search recipes...',
-    craftableOnly: 'Craftable only',
-    fillGridBtn: 'Fill Grid',
-    clearGridBtn: 'Clear Grid',
-    loadKilnBtn: 'Load Kiln',
-    stationHand: 'Hand 2×2',
-    stationArtisan: 'Artisan 3×3',
-    stationKiln: 'Blast Kiln',
-    stationCauldron: 'Cauldron',
-    needStation: 'Open required station first ({station})',
-    kilnLoaded: 'Loaded ingredients into Blast Kiln',
-    equipHead: 'Equipment & Accessories',
-    kilnTitle: 'Blast Kiln (Runs continuously)',
-    altarTitle: 'Resonance Altar (Deterministic Affixes)',
-    cauldronTitle: 'Alchemical Cauldron',
-    astrolabeTitle: 'Cartographer Astrolabe',
-    chestTitle: 'Storage Chest (27 Slots)',
-    chestSortBtn: 'Sort Chest',
-    signTitle: 'Edit Sign Text',
-    signSaveBtn: 'Save Sign',
-    blueprintFound: 'Discovered Blueprint: {name}',
-    bedSaved: 'Spawn updated and night rested',
-    bedSpawnOnly: 'Spawn updated (rest at night to skip to dawn)',
-    bedNoDayCycle: 'Spawn updated (no day/night cycle in this realm)',
-    sleepingText: 'Resting until dawn...',
-    invFull: 'Inventory full',
-    tierTooLow: 'Higher tool tier required for {name}',
-    hungerLabel: 'Food',
-    tempLabel: 'Temp',
-    deathTitle: 'You Fell',
-    respawnBtn: 'Respawn at Spawn',
-    emptyHand: 'Empty',
-    emptySlot: 'Empty',
-    noWorlds: 'No saved worlds yet',
-    noStorage: 'Local storage unavailable',
-    contBtn: 'Play',
-    renBtn: 'Rename',
-    expBtn: 'Export',
-    delBtn: 'Delete',
-    savedNotice: 'Saved',
-    shotNotice: 'Screenshot saved',
-    unbreakable: '{name} cannot be broken',
-    cantPlaceSelf: 'Cannot place block inside yourself',
-    editLimit: 'Cannot modify (world limit reached)',
-    pickedBlock: 'Picked: {name}',
-    pickedSlot: 'Slot {slot}: {name}',
-    flyOn: 'Flight: ON (Space up / C down)',
-    flyOff: 'Flight: OFF',
-    imported: 'Imported "{name}"',
-    oldGenConfirm: 'This world uses an older terrain generator. New chunks will differ. Continue?',
-    newWorldConfirm: 'Return to New World setup? (Current world is auto-saved)',
-    delConfirm: 'Delete "{name}"? This cannot be undone.',
-    renPrompt: 'Enter new world name',
-    oxygenLabel: 'Air',
-    fallDeath: 'Fell from a high place',
-    drownDeath: 'Drowned underwater',
-    lavaDeath: 'Melted in molten lava',
-    starveDeath: 'Starved to exhaustion',
-    freezeDeath: 'Froze in bitter cold',
-    heatDeath: 'Succumbed to extreme heat',
-    caveSightOn: 'Cave night vision active (3 min)',
-    featherDewOn: 'Featherfall protection active (3 min)',
-    astrolabePinned: 'Astrolabe locked onto "{name}" ({x}, {z})',
-    deathNote: '{reason}. Your inventory and world were kept.',
-    dim_overworld: 'Overworld · Endless Lands',
-    dim_aetheris: 'Aetheris · Sky Archipelago',
-    dim_pyroclasm: 'Pyroclasm Core · Molten Depths',
-    dim_astral_rift: 'Astral Rift · Starlit Void',
-    dimTravelHead: 'Dimensional Transit (Choose Realm)',
-    dimArrivedNotice: 'Entered "{dim}"',
-    dimAetherFallNotice: 'Fell through Aetheris clouds back into Overworld sky!',
-    dimPyroWaterNotice: 'Water vaporized instantly in Pyroclasm heat!',
-    helpCtrlMove: 'Move',
-    helpCtrlLook: 'Look around',
-    helpCtrlJump: 'Jump / Glide',
-    helpCtrlSprint: 'Sprint / Descend',
-    helpCtrlFly: 'Toggle flight / C Crouch & dive',
-    helpCtrlGrapple: 'Fire grapple hook',
-    helpCtrlInv: 'Inventory & craft',
-    helpCtrlBreak: 'Break / Attack',
-    helpCtrlPlace: 'Place / Interact',
-    helpCtrlSlot: 'Switch hotbar slot',
-    helpCtrlFn: 'HUD / Shot / Stats',
-    helpCtrlEsc: 'Pause / Unlock cursor',
-    cancelBtn: 'Cancel',
-    confirmBtn: 'Confirm',
-    touchJump: 'Jump',
-    touchBreak: 'Break',
-    touchPlace: 'Place',
-    touchFly: 'Fly',
-    touchGrapple: 'Hook',
-    touchMap: 'Map',
-    touchWp: 'Pins',
-    touchInv: 'Bag',
-    touchPause: 'Pause',
-    statsChunks: 'Chunk',
-    statsDirty: 'Dirty',
-    saveError: 'Unable to save world data (storage may be full)',
-    worldNotFound: 'Saved world data not found',
-    importError: 'Import failed: invalid or corrupted world file',
-    defaultWorldName: 'Horizon World',
-    pointerLockRetry: 'Browser blocked pointer lock; click the canvas again',
-    pointerLockUnsupported: 'Pointer lock is not supported on this device',
-    pointerLockError: 'Could not lock cursor; click the canvas to retry',
-    noStorageWarning: 'Local storage unavailable; progress will not be saved',
-  },
-});
-
-function t(lang, key, vars = null) {
-  const dict = STRINGS[lang] ?? STRINGS['zh-Hant'];
-  let s = dict[key] ?? STRINGS['zh-Hant'][key] ?? key;
-  if (vars) {
-    for (const [k, v] of Object.entries(vars)) {
-      s = s.replaceAll(`{${k}}`, String(v));
-    }
-  }
-  return s;
-}
-
-function localizedBlockName(id, lang = 'zh-Hant') {
-  const it = itemOf(id);
-  if (it) return lang === 'en' ? it.enName : it.name;
-  const b = blockOf(id);
-  if (lang === 'en') return EN_BLOCKS[b.key] ?? b.key;
-  return b.name;
-}
-
-function localizedRecipeName(recipe, lang = 'zh-Hant') {
-  if (lang === 'en') return EN_RECIPES[recipe.id] ?? recipe.name;
-  return recipe.name;
-}
-
-function localizedBiomeName(biome, lang = 'zh-Hant') {
-  const dict = BIOMES[lang] ?? BIOMES['zh-Hant'];
-  return dict[biome] ?? BIOMES['zh-Hant'][biome] ?? String(biome ?? '');
-}
-
-return { BIOMES, COMPASS, STRINGS, t, localizedBlockName, localizedRecipeName, localizedBiomeName };
-})();
-
 // ---- minimap.js ----
-const __m22 = (() => {
+const __m24 = (() => {
 const { SIZE, HEIGHT, SEA, B, chunkCoord, key, index } = __s0;
 const { BLOCKS, blockTile } = __s1;
 const { DEFAULT_TILES_RGB } = __m1;
 const { getDimension } = __s6;
-const { waypointBearing } = __m6;
+const { waypointBearing } = __m7;
 // 2D 俯視小地圖與路標標記繪製（純 Canvas 2D，支援 node 無 DOM 匯入與 null canvas 防護）。
 
 
@@ -10882,7 +11625,7 @@ return { blockMapColor, Minimap };
 })();
 
 // ---- wildlife.js ----
-const __m23 = (() => {
+const __m25 = (() => {
 const { B, SEA, HEIGHT } = __s0;
 const { blockOf, blockTile } = __s1;
 const { DEFAULT_TILES_RGB } = __m1;
@@ -11636,102 +12379,8 @@ class WildlifeManager {
 return { BIRD_MIN_Y, BIRD_MAX_Y, blockParticleColor, ParticleSystem, WildlifeManager };
 })();
 
-// ---- state.js ----
-const __m24 = (() => {
-const { SEA } = __s0;
-const { DEFAULT_HOTBAR } = __s1;
-const { seedOf } = __s2;
-const { World } = __s8;
-const { Player } = __m4;
-const { createInventory } = __m9;
-const { WAYPOINT_COLORS } = __m6;
-// 遊戲執行時期狀態容器與初始工廠（純邏輯，不碰 DOM）。
-
-
-
-
-
-
-
-
-function createGameState(settings, seedText = 'horizon-08', initialMode = 'creative') {
-  const world = new World(seedOf(seedText));
-  const mode = initialMode === 'survival' ? 'survival' : 'creative';
-  return {
-    world,
-    player: new Player(),
-    selected: 1,
-    playing: false,
-    started: false,
-    ready: false,
-    hit: null,
-    metrics: { calls: 0, triangles: 0, bytes: 0 },
-    acc: 0,
-    noticeUntil: 0,
-    frames: 0,
-    fps: 0,
-    frameMs: 0,
-    lastStat: 0,
-    last: 0,
-    lastAutoSave: 0,
-    lastJob: 0,
-    maxJob: 0,
-    preview: true,
-    targets: world.target(0, 0, settings.radius),
-    targetKey: '',
-    lastHitName: '',
-    lastCompassText: '',
-    currentWorldId: null,
-    currentWorldName: '',
-    currentSeedText: seedText,
-    worldCreated: 0,
-    worldTime: 0.14,
-    dayCount: 0,
-    nightVisionUntil: 0,
-    featherFallUntil: 0,
-    mode,
-    inventory: createInventory(),
-    equipment: { head: null, chest: null, legs: null, feet: null, acc1: null, acc2: null },
-    craftGrid: [null, null, null, null, null, null, null, null, null],
-    discoveredRecipes: new Set(),
-    activeStation: null,
-    recipeCat: 'all',
-    recipeQuery: '',
-    recipeCraftableOnly: false,
-    health: 20,
-    hunger: 20,
-    temperature: 50,
-    survivalDifficulty: settings.survivalDifficulty || 'classic',
-    oxygen: 10,
-    lastDamageAgo: 99,
-    drownAcc: 0,
-    regenAcc: 0,
-    spawn: { x: 0.5, y: SEA + 12, z: 0.5, dim: 'overworld' },
-    dead: false,
-    modalMode: null,
-    mouseHeld: false,
-    mineTarget: '',
-    mineProgress: 0,
-    invSwapIdx: -1,
-    hotbar: [...DEFAULT_HOTBAR],
-    keys: new Set(),
-    waypoints: [],
-    wpColor: WAYPOINT_COLORS[0],
-    stepDist: 0,
-    wasInWater: false,
-    wantScreenshot: false,
-    lastDialogFocus: null,
-    worldGenId: 0,
-    inFlight: new Set(),
-    streamed: new Set(),
-  };
-}
-
-return { createGameState };
-})();
-
 // ---- icons.js ----
-const __m25 = (() => {
+const __m26 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockOf, blockTile, blockShape } = __s1;
 const { itemOf, describeEntry } = __m3;
@@ -12310,19 +12959,21 @@ return { createIconFactory, createTooltipController };
 })();
 
 // ---- hud.js ----
-const __m26 = (() => {
+const __m27 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockTile } = __s1;
 const { biomeAt } = __s5;
 const { DIMENSION_IDS, getDimension } = __s6;
-const { createIconFactory, createTooltipController } = __m25;
-const { ITEM_LIST, AFFIXES, itemOf } = __m3;
-const { addItem, countItem, MAX_STACK } = __m9;
-const { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } = __m10;
-const { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } = __m11;
-const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m21;
-const { MAX_WAYPOINTS, WAYPOINT_COLORS, addWaypoint, removeWaypoint, waypointBearing } = __m6;
+const { createIconFactory, createTooltipController } = __m26;
+const { ITEM_LIST, AFFIXES, itemOf, entryMaxStack } = __m3;
+const { addItem, countItem, MAX_STACK, canStackMerge, applyDragDistribute } = __m6;
+const { getCommandSuggestions } = __m10;
+const { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } = __m13;
+const { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } = __m14;
+const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m9;
+const { MAX_WAYPOINTS, WAYPOINT_COLORS, addWaypoint, removeWaypoint, waypointBearing } = __m7;
 // HUD、熱鍵列、背包、3×3 自由合成與配方書、五大工藝站視窗、生理條與地標管理（DOM 層）。
+
 
 
 
@@ -12341,6 +12992,17 @@ const RING_C = 87.96;
 function createHud(state, settings, callbacks) {
   let atlasCanvas = null;
   let kilnRefs = null;
+  let activeDrag = null;
+  let slotEls = new Map();
+  let craftOutBtnRef = null;
+  let craftGridSizeRef = 2;
+  let lastPtrX = 0;
+  let lastPtrY = 0;
+  let lastPickTime = 0;
+  let lastPickKey = '';
+  let cursorSig = '';
+  let cmdHistIdx = 0;
+  let cmdDraft = '';
   const icons = createIconFactory();
   const tooltip = createTooltipController();
 
@@ -12399,7 +13061,9 @@ function createHud(state, settings, callbacks) {
   function choose(n) {
     state.selected = ((n - 1 + 9) % 9) + 1;
     Array.from($('hotbar').children).forEach((x, i) => x.classList.toggle('active', i + 1 === state.selected));
-    if (state.mode === 'survival') {
+    if (state.mode === 'spectator') {
+      $('selected').textContent = '';
+    } else if (state.mode === 'survival') {
       const s = state.inventory[state.selected - 1];
       $('selected').textContent = s ? `${bName(s.id)} × ${s.count}` : tr('emptyHand');
     } else {
@@ -12462,9 +13126,14 @@ function createHud(state, settings, callbacks) {
 
   function syncModeUI() {
     state.survivalDifficulty = settings.survivalDifficulty;
-    $('modeTag').textContent = state.mode === 'survival' ? tr('modeSurvival') : tr('modeCreative');
-    $('hudMode').textContent = state.mode === 'survival' ? tr('hudSurvival') : tr('hudCreative');
-    $('vitals').hidden = state.mode !== 'survival';
+    const isSpec = state.mode === 'spectator';
+    const isSurv = state.mode === 'survival';
+    $('modeTag').textContent = isSurv ? tr('modeSurvival') : isSpec ? tr('modeSpectator') : tr('modeCreative');
+    $('hudMode').textContent = isSurv ? tr('hudSurvival') : isSpec ? tr('hudSpectator') : tr('hudCreative');
+    $('vitals').hidden = !isSurv;
+    $('hotbar').hidden = isSpec;
+    $('selected').hidden = isSpec;
+    if (isSpec) $('mineRing').hidden = true;
     callbacks.onSyncTouchCreative?.(state.mode === 'creative');
     renderVitals();
   }
@@ -12476,6 +13145,283 @@ function createHud(state, settings, callbacks) {
     ring.hidden = true;
     ring.classList.remove('finishing');
     $('mineArc').setAttribute('stroke-dashoffset', String(RING_C));
+  }
+
+  function cloneSlotObj(s) {
+    if (!s) return null;
+    const out = { ...s };
+    if (Array.isArray(s.affixes)) out.affixes = [...s.affixes];
+    return out;
+  }
+
+  function renderCursorItem(cx = null, cy = null) {
+    if (typeof cx === 'number' && Number.isFinite(cx)) lastPtrX = cx;
+    if (typeof cy === 'number' && Number.isFinite(cy)) lastPtrY = cy;
+    const el = $('cursorItem');
+    if (!el) return;
+    const dlg = $('invDialog');
+    if (dlg?.open && el.parentElement !== dlg) dlg.append(el);
+    const cur = state.heldCursor;
+    if (!cur || state.modalMode !== 'inventory' || cur.count <= 0) {
+      el.hidden = true;
+      if (cursorSig !== '') {
+        el.innerHTML = '';
+        cursorSig = '';
+      }
+      return;
+    }
+    const sig = `${cur.id}:${cur.count}:${cur.dur ?? ''}`;
+    if (sig !== cursorSig) {
+      cursorSig = sig;
+      el.innerHTML = '';
+      el.append(makeIcon(cur.id, 30));
+      if (cur.count > 1 || (cur.id < 1000 && cur.count > 0)) {
+        const cnt = document.createElement('span');
+        cnt.className = 'cnt';
+        cnt.textContent = String(cur.count);
+        el.append(cnt);
+      }
+    }
+    el.hidden = false;
+    if (lastPtrX > 0 || lastPtrY > 0) {
+      el.style.left = `${lastPtrX}px`;
+      el.style.top = `${lastPtrY}px`;
+    }
+  }
+
+  function activeStationChest() {
+    const st = state.activeStation;
+    if (st?.kind !== 'chest') return null;
+    return ensureChestEntity(state.world.blockEntities, state.world.activeDim, st.x, st.y, st.z);
+  }
+
+  function activeStationKiln() {
+    const st = state.activeStation;
+    if (st?.kind !== 'kiln') return null;
+    return ensureKilnEntity(state.world.blockEntities, state.world.activeDim, st.x, st.y, st.z);
+  }
+
+  function getSlotRef(group, idx) {
+    if (group === 'inv') return state.inventory[Number(idx)] ?? null;
+    if (group === 'craft') return state.craftGrid[Number(idx)] ?? null;
+    if (group === 'equip') return state.equipment[idx] ?? null;
+    if (group === 'altar') return state.altarItem ?? null;
+    if (group === 'chest') return activeStationChest()?.slots?.[Number(idx)] ?? null;
+    if (group === 'kiln') {
+      const k = activeStationKiln();
+      return Number(idx) === 0 ? (k?.input ?? null) : (k?.fuel ?? null);
+    }
+    return null;
+  }
+
+  function setSlotRef(group, idx, val) {
+    const dim = state.world.activeDim;
+    const st = state.activeStation;
+    if (group === 'inv') state.inventory[Number(idx)] = val;
+    else if (group === 'craft') state.craftGrid[Number(idx)] = val;
+    else if (group === 'equip') state.equipment[idx] = val;
+    else if (group === 'altar') state.altarItem = val;
+    else if (group === 'chest') {
+      const ch = activeStationChest();
+      if (ch) {
+        ch.slots[Number(idx)] = val;
+        state.world.blockEntities.set(dim, st.x, st.y, st.z, ch);
+      }
+    } else if (group === 'kiln') {
+      const k = activeStationKiln();
+      if (k) {
+        if (Number(idx) === 0) k.input = val;
+        else k.fuel = val;
+        state.world.blockEntities.set(dim, st.x, st.y, st.z, k);
+      }
+    }
+  }
+
+  function canAcceptSlot(group, idx, item) {
+    if (!item) return false;
+    if (group === 'inv' || group === 'craft' || group === 'chest') return true;
+    if (group === 'kiln') return Number(idx) === 0 ? Boolean(SMELT_MAP[item.id]) : Boolean(FUEL_BURN[item.id]);
+    if (group === 'equip') {
+      const it = itemOf(item.id);
+      return Boolean(it && (it.armorSlot === idx || (it.accessorySlot && String(idx).startsWith('acc'))));
+    }
+    if (group === 'altar') {
+      const it = itemOf(item.id);
+      return Boolean(it && (it.cat === 'tool' || it.cat === 'weapon' || it.cat === 'armor'));
+    }
+    return false;
+  }
+
+  function updateSlotDomInPlace(group, idx, slotObj, highlight = false) {
+    const btn = slotEls.get(`${group}:${idx}`);
+    if (!btn) return;
+    btn.classList.toggle('drag-over', highlight);
+    btn.innerHTML = '';
+    if (slotObj) {
+      decorateSlot(btn, slotObj, group === 'inv' ? 26 : 22);
+    } else if (group === 'kiln') {
+      btn.textContent = Number(idx) === 0 ? (settings.language === 'en' ? 'Input' : '原料') : (settings.language === 'en' ? 'Fuel' : '燃料');
+    } else if (group === 'equip') {
+      const sp = document.createElement('span');
+      sp.className = 'equip-empty';
+      sp.textContent = btn.dataset.emptyLabel || String(idx);
+      btn.append(sp);
+    }
+    if (group === 'craft' && craftOutBtnRef) {
+      const sub = [];
+      for (let k = 0; k < craftGridSizeRef * craftGridSizeRef; k++) {
+        const key = `craft:${k}`;
+        if (activeDrag?.previewMap?.has(key)) sub.push(activeDrag.previewMap.get(key));
+        else sub.push(state.craftGrid[k] || null);
+      }
+      const m = matchGrid(sub, craftGridSizeRef, craftGridSizeRef === 3);
+      craftOutBtnRef.innerHTML = '';
+      if (m) decorateSlot(craftOutBtnRef, { id: m.out[0], count: m.out[1] }, 26);
+      else craftOutBtnRef.textContent = '→';
+    }
+  }
+
+  function shiftTransferSlot(group, idx) {
+    if (group === 'inv') return shiftTransferFromInv(Number(idx));
+    const src = getSlotRef(group, idx);
+    if (!src) return false;
+    const rem = addItem(state.inventory, src.id, src.count || 1, src);
+    if (rem === (src.count || 1)) {
+      show(tr('invFull'));
+      return false;
+    }
+    setSlotRef(group, idx, rem > 0 ? { ...src, count: rem } : null);
+    return true;
+  }
+
+  function craftFromGridOutput(shiftKey) {
+    const gSize = craftGridSizeRef;
+    const slice = [];
+    for (let i = 0; i < gSize * gSize; i++) slice.push(state.craftGrid[i] || null);
+    const matched = matchGrid(slice, gSize, gSize === 3);
+    if (!matched) return false;
+
+    if (shiftKey) {
+      let made = 0;
+      for (let k = 0; k < 64; k++) {
+        const curSlice = [];
+        for (let i = 0; i < gSize * gSize; i++) curSlice.push(state.craftGrid[i] || null);
+        const curMatch = matchGrid(curSlice, gSize, gSize === 3);
+        if (!curMatch || curMatch.id !== matched.id) break;
+        const sim = state.inventory.map(s => (s ? { ...s } : null));
+        if (addItem(sim, curMatch.out[0], curMatch.out[1]) !== 0) {
+          if (made === 0) show(tr('invFull'));
+          break;
+        }
+        addItem(state.inventory, curMatch.out[0], curMatch.out[1]);
+        for (let i = 0; i < gSize * gSize; i++) {
+          const cSlot = state.craftGrid[i];
+          if (!cSlot) continue;
+          cSlot.count--;
+          if (cSlot.count <= 0) state.craftGrid[i] = null;
+        }
+        made++;
+      }
+      return made > 0;
+    }
+
+    const outItem = { id: matched.out[0], count: matched.out[1] };
+    const maxS = entryMaxStack(outItem.id);
+    if (state.heldCursor) {
+      if (!canStackMerge(state.heldCursor, outItem) || state.heldCursor.count + outItem.count > maxS) return false;
+      state.heldCursor.count += outItem.count;
+    } else {
+      state.heldCursor = outItem;
+    }
+    for (let i = 0; i < gSize * gSize; i++) {
+      const cSlot = state.craftGrid[i];
+      if (!cSlot) continue;
+      cSlot.count--;
+      if (cSlot.count <= 0) state.craftGrid[i] = null;
+    }
+    return true;
+  }
+
+  function applySplitPreviewInPlace() {
+    if (!activeDrag || activeDrag.mode !== 'split') return;
+    const targetCopies = activeDrag.visited.map(v => cloneSlotObj(activeDrag.origSlots.get(v.key)));
+    const res = applyDragDistribute(cloneSlotObj(activeDrag.origHeld), targetCopies, 'split');
+    activeDrag.previewMap.clear();
+    for (let i = 0; i < activeDrag.visited.length; i++) {
+      const v = activeDrag.visited[i];
+      activeDrag.previewMap.set(v.key, res.slots[i]);
+      updateSlotDomInPlace(v.group, v.idx, res.slots[i], true);
+    }
+    state.heldCursor = res.remainder > 0 ? cloneSlotObj({ ...activeDrag.origHeld, count: res.remainder }) : null;
+    renderCursorItem();
+  }
+
+  function finishActiveDrag(commit = true) {
+    if (!activeDrag) return;
+    const drag = activeDrag;
+    activeDrag = null;
+    if (!commit) {
+      if (drag.mode === 'split') {
+        state.heldCursor = drag.origHeld;
+      }
+      renderCursorItem();
+      return;
+    }
+    if (drag.mode === 'split') {
+      if (drag.visited.length === 1) {
+        const { group, idx } = drag.visited[0];
+        state.heldCursor = drag.origHeld;
+        const dst = getSlotRef(group, idx);
+        if (canAcceptSlot(group, idx, state.heldCursor)) {
+          if (!dst) {
+            setSlotRef(group, idx, state.heldCursor);
+            state.heldCursor = null;
+          } else if (canStackMerge(state.heldCursor, dst)) {
+            const maxS = entryMaxStack(dst.id);
+            const mv = Math.min(state.heldCursor.count, maxS - dst.count);
+            if (mv > 0) {
+              dst.count += mv;
+              state.heldCursor.count -= mv;
+              if (state.heldCursor.count <= 0) state.heldCursor = null;
+            }
+          } else {
+            setSlotRef(group, idx, state.heldCursor);
+            state.heldCursor = dst;
+          }
+        }
+      } else {
+        const targetCopies = drag.visited.map(v => cloneSlotObj(drag.origSlots.get(v.key)));
+        const res = applyDragDistribute(cloneSlotObj(drag.origHeld), targetCopies, 'split');
+        for (let i = 0; i < drag.visited.length; i++) {
+          const v = drag.visited[i];
+          setSlotRef(v.group, v.idx, res.slots[i]);
+        }
+        state.heldCursor = res.remainder > 0 ? cloneSlotObj({ ...drag.origHeld, count: res.remainder }) : null;
+      }
+    } else if (drag.mode === 'single') {
+      if (state.heldCursor && state.heldCursor.count <= 0) state.heldCursor = null;
+    }
+    renderCursorItem();
+    renderHotbar();
+    renderInvModal();
+  }
+
+  function gatherMatchingToCursor() {
+    const cur = state.heldCursor;
+    if (!cur) return false;
+    const maxS = entryMaxStack(cur.id);
+    if (cur.count >= maxS) return false;
+    let moved = false;
+    for (let i = 0; i < state.inventory.length && cur.count < maxS; i++) {
+      const s = state.inventory[i];
+      if (!canStackMerge(cur, s)) continue;
+      const take = Math.min(s.count, maxS - cur.count);
+      cur.count += take;
+      s.count -= take;
+      if (s.count <= 0) state.inventory[i] = null;
+      moved = true;
+    }
+    return moved;
   }
 
   function renderStationSection(body, st) {
@@ -12497,61 +13443,29 @@ function createHud(state, settings, callbacks) {
       box.append(h, progWrap);
       const row = document.createElement('div');
       row.className = 'equip-row';
-      const mkBtn = (label, slot, onClick) => {
+      const mkBtn = (label, slot, group = null, idx = null) => {
         const b = document.createElement('button');
         b.className = 'inv-slot';
         b.style.width = '54px';
         b.title = label;
         b.dataset.sig = slot ? `${slot.id}:${slot.count}` : 'empty';
+        if (group !== null) {
+          b.dataset.slotGroup = group;
+          b.dataset.slotIdx = String(idx);
+          slotEls.set(`${group}:${idx}`, b);
+        }
         if (slot) decorateSlot(b, slot, 24);
         else b.textContent = label;
-        b.onclick = onClick;
         return b;
       };
       const inLbl = settings.language === 'en' ? 'Input' : '原料';
       const fuelLbl = settings.language === 'en' ? 'Fuel' : '燃料';
       const outLbl = settings.language === 'en' ? 'Output' : '產出';
-      const inBtn = mkBtn(inLbl, kiln.input, () => {
-        if (kiln.input) {
-          const rem = addItem(state.inventory, kiln.input.id, kiln.input.count, kiln.input);
-          if (rem === kiln.input.count) { show(tr('invFull')); return; }
-          if (rem > 0) { kiln.input.count = rem; show(tr('invFull')); }
-          else kiln.input = null;
-        } else if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx] && SMELT_MAP[state.inventory[state.invSwapIdx].id]) {
-          kiln.input = { id: state.inventory[state.invSwapIdx].id, count: state.inventory[state.invSwapIdx].count };
-          state.inventory[state.invSwapIdx] = null;
-          state.invSwapIdx = -1;
-        }
-        state.world.blockEntities.set(dim, st.x, st.y, st.z, kiln);
-        renderHotbar();
-        renderInvModal();
-      });
-      const fuelBtn = mkBtn(fuelLbl, kiln.fuel, () => {
-        if (kiln.fuel) {
-          const rem = addItem(state.inventory, kiln.fuel.id, kiln.fuel.count, kiln.fuel);
-          if (rem === kiln.fuel.count) { show(tr('invFull')); return; }
-          if (rem > 0) { kiln.fuel.count = rem; show(tr('invFull')); }
-          else kiln.fuel = null;
-        } else if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx] && FUEL_BURN[state.inventory[state.invSwapIdx].id]) {
-          kiln.fuel = { id: state.inventory[state.invSwapIdx].id, count: state.inventory[state.invSwapIdx].count };
-          state.inventory[state.invSwapIdx] = null;
-          state.invSwapIdx = -1;
-        }
-        state.world.blockEntities.set(dim, st.x, st.y, st.z, kiln);
-        renderHotbar();
-        renderInvModal();
-      });
-      const outBtnK = mkBtn(outLbl, kiln.output, () => {
-        if (kiln.output) {
-          const rem = addItem(state.inventory, kiln.output.id, kiln.output.count, kiln.output);
-          if (rem === kiln.output.count) { show(tr('invFull')); return; }
-          if (rem > 0) { kiln.output.count = rem; show(tr('invFull')); }
-          else kiln.output = null;
-          state.world.blockEntities.set(dim, st.x, st.y, st.z, kiln);
-          renderHotbar();
-          renderInvModal();
-        }
-      });
+      const inBtn = mkBtn(inLbl, kiln.input, 'kiln', 0);
+      const fuelBtn = mkBtn(fuelLbl, kiln.fuel, 'kiln', 1);
+      const outBtnK = mkBtn(outLbl, kiln.output, 'kilnOut', 0);
+      outBtnK.dataset.slotGroup = 'kilnOut';
+      outBtnK.dataset.slotIdx = '0';
       row.append(inBtn, fuelBtn, outBtnK);
       box.append(row);
       kilnRefs = { box, head: h, barFill: progFill, inBtn, fuelBtn, outBtn: outBtnK };
@@ -12559,7 +13473,23 @@ function createHud(state, settings, callbacks) {
       const h = document.createElement('div');
       h.className = 'inv-sep';
       h.textContent = tr('altarTitle');
-      box.append(h);
+      const targetRow = document.createElement('div');
+      targetRow.className = 'equip-row';
+      const aBtn = document.createElement('button');
+      aBtn.className = 'inv-slot';
+      aBtn.style.width = '54px';
+      aBtn.dataset.slotGroup = 'altar';
+      aBtn.dataset.slotIdx = '0';
+      slotEls.set('altar:0', aBtn);
+      if (state.altarItem) decorateSlot(aBtn, state.altarItem, 26);
+      else {
+        const sp = document.createElement('span');
+        sp.className = 'equip-empty';
+        sp.textContent = settings.language === 'en' ? 'Gear' : '裝備';
+        aBtn.append(sp);
+      }
+      targetRow.append(aBtn);
+      box.append(h, targetRow);
       const list = document.createElement('div');
       list.className = 'craft-list';
       for (const af of Object.values(AFFIXES)) {
@@ -12567,11 +13497,14 @@ function createHud(state, settings, callbacks) {
         b.className = 'craft-btn';
         const nm = settings.language === 'en' ? af.enName : af.name;
         b.textContent = `${nm} (${af.cost.map(([id, q]) => `${bName(id)}×${q}`).join('+')})`;
-        b.disabled = state.invSwapIdx < 0 || !state.inventory[state.invSwapIdx];
+        b.disabled = !state.altarItem;
         b.onclick = () => {
-          const res = infuseToolWithAffix(state.inventory, state.invSwapIdx, af.id);
+          if (!state.altarItem) return;
+          const tmp = [state.altarItem, ...state.inventory];
+          const res = infuseToolWithAffix(tmp, 0, af.id);
           if (res.ok) {
-            state.invSwapIdx = -1;
+            state.altarItem = tmp[0];
+            for (let i = 0; i < state.inventory.length; i++) state.inventory[i] = tmp[i + 1];
             renderHotbar();
             renderInvModal();
             show(nm);
@@ -12678,19 +13611,10 @@ function createHud(state, settings, callbacks) {
         const s = chest.slots[i];
         const btn = document.createElement('button');
         btn.className = 'inv-slot';
+        btn.dataset.slotGroup = 'chest';
+        btn.dataset.slotIdx = String(i);
+        slotEls.set(`chest:${i}`, btn);
         if (s) decorateSlot(btn, s, 22);
-        btn.onclick = () => {
-          if (s && quickTransferSlot(chest.slots, i, state.inventory)) {
-            state.world.blockEntities.set(dim, st.x, st.y, st.z, chest);
-            renderHotbar();
-            renderInvModal();
-          } else if (!s && state.invSwapIdx >= 0 && quickTransferSlot(state.inventory, state.invSwapIdx, chest.slots)) {
-            state.invSwapIdx = -1;
-            state.world.blockEntities.set(dim, st.x, st.y, st.z, chest);
-            renderHotbar();
-            renderInvModal();
-          }
-        };
         grid.append(btn);
       }
       box.append(grid);
@@ -12867,6 +13791,8 @@ function createHud(state, settings, callbacks) {
     const prevList = body.querySelector('[data-role="recipe-list"]');
     const savedScroll = prevList ? prevList.scrollTop : (state._recipeScrollTop || 0);
     kilnRefs = null;
+    slotEls.clear();
+    craftOutBtnRef = null;
 
     body.innerHTML = '';
 
@@ -12966,6 +13892,7 @@ function createHud(state, settings, callbacks) {
 
     // 1. 自由合成格（隨身 2×2 / 手藝台 3×3）與結果預覽 + 清空合成格
     const gSize = state.activeStation?.kind === 'artisan' ? 3 : 2;
+    craftGridSizeRef = gSize;
     const bench = document.createElement('div');
     bench.className = 'craft-bench';
     const cGrid = document.createElement('div');
@@ -12979,66 +13906,10 @@ function createHud(state, settings, callbacks) {
         const slot = state.craftGrid[gIdx];
         const cellBtn = document.createElement('button');
         cellBtn.className = 'inv-slot';
+        cellBtn.dataset.slotGroup = 'craft';
+        cellBtn.dataset.slotIdx = String(gIdx);
+        slotEls.set(`craft:${gIdx}`, cellBtn);
         if (slot) decorateSlot(cellBtn, slot, 22);
-        cellBtn.onclick = () => {
-          if (slot) {
-            const rem = addItem(state.inventory, slot.id, slot.count || 1, slot);
-            if (rem > 0) {
-              slot.count = rem;
-              show(tr('invFull'));
-              return;
-            }
-            state.craftGrid[gIdx] = null;
-          } else if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx]) {
-            const src = state.inventory[state.invSwapIdx];
-            const taken = { ...src, count: 1 };
-            if (Array.isArray(src.affixes)) taken.affixes = [...src.affixes];
-            state.craftGrid[gIdx] = taken;
-            src.count--;
-            if (src.count <= 0) {
-              state.inventory[state.invSwapIdx] = null;
-              state.invSwapIdx = -1;
-            }
-          }
-          renderHotbar();
-          renderInvModal();
-        };
-        cellBtn.addEventListener('contextmenu', (e) => {
-          e.preventDefault();
-          if (state.invSwapIdx >= 0 && state.inventory[state.invSwapIdx]) {
-            const src = state.inventory[state.invSwapIdx];
-            const cur = state.craftGrid[gIdx];
-            if (!cur) {
-              const taken = { ...src, count: 1 };
-              if (Array.isArray(src.affixes)) taken.affixes = [...src.affixes];
-              state.craftGrid[gIdx] = taken;
-              src.count--;
-            } else if (cur.id === src.id && !(src.affixes?.length) && !(cur.affixes?.length) && cur.count < MAX_STACK) {
-              cur.count++;
-              src.count--;
-            } else {
-              return;
-            }
-            if (src.count <= 0) {
-              state.inventory[state.invSwapIdx] = null;
-              state.invSwapIdx = -1;
-            }
-          } else if (slot && slot.count > 1) {
-            const mv = Math.floor(slot.count / 2);
-            const rem = addItem(state.inventory, slot.id, mv, slot);
-            const moved = mv - rem;
-            if (moved <= 0) { show(tr('invFull')); return; }
-            slot.count -= moved;
-          } else if (slot) {
-            const rem = addItem(state.inventory, slot.id, slot.count || 1, slot);
-            if (rem > 0) { show(tr('invFull')); return; }
-            state.craftGrid[gIdx] = null;
-          } else {
-            return;
-          }
-          renderHotbar();
-          renderInvModal();
-        });
         cGrid.append(cellBtn);
       }
     }
@@ -13047,38 +13918,11 @@ function createHud(state, settings, callbacks) {
     const outBtn = document.createElement('button');
     outBtn.className = 'inv-slot pick';
     outBtn.style.width = '50px';
-    if (matched) {
-      decorateSlot(outBtn, { id: matched.out[0], count: matched.out[1] }, 26);
-      outBtn.onclick = (e) => {
-        const maxCraft = e.shiftKey ? 64 : 1;
-        let made = 0;
-        for (let k = 0; k < maxCraft; k++) {
-          const curSlice = [];
-          for (let i = 0; i < gSize * gSize; i++) curSlice.push(state.craftGrid[i] || null);
-          const curMatch = matchGrid(curSlice, gSize, gSize === 3);
-          if (!curMatch || curMatch.id !== matched.id) break;
-          const sim = state.inventory.map(s => (s ? { ...s } : null));
-          if (addItem(sim, curMatch.out[0], curMatch.out[1]) !== 0) {
-            if (made === 0) show(tr('invFull'));
-            break;
-          }
-          addItem(state.inventory, curMatch.out[0], curMatch.out[1]);
-          for (let i = 0; i < gSize * gSize; i++) {
-            const cSlot = state.craftGrid[i];
-            if (!cSlot) continue;
-            cSlot.count--;
-            if (cSlot.count <= 0) state.craftGrid[i] = null;
-          }
-          made++;
-        }
-        if (made > 0) {
-          renderHotbar();
-          renderInvModal();
-        }
-      };
-    } else {
-      outBtn.textContent = '→';
-    }
+    outBtn.dataset.slotGroup = 'craftOut';
+    outBtn.dataset.slotIdx = '0';
+    craftOutBtnRef = outBtn;
+    if (matched) decorateSlot(outBtn, { id: matched.out[0], count: matched.out[1] }, 26);
+    else outBtn.textContent = '→';
     const clearBtn = document.createElement('button');
     clearBtn.className = 'mini';
     clearBtn.textContent = tr('clearGridBtn');
@@ -13091,10 +13935,10 @@ function createHud(state, settings, callbacks) {
     bench.append(cGrid, outBtn, clearBtn);
     leftCol.append(bench);
 
-    // 2. 背包 36 格（支援點擊交換、Shift+Click 快速轉移、右鍵半組拆分）
+    // 2. 背包 36 格（支援點擊交換、拖曳平分／單放、Shift+Click 快速轉移、右鍵半組拆分）
     const tip = document.createElement('div');
     tip.className = 'inv-sep';
-    tip.textContent = state.invSwapIdx >= 0 ? tr('invSwapTip') : tr('invTip');
+    tip.textContent = state.heldCursor ? tr('invSwapTip') : tr('invTip');
     leftCol.append(tip);
 
     const grid = document.createElement('div');
@@ -13104,45 +13948,11 @@ function createHud(state, settings, callbacks) {
       const btn = document.createElement('button');
       btn.className = 'inv-slot';
       if (i < 9) btn.classList.add('hot');
-      if (state.invSwapIdx === i) btn.classList.add('pick');
+      btn.dataset.slotGroup = 'inv';
+      btn.dataset.slotIdx = String(i);
+      slotEls.set(`inv:${i}`, btn);
       btn.setAttribute('aria-label', s ? `${bName(s.id)} × ${s.count}` : tr('emptySlot'));
       if (s) decorateSlot(btn, s, 26);
-      btn.onclick = (e) => {
-        if (e.shiftKey && state.inventory[i]) {
-          if (shiftTransferFromInv(i)) {
-            state.invSwapIdx = -1;
-            renderHotbar();
-            renderInvModal();
-          }
-          return;
-        }
-        if (state.invSwapIdx < 0) {
-          if (state.inventory[i]) state.invSwapIdx = i;
-        } else if (state.invSwapIdx === i) {
-          state.invSwapIdx = -1;
-        } else {
-          const aSlot = state.inventory[state.invSwapIdx], bSlot = state.inventory[i];
-          if (aSlot && bSlot && aSlot.id === bSlot.id && !(aSlot.affixes?.length) && !(bSlot.affixes?.length) && bSlot.count < MAX_STACK) {
-            const mv = Math.min(aSlot.count, MAX_STACK - bSlot.count);
-            bSlot.count += mv;
-            aSlot.count -= mv;
-            if (aSlot.count <= 0) state.inventory[state.invSwapIdx] = null;
-          } else {
-            state.inventory[state.invSwapIdx] = bSlot;
-            state.inventory[i] = aSlot;
-          }
-          state.invSwapIdx = -1;
-        }
-        renderHotbar();
-        renderInvModal();
-      };
-      btn.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-        if (splitInvSlot(i)) {
-          renderHotbar();
-          renderInvModal();
-        }
-      });
       grid.append(btn);
     }
     leftCol.append(grid);
@@ -13163,6 +13973,10 @@ function createHud(state, settings, callbacks) {
       const b = document.createElement('button');
       b.className = 'inv-slot';
       b.style.width = '48px';
+      b.dataset.slotGroup = 'equip';
+      b.dataset.slotIdx = keyName;
+      b.dataset.emptyLabel = EQUIP_NAMES[keyName];
+      slotEls.set(`equip:${keyName}`, b);
       b.setAttribute('aria-label', slot ? bName(slot.id) : EQUIP_NAMES[keyName]);
       if (slot) decorateSlot(b, slot, 26);
       else {
@@ -13171,32 +13985,10 @@ function createHud(state, settings, callbacks) {
         sp.textContent = EQUIP_NAMES[keyName];
         b.append(sp);
       }
-      b.onclick = () => {
-        const pick = state.invSwapIdx >= 0 ? state.inventory[state.invSwapIdx] : null;
-        if (pick) {
-          const it = itemOf(pick.id);
-          const match = (it?.armorSlot === keyName) || (it?.accessorySlot && keyName.startsWith('acc'));
-          if (match) {
-            state.inventory[state.invSwapIdx] = slot;
-            state.equipment[keyName] = pick;
-            state.invSwapIdx = -1;
-            renderHotbar();
-            renderInvModal();
-          }
-        } else if (slot) {
-          const rem = addItem(state.inventory, slot.id, 1, slot);
-          if (rem === 0) {
-            state.equipment[keyName] = null;
-            renderHotbar();
-            renderInvModal();
-          } else {
-            show(tr('invFull'));
-          }
-        }
-      };
       eqRow.append(b);
     }
     leftCol.append(eqRow);
+    renderCursorItem();
 
     // 4. 右欄：完整可捲動藍圖配方書（7 頁籤 + 工作站標籤 + 搜尋 + 投入窯爐 / ×1 / ×5 / Max）
     const rHead = document.createElement('div');
@@ -13387,7 +14179,7 @@ function createHud(state, settings, callbacks) {
   }
 
   function openInventory(station = null) {
-    if (!state.playing || state.dead) return;
+    if (!state.playing || state.dead || state.mode === 'spectator') return;
     state.activeStation = station;
     state.modalMode = 'inventory';
     state.playing = false;
@@ -13395,16 +14187,32 @@ function createHud(state, settings, callbacks) {
     state.mouseHeld = false;
     resetMining();
     state.invSwapIdx = -1;
+    state.heldCursor = null;
+    activeDrag = null;
     renderInvModal();
     if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
     callbacks.openDialog($('invDialog'));
+    renderCursorItem();
   }
 
   function closeInventory(resume = true) {
     tooltip.hide();
+    finishActiveDrag(false);
+    if (state.heldCursor) {
+      const rem = addItem(state.inventory, state.heldCursor.id, state.heldCursor.count || 1, state.heldCursor);
+      if (rem > 0) callbacks.onOverflowDrop?.({ ...state.heldCursor, count: rem });
+      state.heldCursor = null;
+    }
+    if (state.altarItem) {
+      const rem = addItem(state.inventory, state.altarItem.id, state.altarItem.count || 1, state.altarItem);
+      if (rem > 0) callbacks.onOverflowDrop?.({ ...state.altarItem, count: rem });
+      state.altarItem = null;
+    }
+    renderCursorItem();
     // 關閉時把未製作的合成格物品還回背包，滿格則掉落於玩家腳邊
     returnCraftGridToInv();
     kilnRefs = null;
+    slotEls.clear();
     state.activeStation = null;
     state.modalMode = null;
     if ($('invDialog').open) $('invDialog').close();
@@ -13416,6 +14224,349 @@ function createHud(state, settings, callbacks) {
     e.preventDefault();
     closeInventory(true);
   });
+  $('invDialog').addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+  });
+
+  $('invDialog').addEventListener('pointerdown', (e) => {
+    if (state.modalMode !== 'inventory') return;
+    lastPtrX = e.clientX;
+    lastPtrY = e.clientY;
+    const btn = e.target.closest('[data-slot-group][data-slot-idx]');
+    if (!btn) {
+      if (state.heldCursor && !e.target.closest('#invBody, .inv-head')) {
+        e.preventDefault();
+        if (e.button === 0) {
+          callbacks.onOverflowDrop?.(state.heldCursor);
+          state.heldCursor = null;
+        } else if (e.button === 2) {
+          callbacks.onOverflowDrop?.({ ...cloneSlotObj(state.heldCursor), count: 1 });
+          state.heldCursor.count -= 1;
+          if (state.heldCursor.count <= 0) state.heldCursor = null;
+        }
+        renderCursorItem();
+        renderHotbar();
+      }
+      return;
+    }
+    if (e.button !== 0 && e.button !== 2) return;
+    e.preventDefault();
+    tooltip.hide();
+
+    const group = btn.dataset.slotGroup;
+    const rawIdx = btn.dataset.slotIdx;
+    const idx = group === 'equip' ? rawIdx : Number(rawIdx);
+    const key = `${group}:${idx}`;
+
+    if (group === 'craftOut') {
+      if (e.button === 0 && craftFromGridOutput(e.shiftKey)) {
+        renderCursorItem(e.clientX, e.clientY);
+        renderHotbar();
+        renderInvModal();
+      }
+      return;
+    }
+
+    if (group === 'kilnOut') {
+      const k = activeStationKiln();
+      if (!k?.output) return;
+      if (e.shiftKey) {
+        const rem = addItem(state.inventory, k.output.id, k.output.count, k.output);
+        if (rem === k.output.count) { show(tr('invFull')); return; }
+        k.output = rem > 0 ? { ...k.output, count: rem } : null;
+      } else if (!state.heldCursor) {
+        state.heldCursor = k.output;
+        k.output = null;
+      } else if (canStackMerge(state.heldCursor, k.output)) {
+        const maxS = entryMaxStack(k.output.id);
+        const mv = Math.min(k.output.count, maxS - state.heldCursor.count);
+        if (mv > 0) {
+          state.heldCursor.count += mv;
+          k.output.count -= mv;
+          if (k.output.count <= 0) k.output = null;
+        }
+      }
+      state.world.blockEntities.set(state.world.activeDim, state.activeStation.x, state.activeStation.y, state.activeStation.z, k);
+      renderCursorItem(e.clientX, e.clientY);
+      renderHotbar();
+      renderInvModal();
+      return;
+    }
+
+    if (e.button === 0 && e.shiftKey) {
+      if (shiftTransferSlot(group, idx)) {
+        renderHotbar();
+        renderInvModal();
+      }
+      return;
+    }
+
+    const nowMs = performance.now();
+    if (e.button === 0 && state.heldCursor && lastPickKey === key && nowMs - lastPickTime < 320) {
+      lastPickTime = 0;
+      gatherMatchingToCursor();
+      renderCursorItem(e.clientX, e.clientY);
+      renderHotbar();
+      renderInvModal();
+      return;
+    }
+
+    if (!state.heldCursor) {
+      const slot = getSlotRef(group, idx);
+      if (!slot) return;
+      if (e.button === 0) {
+        state.heldCursor = cloneSlotObj(slot);
+        setSlotRef(group, idx, null);
+        lastPickTime = nowMs;
+        lastPickKey = key;
+      } else if (e.button === 2) {
+        const take = Math.ceil(slot.count / 2);
+        const left = slot.count - take;
+        state.heldCursor = cloneSlotObj({ ...slot, count: take });
+        setSlotRef(group, idx, left > 0 ? cloneSlotObj({ ...slot, count: left }) : null);
+      }
+      renderCursorItem(e.clientX, e.clientY);
+      renderHotbar();
+      renderInvModal();
+      return;
+    }
+
+    if (group === 'equip' || group === 'altar') {
+      if (e.button === 0 && canAcceptSlot(group, idx, state.heldCursor)) {
+        const prev = getSlotRef(group, idx);
+        setSlotRef(group, idx, state.heldCursor);
+        state.heldCursor = prev;
+        renderCursorItem(e.clientX, e.clientY);
+        renderHotbar();
+        renderInvModal();
+      }
+      return;
+    }
+
+    if (e.button === 0) {
+      activeDrag = {
+        mode: 'split',
+        button: 0,
+        visited: [{ group, idx, key }],
+        visitedSet: new Set([key]),
+        origHeld: cloneSlotObj(state.heldCursor),
+        origSlots: new Map([[key, cloneSlotObj(getSlotRef(group, idx))]]),
+        previewMap: new Map(),
+      };
+    } else if (e.button === 2) {
+      activeDrag = {
+        mode: 'single',
+        button: 2,
+        visited: [],
+        visitedSet: new Set(),
+      };
+      if (canAcceptSlot(group, idx, state.heldCursor)) {
+        const cur = getSlotRef(group, idx);
+        const maxS = entryMaxStack(state.heldCursor.id);
+        if (!cur || (canStackMerge(state.heldCursor, cur) && cur.count < maxS)) {
+          if (!cur) setSlotRef(group, idx, cloneSlotObj({ ...state.heldCursor, count: 1 }));
+          else { cur.count += 1; setSlotRef(group, idx, cur); }
+          state.heldCursor.count -= 1;
+          if (state.heldCursor.count <= 0) state.heldCursor = null;
+          activeDrag.visitedSet.add(key);
+          updateSlotDomInPlace(group, idx, getSlotRef(group, idx), true);
+          renderCursorItem(e.clientX, e.clientY);
+        }
+      }
+    }
+  });
+
+  addEventListener('pointermove', (e) => {
+    if (state.modalMode !== 'inventory') return;
+    lastPtrX = e.clientX;
+    lastPtrY = e.clientY;
+    if (state.heldCursor) renderCursorItem(e.clientX, e.clientY);
+    if (!activeDrag) return;
+    const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-slot-group][data-slot-idx]');
+    if (!hit) return;
+    const group = hit.dataset.slotGroup;
+    if (group !== 'inv' && group !== 'craft' && group !== 'chest' && group !== 'kiln') return;
+    const idx = Number(hit.dataset.slotIdx);
+    const key = `${group}:${idx}`;
+    if (activeDrag.visitedSet.has(key)) return;
+
+    if (activeDrag.mode === 'split') {
+      if (!canAcceptSlot(group, idx, activeDrag.origHeld)) return;
+      const cur = getSlotRef(group, idx);
+      const maxS = entryMaxStack(activeDrag.origHeld.id);
+      if (cur && (!canStackMerge(activeDrag.origHeld, cur) || cur.count >= maxS)) return;
+      activeDrag.visitedSet.add(key);
+      activeDrag.visited.push({ group, idx, key });
+      activeDrag.origSlots.set(key, cloneSlotObj(cur));
+      applySplitPreviewInPlace();
+    } else if (activeDrag.mode === 'single') {
+      if (!state.heldCursor || state.heldCursor.count <= 0) return;
+      if (!canAcceptSlot(group, idx, state.heldCursor)) return;
+      const cur = getSlotRef(group, idx);
+      const maxS = entryMaxStack(state.heldCursor.id);
+      if (cur && (!canStackMerge(state.heldCursor, cur) || cur.count >= maxS)) return;
+      if (!cur) setSlotRef(group, idx, cloneSlotObj({ ...state.heldCursor, count: 1 }));
+      else { cur.count += 1; setSlotRef(group, idx, cur); }
+      state.heldCursor.count -= 1;
+      if (state.heldCursor.count <= 0) state.heldCursor = null;
+      activeDrag.visitedSet.add(key);
+      updateSlotDomInPlace(group, idx, getSlotRef(group, idx), true);
+      renderCursorItem(e.clientX, e.clientY);
+    }
+  });
+
+  addEventListener('pointerup', () => {
+    if (activeDrag) finishActiveDrag(true);
+  });
+  addEventListener('pointercancel', () => {
+    if (activeDrag) finishActiveDrag(false);
+  });
+
+  function renderCommandSuggestions() {
+    const box = $('cmdSuggest');
+    const inp = $('cmdInput');
+    if (!box || !inp) return;
+    const val = inp.value;
+    if (!val.startsWith('/')) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    const list = getCommandSuggestions(val, {});
+    box.innerHTML = '';
+    if (!list.length) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    for (const s of list.slice(0, 10)) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cmd-chip';
+      b.textContent = s;
+      b.onclick = () => {
+        applyCommandSuggestion(s);
+        inp.focus();
+      };
+      box.append(b);
+    }
+  }
+
+  function applyCommandSuggestion(chosen) {
+    const inp = $('cmdInput');
+    if (!inp || !chosen) return;
+    const val = inp.value;
+    if (!/\s/.test(val)) {
+      inp.value = `${chosen} `;
+    } else {
+      const endsWithSpace = /\s$/.test(val);
+      if (endsWithSpace) {
+        inp.value = `${val}${chosen} `;
+      } else {
+        const parts = val.split(/\s+/);
+        parts[parts.length - 1] = chosen;
+        inp.value = `${parts.join(' ')} `;
+      }
+    }
+    renderCommandSuggestions();
+  }
+
+  function appendCmdLog(text, isOk = true) {
+    const log = $('cmdLog');
+    if (!log) return;
+    const line = document.createElement('div');
+    line.className = `cmd-entry ${isOk ? 'ok' : 'err'}`;
+    line.textContent = text;
+    log.append(line);
+    while (log.children.length > 40) log.firstChild.remove();
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function openCommandPanel(prefill = '') {
+    if (!state.playing || state.dead) return;
+    const ov = $('cmdOverlay');
+    const inp = $('cmdInput');
+    if (!ov || !inp) return;
+    state.modalMode = 'command';
+    state.playing = false;
+    state.keys.clear();
+    state.mouseHeld = false;
+    resetMining();
+    if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
+    ov.hidden = false;
+    inp.placeholder = tr('cmdPlaceholder');
+    inp.value = prefill;
+    cmdHistIdx = state.cmdHistory.length;
+    cmdDraft = prefill;
+    renderCommandSuggestions();
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  }
+
+  function closeCommandPanel(resume = true) {
+    const ov = $('cmdOverlay');
+    if (ov) ov.hidden = true;
+    state.modalMode = null;
+    if (resume && state.started && !state.dead) callbacks.enterPlay(true);
+  }
+
+  const cmdInp = $('cmdInput');
+  if (cmdInp) {
+    cmdInp.addEventListener('input', () => {
+      if (cmdHistIdx === state.cmdHistory.length) cmdDraft = cmdInp.value;
+      renderCommandSuggestions();
+    });
+    cmdInp.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeCommandPanel(true);
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const suggs = getCommandSuggestions(cmdInp.value, {});
+        if (suggs.length > 0) applyCommandSuggestion(suggs[0]);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!state.cmdHistory.length) return;
+        if (cmdHistIdx === state.cmdHistory.length) cmdDraft = cmdInp.value;
+        cmdHistIdx = Math.max(0, cmdHistIdx - 1);
+        cmdInp.value = state.cmdHistory[cmdHistIdx];
+        cmdInp.setSelectionRange(cmdInp.value.length, cmdInp.value.length);
+        renderCommandSuggestions();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (cmdHistIdx < state.cmdHistory.length - 1) {
+          cmdHistIdx++;
+          cmdInp.value = state.cmdHistory[cmdHistIdx];
+        } else {
+          cmdHistIdx = state.cmdHistory.length;
+          cmdInp.value = cmdDraft;
+        }
+        cmdInp.setSelectionRange(cmdInp.value.length, cmdInp.value.length);
+        renderCommandSuggestions();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const raw = cmdInp.value.trim();
+        if (!raw) {
+          closeCommandPanel(true);
+          return;
+        }
+        if (state.cmdHistory.at(-1) !== raw) {
+          state.cmdHistory.push(raw);
+          if (state.cmdHistory.length > 30) state.cmdHistory.shift();
+        }
+        const res = callbacks.executeCommand?.(raw);
+        if (res) {
+          appendCmdLog(`> ${raw}`, true);
+          appendCmdLog(res.message, res.ok);
+          show(res.message);
+        }
+        cmdInp.value = '';
+        cmdDraft = '';
+        cmdHistIdx = state.cmdHistory.length;
+        renderCommandSuggestions();
+      }
+    });
+  }
 
   function renderWpColors() {
     const box = $('wpColors');
@@ -13613,6 +14764,8 @@ function createHud(state, settings, callbacks) {
     updateStats,
     updateCompassAndTarget,
     updateMineRing,
+    openCommandPanel,
+    closeCommandPanel,
   };
 }
 
@@ -13620,16 +14773,18 @@ return { createHud };
 })();
 
 // ---- menu.js ----
-const __m27 = (() => {
+const __m28 = (() => {
 const { DEFAULT_HOTBAR } = __s1;
 const { isValidEntryId } = __m3;
-const { seedOf } = __s2;
+const { seedOf, generateRandomSeed } = __s2;
+const { GAME_MODES } = __m8;
 const { saveSettings } = __m5;
-const { serialize, deserialize, summaryOf } = __m7;
-const { createInventory, normalizeInventory, normalizeSlot } = __m9;
-const { t } = __m21;
-const { normalizeWaypoints } = __m6;
+const { serialize, deserialize, summaryOf } = __m11;
+const { createInventory, normalizeInventory, normalizeSlot } = __m6;
+const { t } = __m9;
+const { normalizeWaypoints } = __m7;
 // 主選單、世界清單存讀（經 storage.js）、匯入匯出與設定 UI 綁定。
+
 
 
 
@@ -13761,6 +14916,8 @@ function createMenu(state, settings, storage, callbacks) {
     state.keys.clear();
     state.mouseHeld = false;
     callbacks.resetMining();
+    const cmdOv = $('cmdOverlay');
+    if (cmdOv) cmdOv.hidden = true;
     autosave(false);
     renderWorlds();
     $('hud').hidden = true;
@@ -13771,7 +14928,8 @@ function createMenu(state, settings, storage, callbacks) {
     seed.disabled = true;
     $('random').disabled = true;
     worldname.disabled = true;
-    modeSelect.disabled = true;
+    modeSelect.value = state.mode;
+    modeSelect.disabled = false;
   }
 
   async function loadSavedWorld(id) {
@@ -13801,7 +14959,7 @@ function createMenu(state, settings, storage, callbacks) {
     }
 
     modeSelect.value = state.mode;
-    modeSelect.disabled = true;
+    modeSelect.disabled = false;
     seed.value = data.seedText || String(data.seed);
     worldname.value = data.name;
     seed.disabled = true;
@@ -13837,7 +14995,7 @@ function createMenu(state, settings, storage, callbacks) {
       const sub = document.createElement('div');
       sub.className = 'world-sub';
       const dt = item.updated ? new Date(item.updated).toLocaleString(settings.language, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-      const mLabel = item.mode === 'survival' ? tr('modeSurvival') : tr('modeCreative');
+      const mLabel = item.mode === 'survival' ? tr('modeSurvival') : item.mode === 'spectator' ? tr('modeSpectator') : tr('modeCreative');
       sub.textContent = `${mLabel} · ${item.seedText || '-'} · ${dt}`;
       meta.append(title, sub);
 
@@ -13933,10 +15091,13 @@ function createMenu(state, settings, storage, callbacks) {
 
   function bindMenuUI() {
     modeSelect.onchange = () => {
+      const next = GAME_MODES.includes(modeSelect.value) ? modeSelect.value : 'creative';
       if (!state.started) {
-        state.mode = modeSelect.value === 'survival' ? 'survival' : 'creative';
+        state.mode = next;
         callbacks.syncModeUI();
         callbacks.renderHotbar();
+      } else {
+        callbacks.setGameMode?.(next);
       }
     };
 
@@ -13972,8 +15133,10 @@ function createMenu(state, settings, storage, callbacks) {
     play.onclick = () => {
       callbacks.unlockAudio();
       if (!state.started) {
+        if (!seed.value.trim()) seed.value = generateRandomSeed();
         if (state.world.seed !== seedOf(seed.value)) callbacks.resetWorld(seed.value);
-        state.mode = modeSelect.value === 'survival' ? 'survival' : 'creative';
+        state.mode = GAME_MODES.includes(modeSelect.value) ? modeSelect.value : 'creative';
+        if (state.mode === 'spectator') state.player.flying = true;
         const idx = storage.readIndex();
         state.currentWorldId = `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
         state.currentWorldName = worldname.value.trim() || tr('defaultWorldName', { n: idx.length + 1 });
@@ -14013,7 +15176,7 @@ function createMenu(state, settings, storage, callbacks) {
     };
 
     $('random').onclick = () => {
-      seed.value = 'horizon-' + Math.random().toString(36).slice(2, 9);
+      seed.value = generateRandomSeed();
       callbacks.resetWorld(seed.value);
     };
     seed.addEventListener('change', () => {
@@ -14222,7 +15385,7 @@ return { createMenu };
 })();
 
 // ---- touch.js ----
-const __m28 = (() => {
+const __m29 = (() => {
 
 // 觸控虛擬搖桿、觸控視角與行動裝置按鈕（需要 DOM）。
 function initTouch(handlers) {
@@ -14337,12 +15500,12 @@ return { initTouch };
 })();
 
 // ---- input.js ----
-const __m29 = (() => {
+const __m30 = (() => {
 const { blockOf } = __s1;
 const { ray } = __m4;
 const { saveSettings } = __m5;
-const { t, localizedBlockName } = __m21;
-const { initTouch } = __m28;
+const { t, localizedBlockName } = __m9;
+const { initTouch } = __m29;
 // 輸入系統：鍵盤、滑鼠、指標鎖定、觸控橋接與視窗焦點事件。
 
 
@@ -14368,7 +15531,7 @@ function createInput(canvas, state, settings, callbacks) {
       state.player.pitch = Math.max(-1.53, Math.min(1.53, state.player.pitch - dy * sens * (settings.invertY ? -1 : 1)));
     },
     breakStart() {
-      if (!state.playing) return;
+      if (!state.playing || state.mode === 'spectator') return;
       callbacks.unlockAudio();
       if (state.mode === 'creative') {
         state.hit = ray(state.world, state.player.eye(), state.player.direction());
@@ -14382,7 +15545,7 @@ function createInput(canvas, state, settings, callbacks) {
       callbacks.resetMining();
     },
     place() {
-      if (state.playing) {
+      if (state.playing && state.mode !== 'spectator') {
         callbacks.unlockAudio();
         callbacks.placeBlock();
       }
@@ -14395,12 +15558,12 @@ function createInput(canvas, state, settings, callbacks) {
       }
     },
     jumpDown() {
-      if (state.playing && !state.player.grounded && !state.player.flying) {
+      if (state.playing && state.mode !== 'spectator' && !state.player.grounded && !state.player.flying) {
         callbacks.onSpaceAir?.();
       }
     },
     grapple() {
-      if (state.playing) callbacks.onGrapple?.();
+      if (state.playing && state.mode !== 'spectator') callbacks.onGrapple?.();
     },
     map() {
       if (!state.playing) return;
@@ -14413,7 +15576,7 @@ function createInput(canvas, state, settings, callbacks) {
       if (state.playing) callbacks.openWpDialog();
     },
     inv() {
-      if (state.playing) callbacks.openInventory();
+      if (state.playing && state.mode !== 'spectator') callbacks.openInventory();
     },
     pause() {
       if (!state.playing) return;
@@ -14525,6 +15688,14 @@ function createInput(canvas, state, settings, callbacks) {
         }
         return;
       }
+      const cmdOv = $('cmdOverlay');
+      if (cmdOv && !cmdOv.hidden) {
+        if (e.code === 'Escape') {
+          e.preventDefault();
+          callbacks.closeCommandPanel?.(true);
+        }
+        return;
+      }
       if (typing || document.querySelector('dialog[open]') || state.dead) return;
 
       if (e.code === 'F1') {
@@ -14550,19 +15721,32 @@ function createInput(canvas, state, settings, callbacks) {
       }
       if (!state.playing) return;
 
+      if (e.key === '/' || e.code === 'Slash') {
+        e.preventDefault();
+        callbacks.openCommandPanel?.('/');
+        return;
+      }
+      if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        callbacks.openCommandPanel?.('');
+        return;
+      }
+
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) {
         e.preventDefault();
-        if (e.code === 'Space' && !e.repeat && !state.player.grounded && !state.player.flying) {
+        if (e.code === 'Space' && !e.repeat && state.mode !== 'spectator' && !state.player.grounded && !state.player.flying) {
           callbacks.onSpaceAir?.();
         }
         state.keys.add(e.code);
+      } else if (e.code === 'ControlLeft') {
+        state.keys.add(e.code);
       }
-      if (e.code === 'KeyG' && !e.repeat) {
+      if (e.code === 'KeyG' && !e.repeat && state.mode !== 'spectator') {
         callbacks.onGrapple?.();
       }
       if (e.code === 'KeyE') {
         e.preventDefault();
-        callbacks.openInventory();
+        if (state.mode !== 'spectator') callbacks.openInventory();
         return;
       }
       if (e.code === 'KeyM') {
@@ -14591,7 +15775,13 @@ function createInput(canvas, state, settings, callbacks) {
     document.addEventListener('wheel', e => {
       if (state.playing) {
         e.preventDefault();
-        callbacks.choose(state.selected + (e.deltaY > 0 ? 1 : -1));
+        if (state.mode === 'spectator') {
+          const step = e.deltaY < 0 ? 0.25 : -0.25;
+          state.spectatorSpeed = Math.max(0.5, Math.min(3.0, Math.round(((state.spectatorSpeed || 1) + step) * 100) / 100));
+          callbacks.show(tr('spectatorSpeedNotice', { speed: state.spectatorSpeed.toFixed(2) }));
+        } else {
+          callbacks.choose(state.selected + (e.deltaY > 0 ? 1 : -1));
+        }
       }
     }, { passive: false });
 
@@ -14605,6 +15795,7 @@ function createInput(canvas, state, settings, callbacks) {
         if (state.started && !state.dead && !state.modalMode && $('menu').hidden) lock(true);
         return;
       }
+      if (state.mode === 'spectator') return;
       if (e.button === 0 || e.button === 1 || e.button === 2) e.preventDefault();
       if (e.button === 0) {
         if (state.mode === 'creative') {
@@ -14645,7 +15836,7 @@ return { createInput };
 })();
 
 // ---- workerPool.js ----
-const __m30 = (() => {
+const __m31 = (() => {
 const { key, chunkCoord } = __s0;
 const { computeChunkLight } = __s9;
 const { meshChunk } = __s10;
@@ -14907,7 +16098,7 @@ return { createWorkerPool };
 })();
 
 // ---- actions.js ----
-const __m31 = (() => {
+const __m32 = (() => {
 const { HEIGHT, B, chunkCoord } = __s0;
 const { blockOf, blockShape } = __s1;
 const { elevation, findSpawn } = __s5;
@@ -14916,13 +16107,15 @@ const { seedOf } = __s2;
 const { World } = __s8;
 const { updateLightAround } = __s9;
 const { Player, BODY, CROUCH_BODY, collides, overlaps, ray } = __m4;
+const { GAME_MODES } = __m8;
 const { itemOf, isBlockId, canHarvest, damageTool } = __m3;
-const { addItem, removeItem, consumeItems } = __m9;
-const { unlockRecipesForItem } = __m10;
-const { computeAstrolabeClue } = __m11;
-const { WAYPOINT_COLORS, addWaypoint, normalizeWaypoints } = __m6;
-const { t, localizedBlockName } = __m21;
+const { addItem, removeItem, consumeItems } = __m6;
+const { unlockRecipesForItem } = __m13;
+const { computeAstrolabeClue } = __m14;
+const { WAYPOINT_COLORS, addWaypoint, normalizeWaypoints } = __m7;
+const { t, localizedBlockName } = __m9;
 // 玩家互動動作、世界重置、多維度切換、存檔套用與重生控制（從 game.js 抽出）。
+
 
 
 
@@ -14969,6 +16162,8 @@ function createActions(state, settings, systems, callbacks) {
 
   function triggerDeath(reason) {
     cancelSleep();
+    const cmdOv = $('cmdOverlay');
+    if (cmdOv) cmdOv.hidden = true;
     state.dead = true;
     state.modalMode = 'dead';
     state.playing = false;
@@ -14997,7 +16192,34 @@ function createActions(state, settings, systems, callbacks) {
     workerPool.broadcast({ type: 'edit', dim: state.world.activeDim, x: wx, y: wy, z: wz, b: bVal });
   }
 
+  function setGameMode(nextMode) {
+    if (!GAME_MODES.includes(nextMode)) return state.mode;
+    state.mode = nextMode;
+    if (nextMode === 'spectator') {
+      state.player.flying = true;
+      state.player.gliding = false;
+      state.player.crouching = false;
+      state.mouseHeld = false;
+      hud.resetMining();
+      glider.reset();
+      state.dead = false;
+      const dOv = $('deathOverlay');
+      if (dOv) dOv.hidden = true;
+    } else if (nextMode === 'survival') {
+      state.player.flying = false;
+    }
+    const modeSel = $('mode');
+    if (modeSel) modeSel.value = nextMode;
+    hud.syncModeUI();
+    hud.renderHotbar();
+    hud.renderVitals();
+    const mKey = nextMode === 'survival' ? 'modeSurvival' : nextMode === 'spectator' ? 'modeSpectator' : 'modeCreative';
+    hud.show(tr('modeChanged', { mode: tr(mKey) }));
+    return nextMode;
+  }
+
   function breakBlock(h) {
+    if (state.mode === 'spectator') return false;
     if (!blockOf(h.block).breakable) {
       hud.show(tr('unbreakable', { name: bName(h.block) }));
       return false;
@@ -15127,6 +16349,7 @@ function createActions(state, settings, systems, callbacks) {
   }
 
   function placeBlock() {
+    if (state.mode === 'spectator') return false;
     const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
     const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
     const heldItem = heldId >= 1000 ? itemOf(heldId) : null;
@@ -15390,7 +16613,8 @@ function createActions(state, settings, systems, callbacks) {
     state.dayCount = Math.max(0, Math.floor(data.dayCount ?? 0));
     state.nightVisionUntil = 0;
     state.featherFallUntil = 0;
-    state.mode = data.mode === 'survival' ? 'survival' : 'creative';
+    state.mode = GAME_MODES.includes(data.mode) ? data.mode : 'creative';
+    if (state.mode === 'spectator') state.player.flying = true;
     state.health = (data.health ?? 20) <= 0 ? 20 : (data.health ?? 20);
     state.hunger = data.hunger ?? 20;
     state.temperature = data.temperature ?? 50;
@@ -15467,6 +16691,7 @@ function createActions(state, settings, systems, callbacks) {
   }
 
   return {
+    setGameMode,
     applyDamage,
     triggerDeath,
     cancelSleep,
@@ -15485,7 +16710,7 @@ return { createActions };
 })();
 
 // ---- game.js ----
-const __m32 = (() => {
+const __m33 = (() => {
 const { HEIGHT, SEA, B, key, chunkCoord } = __s0;
 const { blockOf } = __s1;
 const { biomeAt } = __s5;
@@ -15495,29 +16720,33 @@ const { WeatherSystem } = __m0;
 const { buildAtlases } = __m2;
 const { CUSTOM_PACK_KEY, resolvePack, validateCustomPack, exportPackTemplate } = __m1;
 const { ray, fallDamage, stepPhysiology, blockCollisionBox } = __m4;
-const { loadSettings } = __m5;
-const { createWorldStorage } = __m8;
+const { generateRandomSeed } = __s2;
+const { loadSettings, saveSettings } = __m5;
+const { executeCommand } = __m10;
+const { createWorldStorage } = __m12;
 const { miningSpeed, computeArmorStats } = __m3;
-const { CRAFTING_RECIPES } = __m10;
-const { stepKilns } = __m11;
-const { FallingBlockSystem } = __m12;
-const { FluidSystem } = __m13;
-const { EntitySystem } = __m14;
-const { GliderGrappleController } = __m15;
-const { ResonanceNetwork } = __m16;
-const { AudioEngine } = __m17;
-const { MusicEngine } = __m18;
-const { skyState } = __m20;
-const { t } = __m21;
-const { Minimap } = __m22;
-const { ParticleSystem, WildlifeManager } = __m23;
-const { createGameState } = __m24;
-const { createHud } = __m26;
-const { createMenu } = __m27;
-const { createInput } = __m29;
-const { createWorkerPool } = __m30;
-const { createActions } = __m31;
+const { CRAFTING_RECIPES } = __m13;
+const { stepKilns } = __m14;
+const { FallingBlockSystem } = __m15;
+const { FluidSystem } = __m16;
+const { EntitySystem } = __m17;
+const { GliderGrappleController } = __m18;
+const { ResonanceNetwork } = __m19;
+const { AudioEngine } = __m20;
+const { MusicEngine } = __m21;
+const { skyState } = __m23;
+const { t } = __m9;
+const { Minimap } = __m24;
+const { ParticleSystem, WildlifeManager } = __m25;
+const { createGameState } = __m8;
+const { createHud } = __m27;
+const { createMenu } = __m28;
+const { createInput } = __m30;
+const { createWorkerPool } = __m31;
+const { createActions } = __m32;
 // 遊戲主迴圈與各模組協調器（串接 state / hud / menu / input / workerPool / actions / renderer）。
+
+
 
 
 
@@ -15567,6 +16796,7 @@ function start(factory) {
 
   const settings = loadSettings();
   const storage = createWorldStorage();
+  if (!seed.value.trim()) seed.value = generateRandomSeed();
   const state = createGameState(settings, seed.value, modeSelect.value);
   state.lastStat = performance.now();
   state.last = state.lastStat;
@@ -15647,6 +16877,29 @@ function start(factory) {
       if (state.mode === 'survival' && slot && slot.id && slot.count > 0) {
         entities.spawnDrop(slot.id, slot.count, state.player.pos.x, state.player.pos.y + 0.6, state.player.pos.z, slot);
       }
+    },
+    executeCommand(raw) {
+      return executeCommand(raw, {
+        state,
+        world: state.world,
+        settings,
+        weather,
+        saveSettings,
+        hud,
+        setGameMode: actions.setGameMode,
+        travelToDimension: actions.travelToDimension,
+        triggerDeath: actions.triggerDeath,
+        updateTargets: workerPool.updateTargets,
+        resetMinimap: () => minimap.reset(),
+        renderHotbar: () => hud.renderHotbar(),
+        renderVitals: () => hud.renderVitals(),
+        syncModeUI: () => hud.syncModeUI(),
+        onOverflowDrop(slot) {
+          if (state.mode === 'survival' && slot && slot.id && slot.count > 0) {
+            entities.spawnDrop(slot.id, slot.count, state.player.pos.x, state.player.pos.y + 0.6, state.player.pos.z, slot);
+          }
+        },
+      });
     },
   });
 
@@ -15735,6 +16988,7 @@ function start(factory) {
     renderHotbar: hud.renderHotbar,
     syncModeUI: hud.syncModeUI,
     renderWpModal: hud.renderWpModal,
+    setGameMode: actions.setGameMode,
     enterPlay(fp) { input.enterPlay(fp); },
     resetWorld: actions.resetWorld,
     applyLoadedWorld: actions.applyLoadedWorld,
@@ -15760,6 +17014,8 @@ function start(factory) {
     closeInventory: hud.closeInventory,
     openWpDialog: hud.openWpDialog,
     closeWpDialog: hud.closeWpDialog,
+    openCommandPanel: hud.openCommandPanel,
+    closeCommandPanel: hud.closeCommandPanel,
     pause: menu.pause,
     autosave: menu.autosave,
     choose: hud.choose,
@@ -15909,8 +17165,14 @@ function start(factory) {
       } else {
         state.acc += dt;
         while (state.acc >= 1 / 120) {
-          if (!glider.stepGlide(state.world, state.player, 1 / 120) && !glider.stepGrapple(state.world, state.player, 1 / 120)) {
-            state.player.step(state.world, 1 / 120, state.keys, { canSprint, pushVec, gravityScale: dimCfg.gravityScale });
+          if (state.mode === 'spectator' || (!glider.stepGlide(state.world, state.player, 1 / 120) && !glider.stepGrapple(state.world, state.player, 1 / 120))) {
+            state.player.step(state.world, 1 / 120, state.keys, {
+              canSprint,
+              pushVec,
+              gravityScale: dimCfg.gravityScale,
+              noclip: state.mode === 'spectator',
+              flySpeedMult: state.mode === 'spectator' ? (state.spectatorSpeed || 1) : 1,
+            });
           }
           if (state.mode === 'survival' && !state.dead) {
             const dmg = fallDamage(state.player.lastFallDist, featherLvl);
@@ -15992,7 +17254,8 @@ function start(factory) {
       }
       const { passiveAcc: pAcc } = computeArmorStats(state.equipment);
       const magnetRadius = (pAcc.has('MagnetRing') || pAcc.has('magnet')) ? 4.4 : 1.10;
-      const picked = entities.step(state.world, dt, state.player.pos, state.mode === 'survival' ? state.inventory : null, {
+      const dropPlayerPos = state.mode === 'spectator' ? null : state.player.pos;
+      const picked = entities.step(state.world, dt, dropPlayerPos, state.mode === 'survival' ? state.inventory : null, {
         magnetRadius,
         flowVecFn: (w, wx, wy, wz) => fluid.flowVectorAt(w, wx, wy, wz),
         onFlareLand: (posAir) => {
@@ -16039,7 +17302,7 @@ function start(factory) {
         state.stepDist = 0;
       }
       workerPool.updateTargets();
-      state.hit = ray(state.world, state.player.eye(), state.player.direction());
+      state.hit = state.mode === 'spectator' ? null : ray(state.world, state.player.eye(), state.player.direction());
 
       if (state.mode === 'survival' && !state.dead) {
         const heldSlot = state.inventory[state.selected - 1];
@@ -16250,9 +17513,9 @@ return { start };
 })();
 
 // ---- main.js ----
-const __m33 = (() => {
-const { start } = __m32;
-const { Renderer } = __m20;
+const __m34 = (() => {
+const { start } = __m33;
+const { Renderer } = __m23;
 
 
 

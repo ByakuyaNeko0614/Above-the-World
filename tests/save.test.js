@@ -118,3 +118,18 @@ test('v1 舊存檔無損遷移至 v2，且保留多維度編輯、metaEdits 與 
   wRestored.load(0, 0);
   assert.equal(wRestored.get(6, y, 6), B.GlowCrystal);
 });
+
+test('R1.6 旁觀模式 spectator 存檔序列化與還原', () => {
+  const json = serialize({
+    id: 'w_spec',
+    name: '旁觀測試',
+    seedText: 'atw-spec',
+    seed: 98765,
+    mode: 'spectator',
+    gen: 3,
+    player: { x: 12.5, y: 120, z: -8.5, yaw: 0.2, pitch: -0.4 },
+  });
+  const res = deserialize(json);
+  assert.equal(res.ok, true);
+  assert.equal(res.data.mode, 'spectator');
+});

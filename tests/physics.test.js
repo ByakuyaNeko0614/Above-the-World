@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SIZE, HEIGHT, SEA, B, index } from '../src/constants.js';
+import { seedOf, generateRandomSeed } from '../src/noise.js';
 import { World } from '../src/world.js';
 import { Player, WIDTH, BODY, collides, ray, overlaps } from '../src/physics.js';
 
@@ -210,4 +211,36 @@ test('R1.8 精確掃掠 AABB、對角滑牆、半磚踏階無微落、蹲伏與�
   assert.equal(pl.grounded, true, '蹲伏遇到懸崖時應保持著地不墜落');
   assert.ok(pl.pos.y >= 11 - 1e-4, `即使懸崖旁有半身高度牆壁，純腳部防墜落保護仍不可讓玩家摔下，實際 y=${pl.pos.y}`);
   assert.ok(pl.pos.x < 5.0 + WIDTH, `蹲伏應停在懸崖邊緣內，實際 x=${pl.pos.x}`);
+});
+
+test('R1.6 旁觀模式 noclip 自由穿牆飛行', () => {
+  const w = flatWorld(10);
+  // Build a solid 3-block thick stone wall at x = 6..8, y = 11..15, z = 3..6
+  for (let x = 6; x <= 8; x++) {
+    for (let y = 11; y <= 15; y++) {
+      for (let z = 3; z <= 6; z++) w.set(x, y, z, B.Stone);
+    }
+  }
+  const p = new Player();
+  p.pos = { x: 4.5, y: 12, z: 4.5 };
+  p.yaw = -Math.PI / 2; // +X through stone wall
+  for (let i = 0; i < 40; i++) {
+    p.step(w, 1 / 60, new Set(['KeyW']), { noclip: true });
+  }
+  assert.equal(p.flying, true, 'noclip 旁觀模式應啟用飛行狀態');
+  assert.ok(p.pos.x > 9.0, `noclip 應無阻礙穿過實心石牆，實際 x=${p.pos.x}`);
+});
+
+test('R1.9 generateRandomSeed 產生非固定隨機字串，且 seedOf("horizon-08") 維持決定性', () => {
+  const samples = new Set();
+  for (let i = 0; i < 12; i++) {
+    const s = generateRandomSeed();
+    assert.equal(typeof s, 'string');
+    assert.ok(s.length >= 4, `種子碼長度應足夠：${s}`);
+    assert.notEqual(s, 'horizon-08');
+    samples.add(s);
+  }
+  assert.ok(samples.size >= 8, '連續呼叫 generateRandomSeed 應產生不同隨機種子');
+  assert.equal(seedOf('horizon-08'), seedOf('horizon-08'));
+  assert.equal(seedOf('horizon-08'), 2660099567);
 });

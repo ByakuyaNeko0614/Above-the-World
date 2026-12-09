@@ -86,7 +86,7 @@ export function serialize(state) {
     name: String(state.name || '未命名世界').slice(0, 60),
     seedText: String(state.seedText ?? ''),
     seed: (state.seed ?? state.world?.seed ?? 0) >>> 0,
-    mode: state.mode === 'survival' ? 'survival' : 'creative',
+    mode: state.mode === 'survival' ? 'survival' : state.mode === 'spectator' ? 'spectator' : 'creative',
     created: finite(state.created, now),
     updated: finite(state.updated, now),
     player: {
@@ -208,7 +208,7 @@ export function deserialize(json) {
       name: String(data.name || '未命名世界').slice(0, 60),
       seedText: String(data.seedText ?? ''),
       seed: data.seed >>> 0,
-      mode: data.mode === 'survival' ? 'survival' : 'creative',
+      mode: data.mode === 'survival' ? 'survival' : data.mode === 'spectator' ? 'spectator' : 'creative',
       created: finite(data.created, Date.now()),
       updated: finite(data.updated, Date.now()),
       player: {

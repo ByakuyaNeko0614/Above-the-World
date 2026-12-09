@@ -78,6 +78,15 @@ export function serialize(state) {
   const blockEntities = state.world?.blockEntities?.toJSON?.()
     ?? BlockEntityStore.fromJSON(state.blockEntities).toJSON();
 
+  let chunkEntities = {};
+  if (typeof state.world?.exportChunkEntities === 'function') {
+    chunkEntities = state.world.exportChunkEntities();
+  } else if (state.chunkEntities && typeof state.chunkEntities === 'object' && !Array.isArray(state.chunkEntities)) {
+    for (const [k, list] of Object.entries(state.chunkEntities)) {
+      if (Array.isArray(list) && list.length > 0) chunkEntities[k] = list.slice(0, 8);
+    }
+  }
+
   const now = Date.now();
   const pos = state.player?.pos ?? state.player ?? { x: 0.5, y: 90, z: 0.5 };
   return JSON.stringify({
@@ -104,6 +113,7 @@ export function serialize(state) {
     health: Math.max(0, Math.min(20, finite(state.health, 20))),
     hunger: Math.max(0, Math.min(20, finite(state.hunger, 20))),
     temperature: Math.max(0, Math.min(100, finite(state.temperature, 50))),
+    worldDifficulty: (state.worldDifficulty === 'peaceful' || state.worldDifficulty === 'hardcore') ? state.worldDifficulty : 'normal',
     survivalDifficulty: state.survivalDifficulty === 'full' ? 'full' : 'classic',
     spawn: state.spawn && Number.isFinite(state.spawn.x) && Number.isFinite(state.spawn.y) && Number.isFinite(state.spawn.z)
       ? (typeof state.spawn.dim === 'string' && state.spawn.dim.trim()
@@ -112,6 +122,7 @@ export function serialize(state) {
       : null,
     dimensions,
     blockEntities,
+    chunkEntities,
     hotbar: Array.isArray(state.hotbar) ? state.hotbar.slice(0, 9) : [1, 2, 3, 4, 5, 6, 7],
     inventory: state.inventory ?? null,
     equipment: state.equipment ?? null,
@@ -226,6 +237,7 @@ export function deserialize(json) {
       health: Math.max(0, Math.min(20, finite(data.health, 20))),
       hunger: Math.max(0, Math.min(20, finite(data.hunger, 20))),
       temperature: Math.max(0, Math.min(100, finite(data.temperature, 50))),
+      worldDifficulty: (data.worldDifficulty === 'peaceful' || data.worldDifficulty === 'hardcore') ? data.worldDifficulty : 'normal',
       survivalDifficulty: data.survivalDifficulty === 'full' ? 'full' : 'classic',
       spawn: data.spawn && Number.isFinite(data.spawn.x) && Number.isFinite(data.spawn.y) && Number.isFinite(data.spawn.z)
         ? (typeof data.spawn.dim === 'string' && data.spawn.dim.trim()
@@ -235,6 +247,15 @@ export function deserialize(json) {
       edits: dimensions[activeDim]?.edits ?? serializeEditMap(data.edits),
       dimensions,
       blockEntities: BlockEntityStore.fromJSON(data.blockEntities).toJSON(),
+      chunkEntities: (() => {
+        const out = {};
+        if (data.chunkEntities && typeof data.chunkEntities === 'object' && !Array.isArray(data.chunkEntities)) {
+          for (const [k, list] of Object.entries(data.chunkEntities)) {
+            if (Array.isArray(list) && list.length > 0) out[k] = list.slice(0, 8);
+          }
+        }
+        return out;
+      })(),
       hotbar: Array.isArray(data.hotbar) ? data.hotbar : [1, 2, 3, 4, 5, 6, 7],
       inventory: data.inventory ?? null,
       equipment: data.equipment && typeof data.equipment === 'object' ? data.equipment : null,

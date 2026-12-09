@@ -246,3 +246,28 @@ test('R2.1 above-the-world-save 新格式、舊版相容載入與 bth.* → atw.
     else delete globalThis.localStorage;
   }
 });
+
+test('Phase 19 worldDifficulty 與 chunkEntities 經 v2 存檔完整序列化與還原', () => {
+  const chunkEntities = {
+    'overworld:0,0': [
+      { id: 1, type: 'camel', x: 5.5, y: 65, z: 6.5, tamed: true, saddlebag: [{ id: 3, count: 12 }, ...Array(17).fill(null)] },
+      { id: 2, type: 'stag', x: 9.2, y: 65, z: 3.1, tamed: false, baby: true, scale: 0.55 },
+    ],
+  };
+  const json = serialize({
+    id: 'w_m5',
+    name: '生物存檔',
+    seed: 777,
+    mode: 'survival',
+    worldDifficulty: 'hardcore',
+    chunkEntities,
+    player: { x: 4, y: 65, z: 4 },
+  });
+  const res = deserialize(json);
+  assert.equal(res.ok, true);
+  assert.equal(res.data.worldDifficulty, 'hardcore');
+  assert.ok(Array.isArray(res.data.chunkEntities?.['overworld:0,0']));
+  assert.equal(res.data.chunkEntities['overworld:0,0'].length, 2);
+  assert.equal(res.data.chunkEntities['overworld:0,0'][0].tamed, true);
+  assert.equal(res.data.chunkEntities['overworld:0,0'][0].saddlebag[0].count, 12);
+});

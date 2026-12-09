@@ -42,6 +42,12 @@
             <option value="survival" data-i18n="modeSurvivalOpt">生存探索（採集、合成與生命）</option>
             <option value="spectator" data-i18n="modeSpectatorOpt">旁觀模式（穿牆飛行與自由觀察）</option>
           </select>
+          <label for="worldDifficulty" data-i18n="worldDiffLabel">世界難度</label>
+          <select id="worldDifficulty">
+            <option value="peaceful" data-i18n="worldDiffPeaceful">和平（無敵怪生成）</option>
+            <option value="normal" selected data-i18n="worldDiffNormal">探索（標準戰鬥與生態）</option>
+            <option value="hardcore" data-i18n="worldDiffHardcore">硬派（1.5× 敵怪傷害）</option>
+          </select>
           <label for="seed"><span data-i18n="seedLabel">世界種子</span> <small data-i18n="seedHint">相同種子，重現相同世界</small></label>
           <div class="seedrow">
             <input id="seed" value="" maxlength="80" autocomplete="off">
@@ -84,6 +90,7 @@
     <span><kbd>SPACE</kbd> <span data-i18n="helpCtrlJump">跳躍 / 滑翔</span></span>
     <span><kbd>SHIFT</kbd> <span data-i18n="helpCtrlSprint">衝刺 / 下降</span></span>
     <span><kbd>F / C</kbd> <span data-i18n="helpCtrlFly">切換飛行 / C 蹲伏與潛水</span></span>
+    <span><kbd>R</kbd> <span data-i18n="helpCtrlDodge">翻滾閃避（短暫無敵）</span></span>
     <span><kbd>G</kbd> <span data-i18n="helpCtrlGrapple">拋射爪鉤</span></span>
     <span><kbd>E</kbd> <span data-i18n="helpCtrlInv">背包 / 合成</span></span>
     <span><kbd>左鍵</kbd> <span data-i18n="helpCtrlBreak">破壞方塊 / 攻擊</span></span>

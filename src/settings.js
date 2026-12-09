@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   texRes: 32,
   shaderPreset: 'high',
   weatherMode: 'auto',
+  worldDifficulty: 'normal',
   survivalDifficulty: 'classic',
   showAllRecipes: true,
   looseCaveCeiling: false,
@@ -42,6 +43,9 @@ export function clampSettings(raw) {
     s.weatherMode === 'storm' || s.weatherMode === 'snow' || s.weatherMode === 'sandstorm' || s.weatherMode === 'stardust'
     ? s.weatherMode
     : DEFAULT_SETTINGS.weatherMode;
+  const worldDifficulty = s.worldDifficulty === 'peaceful' || s.worldDifficulty === 'hardcore'
+    ? s.worldDifficulty
+    : DEFAULT_SETTINGS.worldDifficulty;
   return {
     radius: Math.round(clamp(s.radius, 1, 8, DEFAULT_SETTINGS.radius)),
     fog: s.fog === 'normal' || s.fog === 'far' || s.fog === 'off' ? s.fog : DEFAULT_SETTINGS.fog,
@@ -49,6 +53,7 @@ export function clampSettings(raw) {
     texRes: Number(s.texRes) === 16 ? 16 : DEFAULT_SETTINGS.texRes,
     shaderPreset,
     weatherMode,
+    worldDifficulty,
     survivalDifficulty: s.survivalDifficulty === 'full' ? 'full' : DEFAULT_SETTINGS.survivalDifficulty,
     showAllRecipes: typeof s.showAllRecipes === 'boolean' ? s.showAllRecipes : DEFAULT_SETTINGS.showAllRecipes,
     looseCaveCeiling: typeof s.looseCaveCeiling === 'boolean' ? s.looseCaveCeiling : DEFAULT_SETTINGS.looseCaveCeiling,

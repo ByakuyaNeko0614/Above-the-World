@@ -17,7 +17,8 @@ import { CRAFTING_RECIPES } from './crafting.js';
 import { stepKilns } from './stations.js';
 import { FallingBlockSystem } from './falling.js';
 import { FluidSystem } from './fluid.js';
-import { EntitySystem } from './entities.js';
+import { EntitySystem, MobSystem } from './entities.js';
+import { stepDodge, computeWeaponHit } from './combat.js';
 import { GliderGrappleController } from './glider.js';
 import { ResonanceNetwork } from './resonance.js';
 import { AudioEngine } from './audio.js';
@@ -65,6 +66,7 @@ export function start(factory) {
   const falling = new FallingBlockSystem();
   const fluid = new FluidSystem();
   const entities = new EntitySystem();
+  const mobSystem = new MobSystem();
   const glider = new GliderGrappleController();
   const resonance = new ResonanceNetwork();
   let resonanceAcc = 0;
@@ -124,6 +126,7 @@ export function start(factory) {
     autosave(n) {
       return menu?.autosave(n) ?? false;
     },
+    getMobById: (id) => mobSystem.getMobById(id),
     travelToDimension(dimId, tx = null, tz = null) {
       return actions.travelToDimension(dimId, tx, tz);
     },
@@ -140,9 +143,12 @@ export function start(factory) {
         weather,
         saveSettings,
         hud,
+        mobSystem,
         setGameMode: actions.setGameMode,
         travelToDimension: actions.travelToDimension,
         triggerDeath: actions.triggerDeath,
+        clearHostiles: actions.clearHostiles,
+        summonEntity: (type, pos) => mobSystem.spawnMob(type, pos, { dim: state.world.activeDim }),
         updateTargets: workerPool.updateTargets,
         resetMinimap: () => minimap.reset(),
         renderHotbar: () => hud.renderHotbar(),
@@ -167,6 +173,7 @@ export function start(factory) {
     falling,
     fluid,
     entities,
+    mobSystem,
     glider,
     resonance,
     hud,
@@ -236,6 +243,8 @@ export function start(factory) {
     syncModeUI: hud.syncModeUI,
     renderWpModal: hud.renderWpModal,
     setGameMode: actions.setGameMode,
+    flushChunkEntities: actions.flushChunkEntities,
+    clearHostiles: actions.clearHostiles,
     enterPlay(fp) { input.enterPlay(fp); },
     resetWorld: actions.resetWorld,
     applyLoadedWorld: actions.applyLoadedWorld,
@@ -255,6 +264,9 @@ export function start(factory) {
     unlockAudio() { audio.unlock(); },
     breakBlock: actions.breakBlock,
     placeBlock: actions.placeBlock,
+    attackMelee: actions.attackMelee,
+    onDodgeRoll: actions.dodgeRoll,
+    onDismount: actions.dismountMob,
     resetMining: hud.resetMining,
     show: hud.show,
     openInventory: hud.openInventory,
@@ -393,6 +405,10 @@ export function start(factory) {
     Object.defineProperty(window, 'horizonDebug', { value: debugApi, configurable: false });
   }
 
+  let restoredMobDimKey = '';
+  const restoredMobChunks = new Set();
+  let mobChunkSyncAcc = 0;
+
   function frame(now) {
     const raw = (now - state.last) / 1000;
     state.last = now;
@@ -400,6 +416,27 @@ export function start(factory) {
     if (state.playing && !state.dead) {
       state.worldTime = (state.worldTime + dt / 1200) % 1;
       const nowSec = now / 1000;
+      const mobDimKey = `${state.world.seed}:${state.world.activeDim}`;
+      if (mobDimKey !== restoredMobDimKey) {
+        restoredMobDimKey = mobDimKey;
+        restoredMobChunks.clear();
+      }
+      mobChunkSyncAcc += dt;
+      if (mobChunkSyncAcc >= 0.35) {
+        mobChunkSyncAcc = 0;
+        for (const [ck, ch] of state.world.chunks) {
+          if (!restoredMobChunks.has(ck)) {
+            restoredMobChunks.add(ck);
+            mobSystem.restoreForChunk(state.world, state.world.activeDim, ch.cx, ch.cz);
+          }
+        }
+      }
+      stepDodge(state, dt);
+      let mountedMob = state.mountedMobId ? mobSystem.getMobById(state.mountedMobId) : null;
+      if (state.mountedMobId && (!mountedMob || mountedMob.dead || (mountedMob.dim && mountedMob.dim !== state.world.activeDim))) {
+        state.mountedMobId = null;
+        mountedMob = null;
+      }
       const pxBefore = state.player.pos.x, pzBefore = state.player.pos.z;
       const pushVec = fluid.flowVectorAt(state.world, state.player.pos.x, state.player.pos.y + 0.5, state.player.pos.z);
       const frameArmor = state.mode === 'survival' ? computeArmorStats(state.equipment) : null;
@@ -428,6 +465,18 @@ export function start(factory) {
           }
           state.acc -= 1 / 120;
         }
+        if (mountedMob) {
+          if (mountedMob.type === 'skywing' && state.keys.has('Space')) {
+            state.player.vy = Math.min(5.2, state.player.vy + 22 * dt);
+          } else if (mountedMob.type === 'magma_strider') {
+            const belowB = state.world.get(Math.floor(state.player.pos.x), Math.floor(state.player.pos.y - 0.15), Math.floor(state.player.pos.z));
+            if (belowB === B.Lava) {
+              state.player.pos.y = Math.floor(state.player.pos.y - 0.15) + 1.02;
+              state.player.vy = Math.max(0, state.player.vy);
+              state.player.grounded = true;
+            }
+          }
+        }
       }
 
       if (state.mode === 'survival' && frameArmor?.passiveAcc?.has('frost_walker') && !state.player.flying) {
@@ -451,7 +500,7 @@ export function start(factory) {
       }
 
       const haz = fluid.fluidHazardAt(state.world, state.player.pos);
-      if (haz.inLava && state.mode === 'survival') {
+      if (haz.inLava && state.mode === 'survival' && mountedMob?.type !== 'magma_strider') {
         state.burnAcc = (state.burnAcc || 0) + dt;
         if (state.burnAcc >= 0.6) { state.burnAcc -= 0.6; actions.applyDamage(2, tr('lavaDeath')); }
       } else if (haz.inHotSpring) {
@@ -509,8 +558,65 @@ export function start(factory) {
         onFlareLand: (posAir) => {
           if (state.world.set(posAir.x, posAir.y, posAir.z, B.Torch)) actions.onWorldBlockChanged(posAir.x, posAir.y, posAir.z, B.Torch);
         },
+        onProjectileStep: (p) => {
+          if (p.kind === 'mob_bolt') {
+            if (state.mode === 'survival' && !state.dead && Math.hypot(p.x - state.player.pos.x, p.y - (state.player.pos.y + 0.9), p.z - state.player.pos.z) < 0.85) {
+              actions.applyDamage(p.damage || 3, tr('mobDeath', { type: p.mobType || 'mob' }), { x: p.x, y: p.y, z: p.z }, { isProjectile: true, combat: true });
+              return true;
+            }
+            return false;
+          }
+          if (p.kind !== 'arrow' && p.kind !== 'bolt' && p.kind !== 'frost_orb') return false;
+          for (const m of mobSystem.mobs) {
+            if (!m || m.dead || (m.dim && m.dim !== state.world.activeDim)) continue;
+            const hitR = 0.75 * (m.scale || 1) + 0.35;
+            if (Math.hypot(p.x - m.x, p.y - (m.y + m.height * 0.5), p.z - m.z) <= hitR) {
+              const wSlot = {
+                id: p.kind === 'arrow' ? 1046 : p.kind === 'frost_orb' ? 1086 : 1072,
+                damage: p.kind === 'bolt' ? 9 : p.kind === 'frost_orb' ? 4 : 6,
+                isProjectile: p.kind === 'arrow',
+              };
+              const dmgInfo = computeWeaponHit({ projectileKind: p.kind, voxelLight: m.light || 0 }, m, wSlot, false, null);
+              const res = mobSystem.damageMob(m, dmgInfo, { x: p.vx * 0.2, z: p.vz * 0.2 });
+              if (res.killed) {
+                for (const [dropId, qty] of res.drops) entities.spawnDrop(dropId, qty, m.x, m.y + 0.5, m.z);
+              }
+              audio.playHit?.();
+              return true;
+            }
+          }
+          return false;
+        },
       });
       if (picked.length > 0) hud.renderHotbar();
+
+      mobSystem.step(state.world, dt, {
+        pos: state.player.pos,
+        yaw: state.player.yaw,
+        mode: state.mode,
+        worldTime: state.worldTime,
+        worldDifficulty: state.worldDifficulty,
+        mountedMobId: state.mountedMobId,
+      }, {
+        onMobAttack: (mob) => {
+          if (mob.attackType === 'ranged') {
+            const dx = state.player.pos.x - mob.x;
+            const dy = (state.player.pos.y + 1.0) - (mob.y + mob.height * 0.7);
+            const dz = state.player.pos.z - mob.z;
+            const dist = Math.hypot(dx, dy, dz) || 1;
+            if (dist > 2.6) {
+              entities.spawnProjectile('mob_bolt', { x: mob.x, y: mob.y + mob.height * 0.7, z: mob.z }, { x: dx / dist, y: dy / dist, z: dz / dist }, 18);
+              const prj = entities.projectiles[entities.projectiles.length - 1];
+              if (prj) {
+                prj.damage = mob.damage || 3;
+                prj.mobType = mob.type;
+              }
+              return;
+            }
+          }
+          actions.applyDamage(mob.damage || 3, tr('mobDeath', { type: mob.type }), { x: mob.x, y: mob.y, z: mob.z }, { combat: true });
+        },
+      });
 
       resonanceAcc += dt;
       if (resonanceAcc >= 0.25) {
@@ -667,9 +773,10 @@ export function start(factory) {
     });
     const fGeom = falling.buildGeometry();
     const eGeom = entities.buildGeometry();
+    const mGeom = mobSystem.buildGeometry(state.world.activeDim);
     const gGeom = glider.buildGeometry(state.player.pos);
     const rGeom = resonance.buildGeometry(now / 1000);
-    const parts = [wildGeom, wGeom, fGeom, eGeom, gGeom, rGeom].filter(g => g && g.positions.length > 0);
+    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, gGeom, rGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);

@@ -223,6 +223,29 @@ export class AudioEngine {
     this.emitTone(58, 0.9, 0.22, 'sine', 34);
   }
 
+  playHit(crit = false) {
+    this.emitNoise(crit ? 1400 : 880, 1.4, 0.09, crit ? 0.42 : 0.30, 320);
+    this.emitTone(crit ? 520 : 280, 0.11, crit ? 0.30 : 0.20, 'triangle', crit ? 220 : 120);
+  }
+
+  playBlock() {
+    this.emitTone(620, 0.12, 0.28, 'sine', 440);
+    this.emitNoise(1800, 2.0, 0.07, 0.26, 900);
+  }
+
+  playDodge() {
+    this.emitNoise(720, 0.8, 0.14, 0.24, 1280);
+  }
+
+  playHurt() {
+    this.emitTone(185, 0.14, 0.28, 'sawtooth', 92);
+    this.emitNoise(540, 1.0, 0.10, 0.28, 260);
+  }
+
+  playWhistle() {
+    this.emitTone(1320, 0.18, 0.22, 'sine', 1680);
+  }
+
   updateAmbient(dt, playing, daylight, weather = 'clear', biome = 'plains', activeDim = 'overworld') {
     if (!this.ctx || !this.windGain) return;
     const t = this.ctx.currentTime;

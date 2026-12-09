@@ -250,12 +250,22 @@ export function createHud(state, settings, callbacks) {
     return ensureKilnEntity(state.world.blockEntities, state.world.activeDim, st.x, st.y, st.z);
   }
 
+  function activeStationSaddlebag() {
+    const st = state.activeStation;
+    if (st?.kind !== 'saddlebag') return null;
+    const mob = callbacks.getMobById?.(st.mobId);
+    if (!mob) return null;
+    if (!Array.isArray(mob.saddlebag)) mob.saddlebag = Array(18).fill(null);
+    return mob.saddlebag;
+  }
+
   function getSlotRef(group, idx) {
     if (group === 'inv') return state.inventory[Number(idx)] ?? null;
     if (group === 'craft') return state.craftGrid[Number(idx)] ?? null;
     if (group === 'equip') return state.equipment[idx] ?? null;
     if (group === 'altar') return state.altarItem ?? null;
     if (group === 'chest') return activeStationChest()?.slots?.[Number(idx)] ?? null;
+    if (group === 'saddlebag') return activeStationSaddlebag()?.[Number(idx)] ?? null;
     if (group === 'kiln') {
       const k = activeStationKiln();
       return Number(idx) === 0 ? (k?.input ?? null) : (k?.fuel ?? null);
@@ -276,6 +286,9 @@ export function createHud(state, settings, callbacks) {
         ch.slots[Number(idx)] = val;
         state.world.blockEntities.set(dim, st.x, st.y, st.z, ch);
       }
+    } else if (group === 'saddlebag') {
+      const bag = activeStationSaddlebag();
+      if (bag) bag[Number(idx)] = val;
     } else if (group === 'kiln') {
       const k = activeStationKiln();
       if (k) {
@@ -288,7 +301,7 @@ export function createHud(state, settings, callbacks) {
 
   function canAcceptSlot(group, idx, item) {
     if (!item) return false;
-    if (group === 'inv' || group === 'craft' || group === 'chest') return true;
+    if (group === 'inv' || group === 'craft' || group === 'chest' || group === 'saddlebag') return true;
     if (group === 'kiln') return Number(idx) === 0 ? Boolean(SMELT_MAP[item.id]) : Boolean(FUEL_BURN[item.id]);
     if (group === 'equip') {
       const it = itemOf(item.id);
@@ -667,6 +680,37 @@ export function createHud(state, settings, callbacks) {
         grid.append(btn);
       }
       box.append(grid);
+    } else if (st.kind === 'saddlebag') {
+      const bag = activeStationSaddlebag();
+      if (bag) {
+        const head = document.createElement('div');
+        head.className = 'inv-head';
+        const h = document.createElement('div');
+        h.className = 'inv-sep';
+        h.textContent = tr('saddlebagTitle');
+        const sortBtn = document.createElement('button');
+        sortBtn.className = 'mini';
+        sortBtn.textContent = tr('chestSortBtn');
+        sortBtn.onclick = () => {
+          sortChestSlots(bag);
+          renderInvModal();
+        };
+        head.append(h, sortBtn);
+        box.append(head);
+        const grid = document.createElement('div');
+        grid.className = 'saddlebag-grid';
+        for (let i = 0; i < bag.length; i++) {
+          const s = bag[i];
+          const btn = document.createElement('button');
+          btn.className = 'inv-slot';
+          btn.dataset.slotGroup = 'saddlebag';
+          btn.dataset.slotIdx = String(i);
+          slotEls.set(`saddlebag:${i}`, btn);
+          if (s) decorateSlot(btn, s, 22);
+          grid.append(btn);
+        }
+        box.append(grid);
+      }
     } else if (st.kind === 'sign') {
       const h = document.createElement('div');
       h.className = 'inv-sep';
@@ -737,6 +781,12 @@ export function createHud(state, settings, callbacks) {
         state.world.blockEntities.set(dim, st.x, st.y, st.z, chest);
         return true;
       }
+      show(tr('invFull'));
+      return false;
+    }
+    if (st?.kind === 'saddlebag') {
+      const bag = activeStationSaddlebag();
+      if (bag && quickTransferSlot(state.inventory, i, bag)) return true;
       show(tr('invFull'));
       return false;
     }
@@ -924,7 +974,9 @@ export function createHud(state, settings, callbacks) {
       return;
     }
 
-    $('invTitle').textContent = state.activeStation?.kind === 'artisan' ? bName(B.ArtisanBench) : tr('invTitle');
+    $('invTitle').textContent = state.activeStation?.kind === 'artisan'
+      ? bName(B.ArtisanBench)
+      : (state.activeStation?.kind === 'saddlebag' ? tr('saddlebagTitle') : tr('invTitle'));
 
     const workspace = document.createElement('div');
     workspace.className = 'inv-workspace';
@@ -1434,7 +1486,7 @@ export function createHud(state, settings, callbacks) {
     const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-slot-group][data-slot-idx]');
     if (!hit) return;
     const group = hit.dataset.slotGroup;
-    if (group !== 'inv' && group !== 'craft' && group !== 'chest' && group !== 'kiln') return;
+    if (group !== 'inv' && group !== 'craft' && group !== 'chest' && group !== 'saddlebag' && group !== 'kiln') return;
     const idx = Number(hit.dataset.slotIdx);
     const key = `${group}:${idx}`;
     if (activeDrag.visitedSet.has(key)) return;

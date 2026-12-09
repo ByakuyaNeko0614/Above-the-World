@@ -8,7 +8,8 @@ import { World } from './world.js';
 import { updateLightAround } from './lighting.js';
 import { Player, BODY, CROUCH_BODY, collides, overlaps, ray } from './physics.js';
 import { GAME_MODES } from './state.js';
-import { itemOf, isBlockId, canHarvest, damageTool } from './items.js';
+import { itemOf, isBlockId, canHarvest, damageTool, getArmorStats } from './items.js';
+import { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } from './combat.js';
 import { addItem, removeItem, consumeItems } from './inventory.js';
 import { unlockRecipesForItem } from './crafting.js';
 import { computeAstrolabeClue } from './stations.js';
@@ -18,7 +19,7 @@ import { t, localizedBlockName } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 
 export function createActions(state, settings, systems, callbacks) {
-  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, glider, resonance, hud, workerPool } = systems;
+  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, glider, resonance, hud, workerPool } = systems;
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -60,14 +61,95 @@ export function createActions(state, settings, systems, callbacks) {
     callbacks.autosave?.(false);
   }
 
-  function applyDamage(amount, reason) {
+  function applyDamage(amount, reason, sourcePos = null, opts = null) {
     if (state.mode !== 'survival' || state.dead || amount <= 0) return;
+    if (sourcePos || opts?.combat) {
+      const res = applyIncomingDamage(
+        state,
+        amount,
+        sourcePos,
+        reason,
+        getArmorStats(state.equipment),
+        { ...opts, nowSec: performance.now() / 1000 },
+      );
+      if (res.dodged) return;
+      if (res.blocked) {
+        audio.playBlock?.();
+        hud.show(tr('shieldBlocked'));
+      }
+      if (res.event) mobSystem?.spawnDamageEvent?.(res.event);
+      if (res.damage > 0) {
+        cancelSleep();
+        audio.playHurt?.();
+        hud.renderVitals();
+      }
+      if (res.dead) triggerDeath(reason);
+      return;
+    }
     cancelSleep();
-    state.health = Math.max(0, state.health - amount);
+    const mult = (state.worldDifficulty === 'hardcore' && reason !== 'kill' && reason !== '/kill command') ? 1.5 : 1;
+    const dmg = Math.max(1, Math.round(amount * mult));
+    state.health = Math.max(0, state.health - dmg);
     state.lastDamageAgo = 0;
     state.regenAcc = 0;
+    audio.playHurt?.();
     hud.renderVitals();
     if (state.health === 0) triggerDeath(reason);
+  }
+
+  function flushChunkEntities() {
+    if (!mobSystem || !state.world) return;
+    for (const c of state.world.chunks.values()) {
+      mobSystem.saveChunkEntities(state.world, state.world.activeDim, c.cx, c.cz);
+    }
+  }
+
+  function clearHostiles() {
+    mobSystem?.clearHostiles?.();
+  }
+
+  function dodgeRoll() {
+    if (tryDodgeRoll(state, state.keys)) {
+      audio.playDodge?.();
+      return true;
+    }
+    return false;
+  }
+
+  function dismountMob() {
+    if (!state.mountedMobId) return false;
+    state.mountedMobId = null;
+    hud.show(tr('dismountNotice'));
+    return true;
+  }
+
+  function attackMelee() {
+    if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0 || !mobSystem) return false;
+    const activeMobs = mobSystem.mobs.filter(m => !m.dead && (!m.dim || m.dim === state.world.activeDim));
+    const hits = sweepMeleeTargets(state.player, activeMobs, 3.4, 0.45);
+    if (hits.length === 0) return false;
+
+    const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+    const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
+    const weaponSlot = slot || (heldId >= 1000 ? { id: heldId } : null);
+    const heldBlock = heldId > 0 && heldId < 1000 ? heldId : null;
+    const isCrit = !state.player.onGround && state.player.vy < -0.5;
+
+    for (const { mob, knockback } of hits) {
+      const dmgInfo = computeWeaponHit({ voxelLight: mob.light || 0 }, mob, weaponSlot, isCrit, heldBlock);
+      const res = mobSystem.damageMob(mob, dmgInfo, knockback);
+      if (res.killed) {
+        for (const [dropId, qty] of res.drops) {
+          entities.spawnDrop(dropId, qty, mob.x, mob.y + 0.5, mob.z);
+        }
+      }
+    }
+    audio.playHit?.();
+    if (state.mode === 'survival' && slot) {
+      state.inventory[state.selected - 1] = damageTool(slot, 1);
+      hud.renderHotbar();
+    }
+    return true;
   }
 
   function onWorldBlockChanged(wx, wy, wz, bVal) {
@@ -193,7 +275,9 @@ export function createActions(state, settings, systems, callbacks) {
       flash.classList.add('on');
       setTimeout(() => { flash.classList.remove('on'); setTimeout(() => { flash.hidden = true; }, 450); }, 220);
     }
+    flushChunkEntities();
     for (const k of state.world.chunks.keys()) renderer.remove(k);
+    state.mountedMobId = null;
     state.world.setDimension(dest);
     if (!workerPool.count) {
       for (const k of state.world.chunks.keys()) state.world.dirty.add(k);
@@ -218,6 +302,10 @@ export function createActions(state, settings, systems, callbacks) {
     falling.clear();
     fluid.clear();
     entities.clear();
+    mobSystem?.clear?.();
+    for (const c of state.world.chunks.values()) {
+      mobSystem?.restoreForChunk?.(state.world, dest, c.cx, c.cz);
+    }
     glider.reset();
     resonance.clear();
     minimap.reset();
@@ -238,17 +326,71 @@ export function createActions(state, settings, systems, callbacks) {
     const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
     const heldItem = heldId >= 1000 ? itemOf(heldId) : null;
 
-    if (heldItem && (heldItem.key === 'FlareOrb' || heldItem.key === 'ResonanceStaff' || heldItem.key === 'RecurveBow')) {
-      const kind = heldItem.key === 'FlareOrb' ? 'flare' : heldItem.key === 'ResonanceStaff' ? 'bolt' : 'arrow';
+    if (heldItem && heldItem.key === 'AnimalWhistle') {
+      const n = mobSystem?.recallTamed?.(state.player.pos, 48, state.world.activeDim) ?? 0;
+      audio.playWhistle?.();
+      hud.show(tr('petRecalled', { count: n }));
+      return true;
+    }
+
+    if (heldItem && (heldItem.key === 'FlareOrb' || heldItem.key === 'ResonanceStaff' || heldItem.key === 'RecurveBow' || heldItem.key === 'FrostCrystalOrb')) {
+      const kind = heldItem.key === 'FlareOrb' ? 'flare'
+        : heldItem.key === 'ResonanceStaff' ? 'bolt'
+        : heldItem.key === 'FrostCrystalOrb' ? 'frost_orb'
+        : 'arrow';
       if (state.mode === 'creative' || kind !== 'arrow' || consumeItems(state.inventory, [[1046, 1]])) {
         entities.spawnProjectile(kind, state.player.eye(), state.player.direction(), kind === 'bolt' ? 28 : 20);
-        if (state.mode === 'survival' && kind === 'flare') {
+        if (state.mode === 'survival' && (kind === 'flare' || kind === 'frost_orb')) {
           removeItem(state.inventory, state.selected - 1, 1);
           hud.renderHotbar();
         }
         audio.playPlace(B.GlowCrystal);
         return true;
       }
+    }
+
+    const targetMob = mobSystem?.pickTargetMob?.(state.player.eye(), state.player.direction(), 4.2);
+    if (targetMob && !targetMob.dead && !targetMob.hostile) {
+      if (heldId === 1083 && targetMob.type === 'camel') {
+        if (mobSystem.equipSaddlebag(targetMob)) {
+          if (state.mode === 'survival') {
+            removeItem(state.inventory, state.selected - 1, 1);
+            hud.renderHotbar();
+          }
+          audio.playPlace(B.Chest);
+          hud.openInventory({ kind: 'saddlebag', mobId: targetMob.id });
+          return true;
+        }
+      }
+      if (heldId > 0 && mobSystem.feedMob(targetMob, heldId)) {
+        if (state.mode === 'survival') {
+          removeItem(state.inventory, state.selected - 1, 1);
+          hud.renderHotbar();
+        }
+        audio.playSplash();
+        hud.show(targetMob.tamed ? tr('petTamed', { name: targetMob.type }) : tr('petFed', { name: targetMob.type }));
+        return true;
+      }
+      if (targetMob.tamed) {
+        if (state.player.crouching && targetMob.type === 'camel' && targetMob.saddlebag) {
+          hud.openInventory({ kind: 'saddlebag', mobId: targetMob.id });
+          return true;
+        }
+        if (targetMob.type === 'camel' || targetMob.type === 'skywing' || targetMob.type === 'magma_strider') {
+          state.mountedMobId = targetMob.id;
+          state.player.pos.x = targetMob.x;
+          state.player.pos.z = targetMob.z;
+          state.player.pos.y = targetMob.y + 0.85;
+          hud.show(tr('mountedNotice', { name: targetMob.type }));
+          return true;
+        }
+      }
+    }
+
+    if (heldItem && heldItem.key === 'HorizonShield') {
+      state.shieldUntil = performance.now() / 1000 + 0.65;
+      audio.playBlock?.();
+      return true;
     }
 
     if (heldItem && (heldItem.key === 'AetherGateKey' || heldItem.key === 'PyroGateKey' || heldItem.key === 'AstralGateKey')) {
@@ -468,11 +610,17 @@ export function createActions(state, settings, systems, callbacks) {
     state.dayCount = 0;
     state.nightVisionUntil = 0;
     state.featherFallUntil = 0;
+    state.dodgeIframes = 0;
+    state.dodgeCooldown = 0;
+    state.shieldUntil = 0;
+    state.mountedMobId = null;
+    state.worldDifficulty = settings.worldDifficulty || 'normal';
     particles.clear();
     wildlife.reset();
     falling.clear();
     fluid.clear();
     entities.clear();
+    mobSystem?.clear?.();
     glider.reset();
     resonance.clear();
     weather.reset(state.world.seed, state.worldTime, 0);
@@ -503,6 +651,11 @@ export function createActions(state, settings, systems, callbacks) {
     state.hunger = data.hunger ?? 20;
     state.temperature = data.temperature ?? 50;
     state.survivalDifficulty = data.survivalDifficulty === 'full' ? 'full' : settings.survivalDifficulty;
+    state.worldDifficulty = data.worldDifficulty || settings.worldDifficulty || 'normal';
+    state.dodgeIframes = 0;
+    state.dodgeCooldown = 0;
+    state.shieldUntil = 0;
+    state.mountedMobId = null;
     state.discoveredRecipes = new Set(Array.isArray(data.discoveredRecipes) ? data.discoveredRecipes : []);
     state.oxygen = 10;
     state.lastDamageAgo = 99;
@@ -518,6 +671,10 @@ export function createActions(state, settings, systems, callbacks) {
     falling.clear();
     fluid.clear();
     entities.clear();
+    mobSystem?.clear?.();
+    for (const c of state.world.chunks.values()) {
+      mobSystem?.restoreForChunk?.(state.world, state.world.activeDim, c.cx, c.cz);
+    }
     glider.reset();
     resonance.clear();
     weather.reset(state.world.seed, state.worldTime, state.dayCount);
@@ -547,6 +704,10 @@ export function createActions(state, settings, systems, callbacks) {
     state.regenAcc = 0;
     state.wasInWater = false;
     state.dead = false;
+    state.dodgeIframes = 0;
+    state.dodgeCooldown = 0;
+    state.shieldUntil = 0;
+    state.mountedMobId = null;
     cancelSleep();
     state.modalMode = null;
     particles.clear();
@@ -554,6 +715,7 @@ export function createActions(state, settings, systems, callbacks) {
     falling.clear();
     fluid.clear();
     entities.clear();
+    mobSystem?.clear?.();
     glider.reset();
     resonance.clear();
     weather.reset(state.world.seed, state.worldTime);
@@ -583,6 +745,11 @@ export function createActions(state, settings, systems, callbacks) {
     onWorldBlockChanged,
     breakBlock,
     placeBlock,
+    attackMelee,
+    dodgeRoll,
+    dismountMob,
+    flushChunkEntities,
+    clearHostiles,
     travelToDimension,
     resetWorld,
     applyLoadedWorld,

@@ -82,6 +82,7 @@ export function createMenu(state, settings, storage, callbacks) {
 
   function writeCurrentWorld() {
     if (!state.started || !state.currentWorldId) return false;
+    callbacks.flushChunkEntities?.();
     const now = Date.now();
     const data = {
       id: state.currentWorldId,
@@ -90,6 +91,7 @@ export function createMenu(state, settings, storage, callbacks) {
       seed: state.world.seed,
       activeDim: state.world.activeDim,
       mode: state.mode,
+      worldDifficulty: state.worldDifficulty || settings.worldDifficulty || 'normal',
       gen: 4,
       created: state.worldCreated || now,
       updated: now,
@@ -182,6 +184,8 @@ export function createMenu(state, settings, storage, callbacks) {
 
     modeSelect.value = state.mode;
     modeSelect.disabled = false;
+    const wdSel = $('worldDifficulty');
+    if (wdSel) wdSel.value = state.worldDifficulty || settings.worldDifficulty || 'normal';
     seed.value = data.seedText || String(data.seed);
     worldname.value = data.name;
     seed.disabled = true;
@@ -339,6 +343,17 @@ export function createMenu(state, settings, storage, callbacks) {
       }
     };
 
+    const wdSel = $('worldDifficulty');
+    if (wdSel) {
+      wdSel.onchange = () => {
+        const v = wdSel.value === 'peaceful' || wdSel.value === 'hardcore' ? wdSel.value : 'normal';
+        settings.worldDifficulty = v;
+        state.worldDifficulty = v;
+        if (v === 'peaceful') callbacks.clearHostiles?.();
+        saveSettings(settings);
+      };
+    }
+
     $('importWorld').onclick = () => $('importFile').click();
     $('importFile').onchange = async (e) => {
       const file = e.target.files?.[0];
@@ -374,6 +389,13 @@ export function createMenu(state, settings, storage, callbacks) {
         if (!seed.value.trim()) seed.value = generateRandomSeed();
         if (state.world.seed !== seedOf(seed.value)) callbacks.resetWorld(seed.value);
         state.mode = GAME_MODES.includes(modeSelect.value) ? modeSelect.value : 'creative';
+        const wdSel = $('worldDifficulty');
+        if (wdSel) {
+          const dv = wdSel.value === 'peaceful' || wdSel.value === 'hardcore' ? wdSel.value : 'normal';
+          state.worldDifficulty = dv;
+          settings.worldDifficulty = dv;
+          saveSettings(settings);
+        }
         if (state.mode === 'spectator') state.player.flying = true;
         const idx = storage.readIndex();
         state.currentWorldId = `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -454,6 +476,8 @@ export function createMenu(state, settings, storage, callbacks) {
     $('volume').value = String(Math.round(settings.volume * 100));
     $('volOut').textContent = `${Math.round(settings.volume * 100)}%`;
     $('language').value = settings.language;
+    const wdSel = $('worldDifficulty');
+    if (wdSel) wdSel.value = state.worldDifficulty || settings.worldDifficulty || 'normal';
     $('survivalDifficulty').value = settings.survivalDifficulty;
     $('showAllRecipes').checked = settings.showAllRecipes;
     $('looseCaveCeiling').checked = settings.looseCaveCeiling;

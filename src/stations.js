@@ -25,6 +25,7 @@ export const SMELT_MAP = Object.freeze({
   [B.CherryLog]: { out: 1001, qty: 1, time: 3.0 },
   [B.AmberLog]: { out: 1001, qty: 1, time: 3.0 },
   1014: { out: 1015, qty: 1, time: 2.5 },
+  1081: { out: 1082, qty: 1, time: 2.5 },
 });
 
 export const FUEL_BURN = Object.freeze({

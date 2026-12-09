@@ -174,6 +174,7 @@ kbd{display:inline-block;min-width:78px;background:#0d211c;border:1px solid rgba
 .inv-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .inv-head h2{margin:0}
 .inv-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-bottom:14px}
+.saddlebag-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:8px}
 .inv-slot{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#132420;border:1px solid rgba(255,255,255,0.18);border-radius:6px;padding:3px;transition:border-color .1s,background .1s}
 .inv-slot:hover{border-color:rgba(213,232,163,0.55);background:#1c362f}
 .inv-slot.pick{border:2px solid var(--atw-primary);background:rgba(110,134,91,0.34)}
@@ -300,6 +301,12 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
             <option value="survival" data-i18n="modeSurvivalOpt">生存探索（採集、合成與生命）</option>
             <option value="spectator" data-i18n="modeSpectatorOpt">旁觀模式（穿牆飛行與自由觀察）</option>
           </select>
+          <label for="worldDifficulty" data-i18n="worldDiffLabel">世界難度</label>
+          <select id="worldDifficulty">
+            <option value="peaceful" data-i18n="worldDiffPeaceful">和平（無敵怪生成）</option>
+            <option value="normal" selected data-i18n="worldDiffNormal">探索（標準戰鬥與生態）</option>
+            <option value="hardcore" data-i18n="worldDiffHardcore">硬派（1.5× 敵怪傷害）</option>
+          </select>
           <label for="seed"><span data-i18n="seedLabel">世界種子</span> <small data-i18n="seedHint">相同種子，重現相同世界</small></label>
           <div class="seedrow">
             <input id="seed" value="" maxlength="80" autocomplete="off">
@@ -342,6 +349,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     <span><kbd>SPACE</kbd> <span data-i18n="helpCtrlJump">跳躍 / 滑翔</span></span>
     <span><kbd>SHIFT</kbd> <span data-i18n="helpCtrlSprint">衝刺 / 下降</span></span>
     <span><kbd>F / C</kbd> <span data-i18n="helpCtrlFly">切換飛行 / C 蹲伏與潛水</span></span>
+    <span><kbd>R</kbd> <span data-i18n="helpCtrlDodge">翻滾閃避（短暫無敵）</span></span>
     <span><kbd>G</kbd> <span data-i18n="helpCtrlGrapple">拋射爪鉤</span></span>
     <span><kbd>E</kbd> <span data-i18n="helpCtrlInv">背包 / 合成</span></span>
     <span><kbd>左鍵</kbd> <span data-i18n="helpCtrlBreak">破壞方塊 / 攻擊</span></span>
@@ -2235,6 +2243,7 @@ function makeBucket() {
     edits: new Map(),
     metaEdits: new Map(),
     dirty: new Set(),
+    chunkEntities: new Map(),
   };
 }
 
@@ -2267,6 +2276,23 @@ class World {
 
   get dirty() {
     return this.getDimensionBucket(this.activeDim).dirty;
+  }
+
+  get chunkEntities() {
+    return this.getDimensionBucket(this.activeDim).chunkEntities;
+  }
+
+  exportChunkEntities() {
+    const out = {};
+    for (const [dimId, bucket] of this.dimensions) {
+      if (!bucket?.chunkEntities) continue;
+      for (const [ck, list] of bucket.chunkEntities) {
+        if (Array.isArray(list) && list.length > 0) {
+          out[`${dimId}:${ck}`] = list.slice(0, 8);
+        }
+      }
+    }
+    return out;
   }
 
   getDimensionBucket(dim = this.activeDim) {
@@ -2327,6 +2353,16 @@ class World {
     }
     if (data.blockEntities) {
       w.blockEntities = BlockEntityStore.fromJSON(data.blockEntities);
+    }
+    if (data.chunkEntities && typeof data.chunkEntities === 'object') {
+      for (const [fullKey, list] of Object.entries(data.chunkEntities)) {
+        if (!Array.isArray(list) || list.length === 0) continue;
+        const colon = fullKey.indexOf(':');
+        if (colon <= 0) continue;
+        const dimId = fullKey.slice(0, colon);
+        const ck = fullKey.slice(colon + 1);
+        w.getDimensionBucket(dimId).chunkEntities.set(ck, list.slice(0, 8));
+      }
     }
     w.editCount = total;
     return w;
@@ -5030,6 +5066,14 @@ const ITEMS = Object.freeze({
   1078: Object.freeze({ id: 1078, key: 'AetherGateKey',   name: '風穹星門鑰匙', enName: 'Aetheris Gate Key',cat: 'scroll',  maxStack: 8,  color: '#96f2e2', desc: '右鍵對準異界星門或星盤桌使用（或直接右鍵施放），立即開啟前往「雲穹浮界 Aetheris」的通道！', enDesc: 'Use (RMB) on a Portal or in hand to travel to Aetheris.' }),
   1079: Object.freeze({ id: 1079, key: 'PyroGateKey',     name: '熾核裂隙鑰匙', enName: 'Pyroclasm Gate Key',cat:'scroll',  maxStack: 8,  color: '#f28a46', desc: '右鍵使用：開啟前往地下熔洞「熾核地淵 Pyroclasm」的傳送裂隙！', enDesc: 'Use (RMB) to enter the molten subterranean Pyroclasm Core.' }),
   1080: Object.freeze({ id: 1080, key: 'AstralGateKey',   name: '星淵鑰匙',     enName: 'Astral Rift Key',  cat: 'scroll',  maxStack: 8,  color: '#c298ff', desc: '融合秘銀與炎鋼鍛造的星界鑰匙；右鍵踏入終局空域「星淵裂境 Astral Rift」。', enDesc: 'Use (RMB) to cross into the starlit Astral Rift.' }),
+
+  // Phase 19 生態、騎乘與戰鬥裝備 (1081..1086)
+  1081: Object.freeze({ id: 1081, key: 'Venison',         name: '生鹿肉',       enName: 'Raw Venison',      cat: 'food',    maxStack: 32, food: 3, color: '#b85448', desc: '右鍵可直接生食（+3 飽食），建議放進風箱熔煉窯炙烤。', enDesc: 'Use (RMB) to eat raw (+3 food), or cook in a Blast Kiln.' }),
+  1082: Object.freeze({ id: 1082, key: 'CookedVenison',   name: '炙烤鹿肉',     enName: 'Seared Venison',   cat: 'food',    maxStack: 32, food: 8, color: '#9e5c36', desc: '右鍵食用可恢復 8 點飽食度，遠征探索的極佳肉食。', enDesc: 'Use (RMB) to eat and restore 8 food.' }),
+  1083: Object.freeze({ id: 1083, key: 'Saddlebag',       name: '駝獸鞍袋',     enName: 'Camel Saddlebag',  cat: 'acc',     maxStack: 1,  color: '#b8824c', desc: '可為已馴服的沙漠甲殼駝掛載 18 格移動行囊（潛行右鍵開啟）。', enDesc: 'Equips an 18-slot mobile pack onto a tamed Carapace Camel.' }),
+  1084: Object.freeze({ id: 1084, key: 'AnimalWhistle',   name: '馴獸哨笛',     enName: 'Beast Whistle',    cat: 'tool',    maxStack: 1,  color: '#e0c678', desc: '右鍵吹響哨音，將 48 格內所有已馴服的夥伴與坐騎召回身邊！', enDesc: 'Use (RMB) to recall all tamed pets and mounts within 48m.' }),
+  1085: Object.freeze({ id: 1085, key: 'HorizonShield',   name: '星紋圓盾',     enName: 'Horizon Shield',   cat: 'weapon',  maxStack: 1,  maxDurability: 380, tier: 2, damage: 3, blockRatio: 0.70, color: '#7ab8c6', desc: '手持並按右鍵格擋：減免 70% 正面傷害並反彈敵方飛彈！', enDesc: 'Hold RMB in hand to block 70% frontal damage and reflect projectiles.' }),
+  1086: Object.freeze({ id: 1086, key: 'FrostCrystalOrb', name: '冷凍晶彈',     enName: 'Frost Orb',        cat: 'weapon',  maxStack: 16, color: '#9ef2ff', desc: '右鍵拋出冷卻晶彈，可凍結熾熱目標並打斷熾核鍛爐霸主過熱護甲！', enDesc: 'Use (RMB) to throw a frost orb that cools and stuns overheated foes.' }),
 });
 
 const ITEM_LIST = Object.freeze(Object.values(ITEMS));
@@ -5760,6 +5804,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   texRes: 32,
   shaderPreset: 'high',
   weatherMode: 'auto',
+  worldDifficulty: 'normal',
   survivalDifficulty: 'classic',
   showAllRecipes: true,
   looseCaveCeiling: false,
@@ -5793,6 +5838,9 @@ function clampSettings(raw) {
     s.weatherMode === 'storm' || s.weatherMode === 'snow' || s.weatherMode === 'sandstorm' || s.weatherMode === 'stardust'
     ? s.weatherMode
     : DEFAULT_SETTINGS.weatherMode;
+  const worldDifficulty = s.worldDifficulty === 'peaceful' || s.worldDifficulty === 'hardcore'
+    ? s.worldDifficulty
+    : DEFAULT_SETTINGS.worldDifficulty;
   return {
     radius: Math.round(clamp(s.radius, 1, 8, DEFAULT_SETTINGS.radius)),
     fog: s.fog === 'normal' || s.fog === 'far' || s.fog === 'off' ? s.fog : DEFAULT_SETTINGS.fog,
@@ -5800,6 +5848,7 @@ function clampSettings(raw) {
     texRes: Number(s.texRes) === 16 ? 16 : DEFAULT_SETTINGS.texRes,
     shaderPreset,
     weatherMode,
+    worldDifficulty,
     survivalDifficulty: s.survivalDifficulty === 'full' ? 'full' : DEFAULT_SETTINGS.survivalDifficulty,
     showAllRecipes: typeof s.showAllRecipes === 'boolean' ? s.showAllRecipes : DEFAULT_SETTINGS.showAllRecipes,
     looseCaveCeiling: typeof s.looseCaveCeiling === 'boolean' ? s.looseCaveCeiling : DEFAULT_SETTINGS.looseCaveCeiling,
@@ -6242,11 +6291,17 @@ function createGameState(settings, seedText = '', initialMode = 'creative') {
     health: 20,
     hunger: 20,
     temperature: 50,
+    worldDifficulty: settings.worldDifficulty || 'normal',
     survivalDifficulty: settings.survivalDifficulty || 'classic',
     oxygen: 10,
     lastDamageAgo: 99,
     drownAcc: 0,
     regenAcc: 0,
+    dodgeIframes: 0,
+    dodgeCooldown: 0,
+    dodgeDir: { x: 0, z: -1 },
+    shieldUntil: 0,
+    mountedMobId: null,
     spawn: { x: 0.5, y: SEA + 12, z: 0.5, dim: 'overworld' },
     dead: false,
     modalMode: null,
@@ -6272,8 +6327,1874 @@ function createGameState(settings, seedText = '', initialMode = 'creative') {
 return { GAME_MODES, createGameState };
 })();
 
-// ---- i18n.js ----
+// ---- models.js ----
 const __m9 = (() => {
+
+// 統一多關節體素骨骼樹與單幀批次幾何建置器（純邏輯，不碰 DOM）。
+
+const ANIM_STATES = Object.freeze([
+  'idle',
+  'walk',
+  'run',
+  'jump',
+  'swim',
+  'attack',
+  'cast',
+  'sleep',
+  'glide',
+]);
+
+const BOX_FACES = Object.freeze([
+  { shade: 0.82, c: [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]] },     // +X
+  { shade: 0.70, c: [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]] }, // -X
+  { shade: 1.00, c: [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]] },     // +Y
+  { shade: 0.58, c: [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]] }, // -Y
+  { shade: 0.88, c: [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]] },     // +Z
+  { shade: 0.76, c: [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]] }, // -Z
+]);
+
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+function normVec3(v, fb = [0, 0, 0]) {
+  if (!Array.isArray(v) || v.length < 3) return fb;
+  return [Number(v[0]) || 0, Number(v[1]) || 0, Number(v[2]) || 0];
+}
+
+function createRig(spec) {
+  const rawBones = Array.isArray(spec) ? spec : (Array.isArray(spec?.bones) ? spec.bones : []);
+  const id = typeof spec?.id === 'string' ? spec.id : 'custom';
+  const byId = {};
+  const normalized = [];
+
+  for (const b of rawBones) {
+    if (!b || typeof b.id !== 'string' || !b.id) continue;
+    const node = Object.freeze({
+      id: b.id,
+      parent: typeof b.parent === 'string' && b.parent ? b.parent : null,
+      pivot: Object.freeze(normVec3(b.pivot, [0, 0, 0])),
+      size: Object.freeze(normVec3(b.size, [0.4, 0.4, 0.4])),
+      offset: Object.freeze(normVec3(b.offset, [0, 0, 0])),
+      colorKey: typeof b.colorKey === 'string' ? b.colorKey : 'body',
+      heldSlot: b.heldSlot ?? null,
+    });
+    byId[node.id] = node;
+    normalized.push(node);
+  }
+
+  // 拓撲排序：確保父骨骼永遠先於子骨骼計算，並檢查無循環參考
+  const ordered = [];
+  const state = new Map();
+  function visit(node, stack) {
+    const st = state.get(node.id);
+    if (st === 'done') return;
+    if (st === 'visiting') {
+      throw new Error(`Rig ${id} 存在循環骨骼：${[...stack, node.id].join(' -> ')}`);
+    }
+    state.set(node.id, 'visiting');
+    if (node.parent && byId[node.parent]) {
+      visit(byId[node.parent], [...stack, node.id]);
+    }
+    state.set(node.id, 'done');
+    ordered.push(node);
+  }
+  for (const node of normalized) visit(node, []);
+
+  return Object.freeze({
+    id,
+    bones: Object.freeze(ordered),
+    byId: Object.freeze(byId),
+  });
+}
+
+const RIG_PRESETS = Object.freeze({
+  humanoid: createRig({
+    id: 'humanoid',
+    bones: [
+      { id: 'torso', parent: null, pivot: [0, 0.95, 0], size: [0.56, 0.72, 0.30], offset: [0, 0.10, 0], colorKey: 'body' },
+      { id: 'head', parent: 'torso', pivot: [0, 0.48, 0], size: [0.46, 0.46, 0.46], offset: [0, 0.24, 0], colorKey: 'head' },
+      { id: 'armL', parent: 'torso', pivot: [-0.38, 0.40, 0], size: [0.20, 0.66, 0.20], offset: [0, -0.26, 0], colorKey: 'limb' },
+      { id: 'armR', parent: 'torso', pivot: [0.38, 0.40, 0], size: [0.20, 0.66, 0.20], offset: [0, -0.26, 0], colorKey: 'limb', heldSlot: 'mainHand' },
+      { id: 'legL', parent: 'torso', pivot: [-0.15, -0.26, 0], size: [0.22, 0.68, 0.24], offset: [0, -0.34, 0], colorKey: 'limb' },
+      { id: 'legR', parent: 'torso', pivot: [0.15, -0.26, 0], size: [0.22, 0.68, 0.24], offset: [0, -0.34, 0], colorKey: 'limb' },
+    ],
+  }),
+  quadruped: createRig({
+    id: 'quadruped',
+    bones: [
+      { id: 'body', parent: null, pivot: [0, 0.72, 0], size: [0.54, 0.48, 0.96], offset: [0, 0.04, 0], colorKey: 'body' },
+      { id: 'head', parent: 'body', pivot: [0, 0.22, -0.46], size: [0.38, 0.36, 0.40], offset: [0, 0.14, -0.18], colorKey: 'head' },
+      { id: 'hornL', parent: 'head', pivot: [-0.12, 0.32, -0.02], size: [0.08, 0.28, 0.08], offset: [-0.04, 0.12, 0.02], colorKey: 'accent' },
+      { id: 'hornR', parent: 'head', pivot: [0.12, 0.32, -0.02], size: [0.08, 0.28, 0.08], offset: [0.04, 0.12, 0.02], colorKey: 'accent' },
+      { id: 'legFL', parent: 'body', pivot: [-0.18, -0.18, -0.34], size: [0.16, 0.54, 0.16], offset: [0, -0.27, 0], colorKey: 'limb' },
+      { id: 'legFR', parent: 'body', pivot: [0.18, -0.18, -0.34], size: [0.16, 0.54, 0.16], offset: [0, -0.27, 0], colorKey: 'limb' },
+      { id: 'legBL', parent: 'body', pivot: [-0.18, -0.18, 0.34], size: [0.16, 0.54, 0.16], offset: [0, -0.27, 0], colorKey: 'limb' },
+      { id: 'legBR', parent: 'body', pivot: [0.18, -0.18, 0.34], size: [0.16, 0.54, 0.16], offset: [0, -0.27, 0], colorKey: 'limb' },
+      { id: 'tail', parent: 'body', pivot: [0, 0.14, 0.48], size: [0.12, 0.14, 0.28], offset: [0, -0.04, 0.12], colorKey: 'accent' },
+    ],
+  }),
+  frog: createRig({
+    id: 'frog',
+    bones: [
+      { id: 'body', parent: null, pivot: [0, 0.22, 0], size: [0.46, 0.26, 0.48], offset: [0, 0, 0], colorKey: 'body' },
+      { id: 'head', parent: 'body', pivot: [0, 0.12, -0.16], size: [0.38, 0.18, 0.24], offset: [0, 0.06, -0.08], colorKey: 'head' },
+      { id: 'eyeL', parent: 'head', pivot: [-0.12, 0.14, -0.08], size: [0.10, 0.10, 0.10], offset: [0, 0.02, 0], colorKey: 'eye' },
+      { id: 'eyeR', parent: 'head', pivot: [0.12, 0.14, -0.08], size: [0.10, 0.10, 0.10], offset: [0, 0.02, 0], colorKey: 'eye' },
+      { id: 'legFL', parent: 'body', pivot: [-0.20, -0.06, -0.14], size: [0.10, 0.20, 0.10], offset: [0, -0.08, -0.04], colorKey: 'limb' },
+      { id: 'legFR', parent: 'body', pivot: [0.20, -0.06, -0.14], size: [0.10, 0.20, 0.10], offset: [0, -0.08, -0.04], colorKey: 'limb' },
+      { id: 'legBL', parent: 'body', pivot: [-0.22, -0.04, 0.16], size: [0.14, 0.18, 0.28], offset: [-0.04, -0.06, 0.06], colorKey: 'limb' },
+      { id: 'legBR', parent: 'body', pivot: [0.22, -0.04, 0.16], size: [0.14, 0.18, 0.28], offset: [0.04, -0.06, 0.06], colorKey: 'limb' },
+    ],
+  }),
+  wing_quadruped: createRig({
+    id: 'wing_quadruped',
+    bones: [
+      { id: 'body', parent: null, pivot: [0, 0.85, 0], size: [0.58, 0.52, 1.08], offset: [0, 0, 0], colorKey: 'body' },
+      { id: 'head', parent: 'body', pivot: [0, 0.30, -0.50], size: [0.36, 0.36, 0.44], offset: [0, 0.18, -0.18], colorKey: 'head' },
+      { id: 'wingL', parent: 'body', pivot: [-0.28, 0.24, -0.08], size: [0.96, 0.08, 0.56], offset: [-0.48, 0.02, 0.08], colorKey: 'accent' },
+      { id: 'wingR', parent: 'body', pivot: [0.28, 0.24, -0.08], size: [0.96, 0.08, 0.56], offset: [0.48, 0.02, 0.08], colorKey: 'accent' },
+      { id: 'legFL', parent: 'body', pivot: [-0.20, -0.22, -0.38], size: [0.16, 0.62, 0.16], offset: [0, -0.31, 0], colorKey: 'limb' },
+      { id: 'legFR', parent: 'body', pivot: [0.20, -0.22, -0.38], size: [0.16, 0.62, 0.16], offset: [0, -0.31, 0], colorKey: 'limb' },
+      { id: 'legBL', parent: 'body', pivot: [-0.20, -0.22, 0.38], size: [0.16, 0.62, 0.16], offset: [0, -0.31, 0], colorKey: 'limb' },
+      { id: 'legBR', parent: 'body', pivot: [0.20, -0.22, 0.38], size: [0.16, 0.62, 0.16], offset: [0, -0.31, 0], colorKey: 'limb' },
+      { id: 'tail', parent: 'body', pivot: [0, 0.12, 0.54], size: [0.14, 0.14, 0.44], offset: [0, -0.06, 0.20], colorKey: 'accent' },
+    ],
+  }),
+  avian: createRig({
+    id: 'avian',
+    bones: [
+      { id: 'body', parent: null, pivot: [0, 0.45, 0], size: [0.34, 0.30, 0.52], offset: [0, 0, 0], colorKey: 'body' },
+      { id: 'head', parent: 'body', pivot: [0, 0.16, -0.22], size: [0.24, 0.24, 0.26], offset: [0, 0.10, -0.10], colorKey: 'head' },
+      { id: 'wingL', parent: 'body', pivot: [-0.18, 0.10, -0.04], size: [0.58, 0.06, 0.34], offset: [-0.29, 0, 0.04], colorKey: 'accent' },
+      { id: 'wingR', parent: 'body', pivot: [0.18, 0.10, -0.04], size: [0.58, 0.06, 0.34], offset: [0.29, 0, 0.04], colorKey: 'accent' },
+      { id: 'tail', parent: 'body', pivot: [0, 0.04, 0.26], size: [0.24, 0.06, 0.32], offset: [0, 0, 0.16], colorKey: 'accent' },
+      { id: 'legL', parent: 'body', pivot: [-0.09, -0.14, 0.04], size: [0.06, 0.24, 0.06], offset: [0, -0.12, 0], colorKey: 'limb' },
+      { id: 'legR', parent: 'body', pivot: [0.09, -0.14, 0.04], size: [0.06, 0.24, 0.06], offset: [0, -0.12, 0], colorKey: 'limb' },
+    ],
+  }),
+  aquatic: createRig({
+    id: 'aquatic',
+    bones: [
+      { id: 'body', parent: null, pivot: [0, 0.45, 0], size: [0.46, 0.44, 0.92], offset: [0, 0, 0], colorKey: 'body' },
+      { id: 'head', parent: 'body', pivot: [0, 0.02, -0.46], size: [0.40, 0.38, 0.38], offset: [0, 0, -0.16], colorKey: 'head' },
+      { id: 'finL', parent: 'body', pivot: [-0.24, -0.04, -0.10], size: [0.36, 0.06, 0.24], offset: [-0.18, 0, 0.06], colorKey: 'accent' },
+      { id: 'finR', parent: 'body', pivot: [0.24, -0.04, -0.10], size: [0.36, 0.06, 0.24], offset: [0.18, 0, 0.06], colorKey: 'accent' },
+      { id: 'tail', parent: 'body', pivot: [0, 0, 0.46], size: [0.18, 0.32, 0.44], offset: [0, 0, 0.22], colorKey: 'accent' },
+    ],
+  }),
+  golem: createRig({
+    id: 'golem',
+    bones: [
+      { id: 'torso', parent: null, pivot: [0, 1.15, 0], size: [0.96, 0.92, 0.62], offset: [0, 0.12, 0], colorKey: 'body' },
+      { id: 'head', parent: 'torso', pivot: [0, 0.62, -0.06], size: [0.54, 0.48, 0.50], offset: [0, 0.24, -0.04], colorKey: 'head' },
+      { id: 'core', parent: 'torso', pivot: [0, 0.14, -0.32], size: [0.34, 0.34, 0.14], offset: [0, 0, -0.04], colorKey: 'accent' },
+      { id: 'armL', parent: 'torso', pivot: [-0.64, 0.46, 0], size: [0.32, 1.08, 0.34], offset: [0, -0.46, 0], colorKey: 'limb' },
+      { id: 'armR', parent: 'torso', pivot: [0.64, 0.46, 0], size: [0.32, 1.08, 0.34], offset: [0, -0.46, 0], colorKey: 'limb', heldSlot: 'mainHand' },
+      { id: 'legL', parent: 'torso', pivot: [-0.26, -0.34, 0], size: [0.34, 0.78, 0.36], offset: [0, -0.39, 0], colorKey: 'limb' },
+      { id: 'legR', parent: 'torso', pivot: [0.26, -0.34, 0], size: [0.34, 0.78, 0.36], offset: [0, -0.39, 0], colorKey: 'limb' },
+    ],
+  }),
+  beetle: createRig({
+    id: 'beetle',
+    bones: [
+      { id: 'body', parent: null, pivot: [0, 0.34, 0], size: [0.66, 0.36, 0.82], offset: [0, 0, 0], colorKey: 'body' },
+      { id: 'head', parent: 'body', pivot: [0, 0.02, -0.40], size: [0.40, 0.24, 0.32], offset: [0, 0, -0.14], colorKey: 'head' },
+      { id: 'legFL', parent: 'body', pivot: [-0.32, -0.10, -0.24], size: [0.28, 0.12, 0.12], offset: [-0.14, -0.10, 0], colorKey: 'limb' },
+      { id: 'legFR', parent: 'body', pivot: [0.32, -0.10, -0.24], size: [0.28, 0.12, 0.12], offset: [0.14, -0.10, 0], colorKey: 'limb' },
+      { id: 'legML', parent: 'body', pivot: [-0.32, -0.10, 0], size: [0.28, 0.12, 0.12], offset: [-0.14, -0.10, 0], colorKey: 'limb' },
+      { id: 'legMR', parent: 'body', pivot: [0.32, -0.10, 0], size: [0.28, 0.12, 0.12], offset: [0.14, -0.10, 0], colorKey: 'limb' },
+      { id: 'legBL', parent: 'body', pivot: [-0.32, -0.10, 0.24], size: [0.28, 0.12, 0.12], offset: [-0.14, -0.10, 0], colorKey: 'limb' },
+      { id: 'legBR', parent: 'body', pivot: [0.32, -0.10, 0.24], size: [0.28, 0.12, 0.12], offset: [0.14, -0.10, 0], colorKey: 'limb' },
+    ],
+  }),
+  weaver: createRig({
+    id: 'weaver',
+    bones: [
+      { id: 'torso', parent: null, pivot: [0, 1.45, 0], size: [0.84, 1.06, 0.58], offset: [0, 0, 0], colorKey: 'body' },
+      { id: 'head', parent: 'torso', pivot: [0, 0.66, 0], size: [0.46, 0.52, 0.46], offset: [0, 0.26, 0], colorKey: 'head' },
+      { id: 'crown', parent: 'head', pivot: [0, 0.54, 0], size: [0.62, 0.18, 0.62], offset: [0, 0.10, 0], colorKey: 'accent' },
+      { id: 'armL', parent: 'torso', pivot: [-0.56, 0.42, 0], size: [0.24, 0.96, 0.24], offset: [0, -0.44, 0], colorKey: 'limb' },
+      { id: 'armR', parent: 'torso', pivot: [0.56, 0.42, 0], size: [0.24, 0.96, 0.24], offset: [0, -0.44, 0], colorKey: 'limb', heldSlot: 'mainHand' },
+      { id: 'wingL', parent: 'torso', pivot: [-0.28, 0.34, 0.28], size: [1.18, 0.10, 0.44], offset: [-0.58, 0.14, 0.16], colorKey: 'accent' },
+      { id: 'wingR', parent: 'torso', pivot: [0.28, 0.34, 0.28], size: [1.18, 0.10, 0.44], offset: [0.58, 0.14, 0.16], colorKey: 'accent' },
+      { id: 'tail', parent: 'torso', pivot: [0, -0.54, 0], size: [0.52, 0.68, 0.42], offset: [0, -0.34, 0], colorKey: 'accent' },
+    ],
+  }),
+});
+
+function sampleAnimationPose(rigId, animState = 'idle', phase = 0, aimYaw = 0, aimPitch = 0) {
+  const t = Number.isFinite(phase) ? phase : 0;
+  const yaw = Math.max(-0.95, Math.min(0.95, Number(aimYaw) || 0));
+  const pitch = Math.max(-0.75, Math.min(0.75, Number(aimPitch) || 0));
+  const s = Math.sin(t);
+  const c = Math.cos(t);
+
+  const pose = {
+    torso: [0, 0, 0],
+    body: [0, 0, 0],
+    head: [pitch, yaw, 0],
+    armL: [0, 0, 0],
+    armR: [0, 0, 0],
+    legL: [0, 0, 0],
+    legR: [0, 0, 0],
+    legFL: [0, 0, 0],
+    legFR: [0, 0, 0],
+    legML: [0, 0, 0],
+    legMR: [0, 0, 0],
+    legBL: [0, 0, 0],
+    legBR: [0, 0, 0],
+    wingL: [0, 0, 0],
+    wingR: [0, 0, 0],
+    finL: [0, 0, 0],
+    finR: [0, 0, 0],
+    tail: [0, 0, 0],
+    core: [0, 0, 0],
+    crown: [0, 0, 0],
+  };
+
+  if (animState === 'walk') {
+    const swing = s * 0.55;
+    pose.legL = [swing, 0, 0];
+    pose.legR = [-swing, 0, 0];
+    pose.armL = [-swing * 0.8, 0, 0];
+    pose.armR = [swing * 0.8, 0, 0];
+    pose.legFL = [swing * 0.9, 0, 0];
+    pose.legFR = [-swing * 0.9, 0, 0];
+    pose.legML = [-swing * 0.8, 0, 0];
+    pose.legMR = [swing * 0.8, 0, 0];
+    pose.legBL = [-swing * 0.9, 0, 0];
+    pose.legBR = [swing * 0.9, 0, 0];
+    pose.wingL = [0, 0, s * 0.42];
+    pose.wingR = [0, 0, -s * 0.42];
+    pose.tail = [s * 0.12, c * 0.22, 0];
+    pose.body = [Math.abs(s) * 0.05, 0, c * 0.04];
+  } else if (animState === 'run') {
+    const swing = Math.sin(t * 1.6) * 0.95;
+    pose.torso = [0.14, 0, 0];
+    pose.body = [0.12, 0, Math.cos(t * 1.6) * 0.07];
+    pose.legL = [swing, 0, 0];
+    pose.legR = [-swing, 0, 0];
+    pose.armL = [-swing, 0, 0];
+    pose.armR = [swing, 0, 0];
+    pose.legFL = [swing, 0, 0];
+    pose.legFR = [swing * 0.85, 0, 0];
+    pose.legML = [-swing * 0.85, 0, 0];
+    pose.legMR = [swing * 0.85, 0, 0];
+    pose.legBL = [-swing, 0, 0];
+    pose.legBR = [-swing * 0.85, 0, 0];
+    pose.wingL = [0, 0, Math.sin(t * 2.2) * 0.65];
+    pose.wingR = [0, 0, -Math.sin(t * 2.2) * 0.65];
+  } else if (animState === 'jump') {
+    pose.legL = [-0.45, 0, 0];
+    pose.legR = [0.35, 0, 0];
+    pose.armL = [-0.65, 0, -0.35];
+    pose.armR = [-0.65, 0, 0.35];
+    pose.legFL = [-0.50, 0, 0];
+    pose.legFR = [-0.50, 0, 0];
+    pose.legBL = [0.60, 0, 0];
+    pose.legBR = [0.60, 0, 0];
+    pose.wingL = [0, 0, 0.52];
+    pose.wingR = [0, 0, -0.52];
+  } else if (animState === 'swim') {
+    pose.body = [0.18, s * 0.14, 0];
+    pose.finL = [0, s * 0.36, s * 0.25];
+    pose.finR = [0, -s * 0.36, -s * 0.25];
+    pose.tail = [0, Math.sin(t * 1.8) * 0.58, 0];
+    pose.legL = [s * 0.55, 0, 0];
+    pose.legR = [-s * 0.55, 0, 0];
+    pose.armL = [-0.8 + s * 0.4, 0, -0.25];
+    pose.armR = [-0.8 - s * 0.4, 0, 0.25];
+  } else if (animState === 'attack') {
+    const strike = Math.sin(Math.min(Math.PI, (t % Math.PI)));
+    pose.torso = [0.16 * strike, -0.28 * strike, 0];
+    pose.armR = [-1.45 * strike, 0, 0.22 * strike];
+    pose.armL = [-0.35 * strike, 0, -0.25];
+    pose.head = [pitch - 0.12 * strike, yaw, 0];
+    pose.body = [0.18 * strike, 0, 0];
+  } else if (animState === 'cast') {
+    pose.armL = [-1.15, 0, -0.45 + s * 0.18];
+    pose.armR = [-1.15, 0, 0.45 - s * 0.18];
+    pose.crown = [0, t * 1.2, 0];
+    pose.core = [0, 0, t * 0.8];
+    pose.wingL = [0, 0, 0.40 + s * 0.25];
+    pose.wingR = [0, 0, -0.40 - s * 0.25];
+  } else if (animState === 'sleep') {
+    pose.body = [0, 0, Math.PI * 0.42];
+    pose.torso = [Math.PI * 0.45, 0, 0];
+    pose.head = [0.22, 0.28, 0];
+    pose.wingL = [0, 0, -0.35];
+    pose.wingR = [0, 0, 0.35];
+  } else if (animState === 'glide') {
+    pose.wingL = [0, 0, 0.16 + s * 0.12];
+    pose.wingR = [0, 0, -0.16 - s * 0.12];
+    pose.armL = [0, 0, -1.25];
+    pose.armR = [0, 0, 1.25];
+    pose.body = [0.08, 0, c * 0.06];
+    pose.tail = [-0.14, 0, 0];
+  } else {
+    // idle 呼吸微動
+    pose.torso = [s * 0.03, 0, 0];
+    pose.body = [s * 0.02, 0, 0];
+    pose.armL = [s * 0.05, 0, -0.06];
+    pose.armR = [-s * 0.05, 0, 0.06];
+    pose.wingL = [0, 0, 0.14 + s * 0.08];
+    pose.wingR = [0, 0, -0.14 - s * 0.08];
+    pose.tail = [0, s * 0.14, 0];
+    pose.core = [0, 0, t * 0.3];
+  }
+
+  if (rigId === 'frog' && (animState === 'walk' || animState === 'run' || animState === 'jump')) {
+    pose.legBL = [0.45 + s * 0.45, 0, 0];
+    pose.legBR = [0.45 + s * 0.45, 0, 0];
+  }
+
+  return pose;
+}
+
+// 建置右手局部變換矩陣（欄優先 4×4：T * Ry * Rx * Rz * S，純旋轉時 det === +1）
+function makeLocalMatrix(tx, ty, tz, rx, ry, rz, scale = 1) {
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const cy = Math.cos(ry), sy = Math.sin(ry);
+  const cz = Math.cos(rz), sz = Math.sin(rz);
+
+  // R = Ry * Rx * Rz
+  const r00 = cy * cz + sy * sx * sz;
+  const r10 = cx * sz;
+  const r20 = -sy * cz + cy * sx * sz;
+
+  const r01 = -cy * sz + sy * sx * cz;
+  const r11 = cx * cz;
+  const r21 = sy * sz + cy * sx * cz;
+
+  const r02 = sy * cx;
+  const r12 = -sx;
+  const r22 = cy * cx;
+
+  const m = new Float32Array(16);
+  m[0] = r00 * scale; m[1] = r10 * scale; m[2] = r20 * scale; m[3] = 0;
+  m[4] = r01 * scale; m[5] = r11 * scale; m[6] = r21 * scale; m[7] = 0;
+  m[8] = r02 * scale; m[9] = r12 * scale; m[10] = r22 * scale; m[11] = 0;
+  m[12] = tx; m[13] = ty; m[14] = tz; m[15] = 1;
+  return m;
+}
+
+function mulMat4(a, b) {
+  const out = new Float32Array(16);
+  for (let c = 0; c < 4; c++) {
+    const c4 = c * 4;
+    const b0 = b[c4], b1 = b[c4 + 1], b2 = b[c4 + 2], b3 = b[c4 + 3];
+    out[c4]     = a[0] * b0 + a[4] * b1 + a[8]  * b2 + a[12] * b3;
+    out[c4 + 1] = a[1] * b0 + a[5] * b1 + a[9]  * b2 + a[13] * b3;
+    out[c4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+    out[c4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+  }
+  return out;
+}
+
+function computeBoneWorldMatrices(rig, pose = {}, rootPos = { x: 0, y: 0, z: 0 }, rootYaw = 0, scale = 1) {
+  const rigObj = typeof rig === 'string'
+    ? (RIG_PRESETS[rig] ?? RIG_PRESETS.quadruped)
+    : (Array.isArray(rig?.bones) ? rig : createRig(rig));
+  const rx = Number(rootPos?.x) || 0;
+  const ry = Number(rootPos?.y) || 0;
+  const rz = Number(rootPos?.z) || 0;
+  const rootMat = makeLocalMatrix(rx, ry, rz, 0, Number(rootYaw) || 0, 0, Number(scale) || 1);
+
+  const out = {};
+  for (const bone of rigObj.bones) {
+    const rot = pose?.[bone.id];
+    const bx = Array.isArray(rot) ? (Number(rot[0]) || 0) : 0;
+    const by = Array.isArray(rot) ? (Number(rot[1]) || 0) : 0;
+    const bz = Array.isArray(rot) ? (Number(rot[2]) || 0) : 0;
+    const local = makeLocalMatrix(bone.pivot[0], bone.pivot[1], bone.pivot[2], bx, by, bz, 1);
+    const parentMat = bone.parent && out[bone.parent] ? out[bone.parent] : rootMat;
+    out[bone.id] = mulMat4(parentMat, local);
+  }
+  return out;
+}
+
+function pushTransformedBox(posArr, colArr, m, offset, size, rgb) {
+  const cx = m[12] + m[0] * offset[0] + m[4] * offset[1] + m[8] * offset[2];
+  const cy = m[13] + m[1] * offset[0] + m[5] * offset[1] + m[9] * offset[2];
+  const cz = m[14] + m[2] * offset[0] + m[6] * offset[1] + m[10] * offset[2];
+
+  const rx = m[0], ry = m[1], rz = m[2];
+  const ux = m[4], uy = m[5], uz = m[6];
+  const bx = m[8], by = m[9], bz = m[10];
+
+  const hx = size[0] * 0.5;
+  const hy = size[1] * 0.5;
+  const hz = size[2] * 0.5;
+
+  const r0 = rgb[0], g0 = rgb[1], b0 = rgb[2];
+  for (let f = 0; f < 6; f++) {
+    const face = BOX_FACES[f];
+    const c = face.c;
+    const s = face.shade;
+    const r = clamp01(r0 * s), g = clamp01(g0 * s), b = clamp01(b0 * s);
+
+    const lx0 = c[0][0] * hx, ly0 = c[0][1] * hy, lz0 = c[0][2] * hz;
+    const lx1 = c[1][0] * hx, ly1 = c[1][1] * hy, lz1 = c[1][2] * hz;
+    const lx2 = c[2][0] * hx, ly2 = c[2][1] * hy, lz2 = c[2][2] * hz;
+    const lx3 = c[3][0] * hx, ly3 = c[3][1] * hy, lz3 = c[3][2] * hz;
+
+    const x0 = cx + rx * lx0 + ux * ly0 + bx * lz0;
+    const y0 = cy + ry * lx0 + uy * ly0 + by * lz0;
+    const z0 = cz + rz * lx0 + uz * ly0 + bz * lz0;
+
+    const x1 = cx + rx * lx1 + ux * ly1 + bx * lz1;
+    const y1 = cy + ry * lx1 + uy * ly1 + by * lz1;
+    const z1 = cz + rz * lx1 + uz * ly1 + bz * lz1;
+
+    const x2 = cx + rx * lx2 + ux * ly2 + bx * lz2;
+    const y2 = cy + ry * lx2 + uy * ly2 + by * lz2;
+    const z2 = cz + rz * lx2 + uz * ly2 + bz * lz2;
+
+    const x3 = cx + rx * lx3 + ux * ly3 + bx * lz3;
+    const y3 = cy + ry * lx3 + uy * ly3 + by * lz3;
+    const z3 = cz + rz * lx3 + uz * ly3 + bz * lz3;
+
+    posArr.push(
+      x0, y0, z0, x1, y1, z1, x2, y2, z2,
+      x0, y0, z0, x2, y2, z2, x3, y3, z3,
+    );
+    colArr.push(
+      r, g, b, r, g, b, r, g, b,
+      r, g, b, r, g, b, r, g, b,
+    );
+  }
+}
+
+function appendRigGeometry(posArr, colArr, rig, pose, rootPos, rootYaw = 0, scale = 1, palette = {}, tintRgb = null) {
+  const rigObj = typeof rig === 'string'
+    ? (RIG_PRESETS[rig] ?? RIG_PRESETS.quadruped)
+    : (Array.isArray(rig?.bones) ? rig : createRig(rig));
+  const mats = computeBoneWorldMatrices(rigObj, pose, rootPos, rootYaw, scale);
+  const tintBlend = Array.isArray(tintRgb) ? (typeof tintRgb[3] === 'number' ? tintRgb[3] : 0.65) : 0;
+
+  for (const bone of rigObj.bones) {
+    const m = mats[bone.id];
+    if (!m) continue;
+    const base = palette?.[bone.colorKey] ?? palette?.body ?? [0.76, 0.80, 0.84];
+    let rgb = [clamp01(base[0]), clamp01(base[1]), clamp01(base[2])];
+    if (tintBlend > 0) {
+      rgb = [
+        clamp01(rgb[0] * (1 - tintBlend) + (Number(tintRgb[0]) || 0) * tintBlend),
+        clamp01(rgb[1] * (1 - tintBlend) + (Number(tintRgb[1]) || 0) * tintBlend),
+        clamp01(rgb[2] * (1 - tintBlend) + (Number(tintRgb[2]) || 0) * tintBlend),
+      ];
+    }
+    pushTransformedBox(posArr, colArr, m, bone.offset, bone.size, rgb);
+  }
+}
+
+return { ANIM_STATES, createRig, RIG_PRESETS, sampleAnimationPose, computeBoneWorldMatrices, appendRigGeometry };
+})();
+
+// ---- ai.js ----
+const __m10 = (() => {
+const { HEIGHT, B } = __s0;
+const { isSolid } = __s1;
+// 3D 體素 A* 尋路、群聚轉向與生物行為狀態機（純邏輯，不碰 DOM）。
+
+
+
+const MOB_AI_STATES = Object.freeze([
+  'idle',
+  'wander',
+  'flee',
+  'pursue',
+  'kite',
+  'telegraph',
+  'attack',
+  'stunned',
+  'dead',
+]);
+
+function isHazard(blkId, lavaSafe) {
+  return blkId === B.Cactus || blkId === B.Campfire || (!lavaSafe && blkId === B.Lava);
+}
+
+function isPassableCell(world, x, y, z, opts) {
+  const { aquatic, flying, lavaSafe, clearanceH } = opts;
+  if (y < 1 || y + clearanceH > HEIGHT) return false;
+  if (aquatic) {
+    for (let dy = 0; dy < clearanceH; dy++) {
+      const b = world.get(x, y + dy, z);
+      if (b !== B.Water && b !== B.HotSpring) return false;
+    }
+    return true;
+  }
+  for (let dy = 0; dy < clearanceH; dy++) {
+    const b = world.get(x, y + dy, z);
+    if (isSolid(b) || isHazard(b, lavaSafe)) return false;
+  }
+  return true;
+}
+
+function isStandable(world, x, y, z, opts) {
+  if (!isPassableCell(world, x, y, z, opts)) return false;
+  if (opts.flying || opts.aquatic) return true;
+  const below = world.get(x, y - 1, z);
+  if (isHazard(below, opts.lavaSafe)) return false;
+  return isSolid(below) || (opts.lavaSafe && below === B.Lava);
+}
+
+class MinHeap {
+  items = [];
+  push(item) {
+    this.items.push(item);
+    let i = this.items.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (this.items[p].f <= this.items[i].f) break;
+      const tmp = this.items[p];
+      this.items[p] = this.items[i];
+      this.items[i] = tmp;
+      i = p;
+    }
+  }
+  pop() {
+    const top = this.items[0];
+    const last = this.items.pop();
+    if (this.items.length > 0) {
+      this.items[0] = last;
+      let i = 0;
+      const len = this.items.length;
+      while (true) {
+        let best = i;
+        const l = i * 2 + 1, r = l + 1;
+        if (l < len && this.items[l].f < this.items[best].f) best = l;
+        if (r < len && this.items[r].f < this.items[best].f) best = r;
+        if (best === i) break;
+        const tmp = this.items[i];
+        this.items[i] = this.items[best];
+        this.items[best] = tmp;
+        i = best;
+      }
+    }
+    return top;
+  }
+  get size() {
+    return this.items.length;
+  }
+}
+
+function findPath3D(world, start, goal, opts = {}) {
+  const cfg = {
+    maxNodes: Math.max(8, Number(opts.maxNodes) || 160),
+    stepUp: Math.max(0, Number(opts.stepUp ?? 1)),
+    maxDrop: Math.max(0, Number(opts.maxDrop ?? 3)),
+    aquatic: Boolean(opts.aquatic),
+    flying: Boolean(opts.flying),
+    lavaSafe: Boolean(opts.lavaSafe),
+    clearanceH: Math.max(1, Number(opts.clearanceH ?? 2)),
+  };
+
+  const sx = Math.floor(start.x), sy = Math.floor(start.y), sz = Math.floor(start.z);
+  const gx = Math.floor(goal.x), gy = Math.floor(goal.y), gz = Math.floor(goal.z);
+
+  if (!isPassableCell(world, sx, sy, sz, cfg)) return [];
+  if (sx === gx && sy === gy && sz === gz) {
+    return [{ x: sx + 0.5, y: sy, z: sz + 0.5 }];
+  }
+
+  const keyOf = (x, y, z) => `${x},${y},${z}`;
+  const hCost = (x, y, z) => Math.abs(x - gx) + Math.abs(y - gy) * 1.15 + Math.abs(z - gz);
+
+  const open = new MinHeap();
+  const gScore = new Map();
+  const cameFrom = new Map();
+  const coords = new Map();
+  const closed = new Set();
+
+  const startKey = keyOf(sx, sy, sz);
+  gScore.set(startKey, 0);
+  coords.set(startKey, [sx, sy, sz]);
+  open.push({ key: startKey, x: sx, y: sy, z: sz, g: 0, f: hCost(sx, sy, sz) });
+
+  let bestKey = startKey;
+  let bestH = hCost(sx, sy, sz);
+  let expanded = 0;
+
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  while (open.size > 0 && expanded < cfg.maxNodes) {
+    const cur = open.pop();
+    if (closed.has(cur.key)) continue;
+    closed.add(cur.key);
+    expanded++;
+
+    const curH = hCost(cur.x, cur.y, cur.z);
+    if (curH < bestH) {
+      bestH = curH;
+      bestKey = cur.key;
+    }
+
+    if (cur.x === gx && cur.y === gy && cur.z === gz) {
+      bestKey = cur.key;
+      break;
+    }
+
+    const neighbors = [];
+    for (const [dx, dz] of DIRS) {
+      const nx = cur.x + dx, nz = cur.z + dz;
+      if (cfg.flying || cfg.aquatic) {
+        for (const dy of [0, 1, -1]) {
+          const ny = cur.y + dy;
+          if (isStandable(world, nx, ny, nz, cfg)) {
+            neighbors.push([nx, ny, nz, dy === 0 ? 1 : 1.35]);
+          }
+        }
+      } else {
+        const maxY = Math.min(HEIGHT - cfg.clearanceH, cur.y + cfg.stepUp);
+        const minY = Math.max(1, cur.y - cfg.maxDrop);
+        for (let ny = maxY; ny >= minY; ny--) {
+          if (!isStandable(world, nx, ny, nz, cfg)) continue;
+          // 上階時確認原位頭頂淨空，避免撞頂穿牆
+          if (ny > cur.y) {
+            let headroom = true;
+            for (let hy = cur.y + cfg.clearanceH; hy < ny + cfg.clearanceH; hy++) {
+              if (isSolid(world.get(cur.x, hy, cur.z))) { headroom = false; break; }
+            }
+            if (!headroom) continue;
+          }
+          neighbors.push([nx, ny, nz, 1 + Math.abs(ny - cur.y) * 0.35]);
+          break;
+        }
+      }
+    }
+    if (cfg.flying || cfg.aquatic) {
+      for (const dy of [1, -1]) {
+        const ny = cur.y + dy;
+        if (isStandable(world, cur.x, ny, cur.z, cfg)) {
+          neighbors.push([cur.x, ny, cur.z, 1.1]);
+        }
+      }
+    }
+
+    for (const [nx, ny, nz, stepCost] of neighbors) {
+      const nk = keyOf(nx, ny, nz);
+      if (closed.has(nk)) continue;
+      const tg = cur.g + stepCost;
+      if (tg < (gScore.get(nk) ?? Infinity)) {
+        gScore.set(nk, tg);
+        cameFrom.set(nk, cur.key);
+        coords.set(nk, [nx, ny, nz]);
+        open.push({ key: nk, x: nx, y: ny, z: nz, g: tg, f: tg + hCost(nx, ny, nz) });
+      }
+    }
+  }
+
+  const rev = [];
+  let trace = bestKey;
+  while (trace) {
+    const pt = coords.get(trace);
+    if (pt) rev.push({ x: pt[0] + 0.5, y: pt[1], z: pt[2] + 0.5 });
+    trace = cameFrom.get(trace);
+  }
+  rev.reverse();
+  return rev;
+}
+
+function computeFlockSteering(entity, neighbors = [], opts = {}) {
+  const sepDist = Math.max(0.2, Number(opts.separationDist ?? opts.sepRadius ?? 2.2));
+  const neighDist = Math.max(sepDist, Number(opts.neighborDist ?? opts.cohesionRadius ?? 7.5));
+  const ex = entity?.x ?? entity?.pos?.x ?? 0;
+  const ey = entity?.y ?? entity?.pos?.y ?? 0;
+  const ez = entity?.z ?? entity?.pos?.z ?? 0;
+
+  let sx = 0, sy = 0, sz = 0, sepCount = 0;
+  let ax = 0, ay = 0, az = 0;
+  let cx = 0, cy = 0, cz = 0, flockCount = 0;
+
+  for (const nb of neighbors) {
+    if (!nb || nb === entity) continue;
+    const nx = nb.x ?? nb.pos?.x ?? 0;
+    const ny = nb.y ?? nb.pos?.y ?? 0;
+    const nz = nb.z ?? nb.pos?.z ?? 0;
+    const dx = ex - nx, dy = ey - ny, dz = ez - nz;
+    const d = Math.hypot(dx, dy, dz);
+    if (d < 1e-6 || d > neighDist) continue;
+
+    flockCount++;
+    cx += nx; cy += ny; cz += nz;
+    ax += Number(nb.vx) || 0;
+    ay += Number(nb.vy) || 0;
+    az += Number(nb.vz) || 0;
+
+    if (d < sepDist) {
+      const push = (sepDist - d) / Math.max(0.15, d);
+      sx += (dx / d) * push;
+      sy += (dy / d) * push;
+      sz += (dz / d) * push;
+      sepCount++;
+    }
+  }
+
+  let rx = 0, ry = 0, rz = 0;
+  if (sepCount > 0) {
+    rx += (sx / sepCount) * 1.6;
+    ry += (sy / sepCount) * 1.2;
+    rz += (sz / sepCount) * 1.6;
+  }
+  if (flockCount > 0) {
+    const cohX = (cx / flockCount) - ex;
+    const cohY = (cy / flockCount) - ey;
+    const cohZ = (cz / flockCount) - ez;
+    const cLen = Math.hypot(cohX, cohY, cohZ) || 1;
+    rx += (cohX / cLen) * 0.9;
+    ry += (cohY / cLen) * 0.5;
+    rz += (cohZ / cLen) * 0.9;
+
+    const aLen = Math.hypot(ax, ay, az);
+    if (aLen > 1e-5) {
+      rx += (ax / aLen) * 0.6;
+      ry += (ay / aLen) * 0.3;
+      rz += (az / aLen) * 0.6;
+    }
+  }
+
+  const mLen = Math.hypot(rx, ry, rz);
+  if (mLen > 1.0) {
+    rx /= mLen;
+    ry /= mLen;
+    rz /= mLen;
+  }
+  return { x: rx, y: ry, z: rz };
+}
+
+function stepMobAI(mob, world, playerCtx, dt, allMobs = []) {
+  const stepDt = Math.max(0, Math.min(0.1, Number(dt) || 0));
+  if (!mob) return { state: 'dead', didAttack: false, telegraphProgress: 0 };
+
+  if ((mob.hp ?? 1) <= 0 || mob.state === 'dead') {
+    mob.state = 'dead';
+    mob.vx = 0;
+    mob.vz = 0;
+    mob.telegraphProgress = 0;
+    return { state: 'dead', didAttack: false, telegraphProgress: 0 };
+  }
+
+  if ((mob.stunTimer || 0) > 0) {
+    mob.stunTimer = Math.max(0, mob.stunTimer - stepDt);
+    mob.state = 'stunned';
+    mob.vx = 0;
+    mob.vz = 0;
+    mob.telegraphProgress = 0;
+    return { state: 'stunned', didAttack: false, telegraphProgress: 0 };
+  }
+
+  mob.attackCooldown = Math.max(0, (mob.attackCooldown || 0) - stepDt);
+  mob.pathCooldown = Math.max(0, (mob.pathCooldown || 0) - stepDt);
+  mob.stateTimer = (mob.stateTimer || 0) + stepDt;
+
+  const isHostile = Boolean(mob.hostile || mob.role === 'hostile');
+  const pPos = playerCtx?.pos;
+  const playerTargetable = Boolean(
+    pPos &&
+    !playerCtx.dead &&
+    playerCtx.mode !== 'spectator' &&
+    playerCtx.mode !== 'creative' &&
+    playerCtx.difficulty !== 'peaceful'
+  );
+
+  const dxP = pPos ? (pPos.x - mob.x) : 0;
+  const dyP = pPos ? (pPos.y - mob.y) : 0;
+  const dzP = pPos ? (pPos.z - mob.z) : 0;
+  const distToPlayer = pPos ? Math.hypot(dxP, dyP, dzP) : Infinity;
+  const aggroRange = mob.aggroRange ?? 16;
+  const attackRange = mob.attackRange ?? 2.2;
+  const speed = mob.speed ?? 3.0;
+  const isRanged = mob.attackType === 'ranged' || Boolean(mob.ranged);
+
+  let didAttack = false;
+  let moveX = 0;
+  let moveZ = 0;
+
+  if (isHostile && playerTargetable && distToPlayer <= aggroRange) {
+    const kiteMin = mob.kiteMin ?? 5.0;
+    const kiteMax = mob.kiteMax ?? 10.5;
+    const teleDur = Math.max(0.15, mob.telegraphDuration ?? 0.45);
+
+    if (mob.state === 'telegraph') {
+      mob.telegraphProgress = Math.min(1, (mob.telegraphProgress || 0) + stepDt / teleDur);
+      mob.yaw = Math.atan2(-dxP, -dzP);
+      if (mob.telegraphProgress >= 1) {
+        mob.state = 'attack';
+        mob.stateTimer = 0;
+        mob.attackCooldown = mob.attackInterval ?? 1.2;
+        mob.telegraphProgress = 0;
+        didAttack = true;
+      }
+    } else if (mob.state === 'attack') {
+      if (mob.stateTimer >= 0.15) {
+        mob.state = isRanged && distToPlayer < kiteMin ? 'kite' : 'pursue';
+        mob.stateTimer = 0;
+      }
+    } else if (isRanged && distToPlayer < kiteMin) {
+      mob.state = 'kite';
+      mob.telegraphProgress = 0;
+      const hLen = Math.hypot(dxP, dzP) || 1;
+      moveX = -(dxP / hLen) * speed * 0.9;
+      moveZ = -(dzP / hLen) * speed * 0.9;
+      mob.yaw = Math.atan2(-dxP, -dzP);
+    } else if ((isRanged ? distToPlayer <= kiteMax : distToPlayer <= attackRange) && mob.attackCooldown <= 0) {
+      mob.state = 'telegraph';
+      mob.stateTimer = 0;
+      mob.telegraphProgress = Math.min(1, stepDt / teleDur);
+      mob.yaw = Math.atan2(-dxP, -dzP);
+    } else {
+      mob.state = 'pursue';
+      mob.telegraphProgress = 0;
+      if (mob.pathCooldown <= 0 || !Array.isArray(mob.path) || mob.path.length === 0) {
+        mob.path = findPath3D(world, { x: mob.x, y: mob.y, z: mob.z }, pPos, {
+          maxNodes: 160,
+          stepUp: 1,
+          maxDrop: 3,
+          aquatic: Boolean(mob.aquatic),
+          flying: Boolean(mob.flying),
+          lavaSafe: Boolean(mob.lavaSafe),
+        });
+        mob.pathCooldown = 0.45;
+        mob.pathIdx = mob.path.length > 1 ? 1 : 0;
+      }
+      const wp = (mob.path && mob.path[mob.pathIdx ?? 0]) || pPos;
+      const wx = wp.x - mob.x, wz = wp.z - mob.z;
+      const wLen = Math.hypot(wx, wz);
+      if (wLen < 0.35 && mob.path && mob.pathIdx + 1 < mob.path.length) {
+        mob.pathIdx++;
+      }
+      const target = (mob.path && mob.path[mob.pathIdx ?? 0]) || pPos;
+      const tx = target.x - mob.x, tz = target.z - mob.z;
+      const tLen = Math.hypot(tx, tz) || 1;
+      moveX = (tx / tLen) * speed;
+      moveZ = (tz / tLen) * speed;
+      mob.yaw = Math.atan2(-tx, -tz);
+    }
+  } else {
+    mob.telegraphProgress = 0;
+    if ((mob.fleeTimer || 0) > 0 && pPos) {
+      mob.fleeTimer = Math.max(0, mob.fleeTimer - stepDt);
+      mob.state = 'flee';
+      const hLen = Math.hypot(dxP, dzP) || 1;
+      moveX = -(dxP / hLen) * speed * 1.35;
+      moveZ = -(dzP / hLen) * speed * 1.35;
+      mob.yaw = Math.atan2(-moveX, -moveZ);
+    } else {
+      if (mob.state !== 'idle' && mob.state !== 'wander') {
+        mob.state = 'idle';
+        mob.stateTimer = 0;
+      }
+      if (mob.state === 'idle' && mob.stateTimer > 2.2) {
+        mob.state = 'wander';
+        mob.stateTimer = 0;
+        const ang = ((mob.id || 1) * 1.618 + mob.x * 0.37) % (Math.PI * 2);
+        mob.wanderDir = [Math.cos(ang), Math.sin(ang)];
+      } else if (mob.state === 'wander') {
+        if (mob.stateTimer > 2.8) {
+          mob.state = 'idle';
+          mob.stateTimer = 0;
+        } else {
+          const peers = allMobs.filter(m => m !== mob && m.type === mob.type);
+          const flock = computeFlockSteering(mob, peers, { separationDist: 2.0, neighborDist: 8.0 });
+          const dir = mob.wanderDir || [1, 0];
+          const mx = dir[0] * 0.7 + flock.x * 0.45;
+          const mz = dir[1] * 0.7 + flock.z * 0.45;
+          const mLen = Math.hypot(mx, mz) || 1;
+          moveX = (mx / mLen) * speed * 0.55;
+          moveZ = (mz / mLen) * speed * 0.55;
+          mob.yaw = Math.atan2(-moveX, -moveZ);
+        }
+      }
+    }
+  }
+
+  mob.vx = moveX;
+  mob.vz = moveZ;
+  if (Math.abs(moveX) > 1e-4 || Math.abs(moveZ) > 1e-4) {
+    const nx = mob.x + moveX * stepDt;
+    const nz = mob.z + moveZ * stepDt;
+    const bx = Math.floor(nx), bz = Math.floor(nz), by = Math.floor(mob.y);
+    if (!mob.flying && !mob.aquatic) {
+      const bodyBlk = world.get(bx, by, bz);
+      const headBlk = world.get(bx, by + 1, bz);
+      const belowBlk = world.get(bx, by - 1, bz);
+      if (isSolid(bodyBlk) && !isSolid(headBlk) && !isSolid(world.get(bx, by + 2, bz)) && !isHazard(bodyBlk, Boolean(mob.lavaSafe))) {
+        mob.x = nx;
+        mob.y = by + 1;
+        mob.z = nz;
+      } else if (!isSolid(bodyBlk) && !isHazard(bodyBlk, Boolean(mob.lavaSafe)) && (isSolid(belowBlk) || isSolid(world.get(bx, by - 2, bz)))) {
+        mob.x = nx;
+        mob.z = nz;
+        if (!isSolid(belowBlk) && isSolid(world.get(bx, by - 2, bz))) mob.y = by - 1;
+      }
+    } else {
+      mob.x = nx;
+      mob.z = nz;
+    }
+  }
+
+  return {
+    state: mob.state,
+    didAttack,
+    telegraphProgress: mob.telegraphProgress || 0,
+  };
+}
+
+return { MOB_AI_STATES, findPath3D, computeFlockSteering, stepMobAI };
+})();
+
+// ---- entities.js ----
+const __m11 = (() => {
+const { B, SIZE, HEIGHT, chunkCoord } = __s0;
+const { blockTile, isSolid } = __s1;
+const { DEFAULT_TILES_RGB } = __m1;
+const { addItem } = __m6;
+const { entryMaxStack, itemOf } = __m3;
+const { ray } = __m4;
+const { unpackSky, unpackR, unpackG, unpackB } = __s9;
+const { sampleAnimationPose, appendRigGeometry } = __m9;
+const { stepMobAI } = __m10;
+const { biomeAt } = __s5;
+// 3D 物理掉落物、拋射物與 Phase 19 生物系統（12 動物／11 敵怪／馴服騎乘／鞍袋／批次幾何；純邏輯，不碰 DOM；絕不 import bosses.js）。
+
+
+
+
+
+
+
+
+
+
+
+function hexToRgb(hex) {
+  if (typeof hex !== 'string' || hex[0] !== '#') return null;
+  const h = hex.length === 4
+    ? `${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`
+    : hex.slice(1, 7);
+  const n = parseInt(h, 16);
+  if (!Number.isFinite(n)) return null;
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+function dropColor(id) {
+  const it = itemOf(id);
+  if (it) return hexToRgb(it.color) || [0.7, 0.9, 0.85];
+  const c = DEFAULT_TILES_RGB[blockTile(id, 2)] || DEFAULT_TILES_RGB[0];
+  return [c[0] / 255, c[1] / 255, c[2] / 255];
+}
+
+const DROP_FACE_SHADE = [0.82, 0.70, 1.0, 0.58, 0.88, 0.76];
+const DROP_FACES = [
+  [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],     // +X
+  [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]], // -X
+  [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],     // +Y
+  [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]], // -Y
+  [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],     // +Z
+  [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]], // -Z
+];
+
+function pushRotatedBox(pos, col, cx, cy, cz, hx, hy, hz, ang, rgb) {
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  for (let f = 0; f < 6; f++) {
+    const shade = DROP_FACE_SHADE[f];
+    const cr = rgb[0] * shade, cg = rgb[1] * shade, cb = rgb[2] * shade;
+    const face = DROP_FACES[f];
+    const q = new Array(4);
+    for (let j = 0; j < 4; j++) {
+      const lx = face[j][0] * hx;
+      const ly = face[j][1] * hy;
+      const lz = face[j][2] * hz;
+      q[j] = [cx + lx * ca - lz * sa, cy + ly, cz + lx * sa + lz * ca];
+    }
+    pos.push(
+      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
+      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
+    );
+    for (let v = 0; v < 6; v++) col.push(cr, cg, cb);
+  }
+}
+
+const MAX_DROPS = 96;
+const MAX_PROJECTILES = 48;
+
+class EntitySystem {
+  drops = [];
+  projectiles = [];
+  clock = 0;
+
+  clear() {
+    this.drops.length = 0;
+    this.projectiles.length = 0;
+  }
+
+  spawnDrop(id, count, x, y, z, meta = null) {
+    if (!id || count <= 0) return false;
+    const lim = entryMaxStack(id);
+    if (lim > 1 && !meta?.affixes?.length && typeof meta?.dur !== 'number') {
+      for (const d of this.drops) {
+        if (d.id === id && d.count < lim && !d.meta && Math.hypot(d.x - x, d.y - y, d.z - z) <= 1.5) {
+          const add = Math.min(count, lim - d.count);
+          d.count += add;
+          count -= add;
+          if (count <= 0) return true;
+        }
+      }
+    }
+    if (this.drops.length >= MAX_DROPS) this.drops.shift();
+    const salt = this.drops.length * 1.37;
+    this.drops.push({
+      id,
+      count,
+      meta: meta ? { ...meta } : null,
+      x,
+      y,
+      z,
+      vx: Math.sin(x * 13.7 + y * 5.3 + salt) * 0.9,
+      vy: 2.8,
+      vz: Math.cos(z * 11.1 - y * 7.1 + salt) * 0.9,
+      age: 0,
+      bounced: false,
+    });
+    return true;
+  }
+
+  spawnProjectile(kind, pos, dir, speed = 22) {
+    if (this.projectiles.length >= MAX_PROJECTILES) this.projectiles.shift();
+    const l = Math.hypot(dir.x, dir.y, dir.z) || 1;
+    this.projectiles.push({
+      kind,
+      x: pos.x + (dir.x / l) * 0.6,
+      y: pos.y + (dir.y / l) * 0.6,
+      z: pos.z + (dir.z / l) * 0.6,
+      vx: (dir.x / l) * speed,
+      vy: (dir.y / l) * speed + (kind === 'flare' ? 2.2 : 1.0),
+      vz: (dir.z / l) * speed,
+      age: 0,
+    });
+  }
+
+  step(world, dt, playerPos, inv = null, options = null) {
+    const safeDt = Math.min(0.05, Math.max(0, dt || 0));
+    this.clock += safeDt;
+    const magnetDist = options?.magnetRadius ?? 1.10;
+    const pickedUp = [];
+
+    for (let i = this.drops.length - 1; i >= 0; i--) {
+      const d = this.drops[i];
+      d.age += safeDt;
+      if (d.age > 180) {
+        this.drops.splice(i, 1);
+        continue;
+      }
+
+      const blkHere = world.get(Math.floor(d.x), Math.floor(d.y), Math.floor(d.z));
+      const inWater = blkHere === B.Water || blkHere === B.HotSpring;
+      if (inWater) {
+        d.vy = Math.min(1.6, d.vy + 14 * safeDt);
+        const fv = options?.flowVecFn?.(world, d.x, d.y, d.z);
+        if (fv) { d.vx = fv.x; d.vz = fv.z; }
+      } else {
+        d.vy = Math.max(-18, d.vy - 15 * safeDt);
+      }
+
+      const nx = d.x + d.vx * safeDt;
+      const ny = d.y + d.vy * safeDt;
+      const nz = d.z + d.vz * safeDt;
+
+      if (!isSolid(world.get(Math.floor(nx), Math.floor(d.y + 0.1), Math.floor(d.z)))) d.x = nx;
+      else d.vx *= -0.3;
+
+      if (!isSolid(world.get(Math.floor(d.x), Math.floor(d.y + 0.1), Math.floor(nz)))) d.z = nz;
+      else d.vz *= -0.3;
+
+      if (d.vy < 0 && isSolid(world.get(Math.floor(d.x), Math.floor(ny), Math.floor(d.z)))) {
+        d.y = Math.floor(ny) + 1.02;
+        if (!d.bounced && Math.abs(d.vy) > 1.8) {
+          d.vy = -d.vy * 0.35;
+          d.bounced = true;
+        } else {
+          d.vy = 0;
+        }
+        d.vx *= 0.5;
+        d.vz *= 0.5;
+        if (Math.abs(d.vx) < 0.01) d.vx = 0;
+        if (Math.abs(d.vz) < 0.01) d.vz = 0;
+      } else {
+        d.y = ny;
+      }
+
+      if (playerPos && d.age > 0.65) {
+        const px = playerPos.x, py = playerPos.y + 0.50, pz = playerPos.z;
+        const horizDist = Math.hypot(px - d.x, pz - d.z);
+        const vertDist = Math.abs((playerPos.y + 0.55) - d.y);
+        const dist = Math.hypot(px - d.x, py - d.y, pz - d.z);
+        if (horizDist < 0.85 && vertDist < 1.15 && inv) {
+          const rem = addItem(inv, d.id, d.count, d.meta);
+          if (rem < d.count) {
+            pickedUp.push(d.id);
+            if (rem <= 0) {
+              this.drops.splice(i, 1);
+              continue;
+            }
+            d.count = rem;
+          }
+        } else if (dist <= magnetDist) {
+          const pull = (4.8 * safeDt) / Math.max(0.25, dist);
+          d.x += (px - d.x) * pull;
+          d.y += (py - d.y) * pull;
+          d.z += (pz - d.z) * pull;
+        }
+      }
+    }
+
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.age += safeDt;
+      if (p.age > 6.0) {
+        this.projectiles.splice(i, 1);
+        continue;
+      }
+      if (p.kind !== 'bolt') p.vy -= 14 * safeDt;
+      const stepDist = Math.hypot(p.vx * safeDt, p.vy * safeDt, p.vz * safeDt);
+      const hit = stepDist > 0.001
+        ? ray(world, { x: p.x, y: p.y, z: p.z }, { x: p.vx / stepDist * safeDt, y: p.vy / stepDist * safeDt, z: p.vz / stepDist * safeDt }, stepDist + 0.1)
+        : null;
+      if (options?.onProjectileStep?.(p, safeDt)) {
+        this.projectiles.splice(i, 1);
+        continue;
+      }
+      if (hit && isSolid(hit.block)) {
+        if (p.kind === 'flare') {
+          options?.onFlareLand?.(hit.prev);
+        }
+        this.projectiles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * safeDt;
+      p.y += p.vy * safeDt;
+      p.z += p.vz * safeDt;
+    }
+
+    return pickedUp;
+  }
+
+  buildGeometry() {
+    if (!this.drops.length && !this.projectiles.length) {
+      return { positions: new Float32Array(0), colors: new Float32Array(0) };
+    }
+    const pos = [], col = [];
+    for (const d of this.drops) {
+      const ang = this.clock * 2.2 + d.id;
+      const bob = Math.sin(this.clock * 3.5 + d.id) * 0.055;
+      const cy = d.y + 0.16 + bob;
+      const rgb = dropColor(d.id);
+      if (d.id >= 1000) {
+        pushRotatedBox(pos, col, d.x, cy, d.z, 0.15, 0.15, 0.045, ang, rgb);
+      } else {
+        pushRotatedBox(pos, col, d.x, cy, d.z, 0.14, 0.14, 0.14, ang, rgb);
+      }
+    }
+    for (const p of this.projectiles) {
+      const h = p.kind === 'flare' ? 0.14 : p.kind === 'frost_orb' ? 0.13 : 0.09;
+      const rgb = p.kind === 'flare'
+        ? [1.0, 0.88, 0.42]
+        : p.kind === 'frost_orb'
+          ? [0.62, 0.95, 1.0]
+          : p.kind === 'bolt'
+            ? [0.42, 0.95, 0.92]
+            : [0.88, 0.82, 0.68];
+      pos.push(
+        p.x - h, p.y, p.z,
+        p.x + h, p.y, p.z,
+        p.x, p.y + h * 2, p.z,
+      );
+      for (let v = 0; v < 3; v++) col.push(rgb[0], rgb[1], rgb[2]);
+    }
+    return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+  }
+}
+
+const MAX_PERSISTED_MOBS_PER_CHUNK = 8;
+
+const MOB_DEFS = Object.freeze({
+  // ---- 12 類原創動物 ----
+  stag: Object.freeze({
+    id: 'stag', rigId: 'quadruped', hostile: false, dim: 'overworld',
+    biomes: ['plains', 'forest', 'birch_forest'],
+    hp: 14, speed: 3.2, scale: 1.0,
+    preferredFood: [B.WildFlower, B.Leaves],
+    drops: [[1081, 2], [1011, 1]],
+    palette: { body: [0.58, 0.40, 0.26], head: [0.64, 0.46, 0.30], limb: [0.46, 0.30, 0.20], accent: [0.86, 0.80, 0.66] },
+  }),
+  fox: Object.freeze({
+    id: 'fox', rigId: 'quadruped', hostile: false, dim: 'overworld',
+    biomes: ['taiga', 'cherry_grove'],
+    hp: 10, speed: 3.8, scale: 0.68,
+    preferredFood: [1014, 1081],
+    drops: [[1011, 1]],
+    palette: { body: [0.92, 0.94, 0.96], head: [0.95, 0.96, 0.98], limb: [0.76, 0.80, 0.85], accent: [0.88, 0.54, 0.32] },
+  }),
+  frog: Object.freeze({
+    id: 'frog', rigId: 'frog', hostile: false, dim: 'overworld',
+    biomes: ['jungle', 'swamp', 'luminescent_mycelia'],
+    hp: 8, speed: 2.6, scale: 0.72,
+    preferredFood: [B.WildFlower, 1010],
+    drops: [[1006, 1]],
+    palette: { body: [0.28, 0.72, 0.44], head: [0.36, 0.82, 0.52], limb: [0.22, 0.58, 0.36], eye: [0.64, 0.98, 0.88] },
+  }),
+  capybara: Object.freeze({
+    id: 'capybara', rigId: 'quadruped', hostile: false, dim: 'overworld',
+    biomes: ['swamp', 'crimson_bamboo'],
+    hp: 14, speed: 2.2, scale: 0.82,
+    preferredFood: [B.WildFlower, B.CrimsonLeaves],
+    drops: [[1011, 1]],
+    palette: { body: [0.54, 0.38, 0.25], head: [0.58, 0.42, 0.28], limb: [0.42, 0.29, 0.19], accent: [0.40, 0.28, 0.20] },
+  }),
+  camel: Object.freeze({
+    id: 'camel', rigId: 'quadruped', hostile: false, dim: 'overworld',
+    biomes: ['desert', 'savanna', 'badlands'],
+    hp: 24, speed: 4.8, scale: 1.18,
+    tameable: true, rideable: true, saddlebagSize: 18,
+    preferredFood: [B.Cactus, 1010],
+    drops: [[1011, 2]],
+    palette: { body: [0.78, 0.64, 0.42], head: [0.82, 0.68, 0.46], limb: [0.68, 0.54, 0.34], accent: [0.48, 0.40, 0.32] },
+  }),
+  jellyfish: Object.freeze({
+    id: 'jellyfish', rigId: 'aquatic', hostile: false, dim: 'overworld',
+    biomes: ['ocean', 'deep_ocean', 'sunken_ruins'], aquatic: true,
+    hp: 8, speed: 1.6, scale: 0.78,
+    preferredFood: [1014],
+    drops: [[1006, 1]],
+    palette: { body: [0.48, 0.88, 0.96], head: [0.62, 0.95, 1.0], accent: [0.76, 0.58, 0.96] },
+  }),
+  whale: Object.freeze({
+    id: 'whale', rigId: 'aquatic', hostile: false, dim: 'overworld',
+    biomes: ['deep_ocean'], aquatic: true,
+    hp: 40, speed: 2.1, scale: 2.1,
+    preferredFood: [1014],
+    drops: [[1014, 4]],
+    palette: { body: [0.22, 0.36, 0.52], head: [0.26, 0.40, 0.56], accent: [0.74, 0.84, 0.92] },
+  }),
+  skywing: Object.freeze({
+    id: 'skywing', rigId: 'wing_quadruped', hostile: false, dim: 'aetheris',
+    biomes: ['wind_spires'],
+    hp: 24, speed: 6.2, scale: 1.12,
+    tameable: true, rideable: true, glideMount: true,
+    preferredFood: [B.SkyBlossom, 1013],
+    drops: [[1013, 1]],
+    palette: { body: [0.88, 0.95, 0.96], head: [0.94, 0.98, 1.0], limb: [0.72, 0.86, 0.90], accent: [0.54, 0.92, 0.88] },
+  }),
+  amber_beetle: Object.freeze({
+    id: 'amber_beetle', rigId: 'beetle', hostile: false, dim: 'overworld',
+    biomes: ['amber_canopy'],
+    hp: 12, speed: 2.4, scale: 0.85,
+    preferredFood: [B.AmberBlock, B.WildFlower],
+    drops: [[B.AmberBlock, 1]],
+    palette: { body: [0.84, 0.54, 0.18], head: [0.46, 0.28, 0.14], limb: [0.36, 0.22, 0.12] },
+  }),
+  cloud_manta: Object.freeze({
+    id: 'cloud_manta', rigId: 'avian', hostile: false, dim: 'aetheris',
+    biomes: ['wind_spires'], flying: true,
+    hp: 16, speed: 4.5, scale: 1.25,
+    preferredFood: [B.SkyBlossom],
+    drops: [[1010, 2]],
+    palette: { body: [0.78, 0.90, 0.96], head: [0.86, 0.95, 0.98], accent: [0.58, 0.88, 0.94], limb: [0.64, 0.78, 0.86] },
+  }),
+  magma_strider: Object.freeze({
+    id: 'magma_strider', rigId: 'beetle', hostile: false, dim: 'pyroclasm',
+    biomes: ['badlands'], lavaSafe: true,
+    hp: 24, speed: 4.6, scale: 1.15,
+    tameable: true, rideable: true,
+    preferredFood: [1002, B.GlowCrystal],
+    drops: [[1002, 2]],
+    palette: { body: [0.56, 0.24, 0.22], head: [0.86, 0.42, 0.20], limb: [0.32, 0.22, 0.24] },
+  }),
+  star_moth: Object.freeze({
+    id: 'star_moth', rigId: 'avian', hostile: false, dim: 'astral_rift',
+    biomes: ['luminescent_mycelia'], flying: true,
+    hp: 12, speed: 4.0, scale: 0.95,
+    preferredFood: [1013, B.GlowCrystal],
+    drops: [[1013, 1]],
+    palette: { body: [0.64, 0.52, 0.88], head: [0.82, 0.72, 0.98], accent: [0.56, 0.94, 0.92], limb: [0.48, 0.38, 0.72] },
+  }),
+
+  // ---- 11 類敵對怪物 ----
+  crystal_golem: Object.freeze({
+    id: 'crystal_golem', rigId: 'golem', hostile: true, dim: 'overworld',
+    darkSpawn: true, maxY: 42,
+    hp: 40, damage: 6, speed: 2.3, scale: 1.15, aggroRange: 14, attackRange: 2.4,
+    drops: [[1006, 2], [B.GlowCrystal, 1]],
+    palette: { body: [0.34, 0.40, 0.46], head: [0.40, 0.46, 0.52], limb: [0.28, 0.34, 0.40], accent: [0.46, 0.96, 0.88] },
+  }),
+  umbra_stalker: Object.freeze({
+    id: 'umbra_stalker', rigId: 'humanoid', hostile: true, dim: 'overworld',
+    darkSpawn: true,
+    hp: 24, damage: 5, speed: 3.8, scale: 1.0, aggroRange: 18, attackRange: 2.1,
+    drops: [[1013, 1]],
+    palette: { body: [0.14, 0.14, 0.22], head: [0.18, 0.16, 0.28], limb: [0.10, 0.10, 0.18] },
+  }),
+  dune_scarab: Object.freeze({
+    id: 'dune_scarab', rigId: 'beetle', hostile: true, dim: 'overworld',
+    biomes: ['desert', 'badlands', 'glass_salt_flats'],
+    hp: 18, damage: 4, speed: 3.5, scale: 0.9, aggroRange: 14, attackRange: 2.0,
+    drops: [[1011, 1]],
+    palette: { body: [0.76, 0.58, 0.30], head: [0.54, 0.36, 0.18], limb: [0.42, 0.28, 0.16] },
+  }),
+  abyssal_wisp: Object.freeze({
+    id: 'abyssal_wisp', rigId: 'aquatic', hostile: true, dim: 'overworld',
+    biomes: ['deep_ocean', 'sunken_ruins'], aquatic: true, attackType: 'ranged',
+    hp: 20, damage: 4, speed: 2.8, scale: 0.9, aggroRange: 16, kiteMin: 4.5, kiteMax: 10,
+    drops: [[1006, 1]],
+    palette: { body: [0.16, 0.42, 0.64], head: [0.24, 0.62, 0.82], accent: [0.54, 0.96, 0.92] },
+  }),
+  spore_stalker: Object.freeze({
+    id: 'spore_stalker', rigId: 'humanoid', hostile: true, dim: 'overworld',
+    biomes: ['luminescent_mycelia', 'swamp'], darkSpawn: true,
+    hp: 22, damage: 4, speed: 3.1, scale: 0.95, aggroRange: 15, attackRange: 2.1,
+    drops: [[B.StarShroomCap, 1]],
+    palette: { body: [0.36, 0.34, 0.58], head: [0.56, 0.42, 0.78], limb: [0.30, 0.28, 0.46] },
+  }),
+  gale_elemental: Object.freeze({
+    id: 'gale_elemental', rigId: 'avian', hostile: true, dim: 'aetheris',
+    flying: true, attackType: 'ranged',
+    hp: 24, damage: 5, speed: 4.4, scale: 1.05, aggroRange: 18, kiteMin: 5.0, kiteMax: 11,
+    drops: [[1013, 1]],
+    palette: { body: [0.64, 0.92, 0.94], head: [0.84, 0.98, 1.0], accent: [0.42, 0.86, 0.92], limb: [0.52, 0.82, 0.88] },
+  }),
+  aether_seraph: Object.freeze({
+    id: 'aether_seraph', rigId: 'weaver', hostile: true, dim: 'aetheris',
+    flying: true, attackType: 'ranged',
+    hp: 30, damage: 6, speed: 4.0, scale: 0.95, aggroRange: 20, kiteMin: 6.0, kiteMax: 12,
+    drops: [[1017, 1]],
+    palette: { body: [0.82, 0.88, 0.94], head: [0.96, 0.94, 0.82], limb: [0.66, 0.76, 0.88], accent: [0.92, 0.80, 0.42] },
+  }),
+  pyrite_sentinel: Object.freeze({
+    id: 'pyrite_sentinel', rigId: 'golem', hostile: true, dim: 'pyroclasm',
+    lavaSafe: true,
+    hp: 36, damage: 7, speed: 2.6, scale: 1.05, aggroRange: 16, attackRange: 2.4,
+    drops: [[1018, 1]],
+    palette: { body: [0.32, 0.24, 0.24], head: [0.44, 0.28, 0.24], limb: [0.24, 0.18, 0.20], accent: [0.96, 0.56, 0.20] },
+  }),
+  magma_hound: Object.freeze({
+    id: 'magma_hound', rigId: 'quadruped', hostile: true, dim: 'pyroclasm',
+    lavaSafe: true,
+    hp: 22, damage: 5, speed: 4.1, scale: 0.85, aggroRange: 18, attackRange: 2.0,
+    drops: [[1002, 2]],
+    palette: { body: [0.46, 0.18, 0.14], head: [0.68, 0.24, 0.14], limb: [0.32, 0.14, 0.14], accent: [0.98, 0.62, 0.18] },
+  }),
+  astral_shade: Object.freeze({
+    id: 'astral_shade', rigId: 'humanoid', hostile: true, dim: 'astral_rift',
+    darkSpawn: true,
+    hp: 28, damage: 6, speed: 3.9, scale: 1.02, aggroRange: 20, attackRange: 2.2,
+    drops: [[1013, 2]],
+    palette: { body: [0.24, 0.22, 0.44], head: [0.38, 0.34, 0.66], limb: [0.18, 0.16, 0.36] },
+  }),
+  void_leech: Object.freeze({
+    id: 'void_leech', rigId: 'beetle', hostile: true, dim: 'astral_rift',
+    flying: true, darkSpawn: true,
+    hp: 18, damage: 5, speed: 4.2, scale: 0.88, aggroRange: 18, attackRange: 1.9,
+    drops: [[1019, 1]],
+    palette: { body: [0.32, 0.20, 0.48], head: [0.46, 0.28, 0.68], limb: [0.22, 0.14, 0.34] },
+  }),
+});
+
+const ANIMAL_TYPES = Object.freeze(Object.values(MOB_DEFS).filter(d => !d.hostile).map(d => d.id));
+const HOSTILE_TYPES = Object.freeze(Object.values(MOB_DEFS).filter(d => d.hostile).map(d => d.id));
+
+function cloneBagSlots(slots) {
+  if (!Array.isArray(slots)) return null;
+  return Array.from({ length: 18 }, (_, i) => {
+    const s = slots[i];
+    return s && s.id && s.count > 0 ? { ...s, affixes: Array.isArray(s.affixes) ? [...s.affixes] : undefined } : null;
+  });
+}
+
+function serializeChunkMobs(mobsList, max = MAX_PERSISTED_MOBS_PER_CHUNK) {
+  if (!Array.isArray(mobsList) || mobsList.length === 0) return [];
+  const priority = (m) => (m.tamed ? 3 : m.name ? 2 : !m.hostile ? 1 : 0);
+  const sorted = [...mobsList]
+    .filter(m => m && !m.dead && (m.hp ?? 1) > 0 && MOB_DEFS[m.type])
+    .sort((a, b) => priority(b) - priority(a));
+  return sorted.slice(0, max).map(m => ({
+    id: m.id,
+    type: m.type,
+    x: Number(m.x) || 0,
+    y: Number(m.y) || 0,
+    z: Number(m.z) || 0,
+    yaw: Number(m.yaw) || 0,
+    hp: Number(m.hp) || 10,
+    maxHp: Number(m.maxHp) || 10,
+    tamed: Boolean(m.tamed),
+    baby: Boolean(m.baby),
+    scale: Number(m.scale) || 1,
+    dim: m.dim || 'overworld',
+    name: m.name || '',
+    saddlebag: cloneBagSlots(m.saddlebag),
+  }));
+}
+
+function restoreChunkMobs(mobSystem, records) {
+  if (!mobSystem || !Array.isArray(records)) return [];
+  const out = [];
+  for (const rec of records.slice(0, MAX_PERSISTED_MOBS_PER_CHUNK)) {
+    if (!rec || !MOB_DEFS[rec.type]) continue;
+    const m = mobSystem.spawnMob(rec.type, { x: rec.x, y: rec.y, z: rec.z }, {
+      yaw: rec.yaw,
+      hp: rec.hp,
+      tamed: rec.tamed,
+      baby: rec.baby,
+      scale: rec.scale,
+      dim: rec.dim,
+      name: rec.name,
+      saddlebag: rec.saddlebag,
+    });
+    if (m) out.push(m);
+  }
+  return out;
+}
+
+class MobSystem {
+  mobs = [];
+  floatingEvents = [];
+  #nextId = 1;
+  clock = 0;
+  spawnAcc = 0;
+  maxActiveMobs = 24;
+
+  clear() {
+    this.mobs.length = 0;
+    this.floatingEvents.length = 0;
+  }
+
+  getMobById(id) {
+    return this.mobs.find(m => m.id === id) ?? null;
+  }
+
+  spawnMob(type, pos = { x: 0, y: 65, z: 0 }, opts = {}) {
+    const def = MOB_DEFS[type];
+    if (!def) return null;
+    const scale = opts.scale ?? (opts.baby ? 0.55 : def.scale);
+    const maxHp = def.hp;
+    const mob = {
+      id: this.#nextId++,
+      type: def.id,
+      rigId: def.rigId,
+      hostile: def.hostile && !opts.tamed,
+      dim: opts.dim || def.dim || 'overworld',
+      x: Number(pos.x) || 0,
+      y: Number(pos.y) || 65,
+      z: Number(pos.z) || 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      yaw: Number(opts.yaw) || 0,
+      hp: Math.min(maxHp, Math.max(1, Number(opts.hp ?? maxHp))),
+      maxHp,
+      damage: def.damage || 0,
+      speed: def.speed || 3.0,
+      scale,
+      height: (def.rigId === 'golem' ? 2.1 : def.rigId === 'frog' ? 0.6 : 1.4) * scale,
+      aquatic: Boolean(def.aquatic),
+      flying: Boolean(def.flying),
+      lavaSafe: Boolean(def.lavaSafe),
+      attackType: def.attackType || 'melee',
+      aggroRange: def.aggroRange || 16,
+      attackRange: def.attackRange || 2.2,
+      kiteMin: def.kiteMin || 5.0,
+      kiteMax: def.kiteMax || 10.5,
+      tamed: Boolean(opts.tamed),
+      baby: Boolean(opts.baby),
+      name: opts.name || '',
+      saddlebag: opts.saddlebag ? cloneBagSlots(opts.saddlebag) : (opts.tamed && def.saddlebagSize ? Array(def.saddlebagSize).fill(null) : null),
+      inLove: false,
+      breedCooldown: 0,
+      state: 'idle',
+      stateTimer: 0,
+      telegraphProgress: 0,
+      attackCooldown: 0,
+      hitFlash: 0,
+      animPhase: (this.#nextId * 0.7) % 6.28,
+      dead: false,
+      light: 0,
+    };
+    this.mobs.push(mob);
+    return mob;
+  }
+
+  canSpawnHostileAt(world, x, y, z, type, worldTime = 0.75, dim = 'overworld') {
+    const def = MOB_DEFS[type];
+    if (!def || !def.hostile) return false;
+    if (def.dim && def.dim !== dim) return false;
+    const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z);
+    if (by < 1 || by >= HEIGHT - 2) return false;
+    if (def.maxY !== undefined && by > def.maxY) return false;
+
+    if (def.aquatic) {
+      return world.get(bx, by, bz) === B.Water;
+    }
+    if (!def.flying) {
+      const below = world.get(bx, by - 1, bz);
+      if (!isSolid(below) && !(def.lavaSafe && below === B.Lava)) return false;
+      if (isSolid(world.get(bx, by, bz)) || isSolid(world.get(bx, by + 1, bz))) return false;
+    } else if (isSolid(world.get(bx, by, bz))) {
+      return false;
+    }
+
+    const packed = world.getLight(bx, by, bz);
+    const sky = unpackSky(packed);
+    const blkMax = Math.max(unpackR(packed), unpackG(packed), unpackB(packed));
+    const daylight = (dim === 'overworld' || dim === 'aetheris')
+      ? Math.max(0, Math.sin((((worldTime % 1) + 1) % 1) * Math.PI * 2))
+      : 0;
+    const effLight = Math.max(sky * daylight, blkMax);
+    if (def.darkSpawn && effLight >= 7) return false;
+    return true;
+  }
+
+  feedMob(mob, itemId) {
+    if (!mob || mob.dead) return false;
+    const def = MOB_DEFS[mob.type];
+    if (!def || !Array.isArray(def.preferredFood) || !def.preferredFood.includes(itemId)) return false;
+    this.spawnHeart(mob.x, mob.y + mob.height + 0.3, mob.z);
+
+    if (def.tameable && !mob.tamed) {
+      this.tameMob(mob);
+      return true;
+    }
+    if (mob.baby) {
+      mob.scale = Math.min(def.scale, mob.scale + 0.12);
+      if (mob.scale >= def.scale * 0.95) {
+        mob.baby = false;
+        mob.scale = def.scale;
+      }
+      return true;
+    }
+    if (mob.breedCooldown > 0) return true;
+    mob.inLove = true;
+    const mate = this.mobs.find(other =>
+      other !== mob &&
+      !other.dead &&
+      other.type === mob.type &&
+      !other.baby &&
+      other.inLove &&
+      Math.hypot(other.x - mob.x, other.z - mob.z) <= 6.5,
+    );
+    if (mate) {
+      mob.inLove = false;
+      mate.inLove = false;
+      mob.breedCooldown = 25;
+      mate.breedCooldown = 25;
+      return this.spawnMob(mob.type, {
+        x: (mob.x + mate.x) * 0.5,
+        y: Math.max(mob.y, mate.y),
+        z: (mob.z + mate.z) * 0.5,
+      }, { baby: true, scale: def.scale * 0.55, tamed: mob.tamed || mate.tamed, dim: mob.dim });
+    }
+    return true;
+  }
+
+  tameMob(mob) {
+    if (!mob) return false;
+    const def = MOB_DEFS[mob.type];
+    if (!def) return false;
+    mob.tamed = true;
+    mob.hostile = false;
+    if (def.saddlebagSize && !mob.saddlebag) {
+      mob.saddlebag = Array(def.saddlebagSize).fill(null);
+    }
+    this.spawnHeart(mob.x, mob.y + mob.height + 0.3, mob.z);
+    return true;
+  }
+
+  equipSaddlebag(mob) {
+    if (!mob || mob.dead) return false;
+    const def = MOB_DEFS[mob.type];
+    if (!def || (!def.saddlebagSize && mob.type !== 'camel')) return false;
+    if (!mob.saddlebag) mob.saddlebag = Array(def.saddlebagSize || 18).fill(null);
+    return true;
+  }
+
+  recallTamed(pos, radius = 48, dim = null) {
+    if (!pos) return 0;
+    let count = 0;
+    for (const m of this.mobs) {
+      if (!m || m.dead || !m.tamed) continue;
+      if (dim && m.dim !== dim) continue;
+      const d = Math.hypot(m.x - pos.x, m.z - pos.z);
+      if (d <= radius) {
+        const ang = count * 1.4;
+        m.x = pos.x + Math.cos(ang) * 2.0;
+        m.y = pos.y;
+        m.z = pos.z + Math.sin(ang) * 2.0;
+        m.vx = 0;
+        m.vz = 0;
+        count++;
+      }
+    }
+    return count;
+  }
+
+  recallTamedMobs(pos, dim, radius = 48) {
+    return this.recallTamed(pos, radius, dim);
+  }
+
+  clearHostiles() {
+    this.mobs = this.mobs.filter(m => !m.hostile);
+  }
+
+  clearHostilesNear(pos, radius = 16) {
+    if (!pos) return;
+    this.mobs = this.mobs.filter(m => !m.hostile || Math.hypot(m.x - pos.x, m.z - pos.z) > radius);
+  }
+
+  spawnHeart(x, y, z) {
+    this.floatingEvents.push({ x, y, z, vy: 0.9, age: 0, maxLife: 1.1, isHeart: true, color: [1.0, 0.36, 0.56] });
+  }
+
+  spawnDamageEvent(evt) {
+    if (!evt) return;
+    this.floatingEvents.push({
+      x: evt.x,
+      y: evt.y,
+      z: evt.z,
+      vy: 1.4,
+      age: 0,
+      maxLife: 0.75,
+      amount: evt.amount,
+      color: evt.color || [1.0, 0.35, 0.3],
+    });
+  }
+
+  damageMob(mob, dmgInfo, knockback = null) {
+    if (!mob || mob.dead) return { killed: false, drops: [] };
+    const dmg = typeof dmgInfo === 'number' ? dmgInfo : (dmgInfo?.damage ?? 0);
+    if (dmg <= 0) return { killed: false, drops: [] };
+    mob.hp = Math.max(0, mob.hp - dmg);
+    mob.hitFlash = 0.22;
+    if (dmgInfo?.stunDuration) mob.stunTimer = Math.max(mob.stunTimer || 0, dmgInfo.stunDuration);
+    if (!mob.hostile) mob.fleeTimer = 3.5;
+    if (knockback) {
+      mob.x += (knockback.x ?? knockback.kx ?? 0) * 0.14;
+      mob.z += (knockback.z ?? knockback.kz ?? 0) * 0.14;
+    }
+    this.spawnDamageEvent({
+      x: mob.x,
+      y: mob.y + mob.height + 0.35,
+      z: mob.z,
+      amount: dmg,
+      color: dmgInfo?.crit ? [1.0, 0.88, 0.28] : dmgInfo?.weakness ? [0.52, 0.98, 0.92] : [1.0, 0.96, 0.88],
+    });
+    if (mob.hp <= 0) {
+      mob.dead = true;
+      mob.state = 'dead';
+      const def = MOB_DEFS[mob.type];
+      return { killed: true, drops: def?.drops || [] };
+    }
+    return { killed: false, drops: [] };
+  }
+
+  pickTargetMob(origin, dir, maxDist = 4.2) {
+    if (!origin || !dir) return null;
+    const dl = Math.hypot(dir.x, dir.y, dir.z) || 1;
+    const fx = dir.x / dl, fy = dir.y / dl, fz = dir.z / dl;
+    let best = null, bestDist = maxDist;
+    for (const m of this.mobs) {
+      if (!m || m.dead) continue;
+      const mx = m.x - origin.x;
+      const my = (m.y + m.height * 0.5) - origin.y;
+      const mz = m.z - origin.z;
+      const d = Math.hypot(mx, my, mz);
+      if (d > bestDist || d < 0.1) continue;
+      const dot = (mx * fx + my * fy + mz * fz) / d;
+      if (dot > 0.80) {
+        best = m;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  #tryAmbientSpawn(world, playerCtx) {
+    const dim = world.activeDim || 'overworld';
+    const px = playerCtx.pos.x, py = playerCtx.pos.y, pz = playerCtx.pos.z;
+    const ang = (this.clock * 7.13 + this.mobs.length * 2.3) % (Math.PI * 2);
+    const dist = 14 + ((this.clock * 19) % 14);
+    const sx = Math.floor(px + Math.cos(ang) * dist) + 0.5;
+    const sz = Math.floor(pz + Math.sin(ang) * dist) + 0.5;
+
+    let sy = -1;
+    for (let y = Math.min(HEIGHT - 4, Math.floor(py + 12)); y >= Math.max(2, Math.floor(py - 16)); y--) {
+      const b = world.get(Math.floor(sx), y, Math.floor(sz));
+      const a = world.get(Math.floor(sx), y + 1, Math.floor(sz));
+      if (isSolid(b) && !isSolid(a)) { sy = y + 1; break; }
+    }
+    if (sy < 2) return;
+
+    const bio = dim === 'overworld' ? biomeAt(Math.floor(sx), Math.floor(sz), world.seed) : MOB_DEFS[ANIMAL_TYPES[0]].biomes[0];
+    const diff = playerCtx.worldDifficulty || 'normal';
+    const allowHostile = diff !== 'peaceful';
+    const wantHostile = allowHostile && (this.mobs.filter(m => m.hostile).length < 6) && ((Math.floor(this.clock * 10) & 1) === 1);
+
+    if (wantHostile) {
+      const candidates = HOSTILE_TYPES.filter(t => {
+        const d = MOB_DEFS[t];
+        if (d.dim !== dim) return false;
+        if (d.biomes && !d.biomes.includes(bio)) return false;
+        return this.canSpawnHostileAt(world, sx, sy, sz, t, playerCtx.worldTime ?? 0.5, dim);
+      });
+      if (candidates.length > 0) {
+        const pick = candidates[Math.floor(this.clock * 13) % candidates.length];
+        this.spawnMob(pick, { x: sx, y: sy, z: sz }, { dim });
+        return;
+      }
+    }
+
+    if (this.mobs.filter(m => !m.hostile).length < 10) {
+      const animals = ANIMAL_TYPES.filter(t => {
+        const d = MOB_DEFS[t];
+        if (d.dim !== dim) return false;
+        if (dim === 'overworld' && d.biomes && !d.biomes.includes(bio)) return false;
+        return !d.aquatic;
+      });
+      if (animals.length > 0) {
+        const pick = animals[Math.floor(this.clock * 17) % animals.length];
+        this.spawnMob(pick, { x: sx, y: sy, z: sz }, { dim });
+      }
+    }
+  }
+
+  step(world, dt, playerCtx = null, options = null) {
+    const safeDt = Math.min(0.05, Math.max(0, Number(dt) || 0));
+    this.clock += safeDt;
+
+    for (let i = this.floatingEvents.length - 1; i >= 0; i--) {
+      const fe = this.floatingEvents[i];
+      fe.age += safeDt;
+      fe.y += fe.vy * safeDt;
+      if (fe.age >= fe.maxLife) this.floatingEvents.splice(i, 1);
+    }
+
+    const diff = playerCtx?.worldDifficulty || 'normal';
+    if (diff === 'peaceful') {
+      this.clearHostiles();
+    }
+
+    const activeDim = world?.activeDim || 'overworld';
+    const px = playerCtx?.pos?.x ?? 0;
+    const pz = playerCtx?.pos?.z ?? 0;
+
+    for (let i = this.mobs.length - 1; i >= 0; i--) {
+      const m = this.mobs[i];
+      if (!m || m.dead) {
+        this.mobs.splice(i, 1);
+        continue;
+      }
+      if (m.dim && m.dim !== activeDim) continue;
+      if (!m.tamed && playerCtx?.pos && Math.hypot(m.x - px, m.z - pz) > 76) {
+        this.mobs.splice(i, 1);
+        continue;
+      }
+      m.hitFlash = Math.max(0, (m.hitFlash || 0) - safeDt);
+      m.breedCooldown = Math.max(0, (m.breedCooldown || 0) - safeDt);
+      if (world) {
+        const p = world.getLight(Math.floor(m.x), Math.floor(m.y), Math.floor(m.z));
+        m.light = Math.max(unpackSky(p), unpackR(p), unpackG(p), unpackB(p));
+      }
+
+      if (playerCtx?.mountedMobId === m.id) {
+        m.x = playerCtx.pos.x;
+        m.y = Math.max(1, playerCtx.pos.y - 0.8);
+        m.z = playerCtx.pos.z;
+        m.yaw = playerCtx.yaw ?? m.yaw;
+        m.animPhase += safeDt * 6.5;
+        continue;
+      }
+
+      const aiRes = world ? stepMobAI(m, world, playerCtx, safeDt, this.mobs) : { state: m.state, didAttack: false };
+      m.animPhase += safeDt * (aiRes.state === 'pursue' || aiRes.state === 'flee' ? 7.5 : aiRes.state === 'wander' ? 4.5 : 2.0);
+      if (aiRes.didAttack && m.hostile && playerCtx?.mode === 'survival') {
+        options?.onMobAttack?.(m);
+      }
+    }
+
+    if (world && playerCtx?.pos && this.mobs.length < this.maxActiveMobs) {
+      this.spawnAcc += safeDt;
+      if (this.spawnAcc >= 2.5) {
+        this.spawnAcc = 0;
+        this.#tryAmbientSpawn(world, playerCtx);
+      }
+    }
+  }
+
+  saveChunkEntities(world, dim, cx, cz) {
+    if (!world?.chunkEntities) return;
+    const inChunk = this.mobs.filter(m =>
+      !m.dead && (m.dim || 'overworld') === dim && chunkCoord(m.x) === cx && chunkCoord(m.z) === cz,
+    );
+    const ck = `${cx},${cz}`;
+    const bucket = world.getDimensionBucket?.(dim);
+    if (!bucket?.chunkEntities) return;
+    if (inChunk.length === 0) bucket.chunkEntities.delete(ck);
+    else bucket.chunkEntities.set(ck, serializeChunkMobs(inChunk, MAX_PERSISTED_MOBS_PER_CHUNK));
+  }
+
+  restoreForChunk(world, dim, cx, cz) {
+    const bucket = world?.getDimensionBucket?.(dim);
+    const list = bucket?.chunkEntities?.get(`${cx},${cz}`);
+    if (!Array.isArray(list) || list.length === 0) return [];
+    const existingIds = new Set(this.mobs.map(m => `${m.type}:${Math.round(m.x * 4)}:${Math.round(m.z * 4)}`));
+    const filtered = list.filter(rec => !existingIds.has(`${rec.type}:${Math.round(rec.x * 4)}:${Math.round(rec.z * 4)}`));
+    return restoreChunkMobs(this, filtered);
+  }
+
+  buildGeometry(activeDim = 'overworld') {
+    const pos = [];
+    const col = [];
+    for (const m of this.mobs) {
+      if (!m || m.dead) continue;
+      if (m.dim && m.dim !== activeDim) continue;
+      const def = MOB_DEFS[m.type];
+      if (!def) continue;
+      const animState = m.state === 'pursue'
+        ? 'run'
+        : m.state === 'wander' || m.state === 'flee' || m.state === 'kite'
+          ? 'walk'
+          : m.state === 'attack' || m.state === 'telegraph'
+            ? 'attack'
+            : m.aquatic
+              ? 'swim'
+              : m.flying
+                ? 'glide'
+                : 'idle';
+      const pose = sampleAnimationPose(def.rigId, animState, m.animPhase, 0, 0);
+      const tint = m.hitFlash > 0
+        ? [1.0, 0.18, 0.18, 0.72]
+        : (m.state === 'telegraph' ? [1.0, 0.45, 0.18, 0.35 + (m.telegraphProgress || 0) * 0.45] : null);
+      appendRigGeometry(pos, col, def.rigId, pose, { x: m.x, y: m.y, z: m.z }, m.yaw, m.scale, def.palette, tint);
+    }
+
+    for (const fe of this.floatingEvents) {
+      const sz = fe.isHeart ? 0.10 : 0.08;
+      const c = fe.color || [1, 0.4, 0.4];
+      pos.push(
+        fe.x - sz, fe.y, fe.z,
+        fe.x + sz, fe.y, fe.z,
+        fe.x, fe.y + sz * 1.8, fe.z,
+      );
+      for (let v = 0; v < 3; v++) col.push(c[0], c[1], c[2]);
+    }
+
+    return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+  }
+}
+
+return { MAX_DROPS, MAX_PROJECTILES, EntitySystem, MAX_PERSISTED_MOBS_PER_CHUNK, MOB_DEFS, ANIMAL_TYPES, HOSTILE_TYPES, serializeChunkMobs, restoreChunkMobs, MobSystem };
+})();
+
+// ---- i18n.js ----
+const __m12 = (() => {
 const { blockOf } = __s1;
 const { itemOf } = __m3;
 // 多語系字串表與翻譯工具（純邏輯，不碰 DOM）。
@@ -6396,6 +8317,11 @@ const EN_RECIPES = {
   astral_key: 'Astral Tri-Core ×1',
   dimension_portal: 'Dimension Gate ×2',
   astral_core_ingot: 'Astral Core Alloy ×2',
+  venison_cook: 'Seared Venison ×1',
+  camel_saddlebag: 'Camel Saddlebag ×1',
+  animal_whistle: 'Beast Whistle ×1',
+  horizon_shield: 'Horizon Shield ×1',
+  frost_crystal_orb: 'Frost Orb ×4',
 };
 
 const BIOMES = Object.freeze({
@@ -6468,6 +8394,10 @@ const STRINGS = Object.freeze({
     worldNameHint: '留空將自動命名',
     worldNamePlaceholder: '例如：海岸小屋',
     modeLabel: '遊戲模式',
+    worldDiffLabel: '世界難度',
+    worldDiffPeaceful: '和平（無敵怪生成）',
+    worldDiffNormal: '探索（標準戰鬥與生態）',
+    worldDiffHardcore: '硬派（1.5× 敵怪傷害）',
     seedLabel: '世界種子',
     seedHint: '相同種子，重現相同世界',
     startBtn: '開始探索',
@@ -6483,7 +8413,7 @@ const STRINGS = Object.freeze({
     hudCreative: '穹頂之上 · 自由創造',
     hudSurvival: '穹頂之上 · 生存探索',
     hudSpectator: '穹頂之上 · 旁觀模式',
-    hudHints: 'WASD 移動　 C 蹲伏　 SPACE 跳躍　 E 物品欄　 M 小地圖　 B 地標　 F 飛行(創造)　 左鍵破壞 / 右鍵放置',
+    hudHints: 'WASD 移動　 C 蹲伏　 R 閃避　 SPACE 跳躍　 E 物品欄　 M 地圖　 B 地標　 左鍵攻擊/挖掘 · 右鍵互動/格擋',
     settingsTitle: '遊戲與畫質設定',
     settingsDesc: '為低階硬體提供輕量渲染。調整後即時生效並自動儲存。',
     radiusLabel: '區塊半徑',
@@ -6669,6 +8599,7 @@ const STRINGS = Object.freeze({
     helpCtrlJump: '跳躍 / 滑翔',
     helpCtrlSprint: '衝刺 / 下降',
     helpCtrlFly: '切換飛行 / C 蹲伏與潛水',
+    helpCtrlDodge: '翻滾閃避（短暫無敵）',
     helpCtrlGrapple: '拋射爪鉤',
     helpCtrlInv: '背包 / 合成',
     helpCtrlBreak: '破壞方塊 / 攻擊',
@@ -6702,6 +8633,16 @@ const STRINGS = Object.freeze({
     cmdLocateNone: '此維度附近找不到目標結構',
     cmdLocated: '最近目標 {name} 位於 ({x}, {y}, {z})，距離 {dist}m',
     cmdSummonUnavailable: '此階段尚未啟用生物召喚系統',
+    saddlebagTitle: '駝獸移動鞍袋（18 格）',
+    petRecalled: '吹響哨笛：召回 {count} 隻已馴服夥伴',
+    petTamed: '已馴服「{name}」！（右鍵可騎乘，潛行右鍵甲殼駝可開鞍袋）',
+    petFed: '已餵食「{name}」',
+    mountedNotice: '已騎乘「{name}」（按 F 或再次潛行下馬）',
+    dismountNotice: '已下馬',
+    shieldBlocked: '星紋圓盾成功格擋！',
+    summonOk: '已召喚 {type} 於 ({x}, {y}, {z})',
+    summonUnknown: '未知的生物類型：{type}',
+    mobDeath: '遭 {type} 擊倒',
     cancelBtn: '取消',
     confirmBtn: '確定',
     touchJump: '跳躍',
@@ -6739,6 +8680,10 @@ const STRINGS = Object.freeze({
     worldNameHint: 'Leave blank to auto-name',
     worldNamePlaceholder: 'e.g. Coastal Cabin',
     modeLabel: 'Game Mode',
+    worldDiffLabel: 'World Difficulty',
+    worldDiffPeaceful: 'Peaceful (No hostile spawns)',
+    worldDiffNormal: 'Normal (Balanced combat)',
+    worldDiffHardcore: 'Hardcore (1.5× enemy damage)',
     seedLabel: 'World Seed',
     seedHint: 'Same seed, same world',
     startBtn: 'Start Exploring',
@@ -6754,7 +8699,7 @@ const STRINGS = Object.freeze({
     hudCreative: 'ABOVE THE WORLD · Creative',
     hudSurvival: 'ABOVE THE WORLD · Survival',
     hudSpectator: 'ABOVE THE WORLD · Spectator',
-    hudHints: 'WASD Move   C Crouch   SPACE Jump   E Inventory   M Map   B Waypoints   F Fly   LMB Break / RMB Place',
+    hudHints: 'WASD Move   C Crouch   R Dodge   SPACE Jump   E Bag   M Map   B Pins   LMB Attack/Break · RMB Use/Shield',
     settingsTitle: 'Game & Graphics Settings',
     settingsDesc: 'Lightweight rendering for low-end hardware. Changes apply and save automatically.',
     radiusLabel: 'Chunk Radius',
@@ -6940,6 +8885,7 @@ const STRINGS = Object.freeze({
     helpCtrlJump: 'Jump / Glide',
     helpCtrlSprint: 'Sprint / Descend',
     helpCtrlFly: 'Toggle flight / C Crouch & dive',
+    helpCtrlDodge: 'Dodge roll (brief i-frames)',
     helpCtrlGrapple: 'Fire grapple hook',
     helpCtrlInv: 'Inventory & craft',
     helpCtrlBreak: 'Break / Attack',
@@ -6973,6 +8919,16 @@ const STRINGS = Object.freeze({
     cmdLocateNone: 'No matching structure found in this realm',
     cmdLocated: 'Nearest {name} at ({x}, {y}, {z}), {dist}m away',
     cmdSummonUnavailable: 'Creature summoning is not active yet',
+    saddlebagTitle: 'Camel Saddlebag (18 Slots)',
+    petRecalled: 'Beast Whistle recalled {count} tamed companion(s)',
+    petTamed: 'Tamed {name}! (RMB to mount; crouch+RMB Camel for pack)',
+    petFed: 'Fed {name}',
+    mountedNotice: 'Mounted {name} (press F to dismount)',
+    dismountNotice: 'Dismounted',
+    shieldBlocked: 'Blocked attack with Horizon Shield!',
+    summonOk: 'Summoned {type} at ({x}, {y}, {z})',
+    summonUnknown: 'Unknown creature type: {type}',
+    mobDeath: 'Defeated by {type}',
     cancelBtn: 'Cancel',
     confirmBtn: 'Confirm',
     touchJump: 'Jump',
@@ -7030,7 +8986,7 @@ return { BIOMES, COMPASS, STRINGS, t, localizedBlockName, localizedRecipeName, l
 })();
 
 // ---- commands.js ----
-const __m10 = (() => {
+const __m13 = (() => {
 const { chunkCoord } = __s0;
 const { BLOCKS } = __s1;
 const { ITEM_LIST, isValidEntryId } = __m3;
@@ -7040,8 +8996,10 @@ const { WEATHERS } = __m0;
 const { findNearestStructure } = __s4;
 const { sampleColumn } = __s5;
 const { GAME_MODES } = __m8;
-const { t, localizedBlockName } = __m9;
+const { ANIMAL_TYPES, HOSTILE_TYPES } = __m11;
+const { t, localizedBlockName } = __m12;
 // 遊戲內指令解析器、自動補全與純邏輯執行引擎（不碰 DOM，由注入 ctx 運作）。
+
 
 
 
@@ -7196,8 +9154,8 @@ function getCommandSuggestions(prefix, context = null) {
       ...BLOCKS.filter(b => b.id > 0 && b.placeable).map(b => b.key),
       ...ITEM_LIST.map(it => it.key),
     ];
-  } else if (cmd === 'summon' && argIdx === 0 && Array.isArray(context?.summonTypes)) {
-    pool = context.summonTypes;
+  } else if (cmd === 'summon' && argIdx === 0) {
+    pool = Array.isArray(context?.summonTypes) ? context.summonTypes : [...ANIMAL_TYPES, ...HOSTILE_TYPES];
   }
 
   return pool.filter(item => !curArg || String(item).toLowerCase().startsWith(curArg)).slice(0, 24);
@@ -7366,6 +9324,7 @@ function executeCommand(raw, ctx = {}) {
     } else {
       if (settings) settings.worldDifficulty = val;
       if (state) state.worldDifficulty = val;
+      if (val === 'peaceful') ctx.mobSystem?.clearHostiles?.();
     }
     ctx.saveSettings?.(settings);
     (ctx.syncModeUI ?? ctx.hud?.syncModeUI)?.();
@@ -7463,17 +9422,25 @@ function executeCommand(raw, ctx = {}) {
   }
 
   if (cmd === 'summon') {
-    const type = args[0];
+    const type = String(args[0] ?? '').toLowerCase();
     if (!type) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('summon').usage }));
+    const px = state?.player?.pos?.x ?? 0;
+    const py = state?.player?.pos?.y ?? 70;
+    const pz = state?.player?.pos?.z ?? 0;
+    const sx = args[1] !== undefined ? resolveCoord(args[1], px) : px + 2;
+    const sy = args[2] !== undefined ? resolveCoord(args[2], py) : py;
+    const sz = args[3] !== undefined ? resolveCoord(args[3], pz) : pz + 2;
+    if (!Number.isFinite(sx) || !Number.isFinite(sy) || !Number.isFinite(sz)) {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('summon').usage }));
+    }
     if (typeof ctx.summonEntity === 'function') {
-      const px = state?.player?.pos?.x ?? 0;
-      const py = state?.player?.pos?.y ?? 70;
-      const pz = state?.player?.pos?.z ?? 0;
-      const sx = args[1] !== undefined ? resolveCoord(args[1], px) : px + 2;
-      const sy = args[2] !== undefined ? resolveCoord(args[2], py) : py;
-      const sz = args[3] !== undefined ? resolveCoord(args[3], pz) : pz + 2;
       const res = ctx.summonEntity(type, { x: sx, y: sy, z: sz });
       return res?.ok ? ok(res.message || type) : fail(res?.message || tr('cmdSummonUnavailable'));
+    }
+    if (typeof ctx.mobSystem?.spawnMob === 'function') {
+      const m = ctx.mobSystem.spawnMob(type, { x: sx, y: sy, z: sz }, { dim: world?.activeDim || 'overworld' });
+      if (!m) return fail(tr('summonUnknown', { type }));
+      return ok(tr('summonOk', { type: m.type, x: sx.toFixed(1), y: sy.toFixed(1), z: sz.toFixed(1) }));
     }
     return fail(tr('cmdSummonUnavailable'));
   }
@@ -7485,7 +9452,7 @@ return { COMMAND_DEFS, parseCommand, getCommandSuggestions, executeCommand };
 })();
 
 // ---- save.js ----
-const __m11 = (() => {
+const __m14 = (() => {
 const { DEFAULT_DIM } = __s0;
 const { BlockEntityStore } = __s7;
 const { normalizeWaypoints } = __m7;
@@ -7569,6 +9536,15 @@ function serialize(state) {
   const blockEntities = state.world?.blockEntities?.toJSON?.()
     ?? BlockEntityStore.fromJSON(state.blockEntities).toJSON();
 
+  let chunkEntities = {};
+  if (typeof state.world?.exportChunkEntities === 'function') {
+    chunkEntities = state.world.exportChunkEntities();
+  } else if (state.chunkEntities && typeof state.chunkEntities === 'object' && !Array.isArray(state.chunkEntities)) {
+    for (const [k, list] of Object.entries(state.chunkEntities)) {
+      if (Array.isArray(list) && list.length > 0) chunkEntities[k] = list.slice(0, 8);
+    }
+  }
+
   const now = Date.now();
   const pos = state.player?.pos ?? state.player ?? { x: 0.5, y: 90, z: 0.5 };
   return JSON.stringify({
@@ -7595,6 +9571,7 @@ function serialize(state) {
     health: Math.max(0, Math.min(20, finite(state.health, 20))),
     hunger: Math.max(0, Math.min(20, finite(state.hunger, 20))),
     temperature: Math.max(0, Math.min(100, finite(state.temperature, 50))),
+    worldDifficulty: (state.worldDifficulty === 'peaceful' || state.worldDifficulty === 'hardcore') ? state.worldDifficulty : 'normal',
     survivalDifficulty: state.survivalDifficulty === 'full' ? 'full' : 'classic',
     spawn: state.spawn && Number.isFinite(state.spawn.x) && Number.isFinite(state.spawn.y) && Number.isFinite(state.spawn.z)
       ? (typeof state.spawn.dim === 'string' && state.spawn.dim.trim()
@@ -7603,6 +9580,7 @@ function serialize(state) {
       : null,
     dimensions,
     blockEntities,
+    chunkEntities,
     hotbar: Array.isArray(state.hotbar) ? state.hotbar.slice(0, 9) : [1, 2, 3, 4, 5, 6, 7],
     inventory: state.inventory ?? null,
     equipment: state.equipment ?? null,
@@ -7717,6 +9695,7 @@ function deserialize(json) {
       health: Math.max(0, Math.min(20, finite(data.health, 20))),
       hunger: Math.max(0, Math.min(20, finite(data.hunger, 20))),
       temperature: Math.max(0, Math.min(100, finite(data.temperature, 50))),
+      worldDifficulty: (data.worldDifficulty === 'peaceful' || data.worldDifficulty === 'hardcore') ? data.worldDifficulty : 'normal',
       survivalDifficulty: data.survivalDifficulty === 'full' ? 'full' : 'classic',
       spawn: data.spawn && Number.isFinite(data.spawn.x) && Number.isFinite(data.spawn.y) && Number.isFinite(data.spawn.z)
         ? (typeof data.spawn.dim === 'string' && data.spawn.dim.trim()
@@ -7726,6 +9705,15 @@ function deserialize(json) {
       edits: dimensions[activeDim]?.edits ?? serializeEditMap(data.edits),
       dimensions,
       blockEntities: BlockEntityStore.fromJSON(data.blockEntities).toJSON(),
+      chunkEntities: (() => {
+        const out = {};
+        if (data.chunkEntities && typeof data.chunkEntities === 'object' && !Array.isArray(data.chunkEntities)) {
+          for (const [k, list] of Object.entries(data.chunkEntities)) {
+            if (Array.isArray(list) && list.length > 0) out[k] = list.slice(0, 8);
+          }
+        }
+        return out;
+      })(),
       hotbar: Array.isArray(data.hotbar) ? data.hotbar : [1, 2, 3, 4, 5, 6, 7],
       inventory: data.inventory ?? null,
       equipment: data.equipment && typeof data.equipment === 'object' ? data.equipment : null,
@@ -7749,8 +9737,8 @@ return { SAVE_FORMAT, LEGACY_SAVE_FORMAT, SAVE_VERSION, WORLDS_KEY, worldKey, LE
 })();
 
 // ---- storage.js ----
-const __m12 = (() => {
-const { WORLDS_KEY, worldKey, LEGACY_WORLDS_KEY, legacyWorldKey } = __m11;
+const __m15 = (() => {
+const { WORLDS_KEY, worldKey, LEGACY_WORLDS_KEY, legacyWorldKey } = __m14;
 // 世界儲存封裝：主用 localStorage（支援同步 beforeunload），大型存檔或配額不足時備援鏡像至 IndexedDB。
 
 
@@ -8125,7 +10113,7 @@ return { createWorldStorage };
 })();
 
 // ---- crafting.js ----
-const __m13 = (() => {
+const __m16 = (() => {
 const { B } = __s0;
 const { isValidEntryId, entryName } = __m3;
 const { addItem, consumeItems, countItem } = __m6;
@@ -8172,6 +10160,7 @@ const I = {
   Soup: 1070, FrostDew: 1071, WarmBrew: 1072, SightElixir: 1073, VitalElixir: 1074, FeatherDew: 1075,
   MapScroll: 1076, RecallScroll: 1077,
   AetherKey: 1078, PyroKey: 1079, AstralKey: 1080,
+  Venison: 1081, CookedVenison: 1082, Saddlebag: 1083, AnimalWhistle: 1084, HorizonShield: 1085, FrostOrb: 1086,
 };
 
 function compileRecipe(spec) {
@@ -8247,6 +10236,8 @@ const RAW_RECIPES = [
   { id: 'star_spear',     category: 'tools', pattern: ['  M', ' S ', 'S  '], key: { M: I.StarSteel, S: I.Stick }, out: [I.StarSpear, 1] },
   { id: 'recurve_bow',    category: 'tools', pattern: [' SF', 'S F', ' SF'], key: { S: I.Stick, F: I.Fiber }, out: [I.Bow, 1] },
   { id: 'arrows_batch',   category: 'tools', pattern: ['C', 'S', 'F'], key: { C: B.Gravel, S: I.Stick, F: I.Fiber }, out: [I.Arrow, 6] },
+  { id: 'horizon_shield', category: 'tools', pattern: ['PIP', 'PPP', ' P '], key: { P: B.Planks, I: I.IronIngot }, out: [I.HorizonShield, 1] },
+  { id: 'animal_whistle', category: 'tools', pattern: ['G', 'S'], key: { G: I.GoldIngot, S: I.Stick }, out: [I.AnimalWhistle, 1] },
 
   // ---- 2. building (建築構件與實用家具: 24 組) ----
   { id: 'torch_coal',     category: 'building', pattern: ['C', 'S'], key: { C: B.CoalOre, S: I.Stick }, out: [B.Torch, 4] },
@@ -8286,6 +10277,7 @@ const RAW_RECIPES = [
   { id: 'brick_bake',     category: 'smelting', station: 'kiln', ingredients: [[B.Clay, 1]], out: [I.ClayBrick, 2] },
   { id: 'diamond_cut',    category: 'smelting', station: 'kiln', ingredients: [[B.DiamondOre, 1]], out: [I.Diamond, 1] },
   { id: 'fish_cook',      category: 'smelting', station: 'kiln', ingredients: [[I.RawFish, 1]], out: [I.CookedFish, 1] },
+  { id: 'venison_cook',   category: 'smelting', station: 'kiln', ingredients: [[I.Venison, 1]], out: [I.CookedVenison, 1] },
   { id: 'star_steel_cast',category: 'smelting', station: 'artisan', pattern: ['IGI', 'GSG', 'IGI'], key: { I: I.IronIngot, G: I.CrystalShard, S: B.GlowCrystal }, out: [I.StarSteel, 2] },
   { id: 'astral_cast',    category: 'smelting', station: 'artisan', pattern: ['ADA', 'PSP', 'ADA'], key: { A: I.Astralite, D: I.Diamond, P: I.Pyrite, S: I.StarSteel }, out: [I.AstralIngot, 2] },
 
@@ -8295,6 +10287,7 @@ const RAW_RECIPES = [
   { id: 'altar_craft',    category: 'resonance', pattern: [' G ', 'DCD', 'SSS'], key: { G: B.GlowCrystal, D: I.Diamond, C: I.CrystalShard, S: B.DeepSlate }, out: [B.ResonanceAltar, 1] },
   { id: 'resonance_staff',category: 'resonance', pattern: ['  G', ' S ', 'I  '], key: { G: B.GlowCrystal, S: I.StarSteel, I: I.Stick }, out: [I.Staff, 1] },
   { id: 'flare_orb',      category: 'resonance', ingredients: [[I.CrystalShard, 1], [B.CoalOre, 1]], out: [I.FlareOrb, 4] },
+  { id: 'frost_crystal_orb', category: 'resonance', ingredients: [[B.Ice, 1], [I.CrystalShard, 1]], out: [I.FrostOrb, 4] },
   { id: 'horizon_glider', category: 'resonance', pattern: ['F F', 'FLF', 'S S'], key: { F: I.Fiber, L: I.Leather, S: I.Stick }, out: [I.Glider, 1] },
   { id: 'night_lens',     category: 'resonance', pattern: ['IGI', 'C C'], key: { I: I.IronIngot, G: B.Glass, C: I.CrystalShard }, out: [I.Lens, 1] },
   { id: 'aqua_talisman',  category: 'resonance', pattern: [' C ', 'GSG', ' C '], key: { C: I.CrystalShard, G: I.GoldIngot, S: B.GlowCrystal }, out: [I.AquaTalisman, 1] },
@@ -8312,6 +10305,7 @@ const RAW_RECIPES = [
   // ---- 5. armor (纖維、獸皮與三套完整四部位護甲: 14 組) ----
   { id: 'plant_fiber',    category: 'armor', anyLeaf: true, ingredients: [[B.Leaves, 2]], out: [I.Fiber, 3] },
   { id: 'tanned_leather', category: 'armor', ingredients: [[I.Fiber, 2], [B.Clay, 1]], out: [I.Leather, 2] },
+  { id: 'camel_saddlebag',category: 'armor', pattern: ['L L', 'LCL', 'LLL'], key: { L: I.Leather, C: B.Chest }, out: [I.Saddlebag, 1] },
   ...armorSet('hide', I.Leather, I.HideHood, I.HideCoat, I.HideLegs, I.HideBoots),
   ...armorSet('iron', I.IronIngot, I.IronHelm, I.IronChest, I.IronLegs, I.IronBoots),
   ...armorSet('star', I.StarSteel, I.StarHelm, I.StarChest, I.StarLegs, I.StarBoots),
@@ -8569,11 +10563,11 @@ return { RECIPE_CATEGORIES, LOG_GROUP, LEAF_GROUP, CRAFTING_RECIPES, ingredientG
 })();
 
 // ---- stations.js ----
-const __m14 = (() => {
+const __m17 = (() => {
 const { B } = __s0;
 const { addItem, consumeItems, normalizeSlot } = __m6;
 const { AFFIXES, applyAffix } = __m3;
-const { CRAFTING_RECIPES, canCraftRecipe } = __m13;
+const { CRAFTING_RECIPES, canCraftRecipe } = __m16;
 const { findNearestStructure } = __s4;
 const { sampleColumn } = __s5;
 // 五大工藝工作站、儲物箱、告示牌與營火/床鋪純邏輯系統（搭配 BlockEntityStore 持久化；不碰 DOM）。
@@ -8603,6 +10597,7 @@ const SMELT_MAP = Object.freeze({
   [B.CherryLog]: { out: 1001, qty: 1, time: 3.0 },
   [B.AmberLog]: { out: 1001, qty: 1, time: 3.0 },
   1014: { out: 1015, qty: 1, time: 2.5 },
+  1081: { out: 1082, qty: 1, time: 2.5 },
 });
 
 const FUEL_BURN = Object.freeze({
@@ -8770,7 +10765,7 @@ return { CHEST_SIZE, SMELT_MAP, FUEL_BURN, ensureKilnEntity, stepKilns, infuseTo
 })();
 
 // ---- falling.js ----
-const __m15 = (() => {
+const __m18 = (() => {
 const { B } = __s0;
 const { isSolid, blockOf, blockShape } = __s1;
 // 重力方塊實體與鬆動洞頂坍塌模擬系統（沙、紅沙、礫石、雪；純邏輯，不碰 DOM）。
@@ -8934,7 +10929,7 @@ return { GRAVITY_BLOCKS, FallingBlockSystem };
 })();
 
 // ---- fluid.js ----
-const __m16 = (() => {
+const __m19 = (() => {
 const { B, HEIGHT } = __s0;
 const { isSolid } = __s1;
 // 元胞自動機流體模擬引擎（水流／熔岩流／無限水源／水岩化合黑曜石與溫泉水；純邏輯，不碰 DOM）。
@@ -9136,265 +11131,239 @@ class FluidSystem {
 return { MAX_FLUID_UPDATES, FluidSystem };
 })();
 
-// ---- entities.js ----
-const __m17 = (() => {
-const { B } = __s0;
-const { blockTile, isSolid } = __s1;
-const { DEFAULT_TILES_RGB } = __m1;
-const { addItem } = __m6;
-const { entryMaxStack, itemOf } = __m3;
-const { ray } = __m4;
-// 3D 物理掉落物（堆疊合併／漂浮／磁吸拾取）與拋射物系統（弓箭／投擲照明晶球／共鳴彈；純邏輯，不碰 DOM）。
+// ---- combat.js ----
+const __m20 = (() => {
+const { itemOf } = __m3;
+// 戰鬥傷害運算、弧形掃擊、R 鍵翻滾無敵幀、星紋圓盾格擋與世界難度常數（純邏輯，不碰 DOM；絕不 import bosses.js）。
 
 
+const WORLD_DIFFICULTIES = Object.freeze(['peaceful', 'normal', 'hardcore']);
 
+function computeWeaponHit(attackerState, targetMob, weaponSlot, isCrit = false, heldBlock = null) {
+  const it = weaponSlot?.id ? itemOf(weaponSlot.id) : null;
+  const projKind = attackerState?.projectileKind
+    || ((weaponSlot?.id === 1045 || weaponSlot?.id === 1046 || weaponSlot?.isProjectile) ? 'arrow' : null);
 
+  let base = 2;
+  if (it) {
+    if (typeof it.damage === 'number') base = it.damage;
+    else if (it.toolType === 'pickaxe') base = 2 + (it.tier || 1);
+    else if (it.toolType === 'axe') base = 3 + (it.tier || 1);
+    else if (it.toolType === 'shovel') base = 1.5 + (it.tier || 1);
+    else base = 2;
+  } else if (heldBlock) {
+    base = 2;
+  }
 
+  if (weaponSlot?.affixes?.includes('sharpness')) {
+    base += 3;
+  }
 
+  let mult = isCrit ? 1.5 : 1.0;
+  let immune = false;
+  let cooled = false;
+  let stunDuration = 0;
 
-function hexToRgb(hex) {
-  if (typeof hex !== 'string' || hex[0] !== '#') return null;
-  const h = hex.length === 4
-    ? `${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`
-    : hex.slice(1, 7);
-  const n = parseInt(h, 16);
-  if (!Number.isFinite(n)) return null;
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-}
-
-function dropColor(id) {
-  const it = itemOf(id);
-  if (it) return hexToRgb(it.color) || [0.7, 0.9, 0.85];
-  const c = DEFAULT_TILES_RGB[blockTile(id, 2)] || DEFAULT_TILES_RGB[0];
-  return [c[0] / 255, c[1] / 255, c[2] / 255];
-}
-
-const DROP_FACE_SHADE = [0.82, 0.70, 1.0, 0.58, 0.88, 0.76];
-const DROP_FACES = [
-  [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],     // +X
-  [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]], // -X
-  [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],     // +Y
-  [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]], // -Y
-  [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],     // +Z
-  [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]], // -Z
-];
-
-function pushRotatedBox(pos, col, cx, cy, cz, hx, hy, hz, ang, rgb) {
-  const ca = Math.cos(ang), sa = Math.sin(ang);
-  for (let f = 0; f < 6; f++) {
-    const shade = DROP_FACE_SHADE[f];
-    const cr = rgb[0] * shade, cg = rgb[1] * shade, cb = rgb[2] * shade;
-    const face = DROP_FACES[f];
-    const q = new Array(4);
-    for (let j = 0; j < 4; j++) {
-      const lx = face[j][0] * hx;
-      const ly = face[j][1] * hy;
-      const lz = face[j][2] * hz;
-      q[j] = [cx + lx * ca - lz * sa, cy + ly, cz + lx * sa + lz * ca];
+  const mobType = targetMob?.type || '';
+  if (mobType === 'crystal_golem') {
+    if (projKind === 'arrow') {
+      immune = true;
+      mult = 0;
+    } else if (it?.toolType === 'pickaxe') {
+      mult *= 2.2;
     }
-    pos.push(
-      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
-      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
+  } else if (mobType === 'umbra_stalker') {
+    const lightLvl = Math.max(
+      Number(attackerState?.voxelLight) || 0,
+      Number(targetMob?.light) || 0,
+      Number(targetMob?.lightLevel) || 0,
     );
-    for (let v = 0; v < 6; v++) col.push(cr, cg, cb);
+    if (lightLvl >= 9) mult *= 2.0;
+  } else if (mobType === 'sylvan_heartwarden' && (targetMob?.phase ?? 1) === 1) {
+    if (it?.toolType === 'axe') mult *= 2.0;
+  } else if (mobType === 'ignis_forge_lord' && projKind === 'frost_orb') {
+    cooled = true;
+    stunDuration = 3.5;
+    mult *= 1.5;
   }
+
+  const damage = immune ? 0 : Math.max(1, Math.round(base * mult));
+  return {
+    damage,
+    crit: Boolean(isCrit && !immune),
+    immune,
+    weakness: mult > (isCrit ? 1.5 : 1.0),
+    cooled,
+    stunDuration,
+  };
 }
 
-const MAX_DROPS = 96;
-const MAX_PROJECTILES = 48;
+function sweepMeleeTargets(player, mobs = [], range = 3.4, arcCos = 0.45) {
+  if (!player || !Array.isArray(mobs) || mobs.length === 0) return [];
+  const origin = typeof player.eye === 'function'
+    ? player.eye()
+    : { x: player.pos?.x ?? 0, y: (player.pos?.y ?? 0) + 1.4, z: player.pos?.z ?? 0 };
+  const dir = typeof player.direction === 'function'
+    ? player.direction()
+    : { x: -Math.sin(player.yaw || 0), y: 0, z: -Math.cos(player.yaw || 0) };
+  const dLen = Math.hypot(dir.x, dir.y, dir.z) || 1;
+  const fx = dir.x / dLen, fy = dir.y / dLen, fz = dir.z / dLen;
 
-class EntitySystem {
-  drops = [];
-  projectiles = [];
-  clock = 0;
+  const hits = [];
+  for (const mob of mobs) {
+    if (!mob || mob.dead || (mob.hp ?? 1) <= 0) continue;
+    const mx = mob.x ?? 0;
+    const my = (mob.y ?? 0) + (mob.height ? mob.height * 0.5 : 0.7);
+    const mz = mob.z ?? 0;
+    const dx = mx - origin.x;
+    const dy = my - origin.y;
+    const dz = mz - origin.z;
+    const dist = Math.hypot(dx, dy, dz);
+    if (dist > range) continue;
+    const inv = dist > 1e-6 ? 1 / dist : 1;
+    const dot = dist > 1e-6 ? (dx * inv * fx + dy * inv * fy + dz * inv * fz) : 1;
+    if (dot < arcCos) continue;
 
-  clear() {
-    this.drops.length = 0;
-    this.projectiles.length = 0;
-  }
-
-  spawnDrop(id, count, x, y, z, meta = null) {
-    if (!id || count <= 0) return false;
-    const lim = entryMaxStack(id);
-    if (lim > 1 && !meta?.affixes?.length && typeof meta?.dur !== 'number') {
-      for (const d of this.drops) {
-        if (d.id === id && d.count < lim && !d.meta && Math.hypot(d.x - x, d.y - y, d.z - z) <= 1.5) {
-          const add = Math.min(count, lim - d.count);
-          d.count += add;
-          count -= add;
-          if (count <= 0) return true;
-        }
-      }
-    }
-    if (this.drops.length >= MAX_DROPS) this.drops.shift();
-    const salt = this.drops.length * 1.37;
-    this.drops.push({
-      id,
-      count,
-      meta: meta ? { ...meta } : null,
-      x,
-      y,
-      z,
-      vx: Math.sin(x * 13.7 + y * 5.3 + salt) * 0.9,
-      vy: 2.8,
-      vz: Math.cos(z * 11.1 - y * 7.1 + salt) * 0.9,
-      age: 0,
-      bounced: false,
-    });
-    return true;
-  }
-
-  spawnProjectile(kind, pos, dir, speed = 22) {
-    if (this.projectiles.length >= MAX_PROJECTILES) this.projectiles.shift();
-    const l = Math.hypot(dir.x, dir.y, dir.z) || 1;
-    this.projectiles.push({
-      kind,
-      x: pos.x + (dir.x / l) * 0.6,
-      y: pos.y + (dir.y / l) * 0.6,
-      z: pos.z + (dir.z / l) * 0.6,
-      vx: (dir.x / l) * speed,
-      vy: (dir.y / l) * speed + (kind === 'flare' ? 2.2 : 1.0),
-      vz: (dir.z / l) * speed,
-      age: 0,
+    const hDist = Math.hypot(dx, dz) || 1;
+    const kx = (dx / hDist) * 5.2;
+    const ky = 2.6;
+    const kz = (dz / hDist) * 5.2;
+    hits.push({
+      mob,
+      dist,
+      dot,
+      knockback: { x: kx, y: ky, z: kz, kx, ky, kz },
     });
   }
 
-  step(world, dt, playerPos, inv = null, options = null) {
-    const safeDt = Math.min(0.05, Math.max(0, dt || 0));
-    this.clock += safeDt;
-    const magnetDist = options?.magnetRadius ?? 1.10;
-    const pickedUp = [];
-
-    for (let i = this.drops.length - 1; i >= 0; i--) {
-      const d = this.drops[i];
-      d.age += safeDt;
-      if (d.age > 180) {
-        this.drops.splice(i, 1);
-        continue;
-      }
-
-      const blkHere = world.get(Math.floor(d.x), Math.floor(d.y), Math.floor(d.z));
-      const inWater = blkHere === B.Water || blkHere === B.HotSpring;
-      if (inWater) {
-        d.vy = Math.min(1.6, d.vy + 14 * safeDt);
-        const fv = options?.flowVecFn?.(world, d.x, d.y, d.z);
-        if (fv) { d.vx = fv.x; d.vz = fv.z; }
-      } else {
-        d.vy = Math.max(-18, d.vy - 15 * safeDt);
-      }
-
-      const nx = d.x + d.vx * safeDt;
-      const ny = d.y + d.vy * safeDt;
-      const nz = d.z + d.vz * safeDt;
-
-      if (!isSolid(world.get(Math.floor(nx), Math.floor(d.y + 0.1), Math.floor(d.z)))) d.x = nx;
-      else d.vx *= -0.3;
-
-      if (!isSolid(world.get(Math.floor(d.x), Math.floor(d.y + 0.1), Math.floor(nz)))) d.z = nz;
-      else d.vz *= -0.3;
-
-      if (d.vy < 0 && isSolid(world.get(Math.floor(d.x), Math.floor(ny), Math.floor(d.z)))) {
-        d.y = Math.floor(ny) + 1.02;
-        if (!d.bounced && Math.abs(d.vy) > 1.8) {
-          d.vy = -d.vy * 0.35;
-          d.bounced = true;
-        } else {
-          d.vy = 0;
-        }
-        d.vx *= 0.5;
-        d.vz *= 0.5;
-        if (Math.abs(d.vx) < 0.01) d.vx = 0;
-        if (Math.abs(d.vz) < 0.01) d.vz = 0;
-      } else {
-        d.y = ny;
-      }
-
-      if (playerPos && d.age > 0.65) {
-        const px = playerPos.x, py = playerPos.y + 0.50, pz = playerPos.z;
-        const horizDist = Math.hypot(px - d.x, pz - d.z);
-        const vertDist = Math.abs((playerPos.y + 0.55) - d.y);
-        const dist = Math.hypot(px - d.x, py - d.y, pz - d.z);
-        if (horizDist < 0.85 && vertDist < 1.15 && inv) {
-          const rem = addItem(inv, d.id, d.count, d.meta);
-          if (rem < d.count) {
-            pickedUp.push(d.id);
-            if (rem <= 0) {
-              this.drops.splice(i, 1);
-              continue;
-            }
-            d.count = rem;
-          }
-        } else if (dist <= magnetDist) {
-          const pull = (4.8 * safeDt) / Math.max(0.25, dist);
-          d.x += (px - d.x) * pull;
-          d.y += (py - d.y) * pull;
-          d.z += (pz - d.z) * pull;
-        }
-      }
-    }
-
-    for (let i = this.projectiles.length - 1; i >= 0; i--) {
-      const p = this.projectiles[i];
-      p.age += safeDt;
-      if (p.age > 6.0) {
-        this.projectiles.splice(i, 1);
-        continue;
-      }
-      if (p.kind !== 'bolt') p.vy -= 14 * safeDt;
-      const stepDist = Math.hypot(p.vx * safeDt, p.vy * safeDt, p.vz * safeDt);
-      const hit = stepDist > 0.001
-        ? ray(world, { x: p.x, y: p.y, z: p.z }, { x: p.vx / stepDist * safeDt, y: p.vy / stepDist * safeDt, z: p.vz / stepDist * safeDt }, stepDist + 0.1)
-        : null;
-      if (hit && isSolid(hit.block)) {
-        if (p.kind === 'flare') {
-          options?.onFlareLand?.(hit.prev);
-        }
-        this.projectiles.splice(i, 1);
-        continue;
-      }
-      p.x += p.vx * safeDt;
-      p.y += p.vy * safeDt;
-      p.z += p.vz * safeDt;
-    }
-
-    return pickedUp;
-  }
-
-  buildGeometry() {
-    if (!this.drops.length && !this.projectiles.length) {
-      return { positions: new Float32Array(0), colors: new Float32Array(0) };
-    }
-    const pos = [], col = [];
-    for (const d of this.drops) {
-      const ang = this.clock * 2.2 + d.id;
-      const bob = Math.sin(this.clock * 3.5 + d.id) * 0.055;
-      const cy = d.y + 0.16 + bob;
-      const rgb = dropColor(d.id);
-      if (d.id >= 1000) {
-        pushRotatedBox(pos, col, d.x, cy, d.z, 0.15, 0.15, 0.045, ang, rgb);
-      } else {
-        pushRotatedBox(pos, col, d.x, cy, d.z, 0.14, 0.14, 0.14, ang, rgb);
-      }
-    }
-    for (const p of this.projectiles) {
-      const h = p.kind === 'flare' ? 0.14 : 0.09;
-      const rgb = p.kind === 'flare' ? [1.0, 0.88, 0.42] : p.kind === 'bolt' ? [0.42, 0.95, 0.92] : [0.88, 0.82, 0.68];
-      pos.push(
-        p.x - h, p.y, p.z,
-        p.x + h, p.y, p.z,
-        p.x, p.y + h * 2, p.z,
-      );
-      for (let v = 0; v < 3; v++) col.push(rgb[0], rgb[1], rgb[2]);
-    }
-    return { positions: new Float32Array(pos), colors: new Float32Array(col) };
-  }
+  hits.sort((a, b) => a.dist - b.dist);
+  return hits;
 }
 
-return { MAX_DROPS, MAX_PROJECTILES, EntitySystem };
+function tryDodgeRoll(state, keys) {
+  if (!state || state.dead || state.mode === 'spectator' || (state.sleeping || 0) > 0) return false;
+  if ((state.dodgeCooldown || 0) > 0) return false;
+
+  const yaw = state.player?.yaw || 0;
+  let fwd = 0;
+  let strafe = 0;
+  if (keys?.has?.('KeyW')) fwd += 1;
+  if (keys?.has?.('KeyS')) fwd -= 1;
+  if (keys?.has?.('KeyD')) strafe += 1;
+  if (keys?.has?.('KeyA')) strafe -= 1;
+  if (fwd === 0 && strafe === 0) fwd = 1;
+
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  let dx = fx * fwd + rx * strafe;
+  let dz = fz * fwd + rz * strafe;
+  const len = Math.hypot(dx, dz) || 1;
+  dx /= len;
+  dz /= len;
+
+  state.dodgeIframes = 0.28;
+  state.dodgeCooldown = 1.1;
+  state.dodgeDir = { x: dx, z: dz };
+  if (state.player) {
+    state.player.vx = dx * 9.5;
+    state.player.vz = dz * 9.5;
+  }
+  return true;
+}
+
+function stepDodge(state, dt) {
+  if (!state || dt <= 0) {
+    return { dodging: (state?.dodgeIframes || 0) > 0, invulnerable: (state?.dodgeIframes || 0) > 0 };
+  }
+  state.dodgeIframes = Math.max(0, (state.dodgeIframes || 0) - dt);
+  state.dodgeCooldown = Math.max(0, (state.dodgeCooldown || 0) - dt);
+  return {
+    dodging: state.dodgeIframes > 0,
+    invulnerable: state.dodgeIframes > 0,
+    dir: state.dodgeDir || { x: 0, z: -1 },
+  };
+}
+
+function applyIncomingDamage(state, rawDmg, sourcePos = null, reason = 'mob', armorStats = null, opts = null) {
+  if (!state || state.mode !== 'survival' || state.dead || rawDmg <= 0) {
+    return { damage: 0, applied: 0, blocked: false, reflected: false, dodged: false, event: null, events: [], dead: false };
+  }
+  if (state.worldDifficulty === 'peaceful') {
+    return { damage: 0, applied: 0, blocked: false, reflected: false, dodged: false, event: null, events: [], dead: false };
+  }
+  if ((state.dodgeIframes || 0) > 0) {
+    return { damage: 0, applied: 0, blocked: false, reflected: false, dodged: true, event: null, events: [], dead: false };
+  }
+
+  let dmg = rawDmg;
+  if (state.worldDifficulty === 'hardcore') {
+    dmg *= 1.5;
+  }
+
+  let blocked = false;
+  let reflected = false;
+  const heldSlot = state.heldItem || (Array.isArray(state.inventory) ? state.inventory[(state.selected || 1) - 1] : null);
+  const hasShield = heldSlot?.id === 1085;
+  const isBlocking = Boolean(state.shieldBlocking || (state.shieldUntil || 0) > (opts?.nowSec ?? 0));
+
+  if (hasShield && isBlocking) {
+    let frontal = true;
+    if (sourcePos && state.player?.pos) {
+      const yaw = state.player.yaw || 0;
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      const sx = sourcePos.x - state.player.pos.x;
+      const sz = sourcePos.z - state.player.pos.z;
+      const sLen = Math.hypot(sx, sz);
+      if (sLen > 1e-4) {
+        frontal = ((sx / sLen) * fx + (sz / sLen) * fz) >= 0.15;
+      }
+    }
+    if (frontal) {
+      dmg *= 0.30; // 星紋圓盾減免 70% 正面傷害
+      blocked = true;
+      if (opts?.isProjectile) reflected = true;
+    }
+  }
+
+  const def = Math.max(0, Number(armorStats?.defense) || 0);
+  dmg *= Math.max(0.22, 1 - def * 0.032);
+  const finalDmg = Math.max(1, Math.round(dmg));
+
+  state.health = Math.max(0, (state.health ?? 20) - finalDmg);
+  state.lastDamageAgo = 0;
+  state.regenAcc = 0;
+
+  const px = state.player?.pos?.x ?? 0;
+  const py = (state.player?.pos?.y ?? 65) + 1.5;
+  const pz = state.player?.pos?.z ?? 0;
+  const evt = {
+    x: px,
+    y: py,
+    z: pz,
+    amount: finalDmg,
+    crit: false,
+    blocked,
+    reason,
+    color: blocked ? [0.45, 0.88, 1.0] : [1.0, 0.30, 0.26],
+  };
+
+  return {
+    damage: finalDmg,
+    applied: finalDmg,
+    blocked,
+    reflected,
+    dodged: false,
+    event: evt,
+    events: [evt],
+    dead: state.health === 0,
+  };
+}
+
+return { WORLD_DIFFICULTIES, computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, stepDodge, applyIncomingDamage };
 })();
 
 // ---- glider.js ----
-const __m18 = (() => {
+const __m21 = (() => {
 const { B } = __s0;
 const { isSolid } = __s1;
 const { ray } = __m4;
@@ -9528,7 +11497,7 @@ return { GliderGrappleController };
 })();
 
 // ---- resonance.js ----
-const __m19 = (() => {
+const __m22 = (() => {
 const { B, HEIGHT, SIZE } = __s0;
 const { isSolid } = __s1;
 // 原創共鳴晶能無線光束網路：風車/太陽/地熱採能、16 格點對點無線光束、邏輯稜鏡（OR/AND/NOT/PULSE）防迴圈求解與執行機械（純邏輯，不碰 DOM）。
@@ -9745,7 +11714,7 @@ return { ResonanceNetwork };
 })();
 
 // ---- audio.js ----
-const __m20 = (() => {
+const __m23 = (() => {
 const { B } = __s0;
 // WebAudio 程序化音效與環境音合成（不需外部音檔；無 AudioContext 時安全降級）。
 
@@ -9972,6 +11941,29 @@ class AudioEngine {
     this.emitTone(58, 0.9, 0.22, 'sine', 34);
   }
 
+  playHit(crit = false) {
+    this.emitNoise(crit ? 1400 : 880, 1.4, 0.09, crit ? 0.42 : 0.30, 320);
+    this.emitTone(crit ? 520 : 280, 0.11, crit ? 0.30 : 0.20, 'triangle', crit ? 220 : 120);
+  }
+
+  playBlock() {
+    this.emitTone(620, 0.12, 0.28, 'sine', 440);
+    this.emitNoise(1800, 2.0, 0.07, 0.26, 900);
+  }
+
+  playDodge() {
+    this.emitNoise(720, 0.8, 0.14, 0.24, 1280);
+  }
+
+  playHurt() {
+    this.emitTone(185, 0.14, 0.28, 'sawtooth', 92);
+    this.emitNoise(540, 1.0, 0.10, 0.28, 260);
+  }
+
+  playWhistle() {
+    this.emitTone(1320, 0.18, 0.22, 'sine', 1680);
+  }
+
   updateAmbient(dt, playing, daylight, weather = 'clear', biome = 'plains', activeDim = 'overworld') {
     if (!this.ctx || !this.windGain) return;
     const t = this.ctx.currentTime;
@@ -10046,7 +12038,7 @@ return { materialOf, AudioEngine };
 })();
 
 // ---- music.js ----
-const __m21 = (() => {
+const __m24 = (() => {
 
 // 程序化適應配樂引擎（純 WebAudio 五聲音階古箏/鋼琴＋Pad＋洞窟迴音，無外部音檔；Node 環境安全空轉）。
 const PENTA_HZ = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
@@ -10213,7 +12205,7 @@ return { MusicEngine };
 })();
 
 // ---- shaders.js ----
-const __m22 = (() => {
+const __m25 = (() => {
 const { ATLAS_COLS, ATLAS_ROWS } = __s10;
 // WebGL 2 分級原創著色器建構器（Low / Medium / High / Ultra＋Sky Dome＋Shadow Map＋Bloom/God Rays Post；純字串模組，不碰 DOM）。
 
@@ -10698,10 +12690,10 @@ return { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, 
 })();
 
 // ---- renderer.js ----
-const __m23 = (() => {
+const __m26 = (() => {
 const { SIZE, HEIGHT, SEA } = __s0;
 const { buildAtlases } = __m2;
-const { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } = __m22;
+const { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } = __m25;
 // WebGL 2 分級原創光影渲染器：Low/Medium/High/Ultra、大氣 Sky Dome＋雙月極光、風格化水體、1024×1024 PCF 陰影、Bloom＋God Rays＋ACES。
 
 
@@ -11892,7 +13884,7 @@ return { SKY, highlight, skyState, Renderer };
 })();
 
 // ---- minimap.js ----
-const __m24 = (() => {
+const __m27 = (() => {
 const { SIZE, HEIGHT, SEA, B, chunkCoord, key, index } = __s0;
 const { BLOCKS, blockTile } = __s1;
 const { DEFAULT_TILES_RGB } = __m1;
@@ -12196,7 +14188,7 @@ return { blockMapColor, Minimap };
 })();
 
 // ---- wildlife.js ----
-const __m25 = (() => {
+const __m28 = (() => {
 const { B, SEA, HEIGHT } = __s0;
 const { blockOf, blockTile } = __s1;
 const { DEFAULT_TILES_RGB } = __m1;
@@ -12951,7 +14943,7 @@ return { BIRD_MIN_Y, BIRD_MAX_Y, blockParticleColor, ParticleSystem, WildlifeMan
 })();
 
 // ---- icons.js ----
-const __m26 = (() => {
+const __m29 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockOf, blockTile, blockShape } = __s1;
 const { itemOf, describeEntry } = __m3;
@@ -13530,18 +15522,18 @@ return { createIconFactory, createTooltipController };
 })();
 
 // ---- hud.js ----
-const __m27 = (() => {
+const __m30 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockTile } = __s1;
 const { biomeAt } = __s5;
 const { DIMENSION_IDS, getDimension } = __s6;
-const { createIconFactory, createTooltipController } = __m26;
+const { createIconFactory, createTooltipController } = __m29;
 const { ITEM_LIST, AFFIXES, itemOf, entryMaxStack } = __m3;
 const { addItem, countItem, MAX_STACK, canStackMerge, applyDragDistribute } = __m6;
-const { getCommandSuggestions } = __m10;
-const { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } = __m13;
-const { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } = __m14;
-const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m9;
+const { getCommandSuggestions } = __m13;
+const { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } = __m16;
+const { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } = __m17;
+const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m12;
 const { MAX_WAYPOINTS, WAYPOINT_COLORS, addWaypoint, removeWaypoint, waypointBearing } = __m7;
 // HUD、熱鍵列、背包、3×3 自由合成與配方書、五大工藝站視窗、生理條與地標管理（DOM 層）。
 
@@ -13772,12 +15764,22 @@ function createHud(state, settings, callbacks) {
     return ensureKilnEntity(state.world.blockEntities, state.world.activeDim, st.x, st.y, st.z);
   }
 
+  function activeStationSaddlebag() {
+    const st = state.activeStation;
+    if (st?.kind !== 'saddlebag') return null;
+    const mob = callbacks.getMobById?.(st.mobId);
+    if (!mob) return null;
+    if (!Array.isArray(mob.saddlebag)) mob.saddlebag = Array(18).fill(null);
+    return mob.saddlebag;
+  }
+
   function getSlotRef(group, idx) {
     if (group === 'inv') return state.inventory[Number(idx)] ?? null;
     if (group === 'craft') return state.craftGrid[Number(idx)] ?? null;
     if (group === 'equip') return state.equipment[idx] ?? null;
     if (group === 'altar') return state.altarItem ?? null;
     if (group === 'chest') return activeStationChest()?.slots?.[Number(idx)] ?? null;
+    if (group === 'saddlebag') return activeStationSaddlebag()?.[Number(idx)] ?? null;
     if (group === 'kiln') {
       const k = activeStationKiln();
       return Number(idx) === 0 ? (k?.input ?? null) : (k?.fuel ?? null);
@@ -13798,6 +15800,9 @@ function createHud(state, settings, callbacks) {
         ch.slots[Number(idx)] = val;
         state.world.blockEntities.set(dim, st.x, st.y, st.z, ch);
       }
+    } else if (group === 'saddlebag') {
+      const bag = activeStationSaddlebag();
+      if (bag) bag[Number(idx)] = val;
     } else if (group === 'kiln') {
       const k = activeStationKiln();
       if (k) {
@@ -13810,7 +15815,7 @@ function createHud(state, settings, callbacks) {
 
   function canAcceptSlot(group, idx, item) {
     if (!item) return false;
-    if (group === 'inv' || group === 'craft' || group === 'chest') return true;
+    if (group === 'inv' || group === 'craft' || group === 'chest' || group === 'saddlebag') return true;
     if (group === 'kiln') return Number(idx) === 0 ? Boolean(SMELT_MAP[item.id]) : Boolean(FUEL_BURN[item.id]);
     if (group === 'equip') {
       const it = itemOf(item.id);
@@ -14189,6 +16194,37 @@ function createHud(state, settings, callbacks) {
         grid.append(btn);
       }
       box.append(grid);
+    } else if (st.kind === 'saddlebag') {
+      const bag = activeStationSaddlebag();
+      if (bag) {
+        const head = document.createElement('div');
+        head.className = 'inv-head';
+        const h = document.createElement('div');
+        h.className = 'inv-sep';
+        h.textContent = tr('saddlebagTitle');
+        const sortBtn = document.createElement('button');
+        sortBtn.className = 'mini';
+        sortBtn.textContent = tr('chestSortBtn');
+        sortBtn.onclick = () => {
+          sortChestSlots(bag);
+          renderInvModal();
+        };
+        head.append(h, sortBtn);
+        box.append(head);
+        const grid = document.createElement('div');
+        grid.className = 'saddlebag-grid';
+        for (let i = 0; i < bag.length; i++) {
+          const s = bag[i];
+          const btn = document.createElement('button');
+          btn.className = 'inv-slot';
+          btn.dataset.slotGroup = 'saddlebag';
+          btn.dataset.slotIdx = String(i);
+          slotEls.set(`saddlebag:${i}`, btn);
+          if (s) decorateSlot(btn, s, 22);
+          grid.append(btn);
+        }
+        box.append(grid);
+      }
     } else if (st.kind === 'sign') {
       const h = document.createElement('div');
       h.className = 'inv-sep';
@@ -14259,6 +16295,12 @@ function createHud(state, settings, callbacks) {
         state.world.blockEntities.set(dim, st.x, st.y, st.z, chest);
         return true;
       }
+      show(tr('invFull'));
+      return false;
+    }
+    if (st?.kind === 'saddlebag') {
+      const bag = activeStationSaddlebag();
+      if (bag && quickTransferSlot(state.inventory, i, bag)) return true;
       show(tr('invFull'));
       return false;
     }
@@ -14446,7 +16488,9 @@ function createHud(state, settings, callbacks) {
       return;
     }
 
-    $('invTitle').textContent = state.activeStation?.kind === 'artisan' ? bName(B.ArtisanBench) : tr('invTitle');
+    $('invTitle').textContent = state.activeStation?.kind === 'artisan'
+      ? bName(B.ArtisanBench)
+      : (state.activeStation?.kind === 'saddlebag' ? tr('saddlebagTitle') : tr('invTitle'));
 
     const workspace = document.createElement('div');
     workspace.className = 'inv-workspace';
@@ -14956,7 +17000,7 @@ function createHud(state, settings, callbacks) {
     const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-slot-group][data-slot-idx]');
     if (!hit) return;
     const group = hit.dataset.slotGroup;
-    if (group !== 'inv' && group !== 'craft' && group !== 'chest' && group !== 'kiln') return;
+    if (group !== 'inv' && group !== 'craft' && group !== 'chest' && group !== 'saddlebag' && group !== 'kiln') return;
     const idx = Number(hit.dataset.slotIdx);
     const key = `${group}:${idx}`;
     if (activeDrag.visitedSet.has(key)) return;
@@ -15344,15 +17388,15 @@ return { createHud };
 })();
 
 // ---- menu.js ----
-const __m28 = (() => {
+const __m31 = (() => {
 const { DEFAULT_HOTBAR } = __s1;
 const { isValidEntryId } = __m3;
 const { seedOf, generateRandomSeed } = __s2;
 const { GAME_MODES } = __m8;
 const { saveSettings } = __m5;
-const { serialize, deserialize, summaryOf } = __m11;
+const { serialize, deserialize, summaryOf } = __m14;
 const { createInventory, normalizeInventory, normalizeSlot } = __m6;
-const { t } = __m9;
+const { t } = __m12;
 const { normalizeWaypoints } = __m7;
 // 主選單、世界清單存讀（經 storage.js）、匯入匯出與設定 UI 綁定。
 
@@ -15438,6 +17482,7 @@ function createMenu(state, settings, storage, callbacks) {
 
   function writeCurrentWorld() {
     if (!state.started || !state.currentWorldId) return false;
+    callbacks.flushChunkEntities?.();
     const now = Date.now();
     const data = {
       id: state.currentWorldId,
@@ -15446,6 +17491,7 @@ function createMenu(state, settings, storage, callbacks) {
       seed: state.world.seed,
       activeDim: state.world.activeDim,
       mode: state.mode,
+      worldDifficulty: state.worldDifficulty || settings.worldDifficulty || 'normal',
       gen: 4,
       created: state.worldCreated || now,
       updated: now,
@@ -15538,6 +17584,8 @@ function createMenu(state, settings, storage, callbacks) {
 
     modeSelect.value = state.mode;
     modeSelect.disabled = false;
+    const wdSel = $('worldDifficulty');
+    if (wdSel) wdSel.value = state.worldDifficulty || settings.worldDifficulty || 'normal';
     seed.value = data.seedText || String(data.seed);
     worldname.value = data.name;
     seed.disabled = true;
@@ -15695,6 +17743,17 @@ function createMenu(state, settings, storage, callbacks) {
       }
     };
 
+    const wdSel = $('worldDifficulty');
+    if (wdSel) {
+      wdSel.onchange = () => {
+        const v = wdSel.value === 'peaceful' || wdSel.value === 'hardcore' ? wdSel.value : 'normal';
+        settings.worldDifficulty = v;
+        state.worldDifficulty = v;
+        if (v === 'peaceful') callbacks.clearHostiles?.();
+        saveSettings(settings);
+      };
+    }
+
     $('importWorld').onclick = () => $('importFile').click();
     $('importFile').onchange = async (e) => {
       const file = e.target.files?.[0];
@@ -15730,6 +17789,13 @@ function createMenu(state, settings, storage, callbacks) {
         if (!seed.value.trim()) seed.value = generateRandomSeed();
         if (state.world.seed !== seedOf(seed.value)) callbacks.resetWorld(seed.value);
         state.mode = GAME_MODES.includes(modeSelect.value) ? modeSelect.value : 'creative';
+        const wdSel = $('worldDifficulty');
+        if (wdSel) {
+          const dv = wdSel.value === 'peaceful' || wdSel.value === 'hardcore' ? wdSel.value : 'normal';
+          state.worldDifficulty = dv;
+          settings.worldDifficulty = dv;
+          saveSettings(settings);
+        }
         if (state.mode === 'spectator') state.player.flying = true;
         const idx = storage.readIndex();
         state.currentWorldId = `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -15810,6 +17876,8 @@ function createMenu(state, settings, storage, callbacks) {
     $('volume').value = String(Math.round(settings.volume * 100));
     $('volOut').textContent = `${Math.round(settings.volume * 100)}%`;
     $('language').value = settings.language;
+    const wdSel = $('worldDifficulty');
+    if (wdSel) wdSel.value = state.worldDifficulty || settings.worldDifficulty || 'normal';
     $('survivalDifficulty').value = settings.survivalDifficulty;
     $('showAllRecipes').checked = settings.showAllRecipes;
     $('looseCaveCeiling').checked = settings.looseCaveCeiling;
@@ -15981,7 +18049,7 @@ return { createMenu };
 })();
 
 // ---- touch.js ----
-const __m29 = (() => {
+const __m32 = (() => {
 
 // 觸控虛擬搖桿、觸控視角與行動裝置按鈕（需要 DOM）。
 function initTouch(handlers) {
@@ -16096,12 +18164,12 @@ return { initTouch };
 })();
 
 // ---- input.js ----
-const __m30 = (() => {
+const __m33 = (() => {
 const { blockOf } = __s1;
 const { ray } = __m4;
 const { saveSettings } = __m5;
-const { t, localizedBlockName } = __m9;
-const { initTouch } = __m29;
+const { t, localizedBlockName } = __m12;
+const { initTouch } = __m32;
 // 輸入系統：鍵盤、滑鼠、指標鎖定、觸控橋接與視窗焦點事件。
 
 
@@ -16129,6 +18197,7 @@ function createInput(canvas, state, settings, callbacks) {
     breakStart() {
       if (!state.playing || state.mode === 'spectator') return;
       callbacks.unlockAudio();
+      if (callbacks.attackMelee?.()) return;
       if (state.mode === 'creative') {
         state.hit = ray(state.world, state.player.eye(), state.player.direction());
         if (state.hit) callbacks.breakBlock(state.hit);
@@ -16358,10 +18427,17 @@ function createInput(canvas, state, settings, callbacks) {
         callbacks.openWpDialog();
         return;
       }
-      if (e.code === 'KeyF' && state.mode === 'creative') {
-        state.player.flying = !state.player.flying;
-        state.player.vy = 0;
-        callbacks.show(tr(state.player.flying ? 'flyOn' : 'flyOff'));
+      if (e.code === 'KeyR' && state.mode !== 'spectator') {
+        callbacks.onDodgeRoll?.();
+        return;
+      }
+      if (e.code === 'KeyF') {
+        if (state.mountedMobId && callbacks.onDismount?.()) return;
+        if (state.mode === 'creative') {
+          state.player.flying = !state.player.flying;
+          state.player.vy = 0;
+          callbacks.show(tr(state.player.flying ? 'flyOn' : 'flyOff'));
+        }
       }
       if (/^Digit[1-9]$/.test(e.code)) callbacks.choose(Number(e.code.slice(-1)));
     });
@@ -16394,6 +18470,7 @@ function createInput(canvas, state, settings, callbacks) {
       if (state.mode === 'spectator') return;
       if (e.button === 0 || e.button === 1 || e.button === 2) e.preventDefault();
       if (e.button === 0) {
+        if (callbacks.attackMelee?.()) return;
         if (state.mode === 'creative') {
           state.hit = ray(state.world, state.player.eye(), state.player.direction());
           if (state.hit) callbacks.breakBlock(state.hit);
@@ -16432,7 +18509,7 @@ return { createInput };
 })();
 
 // ---- workerPool.js ----
-const __m31 = (() => {
+const __m34 = (() => {
 const { key, chunkCoord } = __s0;
 const { computeChunkLight } = __s9;
 const { meshChunk } = __s10;
@@ -16694,7 +18771,7 @@ return { createWorkerPool };
 })();
 
 // ---- actions.js ----
-const __m32 = (() => {
+const __m35 = (() => {
 const { HEIGHT, B, chunkCoord } = __s0;
 const { blockOf, blockShape } = __s1;
 const { elevation, findSpawn } = __s5;
@@ -16704,13 +18781,15 @@ const { World } = __s8;
 const { updateLightAround } = __s9;
 const { Player, BODY, CROUCH_BODY, collides, overlaps, ray } = __m4;
 const { GAME_MODES } = __m8;
-const { itemOf, isBlockId, canHarvest, damageTool } = __m3;
+const { itemOf, isBlockId, canHarvest, damageTool, getArmorStats } = __m3;
+const { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } = __m20;
 const { addItem, removeItem, consumeItems } = __m6;
-const { unlockRecipesForItem } = __m13;
-const { computeAstrolabeClue } = __m14;
+const { unlockRecipesForItem } = __m16;
+const { computeAstrolabeClue } = __m17;
 const { WAYPOINT_COLORS, addWaypoint, normalizeWaypoints } = __m7;
-const { t, localizedBlockName } = __m9;
+const { t, localizedBlockName } = __m12;
 // 玩家互動動作、世界重置、多維度切換、存檔套用與重生控制（從 game.js 抽出）。
+
 
 
 
@@ -16730,7 +18809,7 @@ const { t, localizedBlockName } = __m9;
 const $ = (id) => document.getElementById(id);
 
 function createActions(state, settings, systems, callbacks) {
-  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, glider, resonance, hud, workerPool } = systems;
+  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, glider, resonance, hud, workerPool } = systems;
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -16772,14 +18851,95 @@ function createActions(state, settings, systems, callbacks) {
     callbacks.autosave?.(false);
   }
 
-  function applyDamage(amount, reason) {
+  function applyDamage(amount, reason, sourcePos = null, opts = null) {
     if (state.mode !== 'survival' || state.dead || amount <= 0) return;
+    if (sourcePos || opts?.combat) {
+      const res = applyIncomingDamage(
+        state,
+        amount,
+        sourcePos,
+        reason,
+        getArmorStats(state.equipment),
+        { ...opts, nowSec: performance.now() / 1000 },
+      );
+      if (res.dodged) return;
+      if (res.blocked) {
+        audio.playBlock?.();
+        hud.show(tr('shieldBlocked'));
+      }
+      if (res.event) mobSystem?.spawnDamageEvent?.(res.event);
+      if (res.damage > 0) {
+        cancelSleep();
+        audio.playHurt?.();
+        hud.renderVitals();
+      }
+      if (res.dead) triggerDeath(reason);
+      return;
+    }
     cancelSleep();
-    state.health = Math.max(0, state.health - amount);
+    const mult = (state.worldDifficulty === 'hardcore' && reason !== 'kill' && reason !== '/kill command') ? 1.5 : 1;
+    const dmg = Math.max(1, Math.round(amount * mult));
+    state.health = Math.max(0, state.health - dmg);
     state.lastDamageAgo = 0;
     state.regenAcc = 0;
+    audio.playHurt?.();
     hud.renderVitals();
     if (state.health === 0) triggerDeath(reason);
+  }
+
+  function flushChunkEntities() {
+    if (!mobSystem || !state.world) return;
+    for (const c of state.world.chunks.values()) {
+      mobSystem.saveChunkEntities(state.world, state.world.activeDim, c.cx, c.cz);
+    }
+  }
+
+  function clearHostiles() {
+    mobSystem?.clearHostiles?.();
+  }
+
+  function dodgeRoll() {
+    if (tryDodgeRoll(state, state.keys)) {
+      audio.playDodge?.();
+      return true;
+    }
+    return false;
+  }
+
+  function dismountMob() {
+    if (!state.mountedMobId) return false;
+    state.mountedMobId = null;
+    hud.show(tr('dismountNotice'));
+    return true;
+  }
+
+  function attackMelee() {
+    if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0 || !mobSystem) return false;
+    const activeMobs = mobSystem.mobs.filter(m => !m.dead && (!m.dim || m.dim === state.world.activeDim));
+    const hits = sweepMeleeTargets(state.player, activeMobs, 3.4, 0.45);
+    if (hits.length === 0) return false;
+
+    const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+    const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
+    const weaponSlot = slot || (heldId >= 1000 ? { id: heldId } : null);
+    const heldBlock = heldId > 0 && heldId < 1000 ? heldId : null;
+    const isCrit = !state.player.onGround && state.player.vy < -0.5;
+
+    for (const { mob, knockback } of hits) {
+      const dmgInfo = computeWeaponHit({ voxelLight: mob.light || 0 }, mob, weaponSlot, isCrit, heldBlock);
+      const res = mobSystem.damageMob(mob, dmgInfo, knockback);
+      if (res.killed) {
+        for (const [dropId, qty] of res.drops) {
+          entities.spawnDrop(dropId, qty, mob.x, mob.y + 0.5, mob.z);
+        }
+      }
+    }
+    audio.playHit?.();
+    if (state.mode === 'survival' && slot) {
+      state.inventory[state.selected - 1] = damageTool(slot, 1);
+      hud.renderHotbar();
+    }
+    return true;
   }
 
   function onWorldBlockChanged(wx, wy, wz, bVal) {
@@ -16905,7 +19065,9 @@ function createActions(state, settings, systems, callbacks) {
       flash.classList.add('on');
       setTimeout(() => { flash.classList.remove('on'); setTimeout(() => { flash.hidden = true; }, 450); }, 220);
     }
+    flushChunkEntities();
     for (const k of state.world.chunks.keys()) renderer.remove(k);
+    state.mountedMobId = null;
     state.world.setDimension(dest);
     if (!workerPool.count) {
       for (const k of state.world.chunks.keys()) state.world.dirty.add(k);
@@ -16930,6 +19092,10 @@ function createActions(state, settings, systems, callbacks) {
     falling.clear();
     fluid.clear();
     entities.clear();
+    mobSystem?.clear?.();
+    for (const c of state.world.chunks.values()) {
+      mobSystem?.restoreForChunk?.(state.world, dest, c.cx, c.cz);
+    }
     glider.reset();
     resonance.clear();
     minimap.reset();
@@ -16950,17 +19116,71 @@ function createActions(state, settings, systems, callbacks) {
     const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
     const heldItem = heldId >= 1000 ? itemOf(heldId) : null;
 
-    if (heldItem && (heldItem.key === 'FlareOrb' || heldItem.key === 'ResonanceStaff' || heldItem.key === 'RecurveBow')) {
-      const kind = heldItem.key === 'FlareOrb' ? 'flare' : heldItem.key === 'ResonanceStaff' ? 'bolt' : 'arrow';
+    if (heldItem && heldItem.key === 'AnimalWhistle') {
+      const n = mobSystem?.recallTamed?.(state.player.pos, 48, state.world.activeDim) ?? 0;
+      audio.playWhistle?.();
+      hud.show(tr('petRecalled', { count: n }));
+      return true;
+    }
+
+    if (heldItem && (heldItem.key === 'FlareOrb' || heldItem.key === 'ResonanceStaff' || heldItem.key === 'RecurveBow' || heldItem.key === 'FrostCrystalOrb')) {
+      const kind = heldItem.key === 'FlareOrb' ? 'flare'
+        : heldItem.key === 'ResonanceStaff' ? 'bolt'
+        : heldItem.key === 'FrostCrystalOrb' ? 'frost_orb'
+        : 'arrow';
       if (state.mode === 'creative' || kind !== 'arrow' || consumeItems(state.inventory, [[1046, 1]])) {
         entities.spawnProjectile(kind, state.player.eye(), state.player.direction(), kind === 'bolt' ? 28 : 20);
-        if (state.mode === 'survival' && kind === 'flare') {
+        if (state.mode === 'survival' && (kind === 'flare' || kind === 'frost_orb')) {
           removeItem(state.inventory, state.selected - 1, 1);
           hud.renderHotbar();
         }
         audio.playPlace(B.GlowCrystal);
         return true;
       }
+    }
+
+    const targetMob = mobSystem?.pickTargetMob?.(state.player.eye(), state.player.direction(), 4.2);
+    if (targetMob && !targetMob.dead && !targetMob.hostile) {
+      if (heldId === 1083 && targetMob.type === 'camel') {
+        if (mobSystem.equipSaddlebag(targetMob)) {
+          if (state.mode === 'survival') {
+            removeItem(state.inventory, state.selected - 1, 1);
+            hud.renderHotbar();
+          }
+          audio.playPlace(B.Chest);
+          hud.openInventory({ kind: 'saddlebag', mobId: targetMob.id });
+          return true;
+        }
+      }
+      if (heldId > 0 && mobSystem.feedMob(targetMob, heldId)) {
+        if (state.mode === 'survival') {
+          removeItem(state.inventory, state.selected - 1, 1);
+          hud.renderHotbar();
+        }
+        audio.playSplash();
+        hud.show(targetMob.tamed ? tr('petTamed', { name: targetMob.type }) : tr('petFed', { name: targetMob.type }));
+        return true;
+      }
+      if (targetMob.tamed) {
+        if (state.player.crouching && targetMob.type === 'camel' && targetMob.saddlebag) {
+          hud.openInventory({ kind: 'saddlebag', mobId: targetMob.id });
+          return true;
+        }
+        if (targetMob.type === 'camel' || targetMob.type === 'skywing' || targetMob.type === 'magma_strider') {
+          state.mountedMobId = targetMob.id;
+          state.player.pos.x = targetMob.x;
+          state.player.pos.z = targetMob.z;
+          state.player.pos.y = targetMob.y + 0.85;
+          hud.show(tr('mountedNotice', { name: targetMob.type }));
+          return true;
+        }
+      }
+    }
+
+    if (heldItem && heldItem.key === 'HorizonShield') {
+      state.shieldUntil = performance.now() / 1000 + 0.65;
+      audio.playBlock?.();
+      return true;
     }
 
     if (heldItem && (heldItem.key === 'AetherGateKey' || heldItem.key === 'PyroGateKey' || heldItem.key === 'AstralGateKey')) {
@@ -17180,11 +19400,17 @@ function createActions(state, settings, systems, callbacks) {
     state.dayCount = 0;
     state.nightVisionUntil = 0;
     state.featherFallUntil = 0;
+    state.dodgeIframes = 0;
+    state.dodgeCooldown = 0;
+    state.shieldUntil = 0;
+    state.mountedMobId = null;
+    state.worldDifficulty = settings.worldDifficulty || 'normal';
     particles.clear();
     wildlife.reset();
     falling.clear();
     fluid.clear();
     entities.clear();
+    mobSystem?.clear?.();
     glider.reset();
     resonance.clear();
     weather.reset(state.world.seed, state.worldTime, 0);
@@ -17215,6 +19441,11 @@ function createActions(state, settings, systems, callbacks) {
     state.hunger = data.hunger ?? 20;
     state.temperature = data.temperature ?? 50;
     state.survivalDifficulty = data.survivalDifficulty === 'full' ? 'full' : settings.survivalDifficulty;
+    state.worldDifficulty = data.worldDifficulty || settings.worldDifficulty || 'normal';
+    state.dodgeIframes = 0;
+    state.dodgeCooldown = 0;
+    state.shieldUntil = 0;
+    state.mountedMobId = null;
     state.discoveredRecipes = new Set(Array.isArray(data.discoveredRecipes) ? data.discoveredRecipes : []);
     state.oxygen = 10;
     state.lastDamageAgo = 99;
@@ -17230,6 +19461,10 @@ function createActions(state, settings, systems, callbacks) {
     falling.clear();
     fluid.clear();
     entities.clear();
+    mobSystem?.clear?.();
+    for (const c of state.world.chunks.values()) {
+      mobSystem?.restoreForChunk?.(state.world, state.world.activeDim, c.cx, c.cz);
+    }
     glider.reset();
     resonance.clear();
     weather.reset(state.world.seed, state.worldTime, state.dayCount);
@@ -17259,6 +19494,10 @@ function createActions(state, settings, systems, callbacks) {
     state.regenAcc = 0;
     state.wasInWater = false;
     state.dead = false;
+    state.dodgeIframes = 0;
+    state.dodgeCooldown = 0;
+    state.shieldUntil = 0;
+    state.mountedMobId = null;
     cancelSleep();
     state.modalMode = null;
     particles.clear();
@@ -17266,6 +19505,7 @@ function createActions(state, settings, systems, callbacks) {
     falling.clear();
     fluid.clear();
     entities.clear();
+    mobSystem?.clear?.();
     glider.reset();
     resonance.clear();
     weather.reset(state.world.seed, state.worldTime);
@@ -17295,6 +19535,11 @@ function createActions(state, settings, systems, callbacks) {
     onWorldBlockChanged,
     breakBlock,
     placeBlock,
+    attackMelee,
+    dodgeRoll,
+    dismountMob,
+    flushChunkEntities,
+    clearHostiles,
     travelToDimension,
     resetWorld,
     applyLoadedWorld,
@@ -17306,7 +19551,7 @@ return { createActions };
 })();
 
 // ---- game.js ----
-const __m33 = (() => {
+const __m36 = (() => {
 const { HEIGHT, SEA, B, key, chunkCoord } = __s0;
 const { blockOf } = __s1;
 const { biomeAt } = __s5;
@@ -17318,29 +19563,31 @@ const { resolvePack, validateCustomPack, exportPackTemplate, loadCustomPack, CUS
 const { ray, fallDamage, stepPhysiology, blockCollisionBox } = __m4;
 const { generateRandomSeed } = __s2;
 const { loadSettings, saveSettings } = __m5;
-const { executeCommand } = __m10;
-const { createWorldStorage } = __m12;
+const { executeCommand } = __m13;
+const { createWorldStorage } = __m15;
 const { miningSpeed, computeArmorStats } = __m3;
-const { CRAFTING_RECIPES } = __m13;
-const { stepKilns } = __m14;
-const { FallingBlockSystem } = __m15;
-const { FluidSystem } = __m16;
-const { EntitySystem } = __m17;
-const { GliderGrappleController } = __m18;
-const { ResonanceNetwork } = __m19;
-const { AudioEngine } = __m20;
-const { MusicEngine } = __m21;
-const { skyState } = __m23;
-const { t } = __m9;
-const { Minimap } = __m24;
-const { ParticleSystem, WildlifeManager } = __m25;
+const { CRAFTING_RECIPES } = __m16;
+const { stepKilns } = __m17;
+const { FallingBlockSystem } = __m18;
+const { FluidSystem } = __m19;
+const { EntitySystem, MobSystem } = __m11;
+const { stepDodge, computeWeaponHit } = __m20;
+const { GliderGrappleController } = __m21;
+const { ResonanceNetwork } = __m22;
+const { AudioEngine } = __m23;
+const { MusicEngine } = __m24;
+const { skyState } = __m26;
+const { t } = __m12;
+const { Minimap } = __m27;
+const { ParticleSystem, WildlifeManager } = __m28;
 const { createGameState } = __m8;
-const { createHud } = __m27;
-const { createMenu } = __m28;
-const { createInput } = __m30;
-const { createWorkerPool } = __m31;
-const { createActions } = __m32;
+const { createHud } = __m30;
+const { createMenu } = __m31;
+const { createInput } = __m33;
+const { createWorkerPool } = __m34;
+const { createActions } = __m35;
 // 遊戲主迴圈與各模組協調器（串接 state / hud / menu / input / workerPool / actions / renderer）。
+
 
 
 
@@ -17407,6 +19654,7 @@ function start(factory) {
   const falling = new FallingBlockSystem();
   const fluid = new FluidSystem();
   const entities = new EntitySystem();
+  const mobSystem = new MobSystem();
   const glider = new GliderGrappleController();
   const resonance = new ResonanceNetwork();
   let resonanceAcc = 0;
@@ -17466,6 +19714,7 @@ function start(factory) {
     autosave(n) {
       return menu?.autosave(n) ?? false;
     },
+    getMobById: (id) => mobSystem.getMobById(id),
     travelToDimension(dimId, tx = null, tz = null) {
       return actions.travelToDimension(dimId, tx, tz);
     },
@@ -17482,9 +19731,12 @@ function start(factory) {
         weather,
         saveSettings,
         hud,
+        mobSystem,
         setGameMode: actions.setGameMode,
         travelToDimension: actions.travelToDimension,
         triggerDeath: actions.triggerDeath,
+        clearHostiles: actions.clearHostiles,
+        summonEntity: (type, pos) => mobSystem.spawnMob(type, pos, { dim: state.world.activeDim }),
         updateTargets: workerPool.updateTargets,
         resetMinimap: () => minimap.reset(),
         renderHotbar: () => hud.renderHotbar(),
@@ -17509,6 +19761,7 @@ function start(factory) {
     falling,
     fluid,
     entities,
+    mobSystem,
     glider,
     resonance,
     hud,
@@ -17578,6 +19831,8 @@ function start(factory) {
     syncModeUI: hud.syncModeUI,
     renderWpModal: hud.renderWpModal,
     setGameMode: actions.setGameMode,
+    flushChunkEntities: actions.flushChunkEntities,
+    clearHostiles: actions.clearHostiles,
     enterPlay(fp) { input.enterPlay(fp); },
     resetWorld: actions.resetWorld,
     applyLoadedWorld: actions.applyLoadedWorld,
@@ -17597,6 +19852,9 @@ function start(factory) {
     unlockAudio() { audio.unlock(); },
     breakBlock: actions.breakBlock,
     placeBlock: actions.placeBlock,
+    attackMelee: actions.attackMelee,
+    onDodgeRoll: actions.dodgeRoll,
+    onDismount: actions.dismountMob,
     resetMining: hud.resetMining,
     show: hud.show,
     openInventory: hud.openInventory,
@@ -17735,6 +19993,10 @@ function start(factory) {
     Object.defineProperty(window, 'horizonDebug', { value: debugApi, configurable: false });
   }
 
+  let restoredMobDimKey = '';
+  const restoredMobChunks = new Set();
+  let mobChunkSyncAcc = 0;
+
   function frame(now) {
     const raw = (now - state.last) / 1000;
     state.last = now;
@@ -17742,6 +20004,27 @@ function start(factory) {
     if (state.playing && !state.dead) {
       state.worldTime = (state.worldTime + dt / 1200) % 1;
       const nowSec = now / 1000;
+      const mobDimKey = `${state.world.seed}:${state.world.activeDim}`;
+      if (mobDimKey !== restoredMobDimKey) {
+        restoredMobDimKey = mobDimKey;
+        restoredMobChunks.clear();
+      }
+      mobChunkSyncAcc += dt;
+      if (mobChunkSyncAcc >= 0.35) {
+        mobChunkSyncAcc = 0;
+        for (const [ck, ch] of state.world.chunks) {
+          if (!restoredMobChunks.has(ck)) {
+            restoredMobChunks.add(ck);
+            mobSystem.restoreForChunk(state.world, state.world.activeDim, ch.cx, ch.cz);
+          }
+        }
+      }
+      stepDodge(state, dt);
+      let mountedMob = state.mountedMobId ? mobSystem.getMobById(state.mountedMobId) : null;
+      if (state.mountedMobId && (!mountedMob || mountedMob.dead || (mountedMob.dim && mountedMob.dim !== state.world.activeDim))) {
+        state.mountedMobId = null;
+        mountedMob = null;
+      }
       const pxBefore = state.player.pos.x, pzBefore = state.player.pos.z;
       const pushVec = fluid.flowVectorAt(state.world, state.player.pos.x, state.player.pos.y + 0.5, state.player.pos.z);
       const frameArmor = state.mode === 'survival' ? computeArmorStats(state.equipment) : null;
@@ -17770,6 +20053,18 @@ function start(factory) {
           }
           state.acc -= 1 / 120;
         }
+        if (mountedMob) {
+          if (mountedMob.type === 'skywing' && state.keys.has('Space')) {
+            state.player.vy = Math.min(5.2, state.player.vy + 22 * dt);
+          } else if (mountedMob.type === 'magma_strider') {
+            const belowB = state.world.get(Math.floor(state.player.pos.x), Math.floor(state.player.pos.y - 0.15), Math.floor(state.player.pos.z));
+            if (belowB === B.Lava) {
+              state.player.pos.y = Math.floor(state.player.pos.y - 0.15) + 1.02;
+              state.player.vy = Math.max(0, state.player.vy);
+              state.player.grounded = true;
+            }
+          }
+        }
       }
 
       if (state.mode === 'survival' && frameArmor?.passiveAcc?.has('frost_walker') && !state.player.flying) {
@@ -17793,7 +20088,7 @@ function start(factory) {
       }
 
       const haz = fluid.fluidHazardAt(state.world, state.player.pos);
-      if (haz.inLava && state.mode === 'survival') {
+      if (haz.inLava && state.mode === 'survival' && mountedMob?.type !== 'magma_strider') {
         state.burnAcc = (state.burnAcc || 0) + dt;
         if (state.burnAcc >= 0.6) { state.burnAcc -= 0.6; actions.applyDamage(2, tr('lavaDeath')); }
       } else if (haz.inHotSpring) {
@@ -17851,8 +20146,65 @@ function start(factory) {
         onFlareLand: (posAir) => {
           if (state.world.set(posAir.x, posAir.y, posAir.z, B.Torch)) actions.onWorldBlockChanged(posAir.x, posAir.y, posAir.z, B.Torch);
         },
+        onProjectileStep: (p) => {
+          if (p.kind === 'mob_bolt') {
+            if (state.mode === 'survival' && !state.dead && Math.hypot(p.x - state.player.pos.x, p.y - (state.player.pos.y + 0.9), p.z - state.player.pos.z) < 0.85) {
+              actions.applyDamage(p.damage || 3, tr('mobDeath', { type: p.mobType || 'mob' }), { x: p.x, y: p.y, z: p.z }, { isProjectile: true, combat: true });
+              return true;
+            }
+            return false;
+          }
+          if (p.kind !== 'arrow' && p.kind !== 'bolt' && p.kind !== 'frost_orb') return false;
+          for (const m of mobSystem.mobs) {
+            if (!m || m.dead || (m.dim && m.dim !== state.world.activeDim)) continue;
+            const hitR = 0.75 * (m.scale || 1) + 0.35;
+            if (Math.hypot(p.x - m.x, p.y - (m.y + m.height * 0.5), p.z - m.z) <= hitR) {
+              const wSlot = {
+                id: p.kind === 'arrow' ? 1046 : p.kind === 'frost_orb' ? 1086 : 1072,
+                damage: p.kind === 'bolt' ? 9 : p.kind === 'frost_orb' ? 4 : 6,
+                isProjectile: p.kind === 'arrow',
+              };
+              const dmgInfo = computeWeaponHit({ projectileKind: p.kind, voxelLight: m.light || 0 }, m, wSlot, false, null);
+              const res = mobSystem.damageMob(m, dmgInfo, { x: p.vx * 0.2, z: p.vz * 0.2 });
+              if (res.killed) {
+                for (const [dropId, qty] of res.drops) entities.spawnDrop(dropId, qty, m.x, m.y + 0.5, m.z);
+              }
+              audio.playHit?.();
+              return true;
+            }
+          }
+          return false;
+        },
       });
       if (picked.length > 0) hud.renderHotbar();
+
+      mobSystem.step(state.world, dt, {
+        pos: state.player.pos,
+        yaw: state.player.yaw,
+        mode: state.mode,
+        worldTime: state.worldTime,
+        worldDifficulty: state.worldDifficulty,
+        mountedMobId: state.mountedMobId,
+      }, {
+        onMobAttack: (mob) => {
+          if (mob.attackType === 'ranged') {
+            const dx = state.player.pos.x - mob.x;
+            const dy = (state.player.pos.y + 1.0) - (mob.y + mob.height * 0.7);
+            const dz = state.player.pos.z - mob.z;
+            const dist = Math.hypot(dx, dy, dz) || 1;
+            if (dist > 2.6) {
+              entities.spawnProjectile('mob_bolt', { x: mob.x, y: mob.y + mob.height * 0.7, z: mob.z }, { x: dx / dist, y: dy / dist, z: dz / dist }, 18);
+              const prj = entities.projectiles[entities.projectiles.length - 1];
+              if (prj) {
+                prj.damage = mob.damage || 3;
+                prj.mobType = mob.type;
+              }
+              return;
+            }
+          }
+          actions.applyDamage(mob.damage || 3, tr('mobDeath', { type: mob.type }), { x: mob.x, y: mob.y, z: mob.z }, { combat: true });
+        },
+      });
 
       resonanceAcc += dt;
       if (resonanceAcc >= 0.25) {
@@ -18009,9 +20361,10 @@ function start(factory) {
     });
     const fGeom = falling.buildGeometry();
     const eGeom = entities.buildGeometry();
+    const mGeom = mobSystem.buildGeometry(state.world.activeDim);
     const gGeom = glider.buildGeometry(state.player.pos);
     const rGeom = resonance.buildGeometry(now / 1000);
-    const parts = [wildGeom, wGeom, fGeom, eGeom, gGeom, rGeom].filter(g => g && g.positions.length > 0);
+    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, gGeom, rGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);
@@ -18103,9 +20456,9 @@ return { start };
 })();
 
 // ---- main.js ----
-const __m34 = (() => {
-const { start } = __m33;
-const { Renderer } = __m23;
+const __m37 = (() => {
+const { start } = __m36;
+const { Renderer } = __m26;
 
 
 

@@ -12,6 +12,7 @@ function makeBucket() {
     edits: new Map(),
     metaEdits: new Map(),
     dirty: new Set(),
+    chunkEntities: new Map(),
   };
 }
 
@@ -44,6 +45,23 @@ export class World {
 
   get dirty() {
     return this.getDimensionBucket(this.activeDim).dirty;
+  }
+
+  get chunkEntities() {
+    return this.getDimensionBucket(this.activeDim).chunkEntities;
+  }
+
+  exportChunkEntities() {
+    const out = {};
+    for (const [dimId, bucket] of this.dimensions) {
+      if (!bucket?.chunkEntities) continue;
+      for (const [ck, list] of bucket.chunkEntities) {
+        if (Array.isArray(list) && list.length > 0) {
+          out[`${dimId}:${ck}`] = list.slice(0, 8);
+        }
+      }
+    }
+    return out;
   }
 
   getDimensionBucket(dim = this.activeDim) {
@@ -104,6 +122,16 @@ export class World {
     }
     if (data.blockEntities) {
       w.blockEntities = BlockEntityStore.fromJSON(data.blockEntities);
+    }
+    if (data.chunkEntities && typeof data.chunkEntities === 'object') {
+      for (const [fullKey, list] of Object.entries(data.chunkEntities)) {
+        if (!Array.isArray(list) || list.length === 0) continue;
+        const colon = fullKey.indexOf(':');
+        if (colon <= 0) continue;
+        const dimId = fullKey.slice(0, colon);
+        const ck = fullKey.slice(colon + 1);
+        w.getDimensionBucket(dimId).chunkEntities.set(ck, list.slice(0, 8));
+      }
     }
     w.editCount = total;
     return w;

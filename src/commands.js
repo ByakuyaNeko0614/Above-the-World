@@ -8,6 +8,7 @@ import { WEATHERS } from './weather.js';
 import { findNearestStructure } from './structures.js';
 import { sampleColumn } from './worldgen.js';
 import { GAME_MODES } from './state.js';
+import { ANIMAL_TYPES, HOSTILE_TYPES } from './entities.js';
 import { t, localizedBlockName } from './i18n.js';
 
 const TIME_PRESETS = Object.freeze({
@@ -153,8 +154,8 @@ export function getCommandSuggestions(prefix, context = null) {
       ...BLOCKS.filter(b => b.id > 0 && b.placeable).map(b => b.key),
       ...ITEM_LIST.map(it => it.key),
     ];
-  } else if (cmd === 'summon' && argIdx === 0 && Array.isArray(context?.summonTypes)) {
-    pool = context.summonTypes;
+  } else if (cmd === 'summon' && argIdx === 0) {
+    pool = Array.isArray(context?.summonTypes) ? context.summonTypes : [...ANIMAL_TYPES, ...HOSTILE_TYPES];
   }
 
   return pool.filter(item => !curArg || String(item).toLowerCase().startsWith(curArg)).slice(0, 24);
@@ -323,6 +324,7 @@ export function executeCommand(raw, ctx = {}) {
     } else {
       if (settings) settings.worldDifficulty = val;
       if (state) state.worldDifficulty = val;
+      if (val === 'peaceful') ctx.mobSystem?.clearHostiles?.();
     }
     ctx.saveSettings?.(settings);
     (ctx.syncModeUI ?? ctx.hud?.syncModeUI)?.();
@@ -420,17 +422,25 @@ export function executeCommand(raw, ctx = {}) {
   }
 
   if (cmd === 'summon') {
-    const type = args[0];
+    const type = String(args[0] ?? '').toLowerCase();
     if (!type) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('summon').usage }));
+    const px = state?.player?.pos?.x ?? 0;
+    const py = state?.player?.pos?.y ?? 70;
+    const pz = state?.player?.pos?.z ?? 0;
+    const sx = args[1] !== undefined ? resolveCoord(args[1], px) : px + 2;
+    const sy = args[2] !== undefined ? resolveCoord(args[2], py) : py;
+    const sz = args[3] !== undefined ? resolveCoord(args[3], pz) : pz + 2;
+    if (!Number.isFinite(sx) || !Number.isFinite(sy) || !Number.isFinite(sz)) {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('summon').usage }));
+    }
     if (typeof ctx.summonEntity === 'function') {
-      const px = state?.player?.pos?.x ?? 0;
-      const py = state?.player?.pos?.y ?? 70;
-      const pz = state?.player?.pos?.z ?? 0;
-      const sx = args[1] !== undefined ? resolveCoord(args[1], px) : px + 2;
-      const sy = args[2] !== undefined ? resolveCoord(args[2], py) : py;
-      const sz = args[3] !== undefined ? resolveCoord(args[3], pz) : pz + 2;
       const res = ctx.summonEntity(type, { x: sx, y: sy, z: sz });
       return res?.ok ? ok(res.message || type) : fail(res?.message || tr('cmdSummonUnavailable'));
+    }
+    if (typeof ctx.mobSystem?.spawnMob === 'function') {
+      const m = ctx.mobSystem.spawnMob(type, { x: sx, y: sy, z: sz }, { dim: world?.activeDim || 'overworld' });
+      if (!m) return fail(tr('summonUnknown', { type }));
+      return ok(tr('summonOk', { type: m.type, x: sx.toFixed(1), y: sy.toFixed(1), z: sz.toFixed(1) }));
     }
     return fail(tr('cmdSummonUnavailable'));
   }

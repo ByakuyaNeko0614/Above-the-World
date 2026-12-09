@@ -25,6 +25,7 @@ export function createInput(canvas, state, settings, callbacks) {
     breakStart() {
       if (!state.playing || state.mode === 'spectator') return;
       callbacks.unlockAudio();
+      if (callbacks.attackMelee?.()) return;
       if (state.mode === 'creative') {
         state.hit = ray(state.world, state.player.eye(), state.player.direction());
         if (state.hit) callbacks.breakBlock(state.hit);
@@ -254,10 +255,17 @@ export function createInput(canvas, state, settings, callbacks) {
         callbacks.openWpDialog();
         return;
       }
-      if (e.code === 'KeyF' && state.mode === 'creative') {
-        state.player.flying = !state.player.flying;
-        state.player.vy = 0;
-        callbacks.show(tr(state.player.flying ? 'flyOn' : 'flyOff'));
+      if (e.code === 'KeyR' && state.mode !== 'spectator') {
+        callbacks.onDodgeRoll?.();
+        return;
+      }
+      if (e.code === 'KeyF') {
+        if (state.mountedMobId && callbacks.onDismount?.()) return;
+        if (state.mode === 'creative') {
+          state.player.flying = !state.player.flying;
+          state.player.vy = 0;
+          callbacks.show(tr(state.player.flying ? 'flyOn' : 'flyOff'));
+        }
       }
       if (/^Digit[1-9]$/.test(e.code)) callbacks.choose(Number(e.code.slice(-1)));
     });
@@ -290,6 +298,7 @@ export function createInput(canvas, state, settings, callbacks) {
       if (state.mode === 'spectator') return;
       if (e.button === 0 || e.button === 1 || e.button === 2) e.preventDefault();
       if (e.button === 0) {
+        if (callbacks.attackMelee?.()) return;
         if (state.mode === 'creative') {
           state.hit = ray(state.world, state.player.eye(), state.player.direction());
           if (state.hit) callbacks.breakBlock(state.hit);

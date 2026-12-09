@@ -13,6 +13,7 @@ import {
   computeArmorStats,
 } from '../src/items.js';
 import { createInventory, addItem, countItem, canStackMerge, applyDragDistribute } from '../src/inventory.js';
+import { SMELT_MAP } from '../src/stations.js';
 import {
   RECIPE_CATEGORIES,
   CRAFTING_RECIPES,
@@ -211,5 +212,35 @@ test('R1.2 canStackMerge 與 applyDragDistribute 拖曳分配（平分／單顆�
   assert.equal(singleOut[2]?.count, 3);
   assert.equal(singleOut[3], null, '第 4 格時游標已耗盡不應再放置');
   assert.equal(singleRem, 0);
+});
+
+test('Phase 19.3–19.4 新增道具 1081..1086（鹿肉、烤鹿肉、鞍袋、馴獸哨笛、星紋圓盾、冷凍晶彈）與配方／冶煉', () => {
+  const expected = {
+    1081: 'Venison',
+    1082: 'CookedVenison',
+    1083: 'Saddlebag',
+    1084: 'AnimalWhistle',
+    1085: 'HorizonShield',
+    1086: 'FrostCrystalOrb',
+  };
+  for (const [idStr, key] of Object.entries(expected)) {
+    const id = Number(idStr);
+    const it = itemOf(id);
+    assert.ok(it, `缺少道具 ${id} (${key})`);
+    assert.equal(it.key, key);
+  }
+  assert.equal(itemOf(1081).food, 3);
+  assert.equal(itemOf(1082).food, 8);
+  assert.equal(itemOf(1085).cat, 'weapon');
+  assert.equal(itemOf(1086).maxStack, 16);
+
+  // Kiln smelt Venison (1081) -> CookedVenison (1082)
+  assert.equal(SMELT_MAP[1081]?.out, 1082);
+
+  // Crafting recipes exist for 1083..1086
+  for (const outId of [1083, 1084, 1085, 1086]) {
+    const rec = CRAFTING_RECIPES.find(r => r.out[0] === outId);
+    assert.ok(rec, `CRAFTING_RECIPES 缺少產出道具 ${outId} 的配方`);
+  }
 });
 

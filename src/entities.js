@@ -1,10 +1,14 @@
-// 3D 物理掉落物（堆疊合併／漂浮／磁吸拾取）與拋射物系統（弓箭／投擲照明晶球／共鳴彈；純邏輯，不碰 DOM）。
-import { B } from './constants.js';
+// 3D 物理掉落物、拋射物與 Phase 19 生物系統（12 動物／11 敵怪／馴服騎乘／鞍袋／批次幾何；純邏輯，不碰 DOM；絕不 import bosses.js）。
+import { B, SIZE, HEIGHT, chunkCoord } from './constants.js';
 import { blockTile, isSolid } from './blocks.js';
 import { DEFAULT_TILES_RGB } from './pack.js';
 import { addItem } from './inventory.js';
 import { entryMaxStack, itemOf } from './items.js';
 import { ray } from './physics.js';
+import { unpackSky, unpackR, unpackG, unpackB } from './lighting.js';
+import { sampleAnimationPose, appendRigGeometry } from './models.js';
+import { stepMobAI } from './ai.js';
+import { biomeAt } from './worldgen.js';
 
 function hexToRgb(hex) {
   if (typeof hex !== 'string' || hex[0] !== '#') return null;
@@ -199,6 +203,10 @@ export class EntitySystem {
       const hit = stepDist > 0.001
         ? ray(world, { x: p.x, y: p.y, z: p.z }, { x: p.vx / stepDist * safeDt, y: p.vy / stepDist * safeDt, z: p.vz / stepDist * safeDt }, stepDist + 0.1)
         : null;
+      if (options?.onProjectileStep?.(p, safeDt)) {
+        this.projectiles.splice(i, 1);
+        continue;
+      }
       if (hit && isSolid(hit.block)) {
         if (p.kind === 'flare') {
           options?.onFlareLand?.(hit.prev);
@@ -231,8 +239,14 @@ export class EntitySystem {
       }
     }
     for (const p of this.projectiles) {
-      const h = p.kind === 'flare' ? 0.14 : 0.09;
-      const rgb = p.kind === 'flare' ? [1.0, 0.88, 0.42] : p.kind === 'bolt' ? [0.42, 0.95, 0.92] : [0.88, 0.82, 0.68];
+      const h = p.kind === 'flare' ? 0.14 : p.kind === 'frost_orb' ? 0.13 : 0.09;
+      const rgb = p.kind === 'flare'
+        ? [1.0, 0.88, 0.42]
+        : p.kind === 'frost_orb'
+          ? [0.62, 0.95, 1.0]
+          : p.kind === 'bolt'
+            ? [0.42, 0.95, 0.92]
+            : [0.88, 0.82, 0.68];
       pos.push(
         p.x - h, p.y, p.z,
         p.x + h, p.y, p.z,
@@ -240,6 +254,680 @@ export class EntitySystem {
       );
       for (let v = 0; v < 3; v++) col.push(rgb[0], rgb[1], rgb[2]);
     }
+    return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+  }
+}
+
+export const MAX_PERSISTED_MOBS_PER_CHUNK = 8;
+
+export const MOB_DEFS = Object.freeze({
+  // ---- 12 類原創動物 ----
+  stag: Object.freeze({
+    id: 'stag', rigId: 'quadruped', hostile: false, dim: 'overworld',
+    biomes: ['plains', 'forest', 'birch_forest'],
+    hp: 14, speed: 3.2, scale: 1.0,
+    preferredFood: [B.WildFlower, B.Leaves],
+    drops: [[1081, 2], [1011, 1]],
+    palette: { body: [0.58, 0.40, 0.26], head: [0.64, 0.46, 0.30], limb: [0.46, 0.30, 0.20], accent: [0.86, 0.80, 0.66] },
+  }),
+  fox: Object.freeze({
+    id: 'fox', rigId: 'quadruped', hostile: false, dim: 'overworld',
+    biomes: ['taiga', 'cherry_grove'],
+    hp: 10, speed: 3.8, scale: 0.68,
+    preferredFood: [1014, 1081],
+    drops: [[1011, 1]],
+    palette: { body: [0.92, 0.94, 0.96], head: [0.95, 0.96, 0.98], limb: [0.76, 0.80, 0.85], accent: [0.88, 0.54, 0.32] },
+  }),
+  frog: Object.freeze({
+    id: 'frog', rigId: 'frog', hostile: false, dim: 'overworld',
+    biomes: ['jungle', 'swamp', 'luminescent_mycelia'],
+    hp: 8, speed: 2.6, scale: 0.72,
+    preferredFood: [B.WildFlower, 1010],
+    drops: [[1006, 1]],
+    palette: { body: [0.28, 0.72, 0.44], head: [0.36, 0.82, 0.52], limb: [0.22, 0.58, 0.36], eye: [0.64, 0.98, 0.88] },
+  }),
+  capybara: Object.freeze({
+    id: 'capybara', rigId: 'quadruped', hostile: false, dim: 'overworld',
+    biomes: ['swamp', 'crimson_bamboo'],
+    hp: 14, speed: 2.2, scale: 0.82,
+    preferredFood: [B.WildFlower, B.CrimsonLeaves],
+    drops: [[1011, 1]],
+    palette: { body: [0.54, 0.38, 0.25], head: [0.58, 0.42, 0.28], limb: [0.42, 0.29, 0.19], accent: [0.40, 0.28, 0.20] },
+  }),
+  camel: Object.freeze({
+    id: 'camel', rigId: 'quadruped', hostile: false, dim: 'overworld',
+    biomes: ['desert', 'savanna', 'badlands'],
+    hp: 24, speed: 4.8, scale: 1.18,
+    tameable: true, rideable: true, saddlebagSize: 18,
+    preferredFood: [B.Cactus, 1010],
+    drops: [[1011, 2]],
+    palette: { body: [0.78, 0.64, 0.42], head: [0.82, 0.68, 0.46], limb: [0.68, 0.54, 0.34], accent: [0.48, 0.40, 0.32] },
+  }),
+  jellyfish: Object.freeze({
+    id: 'jellyfish', rigId: 'aquatic', hostile: false, dim: 'overworld',
+    biomes: ['ocean', 'deep_ocean', 'sunken_ruins'], aquatic: true,
+    hp: 8, speed: 1.6, scale: 0.78,
+    preferredFood: [1014],
+    drops: [[1006, 1]],
+    palette: { body: [0.48, 0.88, 0.96], head: [0.62, 0.95, 1.0], accent: [0.76, 0.58, 0.96] },
+  }),
+  whale: Object.freeze({
+    id: 'whale', rigId: 'aquatic', hostile: false, dim: 'overworld',
+    biomes: ['deep_ocean'], aquatic: true,
+    hp: 40, speed: 2.1, scale: 2.1,
+    preferredFood: [1014],
+    drops: [[1014, 4]],
+    palette: { body: [0.22, 0.36, 0.52], head: [0.26, 0.40, 0.56], accent: [0.74, 0.84, 0.92] },
+  }),
+  skywing: Object.freeze({
+    id: 'skywing', rigId: 'wing_quadruped', hostile: false, dim: 'aetheris',
+    biomes: ['wind_spires'],
+    hp: 24, speed: 6.2, scale: 1.12,
+    tameable: true, rideable: true, glideMount: true,
+    preferredFood: [B.SkyBlossom, 1013],
+    drops: [[1013, 1]],
+    palette: { body: [0.88, 0.95, 0.96], head: [0.94, 0.98, 1.0], limb: [0.72, 0.86, 0.90], accent: [0.54, 0.92, 0.88] },
+  }),
+  amber_beetle: Object.freeze({
+    id: 'amber_beetle', rigId: 'beetle', hostile: false, dim: 'overworld',
+    biomes: ['amber_canopy'],
+    hp: 12, speed: 2.4, scale: 0.85,
+    preferredFood: [B.AmberBlock, B.WildFlower],
+    drops: [[B.AmberBlock, 1]],
+    palette: { body: [0.84, 0.54, 0.18], head: [0.46, 0.28, 0.14], limb: [0.36, 0.22, 0.12] },
+  }),
+  cloud_manta: Object.freeze({
+    id: 'cloud_manta', rigId: 'avian', hostile: false, dim: 'aetheris',
+    biomes: ['wind_spires'], flying: true,
+    hp: 16, speed: 4.5, scale: 1.25,
+    preferredFood: [B.SkyBlossom],
+    drops: [[1010, 2]],
+    palette: { body: [0.78, 0.90, 0.96], head: [0.86, 0.95, 0.98], accent: [0.58, 0.88, 0.94], limb: [0.64, 0.78, 0.86] },
+  }),
+  magma_strider: Object.freeze({
+    id: 'magma_strider', rigId: 'beetle', hostile: false, dim: 'pyroclasm',
+    biomes: ['badlands'], lavaSafe: true,
+    hp: 24, speed: 4.6, scale: 1.15,
+    tameable: true, rideable: true,
+    preferredFood: [1002, B.GlowCrystal],
+    drops: [[1002, 2]],
+    palette: { body: [0.56, 0.24, 0.22], head: [0.86, 0.42, 0.20], limb: [0.32, 0.22, 0.24] },
+  }),
+  star_moth: Object.freeze({
+    id: 'star_moth', rigId: 'avian', hostile: false, dim: 'astral_rift',
+    biomes: ['luminescent_mycelia'], flying: true,
+    hp: 12, speed: 4.0, scale: 0.95,
+    preferredFood: [1013, B.GlowCrystal],
+    drops: [[1013, 1]],
+    palette: { body: [0.64, 0.52, 0.88], head: [0.82, 0.72, 0.98], accent: [0.56, 0.94, 0.92], limb: [0.48, 0.38, 0.72] },
+  }),
+
+  // ---- 11 類敵對怪物 ----
+  crystal_golem: Object.freeze({
+    id: 'crystal_golem', rigId: 'golem', hostile: true, dim: 'overworld',
+    darkSpawn: true, maxY: 42,
+    hp: 40, damage: 6, speed: 2.3, scale: 1.15, aggroRange: 14, attackRange: 2.4,
+    drops: [[1006, 2], [B.GlowCrystal, 1]],
+    palette: { body: [0.34, 0.40, 0.46], head: [0.40, 0.46, 0.52], limb: [0.28, 0.34, 0.40], accent: [0.46, 0.96, 0.88] },
+  }),
+  umbra_stalker: Object.freeze({
+    id: 'umbra_stalker', rigId: 'humanoid', hostile: true, dim: 'overworld',
+    darkSpawn: true,
+    hp: 24, damage: 5, speed: 3.8, scale: 1.0, aggroRange: 18, attackRange: 2.1,
+    drops: [[1013, 1]],
+    palette: { body: [0.14, 0.14, 0.22], head: [0.18, 0.16, 0.28], limb: [0.10, 0.10, 0.18] },
+  }),
+  dune_scarab: Object.freeze({
+    id: 'dune_scarab', rigId: 'beetle', hostile: true, dim: 'overworld',
+    biomes: ['desert', 'badlands', 'glass_salt_flats'],
+    hp: 18, damage: 4, speed: 3.5, scale: 0.9, aggroRange: 14, attackRange: 2.0,
+    drops: [[1011, 1]],
+    palette: { body: [0.76, 0.58, 0.30], head: [0.54, 0.36, 0.18], limb: [0.42, 0.28, 0.16] },
+  }),
+  abyssal_wisp: Object.freeze({
+    id: 'abyssal_wisp', rigId: 'aquatic', hostile: true, dim: 'overworld',
+    biomes: ['deep_ocean', 'sunken_ruins'], aquatic: true, attackType: 'ranged',
+    hp: 20, damage: 4, speed: 2.8, scale: 0.9, aggroRange: 16, kiteMin: 4.5, kiteMax: 10,
+    drops: [[1006, 1]],
+    palette: { body: [0.16, 0.42, 0.64], head: [0.24, 0.62, 0.82], accent: [0.54, 0.96, 0.92] },
+  }),
+  spore_stalker: Object.freeze({
+    id: 'spore_stalker', rigId: 'humanoid', hostile: true, dim: 'overworld',
+    biomes: ['luminescent_mycelia', 'swamp'], darkSpawn: true,
+    hp: 22, damage: 4, speed: 3.1, scale: 0.95, aggroRange: 15, attackRange: 2.1,
+    drops: [[B.StarShroomCap, 1]],
+    palette: { body: [0.36, 0.34, 0.58], head: [0.56, 0.42, 0.78], limb: [0.30, 0.28, 0.46] },
+  }),
+  gale_elemental: Object.freeze({
+    id: 'gale_elemental', rigId: 'avian', hostile: true, dim: 'aetheris',
+    flying: true, attackType: 'ranged',
+    hp: 24, damage: 5, speed: 4.4, scale: 1.05, aggroRange: 18, kiteMin: 5.0, kiteMax: 11,
+    drops: [[1013, 1]],
+    palette: { body: [0.64, 0.92, 0.94], head: [0.84, 0.98, 1.0], accent: [0.42, 0.86, 0.92], limb: [0.52, 0.82, 0.88] },
+  }),
+  aether_seraph: Object.freeze({
+    id: 'aether_seraph', rigId: 'weaver', hostile: true, dim: 'aetheris',
+    flying: true, attackType: 'ranged',
+    hp: 30, damage: 6, speed: 4.0, scale: 0.95, aggroRange: 20, kiteMin: 6.0, kiteMax: 12,
+    drops: [[1017, 1]],
+    palette: { body: [0.82, 0.88, 0.94], head: [0.96, 0.94, 0.82], limb: [0.66, 0.76, 0.88], accent: [0.92, 0.80, 0.42] },
+  }),
+  pyrite_sentinel: Object.freeze({
+    id: 'pyrite_sentinel', rigId: 'golem', hostile: true, dim: 'pyroclasm',
+    lavaSafe: true,
+    hp: 36, damage: 7, speed: 2.6, scale: 1.05, aggroRange: 16, attackRange: 2.4,
+    drops: [[1018, 1]],
+    palette: { body: [0.32, 0.24, 0.24], head: [0.44, 0.28, 0.24], limb: [0.24, 0.18, 0.20], accent: [0.96, 0.56, 0.20] },
+  }),
+  magma_hound: Object.freeze({
+    id: 'magma_hound', rigId: 'quadruped', hostile: true, dim: 'pyroclasm',
+    lavaSafe: true,
+    hp: 22, damage: 5, speed: 4.1, scale: 0.85, aggroRange: 18, attackRange: 2.0,
+    drops: [[1002, 2]],
+    palette: { body: [0.46, 0.18, 0.14], head: [0.68, 0.24, 0.14], limb: [0.32, 0.14, 0.14], accent: [0.98, 0.62, 0.18] },
+  }),
+  astral_shade: Object.freeze({
+    id: 'astral_shade', rigId: 'humanoid', hostile: true, dim: 'astral_rift',
+    darkSpawn: true,
+    hp: 28, damage: 6, speed: 3.9, scale: 1.02, aggroRange: 20, attackRange: 2.2,
+    drops: [[1013, 2]],
+    palette: { body: [0.24, 0.22, 0.44], head: [0.38, 0.34, 0.66], limb: [0.18, 0.16, 0.36] },
+  }),
+  void_leech: Object.freeze({
+    id: 'void_leech', rigId: 'beetle', hostile: true, dim: 'astral_rift',
+    flying: true, darkSpawn: true,
+    hp: 18, damage: 5, speed: 4.2, scale: 0.88, aggroRange: 18, attackRange: 1.9,
+    drops: [[1019, 1]],
+    palette: { body: [0.32, 0.20, 0.48], head: [0.46, 0.28, 0.68], limb: [0.22, 0.14, 0.34] },
+  }),
+});
+
+export const ANIMAL_TYPES = Object.freeze(Object.values(MOB_DEFS).filter(d => !d.hostile).map(d => d.id));
+export const HOSTILE_TYPES = Object.freeze(Object.values(MOB_DEFS).filter(d => d.hostile).map(d => d.id));
+
+function cloneBagSlots(slots) {
+  if (!Array.isArray(slots)) return null;
+  return Array.from({ length: 18 }, (_, i) => {
+    const s = slots[i];
+    return s && s.id && s.count > 0 ? { ...s, affixes: Array.isArray(s.affixes) ? [...s.affixes] : undefined } : null;
+  });
+}
+
+export function serializeChunkMobs(mobsList, max = MAX_PERSISTED_MOBS_PER_CHUNK) {
+  if (!Array.isArray(mobsList) || mobsList.length === 0) return [];
+  const priority = (m) => (m.tamed ? 3 : m.name ? 2 : !m.hostile ? 1 : 0);
+  const sorted = [...mobsList]
+    .filter(m => m && !m.dead && (m.hp ?? 1) > 0 && MOB_DEFS[m.type])
+    .sort((a, b) => priority(b) - priority(a));
+  return sorted.slice(0, max).map(m => ({
+    id: m.id,
+    type: m.type,
+    x: Number(m.x) || 0,
+    y: Number(m.y) || 0,
+    z: Number(m.z) || 0,
+    yaw: Number(m.yaw) || 0,
+    hp: Number(m.hp) || 10,
+    maxHp: Number(m.maxHp) || 10,
+    tamed: Boolean(m.tamed),
+    baby: Boolean(m.baby),
+    scale: Number(m.scale) || 1,
+    dim: m.dim || 'overworld',
+    name: m.name || '',
+    saddlebag: cloneBagSlots(m.saddlebag),
+  }));
+}
+
+export function restoreChunkMobs(mobSystem, records) {
+  if (!mobSystem || !Array.isArray(records)) return [];
+  const out = [];
+  for (const rec of records.slice(0, MAX_PERSISTED_MOBS_PER_CHUNK)) {
+    if (!rec || !MOB_DEFS[rec.type]) continue;
+    const m = mobSystem.spawnMob(rec.type, { x: rec.x, y: rec.y, z: rec.z }, {
+      yaw: rec.yaw,
+      hp: rec.hp,
+      tamed: rec.tamed,
+      baby: rec.baby,
+      scale: rec.scale,
+      dim: rec.dim,
+      name: rec.name,
+      saddlebag: rec.saddlebag,
+    });
+    if (m) out.push(m);
+  }
+  return out;
+}
+
+export class MobSystem {
+  mobs = [];
+  floatingEvents = [];
+  #nextId = 1;
+  clock = 0;
+  spawnAcc = 0;
+  maxActiveMobs = 24;
+
+  clear() {
+    this.mobs.length = 0;
+    this.floatingEvents.length = 0;
+  }
+
+  getMobById(id) {
+    return this.mobs.find(m => m.id === id) ?? null;
+  }
+
+  spawnMob(type, pos = { x: 0, y: 65, z: 0 }, opts = {}) {
+    const def = MOB_DEFS[type];
+    if (!def) return null;
+    const scale = opts.scale ?? (opts.baby ? 0.55 : def.scale);
+    const maxHp = def.hp;
+    const mob = {
+      id: this.#nextId++,
+      type: def.id,
+      rigId: def.rigId,
+      hostile: def.hostile && !opts.tamed,
+      dim: opts.dim || def.dim || 'overworld',
+      x: Number(pos.x) || 0,
+      y: Number(pos.y) || 65,
+      z: Number(pos.z) || 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      yaw: Number(opts.yaw) || 0,
+      hp: Math.min(maxHp, Math.max(1, Number(opts.hp ?? maxHp))),
+      maxHp,
+      damage: def.damage || 0,
+      speed: def.speed || 3.0,
+      scale,
+      height: (def.rigId === 'golem' ? 2.1 : def.rigId === 'frog' ? 0.6 : 1.4) * scale,
+      aquatic: Boolean(def.aquatic),
+      flying: Boolean(def.flying),
+      lavaSafe: Boolean(def.lavaSafe),
+      attackType: def.attackType || 'melee',
+      aggroRange: def.aggroRange || 16,
+      attackRange: def.attackRange || 2.2,
+      kiteMin: def.kiteMin || 5.0,
+      kiteMax: def.kiteMax || 10.5,
+      tamed: Boolean(opts.tamed),
+      baby: Boolean(opts.baby),
+      name: opts.name || '',
+      saddlebag: opts.saddlebag ? cloneBagSlots(opts.saddlebag) : (opts.tamed && def.saddlebagSize ? Array(def.saddlebagSize).fill(null) : null),
+      inLove: false,
+      breedCooldown: 0,
+      state: 'idle',
+      stateTimer: 0,
+      telegraphProgress: 0,
+      attackCooldown: 0,
+      hitFlash: 0,
+      animPhase: (this.#nextId * 0.7) % 6.28,
+      dead: false,
+      light: 0,
+    };
+    this.mobs.push(mob);
+    return mob;
+  }
+
+  canSpawnHostileAt(world, x, y, z, type, worldTime = 0.75, dim = 'overworld') {
+    const def = MOB_DEFS[type];
+    if (!def || !def.hostile) return false;
+    if (def.dim && def.dim !== dim) return false;
+    const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z);
+    if (by < 1 || by >= HEIGHT - 2) return false;
+    if (def.maxY !== undefined && by > def.maxY) return false;
+
+    if (def.aquatic) {
+      return world.get(bx, by, bz) === B.Water;
+    }
+    if (!def.flying) {
+      const below = world.get(bx, by - 1, bz);
+      if (!isSolid(below) && !(def.lavaSafe && below === B.Lava)) return false;
+      if (isSolid(world.get(bx, by, bz)) || isSolid(world.get(bx, by + 1, bz))) return false;
+    } else if (isSolid(world.get(bx, by, bz))) {
+      return false;
+    }
+
+    const packed = world.getLight(bx, by, bz);
+    const sky = unpackSky(packed);
+    const blkMax = Math.max(unpackR(packed), unpackG(packed), unpackB(packed));
+    const daylight = (dim === 'overworld' || dim === 'aetheris')
+      ? Math.max(0, Math.sin((((worldTime % 1) + 1) % 1) * Math.PI * 2))
+      : 0;
+    const effLight = Math.max(sky * daylight, blkMax);
+    if (def.darkSpawn && effLight >= 7) return false;
+    return true;
+  }
+
+  feedMob(mob, itemId) {
+    if (!mob || mob.dead) return false;
+    const def = MOB_DEFS[mob.type];
+    if (!def || !Array.isArray(def.preferredFood) || !def.preferredFood.includes(itemId)) return false;
+    this.spawnHeart(mob.x, mob.y + mob.height + 0.3, mob.z);
+
+    if (def.tameable && !mob.tamed) {
+      this.tameMob(mob);
+      return true;
+    }
+    if (mob.baby) {
+      mob.scale = Math.min(def.scale, mob.scale + 0.12);
+      if (mob.scale >= def.scale * 0.95) {
+        mob.baby = false;
+        mob.scale = def.scale;
+      }
+      return true;
+    }
+    if (mob.breedCooldown > 0) return true;
+    mob.inLove = true;
+    const mate = this.mobs.find(other =>
+      other !== mob &&
+      !other.dead &&
+      other.type === mob.type &&
+      !other.baby &&
+      other.inLove &&
+      Math.hypot(other.x - mob.x, other.z - mob.z) <= 6.5,
+    );
+    if (mate) {
+      mob.inLove = false;
+      mate.inLove = false;
+      mob.breedCooldown = 25;
+      mate.breedCooldown = 25;
+      return this.spawnMob(mob.type, {
+        x: (mob.x + mate.x) * 0.5,
+        y: Math.max(mob.y, mate.y),
+        z: (mob.z + mate.z) * 0.5,
+      }, { baby: true, scale: def.scale * 0.55, tamed: mob.tamed || mate.tamed, dim: mob.dim });
+    }
+    return true;
+  }
+
+  tameMob(mob) {
+    if (!mob) return false;
+    const def = MOB_DEFS[mob.type];
+    if (!def) return false;
+    mob.tamed = true;
+    mob.hostile = false;
+    if (def.saddlebagSize && !mob.saddlebag) {
+      mob.saddlebag = Array(def.saddlebagSize).fill(null);
+    }
+    this.spawnHeart(mob.x, mob.y + mob.height + 0.3, mob.z);
+    return true;
+  }
+
+  equipSaddlebag(mob) {
+    if (!mob || mob.dead) return false;
+    const def = MOB_DEFS[mob.type];
+    if (!def || (!def.saddlebagSize && mob.type !== 'camel')) return false;
+    if (!mob.saddlebag) mob.saddlebag = Array(def.saddlebagSize || 18).fill(null);
+    return true;
+  }
+
+  recallTamed(pos, radius = 48, dim = null) {
+    if (!pos) return 0;
+    let count = 0;
+    for (const m of this.mobs) {
+      if (!m || m.dead || !m.tamed) continue;
+      if (dim && m.dim !== dim) continue;
+      const d = Math.hypot(m.x - pos.x, m.z - pos.z);
+      if (d <= radius) {
+        const ang = count * 1.4;
+        m.x = pos.x + Math.cos(ang) * 2.0;
+        m.y = pos.y;
+        m.z = pos.z + Math.sin(ang) * 2.0;
+        m.vx = 0;
+        m.vz = 0;
+        count++;
+      }
+    }
+    return count;
+  }
+
+  recallTamedMobs(pos, dim, radius = 48) {
+    return this.recallTamed(pos, radius, dim);
+  }
+
+  clearHostiles() {
+    this.mobs = this.mobs.filter(m => !m.hostile);
+  }
+
+  clearHostilesNear(pos, radius = 16) {
+    if (!pos) return;
+    this.mobs = this.mobs.filter(m => !m.hostile || Math.hypot(m.x - pos.x, m.z - pos.z) > radius);
+  }
+
+  spawnHeart(x, y, z) {
+    this.floatingEvents.push({ x, y, z, vy: 0.9, age: 0, maxLife: 1.1, isHeart: true, color: [1.0, 0.36, 0.56] });
+  }
+
+  spawnDamageEvent(evt) {
+    if (!evt) return;
+    this.floatingEvents.push({
+      x: evt.x,
+      y: evt.y,
+      z: evt.z,
+      vy: 1.4,
+      age: 0,
+      maxLife: 0.75,
+      amount: evt.amount,
+      color: evt.color || [1.0, 0.35, 0.3],
+    });
+  }
+
+  damageMob(mob, dmgInfo, knockback = null) {
+    if (!mob || mob.dead) return { killed: false, drops: [] };
+    const dmg = typeof dmgInfo === 'number' ? dmgInfo : (dmgInfo?.damage ?? 0);
+    if (dmg <= 0) return { killed: false, drops: [] };
+    mob.hp = Math.max(0, mob.hp - dmg);
+    mob.hitFlash = 0.22;
+    if (dmgInfo?.stunDuration) mob.stunTimer = Math.max(mob.stunTimer || 0, dmgInfo.stunDuration);
+    if (!mob.hostile) mob.fleeTimer = 3.5;
+    if (knockback) {
+      mob.x += (knockback.x ?? knockback.kx ?? 0) * 0.14;
+      mob.z += (knockback.z ?? knockback.kz ?? 0) * 0.14;
+    }
+    this.spawnDamageEvent({
+      x: mob.x,
+      y: mob.y + mob.height + 0.35,
+      z: mob.z,
+      amount: dmg,
+      color: dmgInfo?.crit ? [1.0, 0.88, 0.28] : dmgInfo?.weakness ? [0.52, 0.98, 0.92] : [1.0, 0.96, 0.88],
+    });
+    if (mob.hp <= 0) {
+      mob.dead = true;
+      mob.state = 'dead';
+      const def = MOB_DEFS[mob.type];
+      return { killed: true, drops: def?.drops || [] };
+    }
+    return { killed: false, drops: [] };
+  }
+
+  pickTargetMob(origin, dir, maxDist = 4.2) {
+    if (!origin || !dir) return null;
+    const dl = Math.hypot(dir.x, dir.y, dir.z) || 1;
+    const fx = dir.x / dl, fy = dir.y / dl, fz = dir.z / dl;
+    let best = null, bestDist = maxDist;
+    for (const m of this.mobs) {
+      if (!m || m.dead) continue;
+      const mx = m.x - origin.x;
+      const my = (m.y + m.height * 0.5) - origin.y;
+      const mz = m.z - origin.z;
+      const d = Math.hypot(mx, my, mz);
+      if (d > bestDist || d < 0.1) continue;
+      const dot = (mx * fx + my * fy + mz * fz) / d;
+      if (dot > 0.80) {
+        best = m;
+        bestDist = d;
+      }
+    }
+    return best;
+  }
+
+  #tryAmbientSpawn(world, playerCtx) {
+    const dim = world.activeDim || 'overworld';
+    const px = playerCtx.pos.x, py = playerCtx.pos.y, pz = playerCtx.pos.z;
+    const ang = (this.clock * 7.13 + this.mobs.length * 2.3) % (Math.PI * 2);
+    const dist = 14 + ((this.clock * 19) % 14);
+    const sx = Math.floor(px + Math.cos(ang) * dist) + 0.5;
+    const sz = Math.floor(pz + Math.sin(ang) * dist) + 0.5;
+
+    let sy = -1;
+    for (let y = Math.min(HEIGHT - 4, Math.floor(py + 12)); y >= Math.max(2, Math.floor(py - 16)); y--) {
+      const b = world.get(Math.floor(sx), y, Math.floor(sz));
+      const a = world.get(Math.floor(sx), y + 1, Math.floor(sz));
+      if (isSolid(b) && !isSolid(a)) { sy = y + 1; break; }
+    }
+    if (sy < 2) return;
+
+    const bio = dim === 'overworld' ? biomeAt(Math.floor(sx), Math.floor(sz), world.seed) : MOB_DEFS[ANIMAL_TYPES[0]].biomes[0];
+    const diff = playerCtx.worldDifficulty || 'normal';
+    const allowHostile = diff !== 'peaceful';
+    const wantHostile = allowHostile && (this.mobs.filter(m => m.hostile).length < 6) && ((Math.floor(this.clock * 10) & 1) === 1);
+
+    if (wantHostile) {
+      const candidates = HOSTILE_TYPES.filter(t => {
+        const d = MOB_DEFS[t];
+        if (d.dim !== dim) return false;
+        if (d.biomes && !d.biomes.includes(bio)) return false;
+        return this.canSpawnHostileAt(world, sx, sy, sz, t, playerCtx.worldTime ?? 0.5, dim);
+      });
+      if (candidates.length > 0) {
+        const pick = candidates[Math.floor(this.clock * 13) % candidates.length];
+        this.spawnMob(pick, { x: sx, y: sy, z: sz }, { dim });
+        return;
+      }
+    }
+
+    if (this.mobs.filter(m => !m.hostile).length < 10) {
+      const animals = ANIMAL_TYPES.filter(t => {
+        const d = MOB_DEFS[t];
+        if (d.dim !== dim) return false;
+        if (dim === 'overworld' && d.biomes && !d.biomes.includes(bio)) return false;
+        return !d.aquatic;
+      });
+      if (animals.length > 0) {
+        const pick = animals[Math.floor(this.clock * 17) % animals.length];
+        this.spawnMob(pick, { x: sx, y: sy, z: sz }, { dim });
+      }
+    }
+  }
+
+  step(world, dt, playerCtx = null, options = null) {
+    const safeDt = Math.min(0.05, Math.max(0, Number(dt) || 0));
+    this.clock += safeDt;
+
+    for (let i = this.floatingEvents.length - 1; i >= 0; i--) {
+      const fe = this.floatingEvents[i];
+      fe.age += safeDt;
+      fe.y += fe.vy * safeDt;
+      if (fe.age >= fe.maxLife) this.floatingEvents.splice(i, 1);
+    }
+
+    const diff = playerCtx?.worldDifficulty || 'normal';
+    if (diff === 'peaceful') {
+      this.clearHostiles();
+    }
+
+    const activeDim = world?.activeDim || 'overworld';
+    const px = playerCtx?.pos?.x ?? 0;
+    const pz = playerCtx?.pos?.z ?? 0;
+
+    for (let i = this.mobs.length - 1; i >= 0; i--) {
+      const m = this.mobs[i];
+      if (!m || m.dead) {
+        this.mobs.splice(i, 1);
+        continue;
+      }
+      if (m.dim && m.dim !== activeDim) continue;
+      if (!m.tamed && playerCtx?.pos && Math.hypot(m.x - px, m.z - pz) > 76) {
+        this.mobs.splice(i, 1);
+        continue;
+      }
+      m.hitFlash = Math.max(0, (m.hitFlash || 0) - safeDt);
+      m.breedCooldown = Math.max(0, (m.breedCooldown || 0) - safeDt);
+      if (world) {
+        const p = world.getLight(Math.floor(m.x), Math.floor(m.y), Math.floor(m.z));
+        m.light = Math.max(unpackSky(p), unpackR(p), unpackG(p), unpackB(p));
+      }
+
+      if (playerCtx?.mountedMobId === m.id) {
+        m.x = playerCtx.pos.x;
+        m.y = Math.max(1, playerCtx.pos.y - 0.8);
+        m.z = playerCtx.pos.z;
+        m.yaw = playerCtx.yaw ?? m.yaw;
+        m.animPhase += safeDt * 6.5;
+        continue;
+      }
+
+      const aiRes = world ? stepMobAI(m, world, playerCtx, safeDt, this.mobs) : { state: m.state, didAttack: false };
+      m.animPhase += safeDt * (aiRes.state === 'pursue' || aiRes.state === 'flee' ? 7.5 : aiRes.state === 'wander' ? 4.5 : 2.0);
+      if (aiRes.didAttack && m.hostile && playerCtx?.mode === 'survival') {
+        options?.onMobAttack?.(m);
+      }
+    }
+
+    if (world && playerCtx?.pos && this.mobs.length < this.maxActiveMobs) {
+      this.spawnAcc += safeDt;
+      if (this.spawnAcc >= 2.5) {
+        this.spawnAcc = 0;
+        this.#tryAmbientSpawn(world, playerCtx);
+      }
+    }
+  }
+
+  saveChunkEntities(world, dim, cx, cz) {
+    if (!world?.chunkEntities) return;
+    const inChunk = this.mobs.filter(m =>
+      !m.dead && (m.dim || 'overworld') === dim && chunkCoord(m.x) === cx && chunkCoord(m.z) === cz,
+    );
+    const ck = `${cx},${cz}`;
+    const bucket = world.getDimensionBucket?.(dim);
+    if (!bucket?.chunkEntities) return;
+    if (inChunk.length === 0) bucket.chunkEntities.delete(ck);
+    else bucket.chunkEntities.set(ck, serializeChunkMobs(inChunk, MAX_PERSISTED_MOBS_PER_CHUNK));
+  }
+
+  restoreForChunk(world, dim, cx, cz) {
+    const bucket = world?.getDimensionBucket?.(dim);
+    const list = bucket?.chunkEntities?.get(`${cx},${cz}`);
+    if (!Array.isArray(list) || list.length === 0) return [];
+    const existingIds = new Set(this.mobs.map(m => `${m.type}:${Math.round(m.x * 4)}:${Math.round(m.z * 4)}`));
+    const filtered = list.filter(rec => !existingIds.has(`${rec.type}:${Math.round(rec.x * 4)}:${Math.round(rec.z * 4)}`));
+    return restoreChunkMobs(this, filtered);
+  }
+
+  buildGeometry(activeDim = 'overworld') {
+    const pos = [];
+    const col = [];
+    for (const m of this.mobs) {
+      if (!m || m.dead) continue;
+      if (m.dim && m.dim !== activeDim) continue;
+      const def = MOB_DEFS[m.type];
+      if (!def) continue;
+      const animState = m.state === 'pursue'
+        ? 'run'
+        : m.state === 'wander' || m.state === 'flee' || m.state === 'kite'
+          ? 'walk'
+          : m.state === 'attack' || m.state === 'telegraph'
+            ? 'attack'
+            : m.aquatic
+              ? 'swim'
+              : m.flying
+                ? 'glide'
+                : 'idle';
+      const pose = sampleAnimationPose(def.rigId, animState, m.animPhase, 0, 0);
+      const tint = m.hitFlash > 0
+        ? [1.0, 0.18, 0.18, 0.72]
+        : (m.state === 'telegraph' ? [1.0, 0.45, 0.18, 0.35 + (m.telegraphProgress || 0) * 0.45] : null);
+      appendRigGeometry(pos, col, def.rigId, pose, { x: m.x, y: m.y, z: m.z }, m.yaw, m.scale, def.palette, tint);
+    }
+
+    for (const fe of this.floatingEvents) {
+      const sz = fe.isHeart ? 0.10 : 0.08;
+      const c = fe.color || [1, 0.4, 0.4];
+      pos.push(
+        fe.x - sz, fe.y, fe.z,
+        fe.x + sz, fe.y, fe.z,
+        fe.x, fe.y + sz * 1.8, fe.z,
+      );
+      for (let v = 0; v < 3; v++) col.push(c[0], c[1], c[2]);
+    }
+
     return { positions: new Float32Array(pos), colors: new Float32Array(col) };
   }
 }

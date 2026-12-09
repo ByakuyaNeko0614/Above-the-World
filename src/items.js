@@ -101,6 +101,14 @@ export const ITEMS = Object.freeze({
   1078: Object.freeze({ id: 1078, key: 'AetherGateKey',   name: '風穹星門鑰匙', enName: 'Aetheris Gate Key',cat: 'scroll',  maxStack: 8,  color: '#96f2e2', desc: '右鍵對準異界星門或星盤桌使用（或直接右鍵施放），立即開啟前往「雲穹浮界 Aetheris」的通道！', enDesc: 'Use (RMB) on a Portal or in hand to travel to Aetheris.' }),
   1079: Object.freeze({ id: 1079, key: 'PyroGateKey',     name: '熾核裂隙鑰匙', enName: 'Pyroclasm Gate Key',cat:'scroll',  maxStack: 8,  color: '#f28a46', desc: '右鍵使用：開啟前往地下熔洞「熾核地淵 Pyroclasm」的傳送裂隙！', enDesc: 'Use (RMB) to enter the molten subterranean Pyroclasm Core.' }),
   1080: Object.freeze({ id: 1080, key: 'AstralGateKey',   name: '星淵鑰匙',     enName: 'Astral Rift Key',  cat: 'scroll',  maxStack: 8,  color: '#c298ff', desc: '融合秘銀與炎鋼鍛造的星界鑰匙；右鍵踏入終局空域「星淵裂境 Astral Rift」。', enDesc: 'Use (RMB) to cross into the starlit Astral Rift.' }),
+
+  // Phase 19 生態、騎乘與戰鬥裝備 (1081..1086)
+  1081: Object.freeze({ id: 1081, key: 'Venison',         name: '生鹿肉',       enName: 'Raw Venison',      cat: 'food',    maxStack: 32, food: 3, color: '#b85448', desc: '右鍵可直接生食（+3 飽食），建議放進風箱熔煉窯炙烤。', enDesc: 'Use (RMB) to eat raw (+3 food), or cook in a Blast Kiln.' }),
+  1082: Object.freeze({ id: 1082, key: 'CookedVenison',   name: '炙烤鹿肉',     enName: 'Seared Venison',   cat: 'food',    maxStack: 32, food: 8, color: '#9e5c36', desc: '右鍵食用可恢復 8 點飽食度，遠征探索的極佳肉食。', enDesc: 'Use (RMB) to eat and restore 8 food.' }),
+  1083: Object.freeze({ id: 1083, key: 'Saddlebag',       name: '駝獸鞍袋',     enName: 'Camel Saddlebag',  cat: 'acc',     maxStack: 1,  color: '#b8824c', desc: '可為已馴服的沙漠甲殼駝掛載 18 格移動行囊（潛行右鍵開啟）。', enDesc: 'Equips an 18-slot mobile pack onto a tamed Carapace Camel.' }),
+  1084: Object.freeze({ id: 1084, key: 'AnimalWhistle',   name: '馴獸哨笛',     enName: 'Beast Whistle',    cat: 'tool',    maxStack: 1,  color: '#e0c678', desc: '右鍵吹響哨音，將 48 格內所有已馴服的夥伴與坐騎召回身邊！', enDesc: 'Use (RMB) to recall all tamed pets and mounts within 48m.' }),
+  1085: Object.freeze({ id: 1085, key: 'HorizonShield',   name: '星紋圓盾',     enName: 'Horizon Shield',   cat: 'weapon',  maxStack: 1,  maxDurability: 380, tier: 2, damage: 3, blockRatio: 0.70, color: '#7ab8c6', desc: '手持並按右鍵格擋：減免 70% 正面傷害並反彈敵方飛彈！', enDesc: 'Hold RMB in hand to block 70% frontal damage and reflect projectiles.' }),
+  1086: Object.freeze({ id: 1086, key: 'FrostCrystalOrb', name: '冷凍晶彈',     enName: 'Frost Orb',        cat: 'weapon',  maxStack: 16, color: '#9ef2ff', desc: '右鍵拋出冷卻晶彈，可凍結熾熱目標並打斷熾核鍛爐霸主過熱護甲！', enDesc: 'Use (RMB) to throw a frost orb that cools and stuns overheated foes.' }),
 });
 
 export const ITEM_LIST = Object.freeze(Object.values(ITEMS));

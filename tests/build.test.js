@@ -7,7 +7,7 @@ import { ATLAS_ROWS } from '../src/mesh.js';
 test('bundle 拓撲順序正確且語法有效', () => {
   const { js, order } = bundle();
   assert.equal(order.at(-1), 'main.js');
-  for (const mod of ['constants.js', 'pack.js', 'items.js', 'crafting.js', 'stations.js', 'icons.js', 'falling.js', 'fluid.js', 'entities.js', 'glider.js', 'resonance.js', 'loot.js', 'structures.js', 'dimensions.js', 'music.js', 'lighting.js', 'weather.js', 'shaders.js', 'blockEntities.js', 'world.js', 'state.js', 'hud.js', 'menu.js', 'input.js', 'storage.js', 'workerPool.js', 'actions.js', 'game.js']) {
+  for (const mod of ['constants.js', 'pack.js', 'items.js', 'crafting.js', 'stations.js', 'icons.js', 'falling.js', 'fluid.js', 'entities.js', 'glider.js', 'resonance.js', 'loot.js', 'structures.js', 'dimensions.js', 'music.js', 'lighting.js', 'weather.js', 'shaders.js', 'blockEntities.js', 'world.js', 'state.js', 'hud.js', 'menu.js', 'input.js', 'storage.js', 'workerPool.js', 'actions.js', 'models.js', 'ai.js', 'combat.js', 'game.js']) {
     assert.ok(order.includes(mod), `缺少模組 ${mod}`);
   }
   assert.ok(order.indexOf('constants.js') < order.indexOf('world.js'));

@@ -41,6 +41,7 @@ const I = {
   Soup: 1070, FrostDew: 1071, WarmBrew: 1072, SightElixir: 1073, VitalElixir: 1074, FeatherDew: 1075,
   MapScroll: 1076, RecallScroll: 1077,
   AetherKey: 1078, PyroKey: 1079, AstralKey: 1080,
+  Venison: 1081, CookedVenison: 1082, Saddlebag: 1083, AnimalWhistle: 1084, HorizonShield: 1085, FrostOrb: 1086,
 };
 
 function compileRecipe(spec) {
@@ -116,6 +117,8 @@ const RAW_RECIPES = [
   { id: 'star_spear',     category: 'tools', pattern: ['  M', ' S ', 'S  '], key: { M: I.StarSteel, S: I.Stick }, out: [I.StarSpear, 1] },
   { id: 'recurve_bow',    category: 'tools', pattern: [' SF', 'S F', ' SF'], key: { S: I.Stick, F: I.Fiber }, out: [I.Bow, 1] },
   { id: 'arrows_batch',   category: 'tools', pattern: ['C', 'S', 'F'], key: { C: B.Gravel, S: I.Stick, F: I.Fiber }, out: [I.Arrow, 6] },
+  { id: 'horizon_shield', category: 'tools', pattern: ['PIP', 'PPP', ' P '], key: { P: B.Planks, I: I.IronIngot }, out: [I.HorizonShield, 1] },
+  { id: 'animal_whistle', category: 'tools', pattern: ['G', 'S'], key: { G: I.GoldIngot, S: I.Stick }, out: [I.AnimalWhistle, 1] },
 
   // ---- 2. building (建築構件與實用家具: 24 組) ----
   { id: 'torch_coal',     category: 'building', pattern: ['C', 'S'], key: { C: B.CoalOre, S: I.Stick }, out: [B.Torch, 4] },
@@ -155,6 +158,7 @@ const RAW_RECIPES = [
   { id: 'brick_bake',     category: 'smelting', station: 'kiln', ingredients: [[B.Clay, 1]], out: [I.ClayBrick, 2] },
   { id: 'diamond_cut',    category: 'smelting', station: 'kiln', ingredients: [[B.DiamondOre, 1]], out: [I.Diamond, 1] },
   { id: 'fish_cook',      category: 'smelting', station: 'kiln', ingredients: [[I.RawFish, 1]], out: [I.CookedFish, 1] },
+  { id: 'venison_cook',   category: 'smelting', station: 'kiln', ingredients: [[I.Venison, 1]], out: [I.CookedVenison, 1] },
   { id: 'star_steel_cast',category: 'smelting', station: 'artisan', pattern: ['IGI', 'GSG', 'IGI'], key: { I: I.IronIngot, G: I.CrystalShard, S: B.GlowCrystal }, out: [I.StarSteel, 2] },
   { id: 'astral_cast',    category: 'smelting', station: 'artisan', pattern: ['ADA', 'PSP', 'ADA'], key: { A: I.Astralite, D: I.Diamond, P: I.Pyrite, S: I.StarSteel }, out: [I.AstralIngot, 2] },
 
@@ -164,6 +168,7 @@ const RAW_RECIPES = [
   { id: 'altar_craft',    category: 'resonance', pattern: [' G ', 'DCD', 'SSS'], key: { G: B.GlowCrystal, D: I.Diamond, C: I.CrystalShard, S: B.DeepSlate }, out: [B.ResonanceAltar, 1] },
   { id: 'resonance_staff',category: 'resonance', pattern: ['  G', ' S ', 'I  '], key: { G: B.GlowCrystal, S: I.StarSteel, I: I.Stick }, out: [I.Staff, 1] },
   { id: 'flare_orb',      category: 'resonance', ingredients: [[I.CrystalShard, 1], [B.CoalOre, 1]], out: [I.FlareOrb, 4] },
+  { id: 'frost_crystal_orb', category: 'resonance', ingredients: [[B.Ice, 1], [I.CrystalShard, 1]], out: [I.FrostOrb, 4] },
   { id: 'horizon_glider', category: 'resonance', pattern: ['F F', 'FLF', 'S S'], key: { F: I.Fiber, L: I.Leather, S: I.Stick }, out: [I.Glider, 1] },
   { id: 'night_lens',     category: 'resonance', pattern: ['IGI', 'C C'], key: { I: I.IronIngot, G: B.Glass, C: I.CrystalShard }, out: [I.Lens, 1] },
   { id: 'aqua_talisman',  category: 'resonance', pattern: [' C ', 'GSG', ' C '], key: { C: I.CrystalShard, G: I.GoldIngot, S: B.GlowCrystal }, out: [I.AquaTalisman, 1] },
@@ -181,6 +186,7 @@ const RAW_RECIPES = [
   // ---- 5. armor (纖維、獸皮與三套完整四部位護甲: 14 組) ----
   { id: 'plant_fiber',    category: 'armor', anyLeaf: true, ingredients: [[B.Leaves, 2]], out: [I.Fiber, 3] },
   { id: 'tanned_leather', category: 'armor', ingredients: [[I.Fiber, 2], [B.Clay, 1]], out: [I.Leather, 2] },
+  { id: 'camel_saddlebag',category: 'armor', pattern: ['L L', 'LCL', 'LLL'], key: { L: I.Leather, C: B.Chest }, out: [I.Saddlebag, 1] },
   ...armorSet('hide', I.Leather, I.HideHood, I.HideCoat, I.HideLegs, I.HideBoots),
   ...armorSet('iron', I.IronIngot, I.IronHelm, I.IronChest, I.IronLegs, I.IronBoots),
   ...armorSet('star', I.StarSteel, I.StarHelm, I.StarChest, I.StarLegs, I.StarBoots),

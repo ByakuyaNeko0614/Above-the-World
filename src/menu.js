@@ -17,6 +17,13 @@ export function createMenu(state, settings, storage, callbacks) {
 
   const tr = (k, vars) => t(settings.language, k, vars);
 
+  function setBtnLabel(btn, text) {
+    if (!btn) return;
+    const lbl = btn.querySelector('.btn-label');
+    if (lbl) lbl.textContent = text;
+    else btn.textContent = text;
+  }
+
   function openDialog(dlg) {
     state.lastDialogFocus = document.activeElement;
     dlg.showModal();
@@ -138,7 +145,7 @@ export function createMenu(state, settings, storage, callbacks) {
     $('hud').hidden = true;
     menu.hidden = false;
     $('menu-label').textContent = state.currentWorldName || tr('pausedTitle');
-    play.innerHTML = `${tr('resumeBtn')} <span>→</span>`;
+    setBtnLabel(play, tr('resumeBtn'));
     newworld.hidden = false;
     seed.disabled = true;
     $('random').disabled = true;
@@ -182,7 +189,7 @@ export function createMenu(state, settings, storage, callbacks) {
     worldname.disabled = true;
     newworld.hidden = false;
     $('menu-label').textContent = data.name;
-    play.innerHTML = `${tr('resumeBtn')} <span>→</span>`;
+    setBtnLabel(play, tr('resumeBtn'));
     callbacks.syncModeUI();
     callbacks.renderHotbar();
     callbacks.enterPlay();
@@ -254,7 +261,7 @@ export function createMenu(state, settings, storage, callbacks) {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `${item.name.replace(/[\\/:*?"<>|]/g, '_')}.horizon.json`;
+        link.download = `${item.name.replace(/[\\/:*?"<>|]/g, '_')}.atw.json`;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       };
@@ -273,7 +280,7 @@ export function createMenu(state, settings, storage, callbacks) {
           worldname.disabled = false;
           modeSelect.disabled = false;
           newworld.hidden = true;
-          play.innerHTML = `${tr('startBtn')} <span>→</span>`;
+          setBtnLabel(play, tr('startBtn'));
           $('menu-label').textContent = tr('startTitle');
         }
         renderWorlds();
@@ -294,9 +301,15 @@ export function createMenu(state, settings, storage, callbacks) {
     worldname.placeholder = tr('worldNamePlaceholder');
     $('wpName').placeholder = tr('wpNamePlaceholder');
     $('minimap').setAttribute('aria-label', tr('mapAria'));
-    $('pause').textContent = tr('pauseBtn');
+    $('pause').setAttribute('aria-label', tr('pauseBtn'));
+    setBtnLabel($('pause'), tr('pauseBtn'));
     $('menu-label').textContent = state.started ? (state.currentWorldName || tr('pausedTitle')) : tr('startTitle');
-    play.innerHTML = `${state.started ? tr('resumeBtn') : tr('startBtn')} <span>→</span>`;
+    setBtnLabel(play, state.started ? tr('resumeBtn') : tr('startBtn'));
+    const langToggle = $('langToggle');
+    if (langToggle) {
+      langToggle.dataset.lang = settings.language;
+      langToggle.setAttribute('aria-label', tr('langSwitchLabel'));
+    }
     callbacks.syncModeUI();
     callbacks.renderHotbar();
     renderWorlds();
@@ -305,6 +318,16 @@ export function createMenu(state, settings, storage, callbacks) {
   }
 
   function bindMenuUI() {
+    const langToggle = $('langToggle');
+    if (langToggle) {
+      langToggle.onclick = () => {
+        settings.language = settings.language === 'en' ? 'zh-Hant' : 'en';
+        $('language').value = settings.language;
+        saveSettings(settings);
+        applyLanguage();
+      };
+    }
+
     modeSelect.onchange = () => {
       const next = GAME_MODES.includes(modeSelect.value) ? modeSelect.value : 'creative';
       if (!state.started) {
@@ -381,7 +404,7 @@ export function createMenu(state, settings, storage, callbacks) {
       worldname.disabled = false;
       modeSelect.disabled = false;
       newworld.hidden = true;
-      play.innerHTML = `${tr('startBtn')} <span>→</span>`;
+      setBtnLabel(play, tr('startBtn'));
       $('menu-label').textContent = tr('startTitle');
       worldname.value = '';
       callbacks.resetWorld(seed.value);
@@ -438,6 +461,7 @@ export function createMenu(state, settings, storage, callbacks) {
     $('musicEnabled').checked = settings.musicEnabled;
     $('invertY').checked = settings.invertY;
     $('reducedMotion').checked = settings.reducedMotion;
+    document.body.classList.toggle('reduced-motion', !!settings.reducedMotion);
   }
 
   function bindSettingsUI() {
@@ -512,7 +536,7 @@ export function createMenu(state, settings, storage, callbacks) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${settings.pack}.horizon-pack.json`;
+      link.download = `${settings.pack}.atw-pack.json`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
@@ -578,6 +602,7 @@ export function createMenu(state, settings, storage, callbacks) {
     };
     $('reducedMotion').onchange = () => {
       settings.reducedMotion = $('reducedMotion').checked;
+      document.body.classList.toggle('reduced-motion', !!settings.reducedMotion);
       saveSettings(settings);
     };
   }

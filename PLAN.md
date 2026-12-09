@@ -1,4 +1,4 @@
-# Beyond the Horizon — 完善計畫與交接文件（PLAN.md）
+# Above the World（穹頂之上）— 完善計畫與交接文件（PLAN.md）
 
 > 這份文件是本專案唯一的「事實來源」。任何 AI／開發者接手時，請**先完整閱讀本檔**，再從「§8 進度紀錄」最後一筆和第一個未勾選的任務繼續。
 > 每完成一個任務：勾選 checkbox → 在 §8 追加一筆紀錄 → 確認 build 與 test 通過。**不要讓專案停在 build 壞掉的狀態**。
@@ -378,8 +378,8 @@ server/
 - [x] **R1.7 遊戲內指令面板**（`commands.js`、`hud.js`、`input.js`、`style.css`、`index.html`、`i18n.js`）：支援 `/` 與 `T` 開啟指令列、歷史紀錄與 Tab 補全，實作 `/gamemode`、`/tp`、`/time`、`/weather`、`/give`、`/difficulty`、`/spawnpoint`、`/dim`、`/heal`、`/kill`、`/seed`、`/locate`、`/summon`。
 - [x] **R1.8 玩家 AABB 碰撞箱行為改善**（`physics.js`、`actions.js`、`index.html`、`i18n.js`）：精確掃掠軸向碰撞（`resolveAxis`）、對角滑牆、平滑無微落踏階、`C` / `Left Ctrl` 蹲伏（高度 `1.45`、頭頂保留蹲姿）與純腳部防墜落保護（`hasGroundSupport`）。
 - [x] **R1.9 載入網頁隨機種子碼**（`noise.js`、`index.html`、`menu.js`、`state.js`、`game.js`）：新增 `generateRandomSeed()` 取代寫死的 `horizon-08`，同時維持輸入固定種子的決定性地形。
-- [ ] **R2.1 專案更名為《Above the World》**（`package.json`、設定／存檔鍵、`workerPool.js`、`build.mjs`、`serve.mjs`、文件與雙語字串）：全面更新標題與識別符，並對舊 `bth.*`／`bth_db`／`beyond-the-horizon-save` 提供無損自動遷移。
-- [ ] **R2.2 主畫面 UI 重製**（`index.html`、`style.css`、`menu.js`、`i18n.js`）：依 `ui-ux-pro-max` 與 `impeccable` 規範打造雙欄工作室介面、自訂 SVG 圖示與離線星象徽章，支援桌機與行動端響應式版面。
+- [x] **R2.1 專案更名為《Above the World》**（`package.json`、設定／存檔鍵、`workerPool.js`、`build.mjs`、`serve.mjs`、文件與雙語字串）：全面更新標題與識別符，並對舊 `bth.*`／`bth_db`／`beyond-the-horizon-save` 提供無損自動遷移。
+- [x] **R2.2 主畫面 UI 重製**（`index.html`、`style.css`、`menu.js`、`i18n.js`）：依 `ui-ux-pro-max` 與 `impeccable` 規範打造雙欄工作室介面、自訂 SVG 圖示與離線星象徽章，支援桌機與行動端響應式版面。
 - [ ] **R3.1 異界維度充實與寶箱生成減量**（`dimensions.js`、`structures.js`、`loot.js`）：以 `14×14` 區域網格取代高頻隨機寶箱（減量約 `85–90%`），並為雲穹浮界、熾核地淵與星淵裂境補入多元生態地貌、礦洞遺跡與地標建築。
 
 ### Phase 19 — 完整生物實體框架、動物生態、敵對怪物與階梯式 Boss 戰（v2.1）
@@ -435,7 +435,7 @@ server/
 **驗收**：探索沿海或櫻花林可遇見燈火通明的聚落，與製圖星象師對話接取「尋找沉沒古星城」委託後地圖出現標記，還能帶著手提發光燈籠的冒險同伴一起下洞窟探險。
 
 ### Phase 21 — GitHub Pages 多人連線架構（WebRTC P2P Multiplayer，v3.0）
-> **目標**：讓部署在純靜態的 GitHub Pages（`https://byakuyaneko0614.github.io/Beyond-the-Horizon/`）也能直接開房與朋友即時連線同樂，同時不破壞任何離線單機可用性！
+> **目標**：讓部署在純靜態的 GitHub Pages（`https://byakuyaneko0614.github.io/Above-the-World/`）也能直接開房與朋友即時連線同樂，同時不破壞任何離線單機可用性！
 - [ ] 21.1 `protocol.js` 精簡／二進位同步協議（純邏輯，零瀏覽器依賴，Node 可測）：
   - 定義緊湊訊息包：`HELLO` / `WELCOME(seed, activeDim, worldTime, weather, hostSettings)` / `CHUNK_DELTAS(dim, cx, cz, deltas)` / `BLOCK_OP(dim, x, y, z, b, meta)` / `PLAYER_STATE(id, dim, x, y, z, yaw, pitch, anim, heldItem)` / `ENTITY_SYNC` / `BOSS_SYNC` / `CHAT` / `WAYPOINT_SHARE` / `PERMISSION` / `KICK`。
   - **關鍵頻寬最佳化（Chunk Delta 同步）**：絕不在網路傳送整塊 `48–96 KiB` 原始陣列；Client 拿到同一組 `world.seed` 后直接用自己的 Web Worker 在本機程序化算出地形，Host 只需傳送該區塊的 `edits` 與 `metaEdits` 差異列表（通常僅數十位元組，節省 **>98%** 頻寬！）。
@@ -447,7 +447,7 @@ server/
     2. 好友貼上邀請碼後產生 Answer 回傳給房主，即直接打洞 P2P 直連遊玩，**零後端成本、雙擊單機 `index.html` 都能連！**
   - **Track B — 一鍵 6 碼房間號／URL 邀請連結（可選極簡免費邊緣信令）**：
     - 在獨立目錄 `server/signaling-worker.js`（**絕不打包進 `index.html`**）撰寫 `<100` 行零依賴免費層 Cloudflare Worker / Deno Deploy 信令轉發器（WebSocket／HTTP 交換一次性 SDP 握手資訊後即離場，**不經手任何遊戲資料或存檔流量**）。
-    - 設定頁可填預設公開或個人信令端點；填妥後房主開房一鍵取得分享連結 `https://byakuyaneko0614.github.io/Beyond-the-Horizon/?room=XXXXXX`，朋友點開瀏覽器直接連線進房；信令斷線時自動提示並降級回 Track A。
+    - 設定頁可填預設公開或個人信令端點；填妥後房主開房一鍵取得分享連結 `https://byakuyaneko0614.github.io/Above-the-World/?room=XXXXXX`，朋友點開瀏覽器直接連線進房；信令斷線時自動提示並降級回 Track A。
 - [ ] 21.3 網路同步平滑與容錯機制：
   - 本地玩家操作維持 **0 延遲即時預測（Client Prediction）**，遠端玩家與怪物移動採 **100 ms 插值緩衝（Snapshot Interpolation）** 確保絲滑不瞬移。
   - **興趣區（Area of Interest, AOI）過濾**：Host 依每位連線玩家當下的維度與視野半徑只發送周邊範圍的實體與方塊增量，大幅降低 8 人同時在不同地點探索的頻寬壓力。
@@ -477,7 +477,7 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 
 ### Git 與發佈
 - Git 路徑（GitHub Desktop 內建）：`$g = "$env:LOCALAPPDATA\GitHubDesktop\app-3.7.2\resources\app\git\cmd\git.exe"`
-- 遠端：`https://github.com/ByakuyaNeko0614/Beyond-the-Horizon.git`（branch `main`）
+- 遠端：`https://github.com/ByakuyaNeko0614/Above-the-World.git`（branch `main`）
 - 規則：commit 訊息用英文、每個 Phase 完成後 commit、交接前 push（不可 `--force`）。
 - 若 push 需要登入，會跳出 Git Credential Manager 瀏覽器視窗，需使用者操作；失敗時請使用者用 GitHub Desktop（File → Add local repository → 選此資料夾 → Push origin）推送。
 

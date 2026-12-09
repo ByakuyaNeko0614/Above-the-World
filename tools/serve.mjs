@@ -44,4 +44,4 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(port, () => console.log(`Beyond the Horizon 開發伺服器：http://localhost:${port}/（打包版） | http://localhost:${port}/src/index.html（開發版）`));
+server.listen(port, () => console.log(`Above the World 開發伺服器：http://localhost:${port}/（打包版） | http://localhost:${port}/src/index.html（開發版）`));

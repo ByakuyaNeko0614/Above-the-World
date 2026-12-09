@@ -10,8 +10,8 @@ test('worker.js 可獨立打包且無語法錯誤', () => {
   assert.ok(!/^\s*(import|export)\s/m.test(js));
 });
 
-test('buildHtml 內嵌 __BTH_WORKER_SRC__', () => {
+test('buildHtml 內嵌 __ATW_WORKER_SRC__', () => {
   const { html } = buildHtml();
-  assert.ok(html.includes('__BTH_WORKER_SRC__'));
+  assert.ok(html.includes('__ATW_WORKER_SRC__'));
   assert.ok(!html.includes('type="module"'));
 });

@@ -1,7 +1,9 @@
 // 原創風格化材質包管理器與自訂包驗證（純邏輯，不碰 DOM）。
-export const PACK_FORMAT = 'beyond-the-horizon-pack';
+export const PACK_FORMAT = 'above-the-world-pack';
+export const LEGACY_PACK_FORMAT = 'beyond-the-horizon-pack';
 export const PACK_VERSION = 1;
-export const CUSTOM_PACK_KEY = 'bth.customPack.v1';
+export const CUSTOM_PACK_KEY = 'atw.customPack.v1';
+export const LEGACY_CUSTOM_PACK_KEY = 'bth.customPack.v1';
 export const PACK_IDS = Object.freeze(['horizon_ink', 'astral_poly', 'terracotta_storybook']);
 
 export const DEFAULT_TILES_RGB = Object.freeze([
@@ -381,8 +383,8 @@ export function validateCustomPack(raw) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
     return { ok: false, error: '材質包格式無效' };
   }
-  if (obj.format !== PACK_FORMAT) {
-    return { ok: false, error: '這不是 Beyond the Horizon 材質包' };
+  if (obj.format !== PACK_FORMAT && obj.format !== LEGACY_PACK_FORMAT) {
+    return { ok: false, error: '這不是 Above the World 材質包' };
   }
   if (obj.version !== PACK_VERSION) {
     return { ok: false, error: `不支援的材質包版本（v${obj.version}）` };
@@ -465,4 +467,15 @@ export function resolvePack(packId, customPack = null) {
     }
   }
   return BUILTIN_PACKS[packId] ?? BUILTIN_PACKS.horizon_ink;
+}
+
+export function loadCustomPack(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  try {
+    const raw = storage?.getItem(CUSTOM_PACK_KEY) || storage?.getItem(LEGACY_CUSTOM_PACK_KEY);
+    if (!raw) return null;
+    const check = validateCustomPack(raw);
+    return check.ok ? check.pack : null;
+  } catch {
+    return null;
+  }
 }

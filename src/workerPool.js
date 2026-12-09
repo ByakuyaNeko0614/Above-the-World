@@ -6,8 +6,8 @@ import { meshChunk } from './mesh.js';
 function spawnWorkers(count) {
   const pool = [];
   let blobUrl = null;
-  if (typeof window !== 'undefined' && typeof window.__BTH_WORKER_SRC__ === 'string') {
-    blobUrl = URL.createObjectURL(new Blob([window.__BTH_WORKER_SRC__], { type: 'text/javascript' }));
+  if (typeof window !== 'undefined' && typeof window.__ATW_WORKER_SRC__ === 'string') {
+    blobUrl = URL.createObjectURL(new Blob([window.__ATW_WORKER_SRC__], { type: 'text/javascript' }));
   }
   for (let i = 0; i < count; i++) {
     try {

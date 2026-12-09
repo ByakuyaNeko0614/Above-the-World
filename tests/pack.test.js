@@ -5,13 +5,17 @@ import { World } from '../src/world.js';
 import { meshChunk } from '../src/mesh.js';
 import {
   PACK_FORMAT,
+  LEGACY_PACK_FORMAT,
   PACK_VERSION,
+  CUSTOM_PACK_KEY,
+  LEGACY_CUSTOM_PACK_KEY,
   PACK_IDS,
   DEFAULT_TILES_RGB,
   BUILTIN_PACKS,
   validateCustomPack,
   exportPackTemplate,
   resolvePack,
+  loadCustomPack,
 } from '../src/pack.js';
 
 test('BUILTIN_PACKS 包含 3 套差異化原創風格與完整 44 色票', () => {
@@ -115,4 +119,48 @@ test('meshChunk 正確編碼相鄰玻璃 4-bit CTM 遮罩、各向同性旋轉�
     if (tile === 8 && hi4 >= 1) sawWaterDepth1 = true;
   }
   assert.ok(sawWaterDepth1, '雙格水柱頂格應於 hi4 編碼水深 >= 1');
+});
+
+test('R2.1 PACK_FORMAT 為 above-the-world-pack、相容舊格式並使用 atw.customPack.v1', () => {
+  assert.equal(PACK_FORMAT, 'above-the-world-pack');
+  assert.equal(LEGACY_PACK_FORMAT, 'beyond-the-horizon-pack');
+  assert.equal(CUSTOM_PACK_KEY, 'atw.customPack.v1');
+  assert.equal(LEGACY_CUSTOM_PACK_KEY, 'bth.customPack.v1');
+
+  const legacyCheck = validateCustomPack({
+    format: 'beyond-the-horizon-pack',
+    version: PACK_VERSION,
+    name: 'Legacy Custom',
+    baseStyle: 'horizon_ink',
+    resolution: 16,
+  });
+  assert.equal(legacyCheck.ok, true, '應向下相容 beyond-the-horizon-pack 格式');
+  assert.equal(legacyCheck.pack.format, 'above-the-world-pack');
+  assert.equal(legacyCheck.pack.name, 'Legacy Custom');
+  assert.equal(legacyCheck.pack.resolution, 16);
+
+  // loadCustomPack fallback from bth.customPack.v1 -> atw.customPack.v1
+  const legacyPackJson = JSON.stringify({
+    format: 'beyond-the-horizon-pack',
+    version: PACK_VERSION,
+    name: 'Old BTH Pack',
+    baseStyle: 'astral_poly',
+    resolution: 16,
+  });
+  const mem = new Map([['bth.customPack.v1', legacyPackJson]]);
+  const store = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const loadedLegacy = loadCustomPack(store);
+  assert.equal(loadedLegacy?.name, 'Old BTH Pack');
+  assert.equal(loadedLegacy?.format, 'above-the-world-pack');
+
+  const modernPackJson = JSON.stringify({
+    format: 'above-the-world-pack',
+    version: PACK_VERSION,
+    name: 'New ATW Pack',
+    baseStyle: 'horizon_ink',
+    resolution: 32,
+  });
+  mem.set('atw.customPack.v1', modernPackJson);
+  const loadedModern = loadCustomPack(store);
+  assert.equal(loadedModern?.name, 'New ATW Pack');
 });

@@ -24,8 +24,12 @@ test('循環 import 會被偵測', () => {
 
 test('buildHtml 產出完整單檔且不含 type="module"', () => {
   const { html } = buildHtml();
+  assert.ok(html.includes('atwDiagnostics'));
   assert.ok(html.includes('horizonDiagnostics'));
+  assert.ok(html.includes('<title>Above the World'));
   assert.ok(!html.includes('href="style.css"') && !html.includes('src="main.js"'));
   assert.ok(!html.includes('type="module"'));
-  assert.ok(html.includes('<span>v2.0</span>'));
+  assert.ok(html.includes('v2.0'));
+  assert.ok(!html.includes('https://fonts.googleapis') && !html.includes('https://fonts.gstatic'));
+  assert.ok(!/https?:\/\/cdn\./i.test(html), '離線單檔不得包含外部 CDN 連結');
 });

@@ -1,4 +1,4 @@
-name: CI
+name: Above the World CI
 
 on:
   push:

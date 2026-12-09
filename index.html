@@ -3,114 +3,149 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#172b29">
-<title>Beyond the Horizon | 無盡之境</title>
+<meta name="theme-color" content="#0c1817">
+<title>Above the World | 穹頂之上</title>
 <style>
-:root{font-family:system-ui,"Microsoft JhengHei",sans-serif;color:#f4f1df;background:#a7c7cc;font-synthesis:none;--mint:#c8e6a4;--muted:#a6bdb4}
+:root{
+  --atw-bg:#0c1817;
+  --atw-surface:rgba(15,31,29,0.90);
+  --atw-surface-elevated:rgba(21,43,40,0.94);
+  --atw-border:rgba(186,218,196,0.22);
+  --atw-text:#f3f1e2;
+  --atw-muted:#9ebcb2;
+  --atw-primary:#d4e7b1;
+  --atw-on-primary:#14261c;
+  --atw-accent:#e6bd80;
+  --atw-crystal:#86fae8;
+  --mint:var(--atw-primary);
+  --muted:var(--atw-muted);
+  font-family:system-ui,-apple-system,"Microsoft JhengHei",sans-serif;
+  color:var(--atw-text);
+  background:#0c1817;
+  font-synthesis:none;
+}
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden}
+::selection{background:rgba(134,250,232,0.26);color:#fffef2}
+body{margin:0;overflow:hidden;overflow-x:hidden;caret-color:var(--atw-crystal)}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:rgba(10,22,20,0.65)}
+::-webkit-scrollbar-thumb{background:rgba(186,218,196,0.28);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:rgba(212,231,177,0.48)}
 button,input,select{font:inherit}
-button{cursor:pointer;color:inherit;border:1px solid #ffffff24;background:#ffffff0b;border-radius:8px;padding:11px 15px;transition:background .15s}
-button:hover{background:#ffffff25}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #d3e9a4;outline-offset:3px}
+button{cursor:pointer;color:inherit;border:1px solid var(--atw-border);background:rgba(255,255,255,0.05);border-radius:9px;padding:10px 14px;transition:background .16s ease,border-color .16s ease,transform .12s ease}
+button:hover{background:rgba(212,231,177,0.14);border-color:rgba(212,231,177,0.45)}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--atw-primary);outline-offset:2px}
 button:disabled{opacity:.5;cursor:wait}
 [hidden]{display:none!important}
+.ui-ico{flex:none;display:block}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.icon-only{display:inline-flex;align-items:center;justify-content:center;padding:8px 13px}
 #view,#vignette{position:fixed;inset:0;width:100%;height:100%}
-#vignette{pointer-events:none;background:radial-gradient(ellipse at center,transparent 48%,#10242330 100%)}
-.overlay{position:fixed;inset:0;overflow:auto;display:flex;align-items:center;background:linear-gradient(90deg,#101e1de8 0%,#142a28c9 37%,#14282524 90%);padding:clamp(24px,5vw,84px)}
-.menu-wrap{width:min(540px,100%);max-height:100%;margin:auto 0}
-.eyebrow,.kicker,footer,.version{font-family:ui-monospace,monospace;font-size:10px;letter-spacing:1.8px;color:#c1d7bc}
-.eyebrow{display:flex;align-items:center;gap:8px}
-.dot{width:8px;height:8px;background:#c8e6a4;border-radius:50%;box-shadow:0 0 12px #a9df8e}
-.version{margin-left:auto;opacity:.65}
-.hero{margin:clamp(22px,4vh,56px) 0 24px}
-.kicker{color:#b0c2a7;font-size:10px}
-h1{font-family:Georgia,serif;font-weight:400;letter-spacing:-.055em;font-size:clamp(58px,8vw,100px);line-height:.91;margin:15px 0}
-h1 em{font-weight:400;color:#d4e7bd}
-h1 span{color:#e6bd80}
-.subtitle{letter-spacing:8px;font-size:16px;color:#d5e2c2;margin:20px 0}
-.hero p{font-size:14px;line-height:1.9;color:#b8c9bd}
-.panel{max-width:390px;background:#172b27e8;border:1px solid #b7d3ba33;padding:19px;border-radius:13px;box-shadow:0 20px 60px #13282230}
-.panel-title{display:flex;align-items:center;justify-content:space-between;font-weight:600;margin-bottom:18px}
-.tag{font-size:10px;padding:4px 8px;border:1px solid #a7c6a64d;color:#c4dcb1;border-radius:20px}
-label{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#dbe8d5;margin:12px 0 7px}
-label small{font-size:10px;color:#9bb6a9}
-.seedrow{display:flex;gap:7px}
-.seedrow input,select{background:#0f201e;color:#f0f0db;border:1px solid #ffffff2e;padding:10px;border-radius:7px;min-width:0;flex:1;width:100%}
-.seedrow button{font-size:21px;padding:4px 14px}
-.primary{background:#d4e7b1;color:#203428;border:0;font-weight:750;width:100%;margin-top:13px;padding:13px 16px;text-align:left;display:flex;justify-content:space-between}
-.primary:hover{background:#e5f2c8}
-.actions{display:flex;gap:8px;margin-top:9px}
-.actions button{flex:1;font-size:12px;padding:8px 6px}
-footer{display:flex;justify-content:space-between;max-width:420px;margin:22px 0 0;font-size:9px;letter-spacing:1px}
-#error{color:#ffb3a2;font-size:12px;margin-top:8px}
-.glass{background:#152b27c7;border:1px solid #d7e8d12b;border-radius:8px;box-shadow:0 3px 15px #152b2724}
-.top{position:fixed;top:20px;left:22px;right:22px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#vignette{pointer-events:none;background:radial-gradient(ellipse at 65% 45%,transparent 44%,rgba(8,19,18,0.46) 100%)}
+.overlay{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;display:flex;align-items:stretch;background:linear-gradient(96deg,rgba(10,22,21,0.92) 0%,rgba(12,24,23,0.68) 38%,rgba(12,24,23,0.16) 72%,rgba(10,22,21,0.58) 100%);padding:clamp(20px,3.6vw,52px)}
+.menu-shell{width:100%;min-height:100%;display:grid;grid-template-columns:minmax(340px,468px) 1fr minmax(290px,368px);gap:24px;align-items:end}
+.menu-col-main{display:flex;flex-direction:column;justify-content:center;min-height:100%;max-width:468px;width:100%}
+.hero{margin:0 0 22px}
+.hero-title-row{display:flex;align-items:flex-start;gap:16px}
+.atw-crest{flex:none;margin-top:6px;color:var(--atw-text)}
+h1{font-family:Georgia,"Noto Serif TC","Songti TC",serif;font-weight:400;letter-spacing:-0.035em;font-size:clamp(44px,5.4vw,76px);line-height:0.94;margin:0;text-wrap:balance}
+h1 em{font-weight:400;font-style:normal;color:var(--atw-primary)}
+h1 span{color:var(--atw-accent)}
+.hero-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 12px;flex-wrap:wrap}
+.subtitle{letter-spacing:6px;font-size:15px;font-weight:600;color:var(--atw-primary)}
+.lang-pill{font-size:12px;font-weight:600;letter-spacing:0.4px;padding:6px 12px;border-radius:999px;background:var(--atw-surface-elevated);border:1px solid var(--atw-border);color:var(--atw-text)}
+.lang-pill:hover{border-color:var(--atw-crystal);color:var(--atw-crystal)}
+.hero p{font-size:14px;line-height:1.75;color:var(--atw-muted);margin:0;max-width:42ch}
+.panel{background:var(--atw-surface);border:1px solid var(--atw-border);padding:20px;border-radius:14px;box-shadow:0 20px 52px rgba(6,14,13,0.52);backdrop-filter:blur(10px)}
+.setup-panel{width:100%}
+.panel-title{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;font-size:15px;margin-bottom:14px}
+.tag{font-size:12px;padding:4px 10px;border:1px solid rgba(186,218,196,0.34);color:var(--atw-primary);background:rgba(212,231,177,0.08);border-radius:20px;white-space:nowrap}
+label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#e0ecda;margin:12px 0 6px}
+label small{font-size:12px;color:var(--atw-muted)}
+.seedrow{display:flex;gap:8px}
+.seedrow input,.field,select{background:#0b1816;color:var(--atw-text);border:1px solid rgba(186,218,196,0.24);padding:10px 12px;border-radius:8px;min-width:0;width:100%;font-size:14px}
+.seedrow input{flex:1;font-family:ui-monospace,monospace}
+.primary{background:var(--atw-primary);color:var(--atw-on-primary);border:0;font-weight:700;width:100%;margin-top:16px;padding:13px 16px;text-align:left;display:flex;align-items:center;justify-content:space-between;font-size:15px}
+.primary:hover{background:#e4f2c8;color:var(--atw-on-primary)}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions button{flex:1;font-size:13px;padding:9px 10px}
+.menu-footer{display:flex;justify-content:space-between;align-items:center;margin:16px 0 0;font-size:12px;letter-spacing:0.6px;color:var(--atw-muted);font-variant-numeric:tabular-nums}
+#error{color:#ffb3a2;font-size:13px;margin-top:8px}
+.worlds-panel{grid-column:3;align-self:end;width:100%;max-height:min(460px,calc(100vh - 64px));display:flex;flex-direction:column}
+.worlds-panel .panel-title{margin-bottom:10px}
+.mini{font-size:12px;padding:6px 10px;border-radius:7px}
+.worlds-list{display:grid;gap:8px;max-height:330px;overflow:auto;padding-right:2px}
+.world-item{display:flex;align-items:center;gap:8px;background:rgba(11,24,22,0.78);border:1px solid rgba(186,218,196,0.16);border-radius:9px;padding:9px 11px}
+.world-meta{flex:1;min-width:0}
+.world-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--atw-text)}
+.world-sub{font-size:12px;color:var(--atw-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;font-variant-numeric:tabular-nums}
+.world-btns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.world-btns button{font-size:12px;padding:5px 8px;border-radius:6px}
+.world-empty{font-size:13px;color:var(--atw-muted);margin:4px 0}
+@media(min-width:960px) and (max-width:1120px){
+  .menu-shell{grid-template-columns:minmax(340px,440px) minmax(290px,1fr)}
+  .worlds-panel{grid-column:2;max-width:390px;justify-self:end}
+}
+@media(max-width:959px){
+  .overlay{background:linear-gradient(180deg,rgba(10,22,21,0.88) 0%,rgba(12,24,23,0.84) 100%);padding:18px 16px 28px}
+  .menu-shell{grid-template-columns:1fr;gap:16px;align-items:start}
+  .menu-col-main{max-width:none;min-height:auto}
+  .worlds-panel{grid-column:1;max-height:none}
+  .worlds-list{max-height:260px}
+  .primary,.actions button,.lang-pill,.icon-only,select,.seedrow input,.field,.world-btns button{min-height:44px}
+}
+.glass{background:rgba(15,31,29,0.82);border:1px solid rgba(215,232,209,0.18);border-radius:9px;box-shadow:0 4px 16px rgba(8,18,16,0.28)}
+.top{position:fixed;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
 .top button{pointer-events:auto}
-.brand{display:flex;align-items:center;gap:10px;text-shadow:0 2px 3px #142a28;font-size:12px;font-weight:700;letter-spacing:1.2px}
-.brand i{width:26px;height:26px;background:#cce2ab;clip-path:polygon(0 100%,38% 15%,54% 49%,70% 0,100% 100%,70% 68%,55% 85%,38% 52%)}
-.brand small{display:block;font-size:10px;color:#f0f3da;letter-spacing:1px;margin-top:4px;font-weight:400}
-#stats{position:fixed;left:22px;top:76px;padding:11px 14px;font:11px/1.65 ui-monospace,monospace;white-space:pre;pointer-events:none;color:#e5efd8}
-#compass{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:7px 19px;font-size:12px;letter-spacing:3px;white-space:nowrap;pointer-events:none}
+.brand{display:flex;align-items:center;gap:10px;text-shadow:0 2px 4px rgba(10,22,20,0.85);font-size:13px;font-weight:700;letter-spacing:1.2px}
+.brand-mark{flex:none;color:var(--atw-primary)}
+.brand small{display:block;font-size:12px;color:var(--atw-text);letter-spacing:0.6px;margin-top:2px;font-weight:400}
+#stats{position:fixed;left:20px;top:74px;padding:11px 14px;font:12px/1.6 ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:pre;pointer-events:none;color:#e5efd8}
+#compass{position:fixed;top:18px;left:50%;transform:translateX(-50%);padding:7px 18px;font-size:13px;letter-spacing:2.4px;white-space:nowrap;pointer-events:none}
 #cross{position:fixed;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 1px 1px #1b302e)}
 #cross:before,#cross:after{content:"";position:absolute;background:#fffde9;border-radius:1px}
 #cross:before{width:2px;height:16px;left:8px;top:1px}
 #cross:after{height:2px;width:16px;top:8px;left:1px}
-#target{position:fixed;left:50%;top:calc(50% + 17px);transform:translateX(-50%);font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none}
-#bottom{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
-#selected{display:inline-block;background:#142a25c9;padding:5px 16px;border-radius:20px;font-size:12px;margin-bottom:9px}
-#hotbar{display:flex;gap:5px;background:#162923c9;padding:7px;border:1px solid #eef7df40;border-radius:11px}
-.slot{position:relative;display:flex;align-items:center;justify-content:center;width:49px;height:49px;border:1px solid #fff3;background:#20352e;border-radius:6px;padding:0}
-.slot.active{border:2px solid #d5e8a3;background:#6e865b66;box-shadow:0 0 12px #d5e8a34d}
+#target{position:fixed;left:50%;top:calc(50% + 18px);transform:translateX(-50%);font-size:12px;text-shadow:0 1px 3px #000;pointer-events:none}
+#bottom{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#selected{display:inline-block;background:rgba(15,31,29,0.82);padding:5px 16px;border-radius:20px;font-size:13px;margin-bottom:8px}
+#hotbar{display:flex;gap:5px;background:rgba(15,31,29,0.82);padding:7px;border:1px solid rgba(238,247,223,0.26);border-radius:11px}
+.slot{position:relative;display:flex;align-items:center;justify-content:center;width:49px;height:49px;border:1px solid rgba(255,255,255,0.22);background:#20352e;border-radius:6px;padding:0}
+.slot.active{border:2px solid var(--atw-primary);background:rgba(110,134,91,0.42)}
 .slot canvas{width:30px;height:30px;image-rendering:pixelated;filter:drop-shadow(1px 2px 2px #071112b0)}
-.slot:hover{border-color:#d5e8a388;background:#29443b}
-.slot b{position:absolute;top:2px;left:5px;font:10px monospace;color:#e9f0d5}
-.hints{font-size:10px;color:#f4f5e6;text-shadow:0 1px 4px #000;margin-top:9px}
-#notice{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:#17312adb;padding:8px 14px;border-radius:8px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none}
+.slot:hover{border-color:rgba(213,232,163,0.55);background:#29443b}
+.slot b{position:absolute;top:2px;left:5px;font:11px ui-monospace,monospace;color:#e9f0d5}
+.hints{font-size:12px;color:#f4f5e6;text-shadow:0 1px 4px #000;margin-top:8px}
+#notice{position:fixed;top:78px;left:50%;transform:translateX(-50%);background:rgba(18,41,35,0.92);border:1px solid var(--atw-border);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 #notice.on{opacity:1}
-dialog{width:min(430px,calc(100% - 30px));max-height:88vh;overflow:auto;border-radius:14px;border:1px solid #92b19b50;background:#192d28;color:#eaf1de;padding:24px;box-shadow:0 20px 80px #0005}
-dialog::backdrop{background:#081a17aa}
+dialog{width:min(450px,calc(100% - 28px));max-height:88vh;overflow:auto;border-radius:14px;border:1px solid var(--atw-border);background:#152824;color:var(--atw-text);padding:24px;box-shadow:0 24px 80px rgba(0,0,0,0.55)}
+dialog::backdrop{background:rgba(6,18,16,0.72)}
 dialog h2{font-weight:600;margin:0 0 12px}
-dialog p{font-size:13px;line-height:1.7;color:#b4c6b7}
-dialog input[type=range]{width:100%;accent-color:#c8e6a4}
-.scale{display:flex;justify-content:space-between;font-size:10px;color:#a6bdb4}
+dialog p{font-size:13px;line-height:1.7;color:var(--atw-muted)}
+dialog input[type=range]{width:100%;accent-color:var(--atw-primary)}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--atw-muted)}
 .pack-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-#packStatus:not(:empty){margin-top:6px;color:#c8e6a4}
-.toggle{justify-content:flex-start;gap:8px;margin-top:18px}
-.toggle input{accent-color:#c8e6a4}
-.fixed{font-size:11px;color:#a6bdb4;margin:15px 0}
+#packStatus:not(:empty){margin-top:6px;color:var(--atw-primary)}
+.toggle{justify-content:flex-start;gap:8px;margin-top:16px}
+.toggle input{accent-color:var(--atw-primary)}
+.fixed{font-size:12px;color:var(--atw-muted);margin:15px 0}
 .controls{display:grid;gap:10px;font-size:13px}
-kbd{display:inline-block;min-width:78px;background:#0d211c;border:1px solid #ffffff30;border-radius:4px;padding:3px 6px;color:#d9e8b9;font:11px monospace;margin-right:9px} @media(max-height:650px){.hero{margin:18px 0}
-.hero h1{font-size:58px}
-.hero p{margin:8px 0}
-.subtitle{margin:12px 0}
-footer{margin:12px 0}
-.overlay{padding:20px 5vw}}
-@media(max-width:530px){#hotbar{gap:3px;padding:4px}
-.slot{width:38px;height:42px}
-.hints{font-size:8px}
-.eyebrow{letter-spacing:.5px}
-.version{display:none}
-#stats{font-size:9px}
-.brand{font-size:10px}
-#compass{display:none}}
-.field{background:#0f201e;color:#f0f0db;border:1px solid #ffffff2e;padding:10px;border-radius:7px;width:100%}
-.worlds-panel{margin-top:12px}
-.worlds-panel .panel-title{margin-bottom:10px}
-.mini{font-size:11px;padding:4px 9px;border-radius:6px}
-.worlds-list{display:grid;gap:7px;max-height:175px;overflow:auto}
-.world-item{display:flex;align-items:center;gap:6px;background:#0f201eb8;border:1px solid #ffffff1c;border-radius:8px;padding:8px 10px}
-.world-meta{flex:1;min-width:0}
-.world-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.world-sub{font-size:10px;color:#9bb6a9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.world-btns{display:flex;gap:4px}
-.world-btns button{font-size:11px;padding:4px 7px;border-radius:5px}
-.world-empty{font-size:12px;color:#9bb6a9;margin:4px 0}
-#debugpanel{position:fixed;right:12px;bottom:12px;max-width:420px;margin:0;padding:8px 10px;background:#0d1e1ce0;border:1px solid #c8e6a444;border-radius:8px;color:#d5e8a3;font:10px/1.4 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;pointer-events:none;z-index:20}
-.slot .cnt{position:absolute;bottom:2px;right:4px;font:700 10px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
+kbd{display:inline-block;min-width:78px;background:#0d211c;border:1px solid rgba(255,255,255,0.22);border-radius:4px;padding:3px 6px;color:var(--atw-primary);font:12px ui-monospace,monospace;margin-right:9px}
+@media(max-width:530px){
+  #hotbar{gap:3px;padding:4px}
+  .slot{width:38px;height:42px}
+  .hints{font-size:11px;white-space:normal;max-width:94vw}
+  #stats{font-size:11px}
+  .brand{font-size:12px}
+  #compass{display:none}
+}
+.worlds-panel .worlds-list::-webkit-scrollbar{width:6px}
+#debugpanel{position:fixed;right:12px;bottom:12px;max-width:420px;margin:0;padding:8px 10px;background:rgba(13,30,28,0.9);border:1px solid rgba(200,230,164,0.3);border-radius:8px;color:var(--atw-primary);font:11px/1.4 ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;pointer-events:none;z-index:20}
+.slot .cnt{position:absolute;bottom:2px;right:4px;font:700 11px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
 #mineRing{position:fixed;left:50%;top:50%;width:40px;height:40px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.85))}
 #mineRing circle{fill:none;stroke-width:4}
-#mineRing .bg{stroke:#0a191799}
+#mineRing .bg{stroke:rgba(10,25,23,0.6)}
 #mineRing .fg{stroke:#e4f4b2;stroke-linecap:round;transition:stroke .12s}
 #mineRing.finishing .fg{stroke:#fff8cc;animation:minePulse .28s ease-in-out infinite alternate}
 @keyframes minePulse{from{opacity:.78}to{opacity:1}}
@@ -120,114 +155,184 @@ footer{margin:12px 0}
 #oxygen{color:#8ad8ff;font-size:12px}
 .inv-dialog{width:min(940px,calc(100% - 24px));max-height:90vh;overflow:auto}
 .equip-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.craft-bench{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#10221d;padding:10px;border-radius:8px;border:1px solid #ffffff20;margin-bottom:10px}
+.craft-bench{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#10221d;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);margin-bottom:10px}
 .craft-grid-2{display:grid;grid-template-columns:repeat(2,42px);gap:4px}
 .craft-grid-3{display:grid;grid-template-columns:repeat(3,42px);gap:4px}
 .craft-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
-.tab-btn{font-size:11px;padding:4px 8px;border-radius:6px;background:#132420;border:1px solid #ffffff20}
-.tab-btn.active{background:#6e865b77;border-color:#d5e8a3;color:#fff}
+.tab-btn{font-size:12px;padding:5px 9px;border-radius:6px;background:#132420;border:1px solid rgba(255,255,255,0.14)}
+.tab-btn.active{background:rgba(110,134,91,0.48);border-color:var(--atw-primary);color:#fff}
 .craft-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-.craft-tools .field{flex:1;min-width:140px;padding:6px 8px;font-size:12px}
-.craft-item{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#132420;border:1px solid #ffffff20;border-radius:7px;padding:6px 8px;font-size:11px}
+.craft-tools .field{flex:1;min-width:140px;padding:7px 9px;font-size:13px}
+.craft-item{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#132420;border:1px solid rgba(255,255,255,0.14);border-radius:7px;padding:6px 8px;font-size:12px}
 .craft-item-acts{display:flex;gap:4px}
-.craft-item-acts button{font-size:10px;padding:3px 6px;border-radius:4px}
-.station-box{background:#10221d;border:1px solid #ffffff24;border-radius:8px;padding:12px;margin-bottom:12px}
-.dur-bar{position:absolute;left:4px;right:4px;bottom:2px;height:2px;background:#0008;border-radius:1px;overflow:hidden}
+.craft-item-acts button{font-size:12px;padding:4px 7px;border-radius:5px}
+.station-box{background:#10221d;border:1px solid rgba(255,255,255,0.16);border-radius:8px;padding:12px;margin-bottom:12px}
+.dur-bar{position:absolute;left:4px;right:4px;bottom:2px;height:2px;background:rgba(0,0,0,0.55);border-radius:1px;overflow:hidden}
 .dur-fill{height:100%;background:#86e8a4}
 #hunger{color:#f0b86e;font-size:12px}
 #temp{color:#a8dcff;font-size:12px}
 .inv-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .inv-head h2{margin:0}
 .inv-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-bottom:14px}
-.inv-slot{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#132420;border:1px solid #ffffff28;border-radius:6px;padding:3px;transition:border-color .1s,background .1s}
-.inv-slot:hover{border-color:#d5e8a388;background:#1c362f}
-.inv-slot.pick{border:2px solid #d5e8a3;background:#6e865b55}
-.inv-slot.hot{border-color:#c8e6a466}
+.inv-slot{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#132420;border:1px solid rgba(255,255,255,0.18);border-radius:6px;padding:3px;transition:border-color .1s,background .1s}
+.inv-slot:hover{border-color:rgba(213,232,163,0.55);background:#1c362f}
+.inv-slot.pick{border:2px solid var(--atw-primary);background:rgba(110,134,91,0.34)}
+.inv-slot.hot{border-color:rgba(200,230,164,0.42)}
 .inv-slot canvas{width:28px;height:28px;image-rendering:pixelated;filter:drop-shadow(1px 2px 1px #071112a0)}
-.equip-empty{font-size:10px;color:#9bb6a9;line-height:1.1;text-align:center}
+.equip-empty{font-size:11px;color:var(--atw-muted);line-height:1.1;text-align:center}
 .craft-row-main{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
 .craft-row-main canvas{width:24px;height:24px;flex:none;image-rendering:pixelated}
-.item-tooltip{position:fixed;z-index:9999;pointer-events:none;max-width:270px;min-width:165px;padding:9px 11px;border-radius:9px;background:#0e1d1bf2;border:1px solid #d5e8a366;box-shadow:0 10px 30px #0009;color:#eef3e0;font-size:12px;line-height:1.45;text-align:left}
+.item-tooltip{position:fixed;z-index:9999;pointer-events:none;max-width:270px;min-width:165px;padding:9px 11px;border-radius:9px;background:rgba(14,29,27,0.95);border:1px solid rgba(213,232,163,0.42);box-shadow:0 10px 30px rgba(0,0,0,0.6);color:#eef3e0;font-size:12px;line-height:1.45;text-align:left}
 .tt-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
 .tt-head strong{color:#f5e5a6;font-size:13px;font-weight:700}
-.tt-cat{font-size:10px;color:#93d6c4;background:#193530;padding:1px 6px;border-radius:10px;white-space:nowrap}
+.tt-cat{font-size:11px;color:#93d6c4;background:#193530;padding:1px 6px;border-radius:10px;white-space:nowrap}
 .tt-stats{font:11px/1.4 ui-monospace,monospace;color:#c9e2b6;white-space:pre-line;margin-bottom:4px}
-.tt-affixes{font-size:11px;color:#86fae8;margin-bottom:4px}
-.tt-desc{font-size:11px;color:#bfd1c7;border-top:1px solid #ffffff1c;padding-top:4px}
-.inv-slot .cnt{position:absolute;bottom:2px;right:4px;font:700 10px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
-.inv-sep{font-size:11px;color:#9bb6a9;margin:8px 0 6px}
+.tt-affixes{font-size:11px;color:var(--atw-crystal);margin-bottom:4px}
+.tt-desc{font-size:12px;color:#bfd1c7;border-top:1px solid rgba(255,255,255,0.12);padding-top:4px}
+.inv-slot .cnt{position:absolute;bottom:2px;right:4px;font:700 11px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
+.inv-sep{font-size:12px;color:var(--atw-muted);margin:8px 0 6px}
 .inv-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1.05fr);gap:14px;align-items:start}
 .inv-col-left,.inv-col-right{min-width:0}
 @media(max-width:780px){.inv-workspace{grid-template-columns:1fr}}
 .craft-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;max-height:460px;overflow:auto;padding-right:2px}
-.station-badge{display:inline-block;margin-left:6px;padding:1px 6px;font-size:10px;border-radius:9px;background:#193530;border:1px solid #8fd2bf44;color:#93d6c4;vertical-align:middle}
-.station-badge.req{background:#342616;border-color:#f0b86e66;color:#f5d08a}
-.kiln-prog{width:140px;height:8px;border-radius:5px;background:#0a1513;border:1px solid #ffffff24;overflow:hidden;margin:6px 0}
+.station-badge{display:inline-block;margin-left:6px;padding:1px 6px;font-size:11px;border-radius:9px;background:#193530;border:1px solid rgba(143,210,191,0.3);color:#93d6c4;vertical-align:middle}
+.station-badge.req{background:#342616;border-color:rgba(240,184,110,0.42);color:#f5d08a}
+.kiln-prog{width:140px;height:8px;border-radius:5px;background:#0a1513;border:1px solid rgba(255,255,255,0.16);overflow:hidden;margin:6px 0}
 .kiln-prog>div{height:100%;background:linear-gradient(90deg,#e07b39,#f5cf76);transition:width .15s linear}
 .craft-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;font-size:12px;text-align:left;background:#132420}
 .craft-btn:disabled{opacity:.4;cursor:not-allowed}
-.craft-cost{font-size:10px;color:#a6bdb4}
-.overlay.death{justify-content:center;background:#2a0b0bcc;z-index:30}
-.overlay.sleep{justify-content:center;background:rgba(6,12,24,0.88);z-index:28;transition:opacity .3s ease}
-.sleep-box{padding:20px 32px;border-radius:14px;background:rgba(15,31,29,0.72);border:1px solid #86fae844;color:#f3f1e2;font-size:16px;letter-spacing:2px;text-align:center}
-.death-box{width:min(360px,100%);background:#1f1616e8;border:1px solid #ff9a9a44;padding:24px;border-radius:14px;text-align:center}
+.craft-cost{font-size:11px;color:var(--atw-muted)}
+.overlay.death{justify-content:center;align-items:center;background:rgba(42,11,11,0.82);z-index:30}
+.overlay.sleep{justify-content:center;align-items:center;background:rgba(6,12,24,0.88);z-index:28;transition:opacity .3s ease}
+.sleep-box{padding:20px 32px;border-radius:14px;background:rgba(15,31,29,0.84);border:1px solid rgba(134,250,232,0.28);color:var(--atw-text);font-size:16px;letter-spacing:2px;text-align:center}
+.death-box{width:min(360px,100%);background:rgba(31,22,22,0.92);border:1px solid rgba(255,154,154,0.28);padding:24px;border-radius:14px;text-align:center}
 .death-box h2{margin:0 0 8px;color:#ffb4a8}
 .death-box p{color:#d8c3c0;font-size:13px;margin:0 0 18px}
 @media(max-width:530px){.slot{width:34px;height:38px}.inv-grid{gap:3px}.inv-slot canvas{width:20px;height:20px}}
 #hud.hud-min .top,#hud.hud-min #stats,#hud.hud-min #compass,#hud.hud-min #mapWrap,#hud.hud-min #bottom,#hud.hud-min #target,#hud.hud-min #touchUi{display:none!important}
 #touchUi{position:fixed;inset:0;pointer-events:none;z-index:5;touch-action:none}
 #touchLook{position:fixed;right:0;top:70px;bottom:110px;left:45%;pointer-events:auto}
-#touchStick{position:fixed;left:22px;bottom:112px;width:116px;height:116px;border-radius:50%;background:#152b2788;border:2px solid #d7e8d144;pointer-events:auto;display:flex;align-items:center;justify-content:center}
-#touchKnob{width:46px;height:46px;border-radius:50%;background:#d5e8a3bb;box-shadow:0 2px 8px #0006}
+#touchStick{position:fixed;left:22px;bottom:112px;width:116px;height:116px;border-radius:50%;background:rgba(21,43,39,0.55);border:2px solid rgba(215,232,209,0.3);pointer-events:auto;display:flex;align-items:center;justify-content:center}
+#touchKnob{width:46px;height:46px;border-radius:50%;background:rgba(213,232,163,0.75);box-shadow:0 2px 8px rgba(0,0,0,0.4)}
 .touch-acts{position:fixed;right:18px;bottom:112px;display:grid;grid-template-columns:repeat(3,56px);gap:7px;pointer-events:auto}
-.tbtn{padding:11px 4px;font-size:11px;font-weight:600;background:#152b27c7;border:1px solid #d7e8d155;border-radius:10px;user-select:none}
-.tbtn:active{background:#6e865baa}
+.tbtn{padding:11px 4px;font-size:12px;font-weight:600;background:rgba(21,43,39,0.78);border:1px solid rgba(215,232,209,0.34);border-radius:10px;user-select:none}
+.tbtn:active{background:rgba(110,134,91,0.68)}
 .prompt-dialog{width:min(380px,calc(100% - 24px))}
-.prompt-dialog h3{margin:0 0 8px;font-size:15px;color:#eef3e0}
+.prompt-dialog h3{margin:0 0 8px;font-size:16px;color:#eef3e0}
 .prompt-dialog p{margin:0 0 12px;font-size:13px;color:#c9dec4}
 .prompt-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-#mapWrap{position:fixed;right:22px;top:76px;padding:7px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:2}
-#minimap{display:block;width:128px;height:128px;border-radius:5px;border:1px solid #d7e8d138;background:#10211f}
-#mapHint{font:10px/1.2 ui-monospace,monospace;color:#c9dec4;letter-spacing:.4px}
-@media(max-width:530px){#mapWrap{right:12px;top:66px;padding:5px}#minimap{width:88px;height:88px}#mapHint{font-size:9px}}
+#mapWrap{position:fixed;right:20px;top:74px;padding:7px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:2}
+#minimap{display:block;width:128px;height:128px;border-radius:5px;border:1px solid rgba(215,232,209,0.24);background:#10211f}
+#mapHint{font:11px/1.2 ui-monospace,monospace;color:#c9dec4;letter-spacing:.4px}
+@media(max-width:530px){#mapWrap{right:12px;top:66px;padding:5px}#minimap{width:88px;height:88px}#mapHint{font-size:10px}}
 .wp-dialog{width:min(460px,calc(100% - 24px));max-height:85vh;overflow:auto}
 .wp-colors{display:flex;gap:8px;margin-bottom:4px}
-.wp-swatch{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #ffffff33;transition:transform .12s,border-color .12s}
+.wp-swatch{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,0.22);transition:transform .12s,border-color .12s}
 .wp-swatch:hover{transform:scale(1.08)}
-.wp-swatch.active{border-color:#fffdf0;box-shadow:0 0 0 2px #c8e6a4}
-.wp-hint{font-size:11px;color:#a6bdb4;margin:12px 0 8px}
+.wp-swatch.active{border-color:#fffdf0;box-shadow:0 0 0 2px var(--atw-primary)}
+.wp-hint{font-size:12px;color:var(--atw-muted);margin:12px 0 8px}
 .wp-list{display:grid;gap:7px;max-height:220px;overflow:auto}
-.wp-item{display:flex;align-items:center;gap:9px;background:#0f201eb8;border:1px solid #ffffff1c;border-radius:8px;padding:8px 10px}
+.wp-item{display:flex;align-items:center;gap:9px;background:rgba(15,32,30,0.72);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:8px 10px}
 .wp-dot{width:11px;height:11px;border-radius:50%;flex:none;border:1px solid #0b1615}
 .wp-meta{flex:1;min-width:0}
 .wp-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wp-coords{font:10px/1.4 ui-monospace,monospace;color:#9bb6a9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-coords{font:11px/1.4 ui-monospace,monospace;color:var(--atw-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wp-btns{display:flex;gap:5px}
-.wp-btns button{font-size:11px;padding:4px 8px;border-radius:5px}
-.wp-empty{font-size:12px;color:#9bb6a9;margin:4px 0}
-#portalFlash{position:fixed;inset:0;pointer-events:none;z-index:40;background:radial-gradient(circle,#9af0ff88 0%,#263668cc 65%,#0a0c18 100%);opacity:0;transition:opacity .45s ease}
+.wp-btns button{font-size:12px;padding:4px 8px;border-radius:5px}
+.wp-empty{font-size:13px;color:var(--atw-muted);margin:4px 0}
+#portalFlash{position:fixed;inset:0;pointer-events:none;z-index:40;background:radial-gradient(circle,rgba(154,240,255,0.54) 0%,rgba(38,54,104,0.8) 65%,#0a0c18 100%);opacity:0;transition:opacity .45s ease}
 #portalFlash.on{opacity:1}
 .dim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-top:8px}
-.inv-slot.drag-over{border-color:#86fae8;background:#244842}
+.inv-slot.drag-over{border-color:var(--atw-crystal);background:#244842}
 .cursor-item{position:fixed;z-index:10000;pointer-events:none;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:36px;height:36px}
 .cursor-item canvas{width:30px;height:30px;image-rendering:pixelated;filter:drop-shadow(1px 2px 3px rgba(0,0,0,0.85))}
 .cursor-item .cnt{position:absolute;bottom:0;right:2px;font:700 11px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
-.cmd-overlay{position:fixed;left:18px;right:18px;bottom:18px;max-width:740px;z-index:26;display:flex;flex-direction:column;gap:6px;background:rgba(12,24,23,0.92);border:1px solid rgba(186,218,196,0.28);border-radius:10px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,0.55)}
+.cmd-overlay{position:fixed;left:18px;right:18px;bottom:18px;max-width:740px;z-index:26;display:flex;flex-direction:column;gap:6px;background:rgba(12,24,23,0.94);border:1px solid rgba(186,218,196,0.28);border-radius:10px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,0.55)}
 .cmd-log{max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:4px;font:12px/1.45 ui-monospace,monospace;color:#e5efd8}
 .cmd-entry.err{color:#ffb3a2}
-.cmd-entry.ok{color:#d4e7b1}
+.cmd-entry.ok{color:var(--atw-primary)}
 .cmd-suggest{display:flex;flex-wrap:wrap;gap:5px;max-height:76px;overflow:auto}
-.cmd-chip{font:11px/1.2 ui-monospace,monospace;padding:3px 7px;border-radius:5px;background:#172f2b;border:1px solid #9bb6a944;color:#d4e7b1;cursor:pointer}
-.cmd-chip:hover,.cmd-chip.active{background:#294e47;border-color:#d4e7b1}
+.cmd-chip{font:12px/1.2 ui-monospace,monospace;padding:4px 8px;border-radius:5px;background:#172f2b;border:1px solid rgba(155,182,169,0.28);color:var(--atw-primary);cursor:pointer}
+.cmd-chip:hover,.cmd-chip.active{background:#294e47;border-color:var(--atw-primary)}
 .cmd-row{display:flex;flex-direction:column;gap:5px}
 .cmd-input{font:13px/1.4 ui-monospace,monospace;padding:8px 10px}
-.cmd-hint{font-size:11px;color:#9ebcb2}
+.cmd-hint{font-size:12px;color:var(--atw-muted)}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after{
+  animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important
+}
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div><div id="portalFlash" hidden></div>
-<div id="hud" hidden><div class="top"><div class="brand"><i></i><span>BEYOND THE HORIZON<small id="hudMode">無盡之境 · 自由創造</small></span></div><button id="pause" class="glass" aria-label="暫停遊戲" data-i18n="pauseBtn">Ⅱ 暫停</button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 隱藏 · B 地標</div></div><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 C 蹲伏　 SPACE 跳躍　 E 物品欄　 F 飛行(創造)　 左鍵破壞 / 右鍵放置</div></div></div>
-<main id="menu" class="overlay"><div class="menu-wrap"><div class="eyebrow"><span class="dot"></span> PROCEDURAL VOXEL EXPLORATION <span class="version">01 / SANDBOX</span></div><div class="hero"><div class="kicker">THE WORLD IS YOURS TO DISCOVER.</div><h1>Beyond the<br><em>Horizon<span>.</span></em></h1><div class="subtitle" data-i18n="subtitle">無 盡 之 境</div><p id="heroDesc">越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。</p></div><section class="panel"><div class="panel-title"><span id="menu-label">開啟你的旅程</span><span id="modeTag" class="tag">自由創造</span></div><div id="newFields"><label for="worldname"><span data-i18n="worldNameLabel">世界名稱</span> <small data-i18n="worldNameHint">留空將自動命名</small></label><input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off"><label for="mode" data-i18n="modeLabel">遊戲模式</label><select id="mode"><option value="creative" selected data-i18n="modeCreativeOpt">自由創造（無限方塊與飛行）</option><option value="survival" data-i18n="modeSurvivalOpt">生存探索（採集、合成與生命）</option><option value="spectator" data-i18n="modeSpectatorOpt">旁觀模式（穿牆飛行與自由觀察）</option></select><label for="seed"><span data-i18n="seedLabel">世界種子</span> <small data-i18n="seedHint">相同種子，重現相同世界</small></label><div class="seedrow"><input id="seed" value="" maxlength="80" autocomplete="off"><button id="random" title="隨機種子" aria-label="隨機種子">⟳</button></div></div><button id="play" class="primary">開始探索 <span>→</span></button><div class="actions"><button id="newworld" hidden data-i18n="newWorldBtn">新世界</button><button id="settings" data-i18n="settingsBtn">設定</button><button id="help" data-i18n="helpBtn">操作指南</button></div><div id="error" role="alert"></div></section><section id="worldsWrap" class="panel worlds-panel"><div class="panel-title"><span data-i18n="myWorlds">我的世界</span><button id="importWorld" class="mini" data-i18n="importBtn">匯入存檔</button><input type="file" id="importFile" accept=".json,application/json" hidden></div><div id="worldsList" class="worlds-list"></div></section><footer><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v2.0</span></footer></div></main>
+<div id="hud" hidden><div class="top"><div class="brand"><svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke-opacity="0.45"/><path d="M4 20l6.5-9 3.5 5 3.5-7 6.5 11"/><path d="M14 2v4M2 14h3M23 14h3" stroke-opacity="0.7"/></svg><span>ABOVE THE WORLD<small id="hudMode">穹頂之上 · 自由創造</small></span></div><button id="pause" class="glass icon-btn" aria-label="暫停遊戲"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span class="btn-label" data-i18n="pauseBtn">暫停</span></button></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 隱藏 · B 地標</div></div><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 C 蹲伏　 SPACE 跳躍　 E 物品欄　 M 小地圖　 B 地標　 F 飛行(創造)　 左鍵破壞 / 右鍵放置</div></div></div>
+<main id="menu" class="overlay">
+  <div class="menu-shell">
+    <div class="menu-col-main">
+      <header class="hero">
+        <div class="hero-title-row">
+          <svg class="atw-crest" width="52" height="52" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="32" cy="32" r="27" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.35"/>
+            <ellipse cx="32" cy="32" rx="27" ry="11" transform="rotate(-24 32 32)" stroke="#86fae8" stroke-width="1.5" stroke-opacity="0.72"/>
+            <ellipse cx="32" cy="32" rx="11" ry="27" transform="rotate(18 32 32)" stroke="currentColor" stroke-width="1.4" stroke-opacity="0.45"/>
+            <path d="M17 37l8-11 6 7 6-12 10 16H17z" stroke="#d4e7b1" stroke-width="1.75" fill="rgba(212,231,177,0.12)"/>
+            <path d="M32 6v6M32 52v6M6 32h6M52 32h6" stroke="#e6bd80" stroke-width="1.6"/>
+            <path d="M32 14l2.2 4.5 4.5 2.2-4.5 2.2L32 27.4l-2.2-4.5-4.5-2.2 4.5-2.2z" fill="#e6bd80" stroke="#e6bd80" stroke-width="1"/>
+          </svg>
+          <h1>Above the<br><em>World<span>.</span></em></h1>
+        </div>
+        <div class="hero-meta">
+          <div class="subtitle" data-i18n="subtitle">穹 頂 之 上</div>
+          <button type="button" id="langToggle" class="lang-pill" aria-label="切換介面語言（繁中 / EN）">繁中 / EN</button>
+        </div>
+        <p id="heroDesc">越過雲海與山巒，向穹頂星辰出發。<br>每一個世界，都從一顆種子開始。</p>
+      </header>
+      <section class="panel setup-panel">
+        <div class="panel-title"><span id="menu-label">開啟你的旅程</span><span id="modeTag" class="tag">自由創造</span></div>
+        <div id="newFields">
+          <label for="worldname"><span data-i18n="worldNameLabel">世界名稱</span> <small data-i18n="worldNameHint">留空將自動命名</small></label>
+          <input id="worldname" class="field" maxlength="60" placeholder="例如：海岸小屋" autocomplete="off">
+          <label for="mode" data-i18n="modeLabel">遊戲模式</label>
+          <select id="mode">
+            <option value="creative" selected data-i18n="modeCreativeOpt">自由創造（無限方塊與飛行）</option>
+            <option value="survival" data-i18n="modeSurvivalOpt">生存探索（採集、合成與生命）</option>
+            <option value="spectator" data-i18n="modeSpectatorOpt">旁觀模式（穿牆飛行與自由觀察）</option>
+          </select>
+          <label for="seed"><span data-i18n="seedLabel">世界種子</span> <small data-i18n="seedHint">相同種子，重現相同世界</small></label>
+          <div class="seedrow">
+            <input id="seed" value="" maxlength="80" autocomplete="off">
+            <button id="random" class="icon-only" title="隨機種子" aria-label="隨機種子">
+              <svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                <path d="M16 16h5v5"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button id="play" class="primary"><span class="btn-label">開始探索</span><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+        <div class="actions">
+          <button id="newworld" hidden data-i18n="newWorldBtn">新世界</button>
+          <button id="settings" class="icon-btn"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span data-i18n="settingsBtn">設定</span></button>
+          <button id="help" class="icon-btn"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span data-i18n="helpBtn">操作指南</span></button>
+        </div>
+        <div id="error" role="alert"></div>
+      </section>
+      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v2.0</span></footer>
+    </div>
+    <section id="worldsWrap" class="panel worlds-panel">
+      <div class="panel-title">
+        <span data-i18n="myWorlds">我的世界</span>
+        <button id="importWorld" class="mini icon-btn"><svg class="ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span data-i18n="importBtn">匯入存檔</span></button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+      <div id="worldsList" class="worlds-list"></div>
+    </section>
+  </div>
+</main>
 <dialog id="settingsDialog"><h2 data-i18n="settingsTitle">遊戲與畫質設定</h2><p data-i18n="settingsDesc">為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius"><span data-i18n="radiusLabel">區塊半徑</span> <output id="radOut">4</output></label><input type="range" id="radius" min="1" max="8" step="1" value="4"><div class="scale"><span data-i18n="scaleMin">9 區塊</span><span data-i18n="scaleMax">289 區塊（高負載）</span></div><label for="fog" data-i18n="fogLabel">霧化距離</label><select id="fog"><option value="far" selected data-i18n="fogFar">遠距</option><option value="normal" data-i18n="fogNormal">標準</option><option value="off" data-i18n="fogOff">關閉</option></select><label for="shaderPreset" data-i18n="shaderPresetLabel">原創光影等級</label><select id="shaderPreset"><option value="low" data-i18n="presetLow">Low · 輕量體素光影</option><option value="medium" data-i18n="presetMed">Medium · 大氣天空與風格水體</option><option value="high" selected data-i18n="presetHigh">High · 太陽陰影與微風草木（預設）</option><option value="ultra" data-i18n="presetUltra">Ultra · Bloom 泛光與體積光束</option></select><label for="weatherMode" data-i18n="weatherLabel">天氣模式</label><select id="weatherMode"><option value="auto" selected data-i18n="weatherAuto">自動四季流轉</option><option value="clear" data-i18n="weatherClear">晴朗</option><option value="mist" data-i18n="weatherMist">晨昏山嵐</option><option value="rain" data-i18n="weatherRain">細雨</option><option value="storm" data-i18n="weatherStorm">雷暴</option><option value="snow" data-i18n="weatherSnow">飄雪</option><option value="sandstorm" data-i18n="weatherSandstorm">沙塵暴</option><option value="stardust" data-i18n="weatherStardust">星塵雨</option></select><label for="pack" data-i18n="packLabel">原創材質風格</label><select id="pack"><option value="horizon_ink" selected data-i18n="packInk">青嵐水墨（預設）</option><option value="astral_poly" data-i18n="packAstral">星塵幾何</option><option value="terracotta_storybook" data-i18n="packStorybook">暖陶繪本</option><option value="custom" data-i18n="packCustom">自訂匯入包</option></select><div class="pack-actions"><button type="button" id="importPack" class="mini" data-i18n="importPackBtn">匯入材質包</button><button type="button" id="exportPack" class="mini" data-i18n="exportPackBtn">匯出範本</button><button type="button" id="resetPack" class="mini" data-i18n="resetPackBtn">還原預設</button><input type="file" id="importPackFile" accept=".json,application/json" hidden></div><div id="packStatus" class="scale" role="status"></div><label for="texRes" data-i18n="texResLabel">貼圖解析度</label><select id="texRes"><option value="32" selected data-i18n="texRes32">32×32（精緻筆觸）</option><option value="16" data-i18n="texRes16">16×16（流暢）</option></select><label for="quality" data-i18n="qualityLabel">渲染解析度</label><select id="quality"><option value="0.5" data-i18n="qLow">極低 · 50%</option><option value="0.75" data-i18n="qMed">低 · 75%</option><option value="1" selected data-i18n="qHigh">標準 · 100%</option><option value="1.5" data-i18n="qUltra">超高清 · 150%</option></select><label for="fov"><span data-i18n="fovLabel">視野（FOV）</span> <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity"><span data-i18n="sensLabel">滑鼠靈敏度</span> <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label for="volume"><span data-i18n="volLabel">主音量</span> <output id="volOut">70%</output></label><input type="range" id="volume" min="0" max="100" step="5" value="70"><label for="language" data-i18n="langLabel">介面語言</label><select id="language"><option value="zh-Hant">繁體中文</option><option value="en">English</option></select><label for="survivalDifficulty" data-i18n="survDiffLabel">生存難度與生理</label><select id="survivalDifficulty"><option value="classic" selected data-i18n="survClassic">經典輕量生存</option><option value="full" data-i18n="survFull">完整生理（飽食與冷暖溫度）</option></select><label class="toggle"><input type="checkbox" id="showAllRecipes" checked> <span data-i18n="showAllRecipesLabel">配方書顯示全部藍圖</span></label><label class="toggle"><input type="checkbox" id="looseCaveCeiling"> <span data-i18n="looseCaveLabel">鬆動岩頂（挖礦坍塌預警）</span></label><label class="toggle"><input type="checkbox" id="directPickup"> <span data-i18n="directPickupLabel">關閉 3D 掉落物直接入袋</span></label><label class="toggle"><input type="checkbox" id="musicEnabled" checked> <span data-i18n="musicLabel">動態配樂與洞窟迴音</span></label><label class="toggle"><input type="checkbox" id="invertY"> <span data-i18n="invertYLabel">反轉滑鼠 Y 軸</span></label><label class="toggle"><input type="checkbox" id="showstats" checked> <span data-i18n="showStatsLabel">顯示效能資訊</span></label><label class="toggle"><input type="checkbox" id="reducedMotion"> <span data-i18n="reducedMotionLabel">減少動態效果（關閉預覽旋轉）</span></label><div class="fixed" data-i18n="fixedNote">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close" data-i18n="doneBtn">完成</button></dialog>
 <dialog id="helpDialog">
   <h2 data-i18n="helpTitle">探索指南</h2>
@@ -260,15 +365,15 @@ footer{margin:12px 0}
   </div>
 </dialog>
 <dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><button id="invClose" class="mini" data-i18n="invClose">完成 (E)</button></div><div id="invBody"></div><div id="cursorItem" class="cursor-item" hidden></div></dialog>
-<dialog id="wpDialog" class="wp-dialog"><div class="inv-head"><h2 data-i18n="wpTitle">地標管理</h2><button id="wpClose" class="mini" data-i18n="wpCloseBtn">完成 (B)</button></div><label for="wpName" data-i18n="wpNameLabel">地標名稱</label><input id="wpName" class="field" maxlength="40" placeholder="例如：海岸基地（留空自動命名）" autocomplete="off"><label data-i18n="wpColorLabel">標記顏色</label><div id="wpColors" class="wp-colors" role="radiogroup"></div><button id="wpAdd" class="primary"><span data-i18n="wpAddBtn">新增目前位置標記</span> <span>+</span></button><p class="wp-hint" data-i18n="wpHint">地標會顯示於右上角小地圖（超出範圍以邊緣箭頭指示方向）；自由創造模式可點擊傳送。</p><div id="wpList" class="wp-list"></div></dialog>
-<div id="deathOverlay" class="overlay death" hidden><div class="death-box"><h2 data-i18n="deathTitle">你倒下了</h2><p id="deathReason">生命值歸零，物品欄已保留。</p><button id="respawn" class="primary"><span data-i18n="respawnBtn">在出生點重生</span> <span>→</span></button></div></div>
+<dialog id="wpDialog" class="wp-dialog"><div class="inv-head"><h2 data-i18n="wpTitle">地標管理</h2><button id="wpClose" class="mini" data-i18n="wpCloseBtn">完成 (B)</button></div><label for="wpName" data-i18n="wpNameLabel">地標名稱</label><input id="wpName" class="field" maxlength="40" placeholder="例如：海岸基地（留空自動命名）" autocomplete="off"><label data-i18n="wpColorLabel">標記顏色</label><div id="wpColors" class="wp-colors" role="radiogroup"></div><button id="wpAdd" class="primary"><span data-i18n="wpAddBtn">新增目前位置標記</span><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button><p class="wp-hint" data-i18n="wpHint">地標會顯示於右上角小地圖（超出範圍以邊緣箭頭指示方向）；自由創造模式可點擊傳送。</p><div id="wpList" class="wp-list"></div></dialog>
+<div id="deathOverlay" class="overlay death" hidden><div class="death-box"><h2 data-i18n="deathTitle">你倒下了</h2><p id="deathReason">生命值歸零，物品欄已保留。</p><button id="respawn" class="primary"><span data-i18n="respawnBtn">在出生點重生</span><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></div></div>
 <div id="sleepOverlay" class="overlay sleep" hidden><div class="sleep-box"><p data-i18n="sleepingText">正在休息至黎明…</p></div></div>
 <div id="cmdOverlay" class="cmd-overlay" hidden><div id="cmdLog" class="cmd-log"></div><div id="cmdSuggest" class="cmd-suggest" hidden></div><div class="cmd-row"><input id="cmdInput" class="field cmd-input" maxlength="200" autocomplete="off" spellcheck="false" placeholder="/help"><div class="cmd-hint" data-i18n="cmdHint">Enter 執行 · Tab 補全 · ↑↓ 歷史 · Esc 關閉</div></div></div>
 <pre id="debugpanel" hidden></pre>
 <script>
 (() => {
 "use strict";
-function __bthShared() {
+function __atwShared() {
 "use strict";
 // ---- constants.js ----
 const __s0 = (() => {
@@ -3045,8 +3150,8 @@ return { TILE, ATLAS_COLS, ATLAS_ROWS, meshChunk };
 })();
 return { __s0, __s1, __s2, __s3, __s4, __s5, __s6, __s7, __s8, __s9, __s10 };
 }
-window.__BTH_WORKER_SRC__ = '"use strict";\n' + __bthShared.toString() + '\n' + "(() => {\nconst { __s0, __s1, __s2, __s3, __s4, __s5, __s6, __s7, __s8, __s9, __s10 } = __bthShared();\n// ---- worker.js ----\nconst __w0 = (() => {\nconst { key, chunkCoord } = __s0;\nconst { World } = __s8;\nconst { computeChunkLight, updateLightAround } = __s9;\nconst { meshChunk } = __s10;\n// 背景執行緒：負責多維度地形生成、體素彩色光照與網格化，透過 Transferable 傳回主執行緒（純邏輯，不碰 DOM）。\n\n\n\n\n\nconst MAX_WORKER_CHUNKS = 144;\n\nlet world = new World(0);\n\nfunction touchLru(cx, cz) {\n  const k = key(cx, cz);\n  const ch = world.chunks.get(k);\n  if (ch) {\n    world.chunks.delete(k);\n    world.chunks.set(k, ch);\n  }\n  while (world.chunks.size > MAX_WORKER_CHUNKS) {\n    const oldest = world.chunks.values().next().value;\n    if (!oldest) break;\n    world.unload(oldest.cx, oldest.cz);\n  }\n}\n\nfunction ensureChunk(cx, cz) {\n  const k = key(cx, cz);\n  if (!world.chunks.has(k)) world.load(cx, cz);\n  touchLru(cx, cz);\n  return world.chunks.get(k);\n}\n\nself.onmessage = (e) => {\n  const msg = e.data;\n  if (!msg) return;\n  if (msg.type === 'reset') {\n    world = World.fromSave({\n      seed: msg.seed,\n      activeDim: msg.activeDim,\n      dimensions: msg.dimensions,\n      edits: msg.edits || {},\n    });\n    return;\n  }\n  if (msg.type === 'setDim') {\n    if (typeof msg.dim === 'string') world.setDimension(msg.dim);\n    return;\n  }\n  if (msg.type === 'edit') {\n    const prevDim = world.activeDim;\n    if (typeof msg.dim === 'string') world.setDimension(msg.dim);\n    const cx = chunkCoord(msg.x), cz = chunkCoord(msg.z);\n    const loaded = world.chunks.has(key(cx, cz));\n    if (world.setOrRecord(msg.x, msg.y, msg.z, msg.b) && loaded) {\n      updateLightAround(world, msg.x, msg.y, msg.z);\n    }\n    if (loaded) touchLru(cx, cz);\n    world.setDimension(prevDim);\n    return;\n  }\n  if (msg.type === 'meta') {\n    const prevDim = world.activeDim;\n    if (typeof msg.dim === 'string') world.setDimension(msg.dim);\n    const cx = chunkCoord(msg.x), cz = chunkCoord(msg.z);\n    world.setMetaOrRecord(msg.x, msg.y, msg.z, msg.v);\n    if (world.chunks.has(key(cx, cz))) touchLru(cx, cz);\n    world.setDimension(prevDim);\n    return;\n  }\n  if (msg.type === 'unload') {\n    const prevDim = world.activeDim;\n    if (typeof msg.dim === 'string') world.setDimension(msg.dim);\n    world.unload(msg.cx, msg.cz);\n    world.setDimension(prevDim);\n    return;\n  }\n  if (msg.type === 'build') {\n    const { genId, cx, cz, dim } = msg;\n    if (typeof dim === 'string' && dim !== world.activeDim) world.setDimension(dim);\n    // 先確保四鄰與自身區塊都載入並備齊體素光照，跨區塊 AO 與照明才無接縫\n    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {\n      const ch = ensureChunk(cx + dx, cz + dz);\n      if (ch && !ch.light) computeChunkLight(world, ch);\n    }\n    const c = ensureChunk(cx, cz);\n    computeChunkLight(world, c);\n    const mesh = meshChunk(world, c);\n    const blocks = new Uint8Array(c.blocks);\n    const light = new Uint16Array(c.light);\n    const transfers = [\n      blocks.buffer,\n      light.buffer,\n      mesh.opaque.positions.buffer,\n      mesh.opaque.uv.buffer,\n      mesh.opaque.colors.buffer,\n      mesh.opaque.light.buffer,\n      mesh.opaque.indices.buffer,\n      mesh.water.positions.buffer,\n      mesh.water.uv.buffer,\n      mesh.water.colors.buffer,\n      mesh.water.light.buffer,\n      mesh.water.indices.buffer,\n    ];\n    self.postMessage(\n      { type: 'built', genId, dim: world.activeDim, cx, cz, blocks, light, chests: c.chests ?? null, opaque: mesh.opaque, water: mesh.water },\n      transfers,\n    );\n  }\n};\n\nreturn { MAX_WORKER_CHUNKS };\n})();\n})();\n";
-const { __s0, __s1, __s2, __s3, __s4, __s5, __s6, __s7, __s8, __s9, __s10 } = __bthShared();
+window.__ATW_WORKER_SRC__ = '"use strict";\n' + __atwShared.toString() + '\n' + "(() => {\nconst { __s0, __s1, __s2, __s3, __s4, __s5, __s6, __s7, __s8, __s9, __s10 } = __atwShared();\n// ---- worker.js ----\nconst __w0 = (() => {\nconst { key, chunkCoord } = __s0;\nconst { World } = __s8;\nconst { computeChunkLight, updateLightAround } = __s9;\nconst { meshChunk } = __s10;\n// 背景執行緒：負責多維度地形生成、體素彩色光照與網格化，透過 Transferable 傳回主執行緒（純邏輯，不碰 DOM）。\n\n\n\n\n\nconst MAX_WORKER_CHUNKS = 144;\n\nlet world = new World(0);\n\nfunction touchLru(cx, cz) {\n  const k = key(cx, cz);\n  const ch = world.chunks.get(k);\n  if (ch) {\n    world.chunks.delete(k);\n    world.chunks.set(k, ch);\n  }\n  while (world.chunks.size > MAX_WORKER_CHUNKS) {\n    const oldest = world.chunks.values().next().value;\n    if (!oldest) break;\n    world.unload(oldest.cx, oldest.cz);\n  }\n}\n\nfunction ensureChunk(cx, cz) {\n  const k = key(cx, cz);\n  if (!world.chunks.has(k)) world.load(cx, cz);\n  touchLru(cx, cz);\n  return world.chunks.get(k);\n}\n\nself.onmessage = (e) => {\n  const msg = e.data;\n  if (!msg) return;\n  if (msg.type === 'reset') {\n    world = World.fromSave({\n      seed: msg.seed,\n      activeDim: msg.activeDim,\n      dimensions: msg.dimensions,\n      edits: msg.edits || {},\n    });\n    return;\n  }\n  if (msg.type === 'setDim') {\n    if (typeof msg.dim === 'string') world.setDimension(msg.dim);\n    return;\n  }\n  if (msg.type === 'edit') {\n    const prevDim = world.activeDim;\n    if (typeof msg.dim === 'string') world.setDimension(msg.dim);\n    const cx = chunkCoord(msg.x), cz = chunkCoord(msg.z);\n    const loaded = world.chunks.has(key(cx, cz));\n    if (world.setOrRecord(msg.x, msg.y, msg.z, msg.b) && loaded) {\n      updateLightAround(world, msg.x, msg.y, msg.z);\n    }\n    if (loaded) touchLru(cx, cz);\n    world.setDimension(prevDim);\n    return;\n  }\n  if (msg.type === 'meta') {\n    const prevDim = world.activeDim;\n    if (typeof msg.dim === 'string') world.setDimension(msg.dim);\n    const cx = chunkCoord(msg.x), cz = chunkCoord(msg.z);\n    world.setMetaOrRecord(msg.x, msg.y, msg.z, msg.v);\n    if (world.chunks.has(key(cx, cz))) touchLru(cx, cz);\n    world.setDimension(prevDim);\n    return;\n  }\n  if (msg.type === 'unload') {\n    const prevDim = world.activeDim;\n    if (typeof msg.dim === 'string') world.setDimension(msg.dim);\n    world.unload(msg.cx, msg.cz);\n    world.setDimension(prevDim);\n    return;\n  }\n  if (msg.type === 'build') {\n    const { genId, cx, cz, dim } = msg;\n    if (typeof dim === 'string' && dim !== world.activeDim) world.setDimension(dim);\n    // 先確保四鄰與自身區塊都載入並備齊體素光照，跨區塊 AO 與照明才無接縫\n    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {\n      const ch = ensureChunk(cx + dx, cz + dz);\n      if (ch && !ch.light) computeChunkLight(world, ch);\n    }\n    const c = ensureChunk(cx, cz);\n    computeChunkLight(world, c);\n    const mesh = meshChunk(world, c);\n    const blocks = new Uint8Array(c.blocks);\n    const light = new Uint16Array(c.light);\n    const transfers = [\n      blocks.buffer,\n      light.buffer,\n      mesh.opaque.positions.buffer,\n      mesh.opaque.uv.buffer,\n      mesh.opaque.colors.buffer,\n      mesh.opaque.light.buffer,\n      mesh.opaque.indices.buffer,\n      mesh.water.positions.buffer,\n      mesh.water.uv.buffer,\n      mesh.water.colors.buffer,\n      mesh.water.light.buffer,\n      mesh.water.indices.buffer,\n    ];\n    self.postMessage(\n      { type: 'built', genId, dim: world.activeDim, cx, cz, blocks, light, chests: c.chests ?? null, opaque: mesh.opaque, water: mesh.water },\n      transfers,\n    );\n  }\n};\n\nreturn { MAX_WORKER_CHUNKS };\n})();\n})();\n";
+const { __s0, __s1, __s2, __s3, __s4, __s5, __s6, __s7, __s8, __s9, __s10 } = __atwShared();
 // ---- weather.js ----
 const __m0 = (() => {
 const { hash } = __s2;
@@ -3295,9 +3400,11 @@ return { SEASONS, WEATHERS, DAYS_PER_SEASON, WeatherSystem };
 const __m1 = (() => {
 
 // 原創風格化材質包管理器與自訂包驗證（純邏輯，不碰 DOM）。
-const PACK_FORMAT = 'beyond-the-horizon-pack';
+const PACK_FORMAT = 'above-the-world-pack';
+const LEGACY_PACK_FORMAT = 'beyond-the-horizon-pack';
 const PACK_VERSION = 1;
-const CUSTOM_PACK_KEY = 'bth.customPack.v1';
+const CUSTOM_PACK_KEY = 'atw.customPack.v1';
+const LEGACY_CUSTOM_PACK_KEY = 'bth.customPack.v1';
 const PACK_IDS = Object.freeze(['horizon_ink', 'astral_poly', 'terracotta_storybook']);
 
 const DEFAULT_TILES_RGB = Object.freeze([
@@ -3677,8 +3784,8 @@ function validateCustomPack(raw) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
     return { ok: false, error: '材質包格式無效' };
   }
-  if (obj.format !== PACK_FORMAT) {
-    return { ok: false, error: '這不是 Beyond the Horizon 材質包' };
+  if (obj.format !== PACK_FORMAT && obj.format !== LEGACY_PACK_FORMAT) {
+    return { ok: false, error: '這不是 Above the World 材質包' };
   }
   if (obj.version !== PACK_VERSION) {
     return { ok: false, error: `不支援的材質包版本（v${obj.version}）` };
@@ -3763,7 +3870,18 @@ function resolvePack(packId, customPack = null) {
   return BUILTIN_PACKS[packId] ?? BUILTIN_PACKS.horizon_ink;
 }
 
-return { PACK_FORMAT, PACK_VERSION, CUSTOM_PACK_KEY, PACK_IDS, DEFAULT_TILES_RGB, BUILTIN_PACKS, validateCustomPack, exportPackTemplate, resolvePack };
+function loadCustomPack(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+  try {
+    const raw = storage?.getItem(CUSTOM_PACK_KEY) || storage?.getItem(LEGACY_CUSTOM_PACK_KEY);
+    if (!raw) return null;
+    const check = validateCustomPack(raw);
+    return check.ok ? check.pack : null;
+  } catch {
+    return null;
+  }
+}
+
+return { PACK_FORMAT, LEGACY_PACK_FORMAT, PACK_VERSION, CUSTOM_PACK_KEY, LEGACY_CUSTOM_PACK_KEY, PACK_IDS, DEFAULT_TILES_RGB, BUILTIN_PACKS, validateCustomPack, exportPackTemplate, resolvePack, loadCustomPack };
 })();
 
 // ---- textures.js ----
@@ -5330,7 +5448,8 @@ return { WIDTH, BODY, EYE, CROUCH_BODY, CROUCH_EYE, fallDamage, blockCollisionBo
 const __m5 = (() => {
 
 // 玩家設定與本機儲存（含範圍夾限與無 localStorage 時的記憶體降級）。
-const SETTINGS_KEY = 'bth.settings.v1';
+const SETTINGS_KEY = 'atw.settings.v1';
+const LEGACY_SETTINGS_KEY = 'bth.settings.v1';
 
 const DEFAULT_SETTINGS = Object.freeze({
   radius: 4,
@@ -5397,7 +5516,7 @@ function clampSettings(raw) {
 
 function loadSettings(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
   try {
-    const raw = storage?.getItem(SETTINGS_KEY);
+    const raw = storage?.getItem(SETTINGS_KEY) || storage?.getItem(LEGACY_SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === 'object' && parsed.fog === undefined && Number(parsed.radius) === 2) {
@@ -5419,7 +5538,7 @@ function saveSettings(settings, storage = typeof localStorage !== 'undefined' ? 
   }
 }
 
-return { SETTINGS_KEY, DEFAULT_SETTINGS, clampSettings, loadSettings, saveSettings };
+return { SETTINGS_KEY, LEGACY_SETTINGS_KEY, DEFAULT_SETTINGS, clampSettings, loadSettings, saveSettings };
 })();
 
 // ---- inventory.js ----
@@ -6028,8 +6147,8 @@ const COMPASS = Object.freeze({
 
 const STRINGS = Object.freeze({
   'zh-Hant': {
-    subtitle: '無 盡 之 境',
-    heroDesc: '越過森林與海岸，向未知的地平線前進。<br>每一個世界，都從一顆種子開始。',
+    subtitle: '穹 頂 之 上',
+    heroDesc: '越過雲海與山巒，向穹頂星辰出發。<br>每一個世界，都從一顆種子開始。',
     startTitle: '開啟你的旅程',
     pausedTitle: '旅程暫停',
     modeCreative: '自由創造',
@@ -6052,10 +6171,11 @@ const STRINGS = Object.freeze({
     myWorlds: '我的世界',
     importBtn: '匯入存檔',
     footerLeft: '低硬體需求 · 無限地形串流',
-    pauseBtn: 'Ⅱ 暫停',
-    hudCreative: '無盡之境 · 自由創造',
-    hudSurvival: '無盡之境 · 生存探索',
-    hudSpectator: '無盡之境 · 旁觀模式',
+    langSwitchLabel: '切換介面語言（繁中 / EN）',
+    pauseBtn: '暫停',
+    hudCreative: '穹頂之上 · 自由創造',
+    hudSurvival: '穹頂之上 · 生存探索',
+    hudSpectator: '穹頂之上 · 旁觀模式',
     hudHints: 'WASD 移動　 C 蹲伏　 SPACE 跳躍　 E 物品欄　 M 小地圖　 B 地標　 F 飛行(創造)　 左鍵破壞 / 右鍵放置',
     settingsTitle: '遊戲與畫質設定',
     settingsDesc: '為低階硬體提供輕量渲染。調整後即時生效並自動儲存。',
@@ -6229,7 +6349,7 @@ const STRINGS = Object.freeze({
     featherDewOn: '賦予羽落抗摔緩衝（3 分鐘）',
     astrolabePinned: '星盤推算：已標記「{name}」({x}, {z})',
     deathNote: '{reason}。你的物品欄與世界進度皆已保留。',
-    dim_overworld: '主世界 · 無盡大陸',
+    dim_overworld: '主世界 · 穹頂大陸',
     dim_aetheris: '雲穹浮界 · Aetheris',
     dim_pyroclasm: '熾核地淵 · Pyroclasm Core',
     dim_astral_rift: '星淵裂境 · Astral Rift',
@@ -6291,15 +6411,15 @@ const STRINGS = Object.freeze({
     saveError: '無法儲存世界資料（瀏覽器空間可能已滿）',
     worldNotFound: '找不到該世界的存檔資料',
     importError: '匯入失敗：檔案格式無效或已損毀',
-    defaultWorldName: '探險世界',
+    defaultWorldName: '穹頂世界',
     pointerLockRetry: '瀏覽器暫時阻擋游標鎖定，請再點擊畫面一次',
     pointerLockUnsupported: '此裝置不支援滑鼠游標鎖定',
     pointerLockError: '無法鎖定滑鼠游標，請點擊畫面重試',
     noStorageWarning: '無法使用本機儲存，進度將不會保留',
   },
   en: {
-    subtitle: 'BEYOND THE HORIZON',
-    heroDesc: 'Cross forests and shores toward an endless horizon.<br>Every world begins from a single seed.',
+    subtitle: 'ABOVE THE WORLD',
+    heroDesc: 'Rise above forests, shores, and floating skies.<br>Every world begins from a single seed.',
     startTitle: 'Begin Your Journey',
     pausedTitle: 'Paused',
     modeCreative: 'Creative',
@@ -6322,10 +6442,11 @@ const STRINGS = Object.freeze({
     myWorlds: 'My Worlds',
     importBtn: 'Import',
     footerLeft: 'Low Hardware · Infinite Streaming',
-    pauseBtn: 'Ⅱ Pause',
-    hudCreative: 'BEYOND THE HORIZON · Creative',
-    hudSurvival: 'BEYOND THE HORIZON · Survival',
-    hudSpectator: 'BEYOND THE HORIZON · Spectator',
+    langSwitchLabel: 'Switch language (繁中 / EN)',
+    pauseBtn: 'Pause',
+    hudCreative: 'ABOVE THE WORLD · Creative',
+    hudSurvival: 'ABOVE THE WORLD · Survival',
+    hudSpectator: 'ABOVE THE WORLD · Spectator',
     hudHints: 'WASD Move   C Crouch   SPACE Jump   E Inventory   M Map   B Waypoints   F Fly   LMB Break / RMB Place',
     settingsTitle: 'Game & Graphics Settings',
     settingsDesc: 'Lightweight rendering for low-end hardware. Changes apply and save automatically.',
@@ -6499,7 +6620,7 @@ const STRINGS = Object.freeze({
     featherDewOn: 'Featherfall protection active (3 min)',
     astrolabePinned: 'Astrolabe locked onto "{name}" ({x}, {z})',
     deathNote: '{reason}. Your inventory and world were kept.',
-    dim_overworld: 'Overworld · Endless Lands',
+    dim_overworld: 'Overworld · Continental Realms',
     dim_aetheris: 'Aetheris · Sky Archipelago',
     dim_pyroclasm: 'Pyroclasm Core · Molten Depths',
     dim_astral_rift: 'Astral Rift · Starlit Void',
@@ -6561,7 +6682,7 @@ const STRINGS = Object.freeze({
     saveError: 'Unable to save world data (storage may be full)',
     worldNotFound: 'Saved world data not found',
     importError: 'Import failed: invalid or corrupted world file',
-    defaultWorldName: 'Horizon World',
+    defaultWorldName: 'Skyward World',
     pointerLockRetry: 'Browser blocked pointer lock; click the canvas again',
     pointerLockUnsupported: 'Pointer lock is not supported on this device',
     pointerLockError: 'Could not lock cursor; click the canvas to retry',
@@ -7066,10 +7187,13 @@ const { normalizeWaypoints } = __m7;
 
 
 
-const SAVE_FORMAT = 'beyond-the-horizon-save';
+const SAVE_FORMAT = 'above-the-world-save';
+const LEGACY_SAVE_FORMAT = 'beyond-the-horizon-save';
 const SAVE_VERSION = 2;
-const WORLDS_KEY = 'bth.worlds.v1';
-const worldKey = (id) => `bth.world.${id}`;
+const WORLDS_KEY = 'atw.worlds.v1';
+const worldKey = (id) => `atw.world.${id}`;
+const LEGACY_WORLDS_KEY = 'bth.worlds.v1';
+const legacyWorldKey = (id) => `bth.world.${id}`;
 
 const finite = (v, fb = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fb);
 
@@ -7182,7 +7306,7 @@ function serialize(state) {
 
 function validate(data) {
   if (!data || typeof data !== 'object') return { ok: false, error: '存檔格式無效' };
-  if (data.format !== SAVE_FORMAT) return { ok: false, error: '這不是 Beyond the Horizon 存檔' };
+  if (data.format !== SAVE_FORMAT && data.format !== LEGACY_SAVE_FORMAT) return { ok: false, error: '這不是 Above the World 存檔' };
   if (data.version !== 1 && data.version !== SAVE_VERSION) return { ok: false, error: `不支援的存檔版本（v${data.version}）` };
   if (typeof data.seed !== 'number' || !Number.isFinite(data.seed)) return { ok: false, error: '存檔缺少有效的世界種子' };
   if (!data.player || typeof data.player !== 'object') return { ok: false, error: '存檔缺少玩家資料' };
@@ -7314,16 +7438,17 @@ function summaryOf(data) {
   };
 }
 
-return { SAVE_FORMAT, SAVE_VERSION, WORLDS_KEY, worldKey, serialize, validate, migrateSave, deserialize, summaryOf };
+return { SAVE_FORMAT, LEGACY_SAVE_FORMAT, SAVE_VERSION, WORLDS_KEY, worldKey, LEGACY_WORLDS_KEY, legacyWorldKey, serialize, validate, migrateSave, deserialize, summaryOf };
 })();
 
 // ---- storage.js ----
 const __m12 = (() => {
-const { WORLDS_KEY, worldKey } = __m11;
+const { WORLDS_KEY, worldKey, LEGACY_WORLDS_KEY, legacyWorldKey } = __m11;
 // 世界儲存封裝：主用 localStorage（支援同步 beforeunload），大型存檔或配額不足時備援鏡像至 IndexedDB。
 
 
-const IDB_NAME = 'bth_db';
+const IDB_NAME = 'atw_db';
+const LEGACY_IDB_NAME = 'bth_db';
 const IDB_STORE = 'worlds';
 
 let dbPromise = null;
@@ -7351,6 +7476,43 @@ function openDb() {
     }
   });
   return dbPromise;
+}
+
+async function openLegacyDbIfExists() {
+  if (typeof indexedDB === 'undefined') return null;
+  try {
+    if (typeof indexedDB.databases === 'function') {
+      const dbs = await indexedDB.databases();
+      if (!Array.isArray(dbs) || !dbs.some(d => d?.name === LEGACY_IDB_NAME)) return null;
+    }
+  } catch {
+    // 繼續以下列安全開啟（不建立空白資料庫）
+  }
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(LEGACY_IDB_NAME, 1);
+      let aborted = false;
+      req.onupgradeneeded = (e) => {
+        if (e.oldVersion === 0) {
+          aborted = true;
+          try { req.transaction?.abort(); } catch { /* noop */ }
+        }
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        if (aborted || !db.objectStoreNames.contains(IDB_STORE)) {
+          try { db.close(); } catch { /* noop */ }
+          resolve(null);
+          return;
+        }
+        resolve(db);
+      };
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
 }
 
 async function idbGet(key) {
@@ -7397,8 +7559,8 @@ async function idbDelete(key) {
 function createWorldStorage() {
   let storageOk = true;
   try {
-    localStorage.setItem('bth.probe', '1');
-    localStorage.removeItem('bth.probe');
+    localStorage.setItem('atw.probe', '1');
+    localStorage.removeItem('atw.probe');
   } catch {
     storageOk = false;
   }
@@ -7414,38 +7576,7 @@ function createWorldStorage() {
     }
   }
 
-  function readIndex() {
-    if (storageOk) {
-      try {
-        const raw = localStorage.getItem(WORLDS_KEY);
-        if (raw) return parseIndexJson(raw);
-      } catch {
-        // 忽略讀取錯誤並嘗試記憶體快取
-      }
-    }
-    return Array.isArray(memCache.get(WORLDS_KEY)) ? [...memCache.get(WORLDS_KEY)] : [];
-  }
-
-  function writeIndex(list) {
-    const clean = Array.isArray(list) ? list : [];
-    memCache.set(WORLDS_KEY, clean);
-    const json = JSON.stringify(clean);
-    let lsOk = false;
-    if (storageOk) {
-      try {
-        localStorage.setItem(WORLDS_KEY, json);
-        lsOk = true;
-      } catch {
-        lsOk = false;
-      }
-    }
-    idbPut(WORLDS_KEY, json);
-    return lsOk || typeof indexedDB !== 'undefined';
-  }
-
-  function getWorld(id) {
-    const k = worldKey(id);
-    if (memCache.has(k)) return memCache.get(k);
+  function safeLsGet(k) {
     if (!storageOk) return null;
     try {
       return localStorage.getItem(k);
@@ -7454,27 +7585,121 @@ function createWorldStorage() {
     }
   }
 
+  function safeLsSet(k, v) {
+    if (!storageOk) return false;
+    try {
+      localStorage.setItem(k, v);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // 非破壞性從舊版 bth.* 遷移至 atw.*（依 updated 時間戳合併，絕不覆寫較新資料，失敗亦不刪除舊檔）
+  (function migrateLegacyLocalStorage() {
+    if (!storageOk) return;
+    const bthRaw = safeLsGet(LEGACY_WORLDS_KEY);
+    if (!bthRaw) return;
+    const bthList = parseIndexJson(bthRaw);
+    if (!bthList.length) return;
+    const atwRaw = safeLsGet(WORLDS_KEY);
+    const atwList = parseIndexJson(atwRaw);
+
+    const byId = new Map();
+    for (const item of atwList) {
+      if (item && item.id) byId.set(item.id, item);
+    }
+    let changed = !atwRaw;
+    for (const item of bthList) {
+      if (!item || !item.id) continue;
+      const prev = byId.get(item.id);
+      if (!prev || (item.updated || 0) > (prev.updated || 0)) {
+        byId.set(item.id, item);
+        changed = true;
+        const bthWorld = safeLsGet(legacyWorldKey(item.id));
+        if (typeof bthWorld === 'string') {
+          const nk = worldKey(item.id);
+          memCache.set(nk, bthWorld);
+          if (!safeLsSet(nk, bthWorld)) idbPut(nk, bthWorld);
+        }
+      } else {
+        const nk = worldKey(item.id);
+        if (!safeLsGet(nk) && !memCache.has(nk)) {
+          const bthWorld = safeLsGet(legacyWorldKey(item.id));
+          if (typeof bthWorld === 'string') {
+            memCache.set(nk, bthWorld);
+            if (!safeLsSet(nk, bthWorld)) idbPut(nk, bthWorld);
+          }
+        }
+      }
+    }
+    if (changed) {
+      const merged = [...byId.values()].sort((a, b) => (b.updated || 0) - (a.updated || 0));
+      memCache.set(WORLDS_KEY, merged);
+      const mergedJson = JSON.stringify(merged);
+      if (!safeLsSet(WORLDS_KEY, mergedJson)) idbPut(WORLDS_KEY, mergedJson);
+    }
+  })();
+
+  function readIndex() {
+    const raw = safeLsGet(WORLDS_KEY);
+    if (raw) return parseIndexJson(raw);
+    return Array.isArray(memCache.get(WORLDS_KEY)) ? [...memCache.get(WORLDS_KEY)] : [];
+  }
+
+  function writeIndex(list) {
+    const clean = Array.isArray(list) ? list : [];
+    memCache.set(WORLDS_KEY, clean);
+    const json = JSON.stringify(clean);
+    const lsOk = safeLsSet(WORLDS_KEY, json);
+    idbPut(WORLDS_KEY, json);
+    return lsOk || typeof indexedDB !== 'undefined';
+  }
+
+  function getWorld(id) {
+    const k = worldKey(id);
+    if (memCache.has(k)) return memCache.get(k);
+    const atwVal = safeLsGet(k);
+    if (typeof atwVal === 'string') return atwVal;
+    const legacyVal = safeLsGet(legacyWorldKey(id));
+    return typeof legacyVal === 'string' ? legacyVal : null;
+  }
+
   async function getWorldAsync(id) {
     const syncVal = getWorld(id);
     if (syncVal) return syncVal;
     const k = worldKey(id);
     const raw = await idbGet(k);
-    if (typeof raw === 'string') memCache.set(k, raw);
-    return raw;
+    if (typeof raw === 'string') {
+      memCache.set(k, raw);
+      return raw;
+    }
+    const legacyDb = await openLegacyDbIfExists();
+    if (legacyDb) {
+      const legRaw = await new Promise((resolve) => {
+        try {
+          const tx = legacyDb.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(legacyWorldKey(id));
+          req.onsuccess = () => resolve(typeof req.result === 'string' ? req.result : null);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+      try { legacyDb.close(); } catch { /* noop */ }
+      if (typeof legRaw === 'string') {
+        memCache.set(k, legRaw);
+        idbPut(k, legRaw);
+        return legRaw;
+      }
+    }
+    return null;
   }
 
   function putWorld(id, json) {
     const k = worldKey(id);
     memCache.set(k, json);
-    let lsOk = false;
-    if (storageOk) {
-      try {
-        localStorage.setItem(k, json);
-        lsOk = true;
-      } catch {
-        lsOk = false;
-      }
-    }
+    const lsOk = safeLsSet(k, json);
     if (json.length > 131072 || !lsOk) {
       idbPut(k, json);
     }
@@ -7494,59 +7719,96 @@ function createWorldStorage() {
     idbDelete(k);
   }
 
-  async function hydrateFromIdb(onHydrated) {
-    const db = await openDb();
-    if (!db) return 0;
+  function readAllFromDb(db, indexKey, worldPrefix) {
     return new Promise((resolve) => {
       try {
         const tx = db.transaction(IDB_STORE, 'readonly');
         const store = tx.objectStore(IDB_STORE);
         const req = store.openCursor();
-        let count = 0;
-        let idbIndexRaw = null;
+        let indexRaw = null;
+        const worlds = new Map();
         req.onsuccess = (e) => {
           const cursor = e.target.result;
           if (cursor) {
-            if (cursor.key === WORLDS_KEY && typeof cursor.value === 'string') {
-              idbIndexRaw = cursor.value;
+            if (cursor.key === indexKey && typeof cursor.value === 'string') {
+              indexRaw = cursor.value;
             } else if (typeof cursor.key === 'string' && typeof cursor.value === 'string') {
-              memCache.set(cursor.key, cursor.value);
-              count++;
+              const id = worldPrefix && cursor.key.startsWith(worldPrefix)
+                ? cursor.key.slice(worldPrefix.length)
+                : null;
+              if (id) worlds.set(id, cursor.value);
+              else memCache.set(cursor.key, cursor.value);
             }
             cursor.continue();
           } else {
-            if (idbIndexRaw) {
-              const idbList = parseIndexJson(idbIndexRaw);
-              const lsList = readIndex();
-              const byId = new Map();
-              for (const item of lsList) {
-                if (item && item.id) byId.set(item.id, item);
-              }
-              for (const item of idbList) {
-                if (!item || !item.id) continue;
-                const prev = byId.get(item.id);
-                if (!prev || (item.updated || 0) > (prev.updated || 0)) {
-                  byId.set(item.id, item);
-                }
-              }
-              const merged = [...byId.values()].sort((a, b) => (b.updated || 0) - (a.updated || 0));
-              memCache.set(WORLDS_KEY, merged);
-              if (storageOk) {
-                try {
-                  localStorage.setItem(WORLDS_KEY, JSON.stringify(merged));
-                } catch { /* ignore */ }
-              }
-              count++;
-            }
-            if (count > 0 && typeof onHydrated === 'function') onHydrated(count);
-            resolve(count);
+            resolve({ indexRaw, worlds });
           }
         };
-        req.onerror = () => resolve(count);
+        req.onerror = () => resolve({ indexRaw, worlds });
       } catch {
-        resolve(0);
+        resolve({ indexRaw: null, worlds: new Map() });
       }
     });
+  }
+
+  async function hydrateFromIdb(onHydrated) {
+    let count = 0;
+    const byId = new Map();
+    for (const item of readIndex()) {
+      if (item && item.id) byId.set(item.id, item);
+    }
+
+    const db = await openDb();
+    if (db) {
+      const { indexRaw, worlds } = await readAllFromDb(db, WORLDS_KEY, 'atw.world.');
+      for (const [id, raw] of worlds) {
+        memCache.set(worldKey(id), raw);
+        count++;
+      }
+      if (indexRaw) {
+        for (const item of parseIndexJson(indexRaw)) {
+          if (!item || !item.id) continue;
+          const prev = byId.get(item.id);
+          if (!prev || (item.updated || 0) > (prev.updated || 0)) {
+            byId.set(item.id, item);
+          }
+        }
+        count++;
+      }
+    }
+
+    const legacyDb = await openLegacyDbIfExists();
+    if (legacyDb) {
+      const { indexRaw: legIdxRaw, worlds: legWorlds } = await readAllFromDb(legacyDb, LEGACY_WORLDS_KEY, 'bth.world.');
+      try { legacyDb.close(); } catch { /* noop */ }
+      if (legIdxRaw) {
+        for (const item of parseIndexJson(legIdxRaw)) {
+          if (!item || !item.id) continue;
+          const prev = byId.get(item.id);
+          if (!prev || (item.updated || 0) > (prev.updated || 0)) {
+            byId.set(item.id, item);
+            const wRaw = legWorlds.get(item.id);
+            if (typeof wRaw === 'string') {
+              const nk = worldKey(item.id);
+              memCache.set(nk, wRaw);
+              idbPut(nk, wRaw);
+            }
+            count++;
+          }
+        }
+      }
+    }
+
+    if (byId.size > 0 && count > 0) {
+      const merged = [...byId.values()].sort((a, b) => (b.updated || 0) - (a.updated || 0));
+      memCache.set(WORLDS_KEY, merged);
+      const mergedJson = JSON.stringify(merged);
+      safeLsSet(WORLDS_KEY, mergedJson);
+      idbPut(WORLDS_KEY, mergedJson);
+    }
+
+    if (count > 0 && typeof onHydrated === 'function') onHydrated(count);
+    return count;
   }
 
   return { storageOk, readIndex, writeIndex, getWorld, getWorldAsync, putWorld, deleteWorld, hydrateFromIdb };
@@ -14802,6 +15064,13 @@ function createMenu(state, settings, storage, callbacks) {
 
   const tr = (k, vars) => t(settings.language, k, vars);
 
+  function setBtnLabel(btn, text) {
+    if (!btn) return;
+    const lbl = btn.querySelector('.btn-label');
+    if (lbl) lbl.textContent = text;
+    else btn.textContent = text;
+  }
+
   function openDialog(dlg) {
     state.lastDialogFocus = document.activeElement;
     dlg.showModal();
@@ -14923,7 +15192,7 @@ function createMenu(state, settings, storage, callbacks) {
     $('hud').hidden = true;
     menu.hidden = false;
     $('menu-label').textContent = state.currentWorldName || tr('pausedTitle');
-    play.innerHTML = `${tr('resumeBtn')} <span>→</span>`;
+    setBtnLabel(play, tr('resumeBtn'));
     newworld.hidden = false;
     seed.disabled = true;
     $('random').disabled = true;
@@ -14967,7 +15236,7 @@ function createMenu(state, settings, storage, callbacks) {
     worldname.disabled = true;
     newworld.hidden = false;
     $('menu-label').textContent = data.name;
-    play.innerHTML = `${tr('resumeBtn')} <span>→</span>`;
+    setBtnLabel(play, tr('resumeBtn'));
     callbacks.syncModeUI();
     callbacks.renderHotbar();
     callbacks.enterPlay();
@@ -15039,7 +15308,7 @@ function createMenu(state, settings, storage, callbacks) {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `${item.name.replace(/[\\/:*?"<>|]/g, '_')}.horizon.json`;
+        link.download = `${item.name.replace(/[\\/:*?"<>|]/g, '_')}.atw.json`;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       };
@@ -15058,7 +15327,7 @@ function createMenu(state, settings, storage, callbacks) {
           worldname.disabled = false;
           modeSelect.disabled = false;
           newworld.hidden = true;
-          play.innerHTML = `${tr('startBtn')} <span>→</span>`;
+          setBtnLabel(play, tr('startBtn'));
           $('menu-label').textContent = tr('startTitle');
         }
         renderWorlds();
@@ -15079,9 +15348,15 @@ function createMenu(state, settings, storage, callbacks) {
     worldname.placeholder = tr('worldNamePlaceholder');
     $('wpName').placeholder = tr('wpNamePlaceholder');
     $('minimap').setAttribute('aria-label', tr('mapAria'));
-    $('pause').textContent = tr('pauseBtn');
+    $('pause').setAttribute('aria-label', tr('pauseBtn'));
+    setBtnLabel($('pause'), tr('pauseBtn'));
     $('menu-label').textContent = state.started ? (state.currentWorldName || tr('pausedTitle')) : tr('startTitle');
-    play.innerHTML = `${state.started ? tr('resumeBtn') : tr('startBtn')} <span>→</span>`;
+    setBtnLabel(play, state.started ? tr('resumeBtn') : tr('startBtn'));
+    const langToggle = $('langToggle');
+    if (langToggle) {
+      langToggle.dataset.lang = settings.language;
+      langToggle.setAttribute('aria-label', tr('langSwitchLabel'));
+    }
     callbacks.syncModeUI();
     callbacks.renderHotbar();
     renderWorlds();
@@ -15090,6 +15365,16 @@ function createMenu(state, settings, storage, callbacks) {
   }
 
   function bindMenuUI() {
+    const langToggle = $('langToggle');
+    if (langToggle) {
+      langToggle.onclick = () => {
+        settings.language = settings.language === 'en' ? 'zh-Hant' : 'en';
+        $('language').value = settings.language;
+        saveSettings(settings);
+        applyLanguage();
+      };
+    }
+
     modeSelect.onchange = () => {
       const next = GAME_MODES.includes(modeSelect.value) ? modeSelect.value : 'creative';
       if (!state.started) {
@@ -15166,7 +15451,7 @@ function createMenu(state, settings, storage, callbacks) {
       worldname.disabled = false;
       modeSelect.disabled = false;
       newworld.hidden = true;
-      play.innerHTML = `${tr('startBtn')} <span>→</span>`;
+      setBtnLabel(play, tr('startBtn'));
       $('menu-label').textContent = tr('startTitle');
       worldname.value = '';
       callbacks.resetWorld(seed.value);
@@ -15223,6 +15508,7 @@ function createMenu(state, settings, storage, callbacks) {
     $('musicEnabled').checked = settings.musicEnabled;
     $('invertY').checked = settings.invertY;
     $('reducedMotion').checked = settings.reducedMotion;
+    document.body.classList.toggle('reduced-motion', !!settings.reducedMotion);
   }
 
   function bindSettingsUI() {
@@ -15297,7 +15583,7 @@ function createMenu(state, settings, storage, callbacks) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${settings.pack}.horizon-pack.json`;
+      link.download = `${settings.pack}.atw-pack.json`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
@@ -15363,6 +15649,7 @@ function createMenu(state, settings, storage, callbacks) {
     };
     $('reducedMotion').onchange = () => {
       settings.reducedMotion = $('reducedMotion').checked;
+      document.body.classList.toggle('reduced-motion', !!settings.reducedMotion);
       saveSettings(settings);
     };
   }
@@ -15848,8 +16135,8 @@ const { meshChunk } = __s10;
 function spawnWorkers(count) {
   const pool = [];
   let blobUrl = null;
-  if (typeof window !== 'undefined' && typeof window.__BTH_WORKER_SRC__ === 'string') {
-    blobUrl = URL.createObjectURL(new Blob([window.__BTH_WORKER_SRC__], { type: 'text/javascript' }));
+  if (typeof window !== 'undefined' && typeof window.__ATW_WORKER_SRC__ === 'string') {
+    blobUrl = URL.createObjectURL(new Blob([window.__ATW_WORKER_SRC__], { type: 'text/javascript' }));
   }
   for (let i = 0; i < count; i++) {
     try {
@@ -16718,7 +17005,7 @@ const { getDimension } = __s6;
 const { computeChunkLight, updateLightAround, unpackSky } = __s9;
 const { WeatherSystem } = __m0;
 const { buildAtlases } = __m2;
-const { CUSTOM_PACK_KEY, resolvePack, validateCustomPack, exportPackTemplate } = __m1;
+const { resolvePack, validateCustomPack, exportPackTemplate, loadCustomPack, CUSTOM_PACK_KEY } = __m1;
 const { ray, fallDamage, stepPhysiology, blockCollisionBox } = __m4;
 const { generateRandomSeed } = __s2;
 const { loadSettings, saveSettings } = __m5;
@@ -16923,14 +17210,7 @@ function start(factory) {
     enterPlay: (fp) => input?.enterPlay(fp),
   });
   function readCustomPack() {
-    try {
-      const raw = localStorage.getItem(CUSTOM_PACK_KEY);
-      if (!raw) return null;
-      const check = validateCustomPack(raw);
-      return check.ok ? check.pack : null;
-    } catch {
-      return null;
-    }
+    return loadCustomPack();
   }
 
   let customPackData = readCustomPack();
@@ -17042,6 +17322,7 @@ function start(factory) {
   menu.bindMenuUI();
   menu.bindSettingsUI();
   menu.applyLanguage();
+  document.body.classList.toggle('reduced-motion', !!settings.reducedMotion);
   actions.resetWorld(seed.value);
   storage.hydrateFromIdb(() => menu.renderWorlds());
 
@@ -17094,55 +17375,55 @@ function start(factory) {
     hit: state.hit ? { ...state.hit } : null,
   });
 
+  Object.defineProperty(window, 'atwDiagnostics', { value: diag, configurable: false });
   Object.defineProperty(window, 'horizonDiagnostics', { value: diag, configurable: false });
 
   if (debugMode) {
-    Object.defineProperty(window, 'horizonDebug', {
-      value: {
-        teleport(x, y, z) {
-          state.player.pos = { x: Number(x), y: Number(y), z: Number(z) };
-          state.player.vy = 0;
-          state.player.fallStartY = null;
-          workerPool.updateTargets();
-          return { ...state.player.pos };
-        },
-        setBlock(x, y, z, b) {
-          const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z), bv = Number(b);
-          const ok = state.world.set(bx, by, bz, bv);
-          if (ok) {
-            state.ready = false;
-            updateLightAround(state.world, bx, by, bz);
-            workerPool.broadcast({ type: 'edit', dim: state.world.activeDim, x: bx, y: by, z: bz, b: bv });
-          }
-          return ok;
-        },
-        setTime(time) {
-          state.worldTime = ((Number(time) % 1) + 1) % 1;
-          return state.worldTime;
-        },
-        setPreset(p) {
-          if (p === 'low' || p === 'medium' || p === 'high' || p === 'ultra') {
-            settings.shaderPreset = p;
-            applyShaderPreset();
-          }
-          return settings.shaderPreset;
-        },
-        setWeather(w) {
-          settings.weatherMode = w || 'auto';
-          return settings.weatherMode;
-        },
-        setDimension(dimId) {
-          return actions.travelToDimension(dimId, 0, 0);
-        },
-        save() {
-          return menu.autosave(true);
-        },
-        state() {
-          return { ...diag(), worldId: state.currentWorldId, worldName: state.currentWorldName, time: state.worldTime };
-        },
+    const debugApi = {
+      teleport(x, y, z) {
+        state.player.pos = { x: Number(x), y: Number(y), z: Number(z) };
+        state.player.vy = 0;
+        state.player.fallStartY = null;
+        workerPool.updateTargets();
+        return { ...state.player.pos };
       },
-      configurable: false,
-    });
+      setBlock(x, y, z, b) {
+        const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z), bv = Number(b);
+        const ok = state.world.set(bx, by, bz, bv);
+        if (ok) {
+          state.ready = false;
+          updateLightAround(state.world, bx, by, bz);
+          workerPool.broadcast({ type: 'edit', dim: state.world.activeDim, x: bx, y: by, z: bz, b: bv });
+        }
+        return ok;
+      },
+      setTime(time) {
+        state.worldTime = ((Number(time) % 1) + 1) % 1;
+        return state.worldTime;
+      },
+      setPreset(p) {
+        if (p === 'low' || p === 'medium' || p === 'high' || p === 'ultra') {
+          settings.shaderPreset = p;
+          applyShaderPreset();
+        }
+        return settings.shaderPreset;
+      },
+      setWeather(w) {
+        settings.weatherMode = w || 'auto';
+        return settings.weatherMode;
+      },
+      setDimension(dimId) {
+        return actions.travelToDimension(dimId, 0, 0);
+      },
+      save() {
+        return menu.autosave(true);
+      },
+      state() {
+        return { ...diag(), worldId: state.currentWorldId, worldName: state.currentWorldName, time: state.worldTime };
+      },
+    };
+    Object.defineProperty(window, 'atwDebug', { value: debugApi, configurable: false });
+    Object.defineProperty(window, 'horizonDebug', { value: debugApi, configurable: false });
   }
 
   function frame(now) {
@@ -17463,7 +17744,7 @@ function start(factory) {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `beyond-the-horizon-${Date.now()}.png`;
+        link.download = `above-the-world-${Date.now()}.png`;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         hud.show(tr('shotNotice'));

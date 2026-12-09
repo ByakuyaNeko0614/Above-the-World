@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { serialize, deserialize, validate, SAVE_FORMAT, SAVE_VERSION } from '../src/save.js';
+import { serialize, deserialize, validate, SAVE_FORMAT, LEGACY_SAVE_FORMAT, SAVE_VERSION, WORLDS_KEY, worldKey } from '../src/save.js';
+import { createWorldStorage } from '../src/storage.js';
 import { World } from '../src/world.js';
 import { seedOf } from '../src/noise.js';
 import { B, HEIGHT } from '../src/constants.js';
@@ -132,4 +133,116 @@ test('R1.6 旁觀模式 spectator 存檔序列化與還原', () => {
   const res = deserialize(json);
   assert.equal(res.ok, true);
   assert.equal(res.data.mode, 'spectator');
+});
+
+test('R2.1 above-the-world-save 新格式、舊版相容載入與 bth.* → atw.* 無損遷移', () => {
+  assert.equal(SAVE_FORMAT, 'above-the-world-save');
+  assert.equal(LEGACY_SAVE_FORMAT, 'beyond-the-horizon-save');
+  assert.equal(WORLDS_KEY, 'atw.worlds.v1');
+  assert.equal(worldKey('abc'), 'atw.world.abc');
+
+  const outJson = serialize({
+    id: 'w_atw',
+    name: '新紀元',
+    seedText: 'atw-1',
+    seed: 42,
+    mode: 'creative',
+    player: { x: 0.5, y: 70, z: 0.5 },
+  });
+  assert.equal(JSON.parse(outJson).format, 'above-the-world-save');
+
+  // Legacy v1 & v2 'beyond-the-horizon-save' still validate & deserialize
+  const legacyV1 = {
+    format: 'beyond-the-horizon-save',
+    version: 1,
+    gen: 2,
+    id: 'w_leg1',
+    name: 'Legacy V1',
+    seed: 101,
+    mode: 'survival',
+    player: { x: 1, y: 66, z: 1 },
+    edits: { '0,0': [[1024, B.Stone]] },
+  };
+  assert.equal(validate(legacyV1).ok, true);
+  const leg1Res = deserialize(legacyV1);
+  assert.equal(leg1Res.ok, true);
+  assert.equal(leg1Res.data.dimensions.overworld.edits['0,0'][0][1], B.Stone);
+
+  const legacyV2 = {
+    format: 'beyond-the-horizon-save',
+    version: 2,
+    gen: 3,
+    activeDim: 'overworld',
+    id: 'w_leg2',
+    name: 'Legacy V2',
+    seed: 202,
+    mode: 'creative',
+    player: { x: 2, y: 68, z: 2 },
+    dimensions: { overworld: { edits: {}, metaEdits: {} } },
+  };
+  assert.equal(validate(legacyV2).ok, true);
+  assert.equal(deserialize(legacyV2).ok, true);
+
+  // Storage migration: bth.* -> atw.* without deleting bth.* or clobbering newer atw.*
+  const origDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const makeMockLS = (seedEntries, throwOnAtwWrite = false) => {
+    const map = new Map(Object.entries(seedEntries));
+    return {
+      map,
+      api: {
+        getItem: (k) => (map.has(k) ? map.get(k) : null),
+        setItem: (k, v) => {
+          if (throwOnAtwWrite && k.startsWith('atw.')) {
+            const err = new Error('QuotaExceededError');
+            err.name = 'QuotaExceededError';
+            throw err;
+          }
+          map.set(k, String(v));
+        },
+        removeItem: (k) => map.delete(k),
+      },
+    };
+  };
+
+  try {
+    // Case A: empty atw.*, migrate from bth.* non-destructively
+    const legData = serialize({ id: 'w_old', name: 'Old', seed: 11, player: { x: 0, y: 70, z: 0 } });
+    const lsA = makeMockLS({
+      'bth.worlds.v1': JSON.stringify([{ id: 'w_old', name: 'Old', seedText: 's', updated: 1000, mode: 'creative' }]),
+      'bth.world.w_old': legData,
+    });
+    Object.defineProperty(globalThis, 'localStorage', { value: lsA.api, configurable: true });
+    const storeA = createWorldStorage();
+    const idxA = storeA.readIndex();
+    assert.equal(idxA.length, 1);
+    assert.equal(idxA[0].id, 'w_old');
+    assert.equal(storeA.getWorld('w_old'), legData);
+    assert.ok(lsA.map.has('bth.worlds.v1') && lsA.map.has('bth.world.w_old'), '遷移不得刪除舊版 bth.* 資料');
+
+    // Case B: newer atw.* must NOT be clobbered by older bth.*
+    const newerJson = serialize({ id: 'w_shared', name: 'NewerATW', seed: 99, player: { x: 5, y: 80, z: 5 } });
+    const olderJson = serialize({ id: 'w_shared', name: 'OlderBTH', seed: 99, player: { x: 1, y: 70, z: 1 } });
+    const lsB = makeMockLS({
+      'atw.worlds.v1': JSON.stringify([{ id: 'w_shared', name: 'NewerATW', seedText: 's', updated: 5000, mode: 'survival' }]),
+      'atw.world.w_shared': newerJson,
+      'bth.worlds.v1': JSON.stringify([{ id: 'w_shared', name: 'OlderBTH', seedText: 's', updated: 1000, mode: 'creative' }]),
+      'bth.world.w_shared': olderJson,
+    });
+    Object.defineProperty(globalThis, 'localStorage', { value: lsB.api, configurable: true });
+    const storeB = createWorldStorage();
+    assert.equal(storeB.readIndex()[0].name, 'NewerATW');
+    assert.equal(storeB.getWorld('w_shared'), newerJson);
+
+    // Case C: QuotaExceededError during migration must not crash or delete bth.*
+    const lsC = makeMockLS({
+      'bth.worlds.v1': JSON.stringify([{ id: 'w_old', name: 'Old', seedText: 's', updated: 1000, mode: 'creative' }]),
+      'bth.world.w_old': legData,
+    }, true);
+    Object.defineProperty(globalThis, 'localStorage', { value: lsC.api, configurable: true });
+    assert.doesNotThrow(() => createWorldStorage());
+    assert.ok(lsC.map.has('bth.world.w_old'));
+  } finally {
+    if (origDesc) Object.defineProperty(globalThis, 'localStorage', origDesc);
+    else delete globalThis.localStorage;
+  }
 });

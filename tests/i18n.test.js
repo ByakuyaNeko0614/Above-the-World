@@ -48,3 +48,18 @@ test('src/index.html 所有 data-i18n 鍵值皆存在於繁中與英文字典', 
     assert.ok(Object.hasOwn(STRINGS.en, k), `STRINGS.en 缺少鍵值 ${k}`);
   }
 });
+
+test('R2.1 UI 字串與 src/index.html 不含舊版 Beyond the Horizon / 無盡之境品牌字樣', () => {
+  const htmlPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'index.html');
+  const html = readFileSync(htmlPath, 'utf8');
+  assert.ok(!/beyond\s+the\s+horizon/i.test(html), 'src/index.html 不得殘留 Beyond the Horizon');
+  assert.ok(!html.includes('無盡之境'), 'src/index.html 不得殘留 無盡之境');
+  assert.ok(html.includes('Above the World'), 'src/index.html 應包含 Above the World');
+
+  for (const [k, v] of Object.entries(STRINGS.en)) {
+    assert.ok(!/beyond\s+the\s+horizon/i.test(v), `STRINGS.en.${k} 不可殘留舊品牌名`);
+  }
+  for (const [k, v] of Object.entries(STRINGS['zh-Hant'])) {
+    assert.ok(!/beyond\s+the\s+horizon/i.test(v) && !v.includes('無盡之境'), `STRINGS['zh-Hant'].${k} 不可殘留舊品牌名`);
+  }
+});

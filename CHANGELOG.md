@@ -1,5 +1,10 @@
 # Changelog
 
+## Phase 18.5 (M1–M3) — 《Above the World》專案更名、體驗修復、三模式／指令面板與主選單重製
+- **體驗修復與物理升級（M1）**：改進水中三點取樣游泳與岸邊一格跳躍（`physics.js`）、精確掃掠軸向 AABB 碰撞／對角滑牆／`C` 鍵蹲伏防墜保護、8 階 3D 方塊破壞裂紋覆蓋（`mode == 7`）與加粗準心進度環、6 面 3D 迷你方塊掉落物與 `0.65s` 拾取冷卻、以及床鋪網格／碰撞箱與夜晚休息淡入推進天數並同步清除清晨風暴（`forceClearMorning`）。
+- **物品欄拖曳、三模式與指令面板（M2）**：實作 `#cursorItem` 浮動游標拖曳平分／單顆放置（`inventory.js`／`hud.js`）、開放「旁觀模式（`spectator`）」無碰撞 3D 飛行與暫停頁模式切換、新增純邏輯 `commands.js` 與 `/`／`T` 遊戲內指令面板（含歷史紀錄與 Tab 補全），以及頁面載入隨機種子碼（`generateRandomSeed()`）。
+- **《Above the World》更名與主畫面重製（M3）**：將專案正式更名為 **Above the World｜穹頂之上**（`package.json`、`atw.*`／`atw_db`、`above-the-world-save`／`-pack`、`__ATW_WORKER_SRC__`、`window.atwDiagnostics`），支援舊版 `bth.*`／`bth_db`／`beyond-the-horizon-*` 無損自動遷移；並重製雙欄工作室主選單介面、自訂 SVG 星象徽章與全套線性圖示，支援桌面與行動端響應式版面。
+
 ## v2.0.1 — 全面品質加固、光影／合成／奇幻生態重整與架構整理（Units 1–6）
 - **P0 資料安全與關鍵修復（Unit 1）**：修補 Node 22 測試腳本、`low` 光影階級保留、輸入框不觸發 `E`/`B` 關閉視窗、跨維度安全重生點、床鋪晝夜區分、背包滿格防吞道具（溢出掉落地面）、破壞儲物箱／窯爐噴裝、遺跡寶箱防重複生成、`lighting.js` 局部 BFS 環狀佇列與負座標光照及 `mesh.js` 懸空島底面渲染。
 - **光影、陰影、水體與天氣升級（Unit 2）**：修復水平樹葉風搖破洞，強化太陽陰影光源空間對齊（texel snapping）與 `cullFace(BACK)+POLYGON_OFFSET_FILL`，加入雙面法線翻轉、夜視／平滑火光混色、與天空對齊之大氣霧效、精確水中焦散、Ultra HDR `RGBA16F` 後處理、真正洞窟暗化、衝突邊框精準標記與新增 `wind_spires`/`glass_salt_flats` 天候及室內防穿雨。

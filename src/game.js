@@ -6,7 +6,7 @@ import { getDimension } from './dimensions.js';
 import { computeChunkLight, updateLightAround, unpackSky } from './lighting.js';
 import { WeatherSystem } from './weather.js';
 import { buildAtlases } from './textures.js';
-import { CUSTOM_PACK_KEY, resolvePack, validateCustomPack, exportPackTemplate } from './pack.js';
+import { resolvePack, validateCustomPack, exportPackTemplate, loadCustomPack, CUSTOM_PACK_KEY } from './pack.js';
 import { ray, fallDamage, stepPhysiology, blockCollisionBox } from './physics.js';
 import { generateRandomSeed } from './noise.js';
 import { loadSettings, saveSettings } from './settings.js';
@@ -177,14 +177,7 @@ export function start(factory) {
     enterPlay: (fp) => input?.enterPlay(fp),
   });
   function readCustomPack() {
-    try {
-      const raw = localStorage.getItem(CUSTOM_PACK_KEY);
-      if (!raw) return null;
-      const check = validateCustomPack(raw);
-      return check.ok ? check.pack : null;
-    } catch {
-      return null;
-    }
+    return loadCustomPack();
   }
 
   let customPackData = readCustomPack();
@@ -296,6 +289,7 @@ export function start(factory) {
   menu.bindMenuUI();
   menu.bindSettingsUI();
   menu.applyLanguage();
+  document.body.classList.toggle('reduced-motion', !!settings.reducedMotion);
   actions.resetWorld(seed.value);
   storage.hydrateFromIdb(() => menu.renderWorlds());
 
@@ -348,55 +342,55 @@ export function start(factory) {
     hit: state.hit ? { ...state.hit } : null,
   });
 
+  Object.defineProperty(window, 'atwDiagnostics', { value: diag, configurable: false });
   Object.defineProperty(window, 'horizonDiagnostics', { value: diag, configurable: false });
 
   if (debugMode) {
-    Object.defineProperty(window, 'horizonDebug', {
-      value: {
-        teleport(x, y, z) {
-          state.player.pos = { x: Number(x), y: Number(y), z: Number(z) };
-          state.player.vy = 0;
-          state.player.fallStartY = null;
-          workerPool.updateTargets();
-          return { ...state.player.pos };
-        },
-        setBlock(x, y, z, b) {
-          const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z), bv = Number(b);
-          const ok = state.world.set(bx, by, bz, bv);
-          if (ok) {
-            state.ready = false;
-            updateLightAround(state.world, bx, by, bz);
-            workerPool.broadcast({ type: 'edit', dim: state.world.activeDim, x: bx, y: by, z: bz, b: bv });
-          }
-          return ok;
-        },
-        setTime(time) {
-          state.worldTime = ((Number(time) % 1) + 1) % 1;
-          return state.worldTime;
-        },
-        setPreset(p) {
-          if (p === 'low' || p === 'medium' || p === 'high' || p === 'ultra') {
-            settings.shaderPreset = p;
-            applyShaderPreset();
-          }
-          return settings.shaderPreset;
-        },
-        setWeather(w) {
-          settings.weatherMode = w || 'auto';
-          return settings.weatherMode;
-        },
-        setDimension(dimId) {
-          return actions.travelToDimension(dimId, 0, 0);
-        },
-        save() {
-          return menu.autosave(true);
-        },
-        state() {
-          return { ...diag(), worldId: state.currentWorldId, worldName: state.currentWorldName, time: state.worldTime };
-        },
+    const debugApi = {
+      teleport(x, y, z) {
+        state.player.pos = { x: Number(x), y: Number(y), z: Number(z) };
+        state.player.vy = 0;
+        state.player.fallStartY = null;
+        workerPool.updateTargets();
+        return { ...state.player.pos };
       },
-      configurable: false,
-    });
+      setBlock(x, y, z, b) {
+        const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z), bv = Number(b);
+        const ok = state.world.set(bx, by, bz, bv);
+        if (ok) {
+          state.ready = false;
+          updateLightAround(state.world, bx, by, bz);
+          workerPool.broadcast({ type: 'edit', dim: state.world.activeDim, x: bx, y: by, z: bz, b: bv });
+        }
+        return ok;
+      },
+      setTime(time) {
+        state.worldTime = ((Number(time) % 1) + 1) % 1;
+        return state.worldTime;
+      },
+      setPreset(p) {
+        if (p === 'low' || p === 'medium' || p === 'high' || p === 'ultra') {
+          settings.shaderPreset = p;
+          applyShaderPreset();
+        }
+        return settings.shaderPreset;
+      },
+      setWeather(w) {
+        settings.weatherMode = w || 'auto';
+        return settings.weatherMode;
+      },
+      setDimension(dimId) {
+        return actions.travelToDimension(dimId, 0, 0);
+      },
+      save() {
+        return menu.autosave(true);
+      },
+      state() {
+        return { ...diag(), worldId: state.currentWorldId, worldName: state.currentWorldName, time: state.worldTime };
+      },
+    };
+    Object.defineProperty(window, 'atwDebug', { value: debugApi, configurable: false });
+    Object.defineProperty(window, 'horizonDebug', { value: debugApi, configurable: false });
   }
 
   function frame(now) {
@@ -717,7 +711,7 @@ export function start(factory) {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `beyond-the-horizon-${Date.now()}.png`;
+        link.download = `above-the-world-${Date.now()}.png`;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         hud.show(tr('shotNotice'));

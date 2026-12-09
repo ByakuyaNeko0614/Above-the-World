@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clampSettings, loadSettings, saveSettings, DEFAULT_SETTINGS } from '../src/settings.js';
+import { SETTINGS_KEY, clampSettings, loadSettings, saveSettings, DEFAULT_SETTINGS } from '../src/settings.js';
 
 test('settings 預設值與範圍夾限正確', () => {
   assert.equal(DEFAULT_SETTINGS.radius, 4);
@@ -86,4 +86,30 @@ test('settings 自動將 v1.0 舊版 radius=2 升級為預設 4，並保留新�
   const preserved = loadSettings(modernStorage);
   assert.equal(preserved.radius, 2);
   assert.equal(preserved.fog, 'far');
+});
+
+test('R2.1 SETTINGS_KEY 為 atw.settings.v1 並相容 bth.settings.v1 回退遷移', () => {
+  assert.equal(SETTINGS_KEY, 'atw.settings.v1');
+
+  const mem = new Map([
+    ['bth.settings.v1', JSON.stringify({ fov: 88, radius: 2, language: 'en' })],
+  ]);
+  const store = {
+    getItem: k => mem.get(k) ?? null,
+    setItem: (k, v) => mem.set(k, v),
+  };
+
+  // Fallback reads bth.settings.v1 when atw.settings.v1 is absent (and upgrades legacy radius=2)
+  const fromLegacy = loadSettings(store);
+  assert.equal(fromLegacy.fov, 88);
+  assert.equal(fromLegacy.radius, 4);
+  assert.equal(fromLegacy.language, 'en');
+
+  // Saving writes to atw.settings.v1, and atw.settings.v1 takes precedence over bth.settings.v1
+  assert.equal(saveSettings({ fov: 95, radius: 6, language: 'zh-Hant' }, store), true);
+  assert.ok(mem.has('atw.settings.v1'));
+  const fromModern = loadSettings(store);
+  assert.equal(fromModern.fov, 95);
+  assert.equal(fromModern.radius, 6);
+  assert.equal(fromModern.language, 'zh-Hant');
 });

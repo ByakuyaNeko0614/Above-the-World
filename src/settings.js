@@ -1,5 +1,6 @@
 // 玩家設定與本機儲存（含範圍夾限與無 localStorage 時的記憶體降級）。
-export const SETTINGS_KEY = 'bth.settings.v1';
+export const SETTINGS_KEY = 'atw.settings.v1';
+export const LEGACY_SETTINGS_KEY = 'bth.settings.v1';
 
 export const DEFAULT_SETTINGS = Object.freeze({
   radius: 4,
@@ -66,7 +67,7 @@ export function clampSettings(raw) {
 
 export function loadSettings(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
   try {
-    const raw = storage?.getItem(SETTINGS_KEY);
+    const raw = storage?.getItem(SETTINGS_KEY) || storage?.getItem(LEGACY_SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === 'object' && parsed.fog === undefined && Number(parsed.radius) === 2) {

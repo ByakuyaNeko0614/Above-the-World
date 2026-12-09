@@ -3,10 +3,13 @@ import { DEFAULT_DIM } from './constants.js';
 import { BlockEntityStore } from './blockEntities.js';
 import { normalizeWaypoints } from './waypoints.js';
 
-export const SAVE_FORMAT = 'beyond-the-horizon-save';
+export const SAVE_FORMAT = 'above-the-world-save';
+export const LEGACY_SAVE_FORMAT = 'beyond-the-horizon-save';
 export const SAVE_VERSION = 2;
-export const WORLDS_KEY = 'bth.worlds.v1';
-export const worldKey = (id) => `bth.world.${id}`;
+export const WORLDS_KEY = 'atw.worlds.v1';
+export const worldKey = (id) => `atw.world.${id}`;
+export const LEGACY_WORLDS_KEY = 'bth.worlds.v1';
+export const legacyWorldKey = (id) => `bth.world.${id}`;
 
 const finite = (v, fb = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fb);
 
@@ -119,7 +122,7 @@ export function serialize(state) {
 
 export function validate(data) {
   if (!data || typeof data !== 'object') return { ok: false, error: '存檔格式無效' };
-  if (data.format !== SAVE_FORMAT) return { ok: false, error: '這不是 Beyond the Horizon 存檔' };
+  if (data.format !== SAVE_FORMAT && data.format !== LEGACY_SAVE_FORMAT) return { ok: false, error: '這不是 Above the World 存檔' };
   if (data.version !== 1 && data.version !== SAVE_VERSION) return { ok: false, error: `不支援的存檔版本（v${data.version}）` };
   if (typeof data.seed !== 'number' || !Number.isFinite(data.seed)) return { ok: false, error: '存檔缺少有效的世界種子' };
   if (!data.player || typeof data.player !== 'object') return { ok: false, error: '存檔缺少玩家資料' };

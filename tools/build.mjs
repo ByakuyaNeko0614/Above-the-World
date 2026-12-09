@@ -76,13 +76,13 @@ export function buildHtml() {
 
     const sharedInfo = new Map([...mainGraph.info, ...workerGraph.info]);
     const sharedBody = sharedOrder.map(f => emitModule(f, sharedInfo, sharedIdMap)).join('\n\n');
-    const sharedFnSrc = `function __bthShared() {\n"use strict";\n${sharedBody}\nreturn { ${sharedKeys.join(', ')} };\n}`;
+    const sharedFnSrc = `function __atwShared() {\n"use strict";\n${sharedBody}\nreturn { ${sharedKeys.join(', ')} };\n}`;
     const mainBody = mainOnlyOrder.map(f => emitModule(f, mainGraph.info, mainIdMap)).join('\n\n');
-    const workerTail = `(() => {\nconst { ${sharedKeys.join(', ')} } = __bthShared();\n${workerOnlyOrder.map(f => emitModule(f, workerGraph.info, workerIdMap)).join('\n\n')}\n})();\n`;
+    const workerTail = `(() => {\nconst { ${sharedKeys.join(', ')} } = __atwShared();\n${workerOnlyOrder.map(f => emitModule(f, workerGraph.info, workerIdMap)).join('\n\n')}\n})();\n`;
 
     // 驗證還原出的 Worker 與主程式腳本皆可通過語法檢查
     new Function(`"use strict";\n${sharedFnSrc}\n${workerTail}`);
-    fullJs = `(() => {\n"use strict";\n${sharedFnSrc}\nwindow.__BTH_WORKER_SRC__ = '"use strict";\\n' + __bthShared.toString() + '\\n' + ${JSON.stringify(workerTail)};\nconst { ${sharedKeys.join(', ')} } = __bthShared();\n${mainBody}\n})();\n`;
+    fullJs = `(() => {\n"use strict";\n${sharedFnSrc}\nwindow.__ATW_WORKER_SRC__ = '"use strict";\\n' + __atwShared.toString() + '\\n' + ${JSON.stringify(workerTail)};\nconst { ${sharedKeys.join(', ')} } = __atwShared();\n${mainBody}\n})();\n`;
     new Function(fullJs);
   } else {
     fullJs = bundle().js;

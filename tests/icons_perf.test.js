@@ -64,10 +64,10 @@ test('ResonanceNetwork 使用區塊 _resNodes 快取並維持精確求解', () =
   assert.equal(res.isPowered(8, 11, 4), true);
 });
 
-test('日間著色器具備 dFdx/dFdy 法線照明、天光半球與 3x3 PCF 陰影', () => {
+test('日間著色器具備 dFdx/dFdy 法線照明、天光半球與 16-tap 硬體 PCF 陰影', () => {
   const high = buildMainShaders('high');
   assert.ok(high.fs.includes('dFdx(vWorldPos)') && high.fs.includes('skyHemi'));
-  assert.ok(high.fs.includes('NdotL') && high.fs.includes('s / 9.0'));
+  assert.ok(high.fs.includes('NdotL') && high.fs.includes('sampler2DShadow') && high.fs.includes('s / 16.0'));
 });
 
 test('R1.4 鑽石與星鋼色盤區隔且全數道具 1098..1116 可安全繪製圖示', () => {

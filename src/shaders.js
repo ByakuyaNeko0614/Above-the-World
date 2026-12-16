@@ -100,7 +100,7 @@ ${hasHigh ? 'in vec4 vShadowCoord;' : ''}
 uniform sampler2D tex;
 uniform sampler2D uEmissiveTex;
 uniform sampler2D uMaterialTex;
-${hasHigh ? 'uniform sampler2D uShadowMap; uniform float uShadowEnabled;' : ''}
+${hasHigh ? 'uniform highp sampler2DShadow uShadowMap; uniform float uShadowEnabled; uniform mat4 uLightVP;' : ''}
 uniform vec2 fog;
 uniform vec3 eye;
 uniform int mode;
@@ -138,31 +138,82 @@ vec3 evalDynLight(vec3 wp) {
   return dl;
 }
 
+float hash21(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
 ${hasHigh ? `
-float sampleShadow(vec4 sc, float d, float ndl) {
+float ign(vec2 fc) {
+  return fract(52.9829189 * fract(dot(fc, vec2(0.06711056, 0.00583715))));
+}
+float sampleShadow(vec3 wp, vec3 nrm, float d, float ndl) {
   if (uShadowEnabled <= 0.01) return 1.0;
-  vec3 p = sc.xyz / max(0.0001, sc.w) * 0.5 + 0.5;
-  if (p.x <= 0.01 || p.x >= 0.99 || p.y <= 0.01 || p.y >= 0.99 || p.z >= 0.999) return 1.0;
-  float fade = (1.0 - smoothstep(48.0, 74.0, d)) * clamp(uShadowEnabled, 0.0, 1.0);
+  float fade = (1.0 - smoothstep(40.0, 62.0, d)) * clamp(uShadowEnabled, 0.0, 1.0);
   if (fade <= 0.01) return 1.0;
-  float texel = 1.0 / 1024.0;
-  float bias = max(0.0008, 0.0024 * (1.0 - ndl));
+  float nBias = 0.045 + 0.095 * (1.0 - clamp(ndl, 0.0, 1.0));
+  vec4 sc = uLightVP * vec4(wp + nrm * nBias, 1.0);
+  vec3 p = sc.xyz / max(0.0001, sc.w) * 0.5 + 0.5;
+  if (p.x <= 0.01 || p.x >= 0.99 || p.y <= 0.01 || p.y >= 0.99 || p.z <= 0.0 || p.z >= 0.999) return 1.0;
+  float zBias = 0.00035 + 0.00055 * (1.0 - clamp(ndl, 0.0, 1.0));
+  float refZ = clamp(p.z - zBias, 0.0, 1.0);
+  float ang = ign(gl_FragCoord.xy) * 6.2831853;
+  float cs = cos(ang), sn = sin(ang);
+  mat2 rot = mat2(cs, -sn, sn, cs);
+  float spread = (2.2 + smoothstep(8.0, 44.0, d) * 1.1) / 2048.0;
+  const vec2 POISSON_16[16] = vec2[16](
+    vec2(-0.9420, -0.3991), vec2(0.9456, -0.7689), vec2(-0.0942, -0.9294), vec2(0.3450, 0.2939),
+    vec2(-0.9159, 0.4577), vec2(-0.8154, -0.8791), vec2(-0.3828, 0.2768), vec2(0.9748, 0.7565),
+    vec2(0.4432, -0.9751), vec2(0.5374, -0.4737), vec2(-0.2650, -0.4189), vec2(0.7920, 0.1909),
+    vec2(-0.2419, 0.9971), vec2(-0.8141, 0.9144), vec2(0.1998, 0.7864), vec2(0.1438, -0.1410)
+  );
   float s = 0.0;
-  for (int ox = -1; ox <= 1; ox++) {
-    for (int oy = -1; oy <= 1; oy++) {
-      float z = texture(uShadowMap, p.xy + vec2(float(ox), float(oy)) * texel * 1.15).r;
-      s += (p.z - bias <= z) ? 1.0 : 0.0;
-    }
+  for (int i = 0; i < 16; i++) {
+    vec2 off = (rot * POISSON_16[i]) * spread;
+    s += texture(uShadowMap, vec3(p.xy + off, refZ));
   }
-  return mix(1.0, s / 9.0, fade);
+  return mix(1.0, s / 16.0, fade);
 }` : ''}
 
 ${hasMed ? `
+float fbmWater(vec2 p) {
+  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 3; i++) {
+    v += a * vnoise(p);
+    p = rot * p * 2.03 + vec2(13.7, 7.1);
+    a *= 0.5;
+  }
+  return v;
+}
+float waterHeight(vec2 p, float t) {
+  float h = 0.0;
+  h += sin(dot(p, vec2(0.86, 0.51)) * 1.15 + t * 1.35) * 0.032;
+  h += sin(dot(p, vec2(-0.62, 0.78)) * 1.75 - t * 1.65) * 0.022;
+  h += sin(dot(p, vec2(0.31, -0.95)) * 2.65 + t * 2.15) * 0.013;
+  h += (fbmWater(p * 0.72 + vec2(t * 0.24, -t * 0.18)) - 0.5) * 0.048;
+  h += (fbmWater(p * 1.65 + vec2(-t * 0.32, t * 0.26)) - 0.5) * 0.022;
+  return h;
+}
 float causticPattern(vec2 p, float t) {
-  vec2 a = p * 1.15 + vec2(t * 0.35, -t * 0.28);
-  vec2 b = p * 1.45 - vec2(t * 0.31, t * 0.42);
-  float v = sin(a.x * 2.1 + cos(a.y * 1.9)) + cos(b.y * 2.0 + sin(b.x * 2.2));
-  return smoothstep(0.95, 1.85, abs(v));
+  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+  float n1 = vnoise(p * 0.85 + vec2(t * 0.32, -t * 0.24));
+  float n2 = vnoise(rot * p * 1.28 + vec2(-t * 0.28, t * 0.36));
+  float r1 = 1.0 - abs(n1 * 2.0 - 1.0);
+  float r2 = 1.0 - abs(n2 * 2.0 - 1.0);
+  return pow(clamp(r1 * r2 * 1.35, 0.0, 1.0), 2.4);
 }` : ''}
 
 void main(){
@@ -219,14 +270,15 @@ void main(){
   float skyVal = vLight.x;
   vec3 blockGlow = vLight.yzw * 1.25;
   vec3 ambientFloor = vec3(0.03 + skyVal * 0.035) + uDimAmbient;
-  ${hasHigh ? 'float shadow = (mode == 0) ? sampleShadow(vShadowCoord, dist, NdotL) : 1.0;' : 'float shadow = 1.0;'}
-  vec3 sunCol = mix(vec3(1.16, 0.66, 0.36), vec3(1.04, 0.99, 0.90), smoothstep(0.26, 0.78, daylight));
+  ${hasHigh ? 'float shadow = (mode == 0) ? sampleShadow(vWorldPos, N, dist, NdotL) : ((mode == 3) ? sampleShadow(vWorldPos, vec3(0.0, 1.0, 0.0), dist, max(0.0, L.y)) : 1.0);' : 'float shadow = 1.0;'}
+  vec3 sunCol = mix(vec3(1.20, 0.62, 0.30), vec3(1.05, 0.99, 0.91), smoothstep(0.24, 0.76, daylight));
 
   ${hasMed ? `
-  vec3 skyHemi = mix(vec3(0.24, 0.28, 0.38), vec3(0.42, 0.58, 0.78), N.y * 0.5 + 0.5);
+  vec3 skyHemi = mix(vec3(0.18, 0.23, 0.34), vec3(0.36, 0.54, 0.80), N.y * 0.5 + 0.5);
   vec3 moonBounce = vec3(0.10, 0.14, 0.24) * (0.35 + 0.65 * (N.y * 0.5 + 0.5)) * skyVal * (1.0 - smoothstep(0.22, 0.45, daylight));
-  vec3 directSky = sunCol * (0.06 + 0.78 * NdotL) * shadow * skyVal * sunVis * (1.0 - uRainMist * 0.35);
-  vec3 ambientSky = skyHemi * (0.14 + 0.34 * daylight + uLightning * 0.55) * skyVal + moonBounce;
+  vec3 groundBounce = vec3(0.13, 0.11, 0.09) * max(0.0, -N.y) * skyVal * daylight;
+  vec3 directSky = sunCol * (0.04 + 0.82 * NdotL) * shadow * skyVal * sunVis * (1.0 - uRainMist * 0.35);
+  vec3 ambientSky = skyHemi * (0.14 + 0.34 * daylight + uLightning * 0.55) * skyVal + moonBounce + groundBounce;
   vec3 skyTerm = directSky + ambientSky;
   vec3 litTotal = max(skyTerm, ambientFloor) + blockGlow * (1.0 - 0.35 * clamp(length(skyTerm) * 0.58, 0.0, 1.0)) + dynLight;
   litTotal = max(litTotal, vec3(0.52, 0.58, 0.68) * uNightVision);
@@ -265,29 +317,50 @@ void main(){
     ${hasMed ? `
     if (abs(vTile - 8.0) < 0.5) {
       float depth = clamp(vCtm / 15.0, 0.0, 1.0);
-      vec3 shallowCol = vec3(0.18, 0.68, 0.66);
-      vec3 deepCol = vec3(0.05, 0.22, 0.44);
-      vec3 waterTint = mix(shallowCol, deepCol, depth);
-      float w1 = sin(vWorldPos.x * 1.7 + uTime * 2.4) * cos(vWorldPos.z * 1.5 - uTime * 1.9);
-      float w2 = cos((vWorldPos.x + vWorldPos.z) * 2.6 - uTime * 3.1);
-      vec3 wN = normalize(vec3(w1 * 0.14, 1.0, w2 * 0.14));
-      float fresnel = pow(1.0 - max(0.0, dot(wN, V)), 3.2);
-      float sunGlint = pow(max(0.0, dot(wN, H)), 96.0) * sunVis * shadow * (1.0 - uRainMist * 0.7);
-      float shoreFoam = (1.0 - smoothstep(0.0, 0.18, depth)) * smoothstep(0.35, 0.8, 0.5 + w1 * 0.5);
-      float skyReflMask = clamp(skyVal * 0.85 + 0.15, 0.15, 1.0);
-      vec3 waterBase = waterTint * (0.28 + 0.66 * skyVal * daylight) + blockGlow * 0.75 + dynLight * 0.55 + uDimAmbient * 0.4;
-      vec3 cWater = mix(waterBase, fogSky, clamp(fresnel * 0.62, 0.04, 0.62) * skyReflMask);
-      cWater += sunCol * sunGlint * 0.68;
-      cWater = mix(cWater, vec3(0.92, 0.98, 1.0), shoreFoam * 0.54 * (0.35 + 0.65 * skyVal));
-      float alpha = mix(0.68, 0.88, depth);
+      float eps = 0.06;
+      float waveAtten = 1.0 - smoothstep(22.0, 115.0, dist);
+      float h0 = waterHeight(vWorldPos.xz, uTime) * waveAtten;
+      float hx = waterHeight(vWorldPos.xz + vec2(eps, 0.0), uTime) * waveAtten;
+      float hz = waterHeight(vWorldPos.xz + vec2(0.0, eps), uTime) * waveAtten;
+      vec3 wN = normalize(vec3((h0 - hx) / eps, 1.0, (h0 - hz) / eps));
+      if (!gl_FrontFacing) wN = -wN;
+      float NoV = max(0.0, dot(wN, V));
+      float fresnel = clamp(0.02 + 0.98 * pow(1.0 - NoV, 5.0), 0.02, 0.92);
+      vec3 shallowCol = vec3(0.08, 0.48, 0.50);
+      vec3 deepCol = vec3(0.015, 0.09, 0.22);
+      float effDepth = clamp(depth + (1.0 - NoV) * 0.25, 0.0, 1.0);
+      vec3 absorb = exp(-effDepth * vec3(4.2, 1.7, 0.95));
+      vec3 waterTint = mix(deepCol, shallowCol, absorb);
+      vec3 R = reflect(-V, wN);
+      vec3 reflSky = mix(fogSky, zenithCol, smoothstep(0.0, 0.7, max(0.0, R.y)));
+      float reflSun = pow(max(0.0, dot(R, L)), 14.0) * sunVis * domeMask;
+      reflSky = mix(reflSky, sunCol, reflSun * 0.45);
+      float sunGlintTight = pow(max(0.0, dot(wN, H)), 320.0);
+      float sunGlintBroad = pow(max(0.0, dot(wN, H)), 36.0) * 0.14;
+      float sunGlint = (sunGlintTight + sunGlintBroad) * sunVis * shadow * (1.0 - uRainMist * 0.7);
+      vec3 moonDirW = normalize(-L);
+      float moonVisW = smoothstep(0.0, 0.25, moonDirW.y) * (1.0 - smoothstep(0.22, 0.48, daylight));
+      vec3 moonH = normalize(moonDirW + V);
+      float moonGlint = pow(max(0.0, dot(wN, moonH)), 140.0) * moonVisW * 0.35;
+      float sss = pow(max(0.0, dot(V, -L)), 3.0) * clamp(h0 * 10.0, 0.0, 1.0) * sunVis * shadow;
+      float skyReflMask = clamp(skyVal * 0.90 + 0.10, 0.10, 1.0);
+      float litWater = (0.24 + 0.68 * skyVal * daylight) * (0.45 + 0.55 * shadow);
+      vec3 waterBase = waterTint * litWater + vec3(0.05, 0.26, 0.28) * sss * skyVal + blockGlow * 0.75 + dynLight * 0.55 + uDimAmbient * 0.4;
+      vec3 cWater = mix(waterBase, reflSky, fresnel * 0.88 * skyReflMask);
+      cWater += sunCol * sunGlint * 0.95 + vec3(0.65, 0.78, 0.98) * moonGlint * skyVal;
+      float shoreMask = (1.0 - smoothstep(0.0, 1.4, vCtm)) * (1.0 - smoothstep(16.0, 52.0, dist));
+      float foamNoise = fbmWater(vWorldPos.xz * 2.4 + vec2(uTime * 0.18, -uTime * 0.14));
+      float shoreFoam = shoreMask * smoothstep(0.54, 0.82, foamNoise);
+      cWater = mix(cWater, vec3(0.88, 0.96, 0.98), shoreFoam * 0.46 * (0.35 + 0.65 * skyVal));
+      float alpha = clamp(mix(0.46, 0.92, clamp(effDepth * 1.35 + fresnel * 0.75, 0.0, 1.0)), 0.45, 0.96);
       outColor = vec4(mix(cWater, fogSky, fogF), alpha);
       return;
     }
     if (abs(vTile - 68.0) < 0.5) {
-      float rip = sin(vWorldPos.x * 2.1 + uTime * 1.6) * cos(vWorldPos.z * 2.0 - uTime * 1.3);
-      vec3 springCol = mix(vec3(0.20, 0.70, 0.64), vec3(0.42, 0.86, 0.82), 0.5 + rip * 0.5);
+      float rip = fbmWater(vWorldPos.xz * 1.4 + vec2(uTime * 0.32, -uTime * 0.25));
+      vec3 springCol = mix(vec3(0.16, 0.64, 0.60), vec3(0.38, 0.84, 0.80), smoothstep(0.25, 0.78, rip));
       vec3 cSpring = springCol * (0.45 + 0.50 * skyVal * daylight) + blockGlow * 0.85 + dynLight * 0.55 + vec3(0.06, 0.18, 0.18);
-      outColor = vec4(mix(cSpring, fogSky, fogF), 0.78);
+      outColor = vec4(mix(cSpring, fogSky, fogF), 0.76);
       return;
     }
     if (abs(vTile - 67.0) < 0.5) {
@@ -309,7 +382,7 @@ void main(){
       outColor = vec4(mix(cPortal, fogSky, fogF), 0.82);
       return;
     }` : `
-    float shimmer = sin(vWorldPos.x * 1.4 + uTime * 2.1) * cos(vWorldPos.z * 1.3 - uTime * 1.7) * 0.06;
+    float shimmer = (vnoise(vWorldPos.xz * 1.2 + vec2(uTime * 0.45, -uTime * 0.35)) - 0.5) * 0.10;
     voxLit = clamp(voxLit + shimmer, 0.0, 1.15);
     `}
   }
@@ -327,14 +400,16 @@ void main(){
   ${hasMed ? `
   vec4 mat = (mode == 0) ? texture(uMaterialTex, vUV) : vec4(0.8, 0.5, 0.05, 1.0);
   if (mode == 0 && abs(vCtm - 2.0) < 0.5 && abs(vTile - 12.0) > 0.5 && skyVal > 0.12) {
-    float caust = causticPattern(vWorldPos.xz + vWorldPos.y * 0.2, uTime);
-    voxLit += vec3(0.10, 0.25, 0.29) * caust * skyVal * daylight;
+    float caustFade = 1.0 - smoothstep(10.0, 44.0, dist);
+    float caust = causticPattern(vWorldPos.xz + vWorldPos.y * 0.2, uTime) * caustFade * (0.25 + 0.75 * shadow);
+    voxLit += vec3(0.10, 0.28, 0.32) * caust * skyVal * daylight;
   }
+  float leafTrans = (isFullFoliage || isCrimson) ? (pow(max(0.0, dot(V, -L)), 2.5) * 0.22 * sunVis * skyVal * daylight) : 0.0;
   float shininess = mix(96.0, 14.0, clamp(mat.r, 0.0, 1.0));
   float specPow = pow(max(0.0, dot(N, H)), shininess);
   vec3 specBoost = sunCol * (mat.b * 0.36 * specPow * shadow * skyVal * sunVis * (1.0 - uRainMist * 0.6));
-  vec3 rawC = albedo * voxLit + specBoost + em * ${hasUltra ? '1.15' : '0.98'};
-  vec3 c = ${hasUltra ? 'min(vec3(2.4), rawC)' : 'rawC / (1.0 + max(vec3(0.0), rawC - 0.88) * 0.45)'};
+  vec3 rawC = albedo * (voxLit + sunCol * leafTrans) + specBoost + em * ${hasUltra ? '1.15' : '0.98'};
+  vec3 c = ${hasUltra ? 'min(vec3(2.4), rawC)' : 'clamp((rawC * (2.51 * rawC + 0.03)) / (rawC * (2.43 * rawC + 0.59) + 0.14), 0.0, 1.0)'};
   ` : `
   vec3 c = min(vec3(1.0), albedo * voxLit + em * 0.95);
   `}
@@ -410,6 +485,7 @@ uniform float uPosScale;
 uniform int uPackUV;
 uniform float uTileSize;
 out vec2 vUV;
+flat out float vTile;
 void main() {
   vec3 wp = p * uPosScale + uOrigin;
   if (uPackUV == 1) {
@@ -423,17 +499,22 @@ void main() {
     float aw = uTileSize * ${ATLAS_COLS}.0;
     float ah = uTileSize * ${ATLAS_ROWS}.0;
     vUV = vec2((col * uTileSize + 0.5 + ru * (uTileSize - 1.0)) / aw, (row * uTileSize + 0.5 + (1.0 - rvv) * (uTileSize - 1.0)) / ah);
+    vTile = uv.x;
   } else {
     vUV = vec2(0.0);
+    vTile = -1.0;
   }
   gl_Position = uLightVP * vec4(wp, 1.0);
 }`;
   const fs = `#version 300 es
 precision mediump float;
 in vec2 vUV;
+flat in float vTile;
 uniform sampler2D tex;
 void main() {
-  if (texture(tex, vUV).a < 0.5) discard;
+  float a = texture(tex, vUV).a;
+  bool isLeaf = abs(vTile - 7.0) < 0.5 || abs(vTile - 25.0) < 0.5 || abs(vTile - 33.0) < 0.5 || abs(vTile - 36.0) < 0.5 || abs(vTile - 39.0) < 0.5 || abs(vTile - 87.0) < 0.5;
+  if (a < (isLeaf ? 0.12 : 0.5)) discard;
 }`;
   return { vs, fs };
 }

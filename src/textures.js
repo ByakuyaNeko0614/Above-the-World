@@ -200,12 +200,12 @@ function paintTilePixel(t, u, v, pack, resolution) {
     }
   }
 
-  // 原創風格樹葉／櫻花葉（團簇葉片輪廓，透明鏤空僅在柔和弧邊）
+  // 原創風格樹葉／櫻花葉（雙八度有機葉簇，消除規律斜向圓點網格）
   if (t === 7 || t === 25 || t === 33 || t === 36 || t === 39) {
-    const cluster = smoothNoise2(u, v, t * 71 + 19, 7);
-    const curl = Math.sin((u + v) * Math.PI * 4) * 0.08 + Math.cos((u - v) * Math.PI * 4) * 0.06;
-    const leafMask = cluster + curl;
-    if (leafMask < 0.27) {
+    const c1 = smoothNoise2(u, v, t * 71 + 19, 6);
+    const c2 = smoothNoise2(u + 0.37, v - 0.21, t * 97 + 7, 11);
+    const leafMask = c1 * 0.68 + c2 * 0.32;
+    if (leafMask < 0.21) {
       alpha = 0;
     } else if (t === 39 && leafMask > 0.70) {
       r = acc.blossom[0]; g = acc.blossom[1]; b = acc.blossom[2];

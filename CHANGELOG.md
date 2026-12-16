@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.2.1 — 擬真海洋光學與 2048px 硬體 PCF 柔影升級
+- **硬體 PCF 柔和陰影與樹冠光影（`renderer.js`、`shaders.js`、`textures.js`）**：
+  - 將太陽陰影貼圖解析度升級至 `2048×2048`（緊湊 `half=44` 視錐與 texel snapping），改採 WebGL 2 `sampler2DShadow` + `LINEAR` + `COMPARE_REF_TO_TEXTURE` 搭配法線偏移世界投影及 IGN 旋轉 16-tap Poisson 圓盤取樣，消除鋸齒與方格陰影邊緣；並新增專用 `1×1` `dummyShadowTex` 確保 `sampler2DShadow` 綁定安全。
+  - 重繪樹葉為雙八度有機葉簇雜訊並降低陰影通道樹葉透空門檻（`alpha < 0.12`），消除樹影碎斑馬賽克；雲層貼圖啟用 `LINEAR` 柔化濾波，並新增樹葉逆光透射與自然 ACES 色調曲線。
+- **擬真海面光學與水體著色（`shaders.js`）**：
+  - 以多向浪湧＋3-octave FBM 法線（隨距離衰減防遠距摩爾紋）、Beer-Lambert 水深吸收漸變、Schlick Fresnel 天空倒影、太陽／月亮雙層鏡面閃爍、波峰次表面散射、僅限岸邊的有機碎浪泡沬與雙重脊紋水下焦散全面取代原本棋盤狀水面波紋。
+
 ## v2.2.0 (Phase 20 + 20-Item Visual, Gameplay & Balance Overhaul)
 - **Phase 20 文明聚落、NPC、委託與冒險同伴（`structures.js`、`npc.js`、`quests.js`、`minimap.js`）**：
   - 新增主世界與雲穹浮界 **5 類文化聚落**（海岸木屋漁港、櫻花木構山社、沙漠商隊綠洲帳篷、浮界白色觀星塔、地底晶匠避風營地），具防浮空地基填補、核心結構保護、夜間自動亮燈（不污染玩家 `world.edits`）與原點 384m 出生點排除。

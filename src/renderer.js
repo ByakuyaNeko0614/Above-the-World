@@ -4,7 +4,7 @@ import { buildAtlases } from './textures.js';
 import { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } from './shaders.js';
 
 export const SKY = [.72, .83, .86];
-const SHADOW_RES = 1024;
+const SHADOW_RES = 2048;
 
 export function highlight(h, out = new Float32Array(72), box = null) {
   const pad = 0.003;
@@ -178,7 +178,7 @@ function shadowMatrix(eye, sunDir, out = null) {
   rx /= rl; ry /= rl; rz /= rl;
   const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
 
-  const half = 48, near = 4, far = 200;
+  const half = 44, near = 2, far = 210;
   const texelWorld = (half * 2) / SHADOW_RES;
   const px = rx * eye.x + ry * eye.y + rz * eye.z;
   const py = ux * eye.x + uy * eye.y + uz * eye.z;
@@ -374,6 +374,7 @@ export class Renderer {
   cloudTex;
   crackTex;
   dummyTex;
+  dummyShadowTex = null;
   tileSize = 32;
   chunks = new Map();
   line;
@@ -470,6 +471,23 @@ export class Renderer {
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST);
 
+    this.dummyShadowTex = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, this.dummyShadowTex);
+    g.texImage2D(g.TEXTURE_2D, 0, g.DEPTH_COMPONENT24, 1, 1, 0, g.DEPTH_COMPONENT, g.UNSIGNED_INT, null);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_COMPARE_MODE, g.COMPARE_REF_TO_TEXTURE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_COMPARE_FUNC, g.LEQUAL);
+    const tmpFbo = g.createFramebuffer();
+    g.bindFramebuffer(g.FRAMEBUFFER, tmpFbo);
+    g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, this.dummyShadowTex, 0);
+    g.clearDepth(1.0);
+    g.clear(g.DEPTH_BUFFER_BIT);
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+    g.deleteFramebuffer(tmpFbo);
+
     if (!opts?.deferAtlas) {
       this.setAtlases(buildAtlases());
     }
@@ -477,7 +495,7 @@ export class Renderer {
     this.cloudTex = g.createTexture();
     g.bindTexture(g.TEXTURE_2D, this.cloudTex);
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, cloudTexture());
-    for (const param of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, param, g.NEAREST);
+    for (const param of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, param, g.LINEAR);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.REPEAT);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.REPEAT);
 
@@ -632,10 +650,12 @@ export class Renderer {
     const tex = g.createTexture();
     g.bindTexture(g.TEXTURE_2D, tex);
     g.texImage2D(g.TEXTURE_2D, 0, g.DEPTH_COMPONENT24, SHADOW_RES, SHADOW_RES, 0, g.DEPTH_COMPONENT, g.UNSIGNED_INT, null);
-    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
-    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_COMPARE_MODE, g.COMPARE_REF_TO_TEXTURE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_COMPARE_FUNC, g.LEQUAL);
     const fbo = g.createFramebuffer();
     g.bindFramebuffer(g.FRAMEBUFFER, fbo);
     g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, tex, 0);
@@ -879,7 +899,7 @@ export class Renderer {
     let calls = 0, triangles = 0, bytes = 0;
 
     // 避免 shadow / post FBO 貼圖同時綁在取樣單元產生 Feedback loop
-    g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.dummyTex);
+    g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.dummyShadowTex || this.dummyTex);
     g.activeTexture(g.TEXTURE4); g.bindTexture(g.TEXTURE_2D, this.dummyTex);
     g.activeTexture(g.TEXTURE5); g.bindTexture(g.TEXTURE_2D, this.dummyTex);
 
@@ -909,10 +929,10 @@ export class Renderer {
         g.uniform1f(this.shLoc.tileSize, this.tileSize);
         g.cullFace(g.BACK);
         g.enable(g.POLYGON_OFFSET_FILL);
-        g.polygonOffset(2.0, 4.0);
+        g.polygonOffset(1.1, 2.0);
         for (const c of this.chunks.values()) {
           if (!c.opaque.count) continue;
-          if (Math.hypot(c.ox + 8 - eye.x, c.oz + 8 - eye.z) > 68) continue;
+          if (Math.hypot(c.ox + 8 - eye.x, c.oz + 8 - eye.z) > 64) continue;
           g.uniform3f(this.shLoc.origin, c.ox, 0, c.oz);
           g.bindVertexArray(c.opaque.vao);
           g.drawElements(g.TRIANGLES, c.opaque.count, c.opaque.indexType, 0);
@@ -1044,7 +1064,7 @@ export class Renderer {
       p[0] * b.bounds[p[0] >= 0 ? 3 : 0] + p[1] * b.bounds[p[1] >= 0 ? 4 : 1] + p[2] * b.bounds[p[2] >= 0 ? 5 : 2] + p[3] < 0);
 
     // 1. 不透明 / cutout
-    g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, shadowActive ? this.shadowTex : this.dummyTex);
+    g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, shadowActive ? this.shadowTex : (this.dummyShadowTex || this.dummyTex));
     g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, this.materialTex);
     g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, this.emissiveTex);
     g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.tex);
@@ -1260,6 +1280,7 @@ export class Renderer {
     g.deleteVertexArray(this.cloudVao);
     if (this.crackTex) g.deleteTexture(this.crackTex);
     g.deleteTexture(this.cloudTex);
+    if (this.dummyShadowTex) g.deleteTexture(this.dummyShadowTex);
     g.deleteTexture(this.dummyTex);
     g.deleteTexture(this.materialTex);
     g.deleteTexture(this.emissiveTex);

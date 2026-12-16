@@ -1,10 +1,338 @@
-// 跨區塊程序化遺跡與地下試煉地城生成器（12×12 Region Grid＋邊界裁剪無縫拼接；純邏輯，不碰 DOM）。
-import { SIZE, HEIGHT, SEA, B, index } from './constants.js';
+// 跨區塊程序化遺跡、地下試煉地城與 Phase 20 五大文化聚落生成器（Region Grid＋邊界裁剪無縫拼接；純邏輯，不碰 DOM，絕不 import worldgen.js）。
+import { SIZE, HEIGHT, SEA, B, key, chunkCoord, index } from './constants.js';
 import { hash } from './noise.js';
 import { generateChestLoot } from './loot.js';
 
 export const REGION_CHUNKS = 12;
 export const DIM_REGION_CHUNKS = 14;
+export const SETTLEMENT_REGION_CHUNKS = 18;
+
+export const SETTLEMENT_CULTURES = Object.freeze({
+  coastal_port: Object.freeze({
+    id: 'coastal_port',
+    name: '海岸木屋漁港',
+    enName: 'Coastal Timber Port',
+    dim: 'overworld',
+    floorBlock: B.Planks,
+    wallBlock: B.Planks,
+    pillarBlock: B.Log,
+    roofBlock: B.WoodSlab,
+    stairBlock: B.WoodStairs,
+    roadBlock: B.Planks,
+    stationBlocks: Object.freeze([B.ArtisanBench, B.Kiln]),
+  }),
+  cherry_shrine: Object.freeze({
+    id: 'cherry_shrine',
+    name: '櫻花木構山社',
+    enName: 'Cherry-Wood Shrine',
+    dim: 'overworld',
+    floorBlock: B.Cobblestone,
+    wallBlock: B.Planks,
+    pillarBlock: B.CherryLog,
+    roofBlock: B.CherryLeaves,
+    stairBlock: B.WoodStairs,
+    roadBlock: B.Cobblestone,
+    stationBlocks: Object.freeze([B.ArtisanBench, B.Kiln]),
+  }),
+  desert_oasis: Object.freeze({
+    id: 'desert_oasis',
+    name: '沙漠商隊綠洲帳篷',
+    enName: 'Desert Caravan Oasis',
+    dim: 'overworld',
+    floorBlock: B.Sandstone,
+    wallBlock: B.Terracotta,
+    pillarBlock: B.Log,
+    roofBlock: B.Terracotta,
+    stairBlock: B.StoneStairs,
+    roadBlock: B.Sandstone,
+    stationBlocks: Object.freeze([B.ArtisanBench, B.Kiln]),
+  }),
+  aether_observatory: Object.freeze({
+    id: 'aether_observatory',
+    name: '浮界白色觀星塔',
+    enName: 'Aetheris Observatory',
+    dim: 'aetheris',
+    floorBlock: B.AetherStone,
+    wallBlock: B.AetherStone,
+    pillarBlock: B.BasaltPillar,
+    roofBlock: B.FloatStone,
+    stairBlock: B.StoneStairs,
+    roadBlock: B.AetherStone,
+    stationBlocks: Object.freeze([B.AstrolabeTable, B.ArtisanBench]),
+  }),
+  crystal_camp: Object.freeze({
+    id: 'crystal_camp',
+    name: '地底晶匠避風營地',
+    enName: 'Underground Crystal Camp',
+    dim: 'overworld',
+    floorBlock: B.DeepSlate,
+    wallBlock: B.Cobblestone,
+    pillarBlock: B.BasaltPillar,
+    roofBlock: B.DeepSlate,
+    stairBlock: B.StoneStairs,
+    roadBlock: B.Cobblestone,
+    stationBlocks: Object.freeze([B.ArtisanBench, B.Kiln]),
+  }),
+});
+
+const CULTURE_ORDER = Object.freeze([
+  'coastal_port',
+  'cherry_shrine',
+  'desert_oasis',
+  'aether_observatory',
+  'crystal_camp',
+]);
+
+function pickSettlementCulture(rx, rz, s, dimId, col) {
+  if (dimId === 'aetheris') {
+    return { culture: 'aether_observatory', ay: 94 };
+  }
+  if (dimId !== 'overworld') return null;
+
+  if (!col) {
+    const idx = Math.floor(hash(rx, rz, s ^ 0x517d) * CULTURE_ORDER.length) % CULTURE_ORDER.length;
+    const culture = CULTURE_ORDER[idx];
+    const ay = culture === 'crystal_camp' ? 30 : culture === 'aether_observatory' ? 98 : SEA + 4;
+    return { culture, ay };
+  }
+
+  const { h, biome } = col;
+  if (biome === 'beach' || biome === 'basalt_prism_coast' || biome === 'ocean' || biome === 'swamp') {
+    if (h >= SEA - 6 && h <= SEA + 6) return { culture: 'coastal_port', ay: Math.max(SEA + 1, h) };
+    return { culture: 'crystal_camp', ay: 30 };
+  }
+  if (biome === 'cherry_grove' || biome === 'birch_forest' || biome === 'forest' || biome === 'amber_canopy' || biome === 'crimson_bamboo' || biome === 'taiga') {
+    if (h >= SEA + 3 && h < HEIGHT - 28) return { culture: 'cherry_shrine', ay: h };
+    return { culture: 'crystal_camp', ay: 30 };
+  }
+  if (biome === 'desert' || biome === 'badlands' || biome === 'savanna' || biome === 'glass_salt_flats') {
+    if (h >= SEA + 2 && h < HEIGHT - 24) return { culture: 'desert_oasis', ay: h };
+    return { culture: 'crystal_camp', ay: 30 };
+  }
+  if (biome === 'wind_spires' || biome === 'mountain') {
+    if (h >= 94 && h < HEIGHT - 28) return { culture: 'aether_observatory', ay: h };
+    if (h >= SEA + 3 && h < HEIGHT - 26) return { culture: 'cherry_shrine', ay: h };
+    return { culture: 'crystal_camp', ay: 30 };
+  }
+  if (biome === 'luminescent_mycelia' || biome === 'deep_ocean' || biome === 'sunken_ruins') {
+    return { culture: 'crystal_camp', ay: 30 };
+  }
+  // plains / jungle fallback
+  const r = hash(rx, rz, s ^ 0x9933);
+  if (h <= SEA + 6 && h >= SEA - 6) return { culture: 'coastal_port', ay: Math.max(SEA + 1, h) };
+  if (h >= SEA + 3 && h < HEIGHT - 26) {
+    if (r < 0.36) return { culture: 'cherry_shrine', ay: h };
+    if (r < 0.68) return { culture: 'desert_oasis', ay: h };
+  }
+  return { culture: 'crystal_camp', ay: 30 };
+}
+
+export function settlementForRegion(rx, rz, seed = 0, sampleColFn = null, dimId = 'overworld') {
+  if (dimId !== 'overworld' && dimId !== 'aetheris') return null;
+  const dimSalt = dimId === 'aetheris' ? 0x2f1a7b3d : 0x54a9e31f;
+  const s = ((seed >>> 0) ^ dimSalt) >>> 0;
+
+  let offX = 3 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 12);
+  let offZ = 3 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 12);
+  // 確保第一環正側邊界區域 (1,0) / (0,1) 能穩定落於距原點 400..460 格左右（同時維持 >= 384 安全距離）
+  if (rx === 1 && rz === 0) {
+    offX = 6 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 6);
+    offZ = 3 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 7);
+  } else if (rx === 0 && rz === 1) {
+    offX = 3 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 7);
+    offZ = 6 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 6);
+  }
+
+  const acx = rx * SETTLEMENT_REGION_CHUNKS + offX;
+  const acz = rz * SETTLEMENT_REGION_CHUNKS + offZ;
+  const ax = acx * SIZE + 8;
+  const az = acz * SIZE + 8;
+
+  // 嚴格排除出生點搜尋範圍 (r <= 320 + 48m buffer) 與測試區塊 (0,0)、(5,-3)
+  if (Math.hypot(ax, az) < 384) return null;
+
+  const col = typeof sampleColFn === 'function' && dimId === 'overworld'
+    ? sampleColFn(ax, az, seed)
+    : null;
+  const picked = pickSettlementCulture(rx, rz, s, dimId, col);
+  if (!picked) return null;
+
+  const { culture, ay } = picked;
+  const meta = SETTLEMENT_CULTURES[culture];
+
+  const houses = [
+    { x0: ax + 4, x1: ax + 8, z0: az - 2, z1: az + 2, doorX: ax + 6, doorY: ay + 1, doorZ: az + 2, dir: 2, inside: { x: ax + 6, y: ay + 1, z: az } },
+    { x0: ax - 8, x1: ax - 4, z0: az + 3, z1: az + 7, doorX: ax - 6, doorY: ay + 1, doorZ: az + 7, dir: 2, inside: { x: ax - 6, y: ay + 1, z: az + 5 } },
+  ];
+  const homeDoors = houses.map(h => ({ x: h.doorX, y: h.doorY, z: h.doorZ, dir: h.dir, inside: h.inside }));
+  const well = { x: ax - 5, y: ay, z: az - 4 };
+  const noticeBoard = { x: ax + 2, y: ay + 1, z: az - 3 };
+  const stations = [
+    { block: meta.stationBlocks[0], x: ax - 1, y: ay + 1, z: az - 3 },
+    { block: meta.stationBlocks[1], x: ax, y: ay + 1, z: az - 3 },
+  ];
+  const lanterns = [
+    { x: ax + 3, y: ay + 3, z: az + 3 },
+    { x: ax - 3, y: ay + 3, z: az - 3 },
+    { x: ax + 6, y: ay + 3, z: az + 4 },
+    { x: ax - 6, y: ay + 3, z: az + 9 },
+  ];
+
+  return {
+    id: `${dimId}:${rx},${rz}:${culture}`,
+    dim: dimId,
+    rx,
+    rz,
+    culture,
+    name: meta.name,
+    enName: meta.enName,
+    ax,
+    ay,
+    az,
+    radius: 11,
+    plaza: { x: ax, y: ay, z: az },
+    well,
+    noticeBoard,
+    stations,
+    houses,
+    homeDoors,
+    lanterns,
+  };
+}
+
+export function getSettlementsInRange(px, pz, range = 512, dimId = 'overworld', seed = 0, sampleColFn = null) {
+  if (dimId !== 'overworld' && dimId !== 'aetheris') return [];
+  const regionW = SIZE * SETTLEMENT_REGION_CHUNKS;
+  const rx0 = Math.floor(px / regionW);
+  const rz0 = Math.floor(pz / regionW);
+  const maxRing = Math.max(1, Math.min(6, Math.ceil((range + regionW) / regionW)));
+  const out = [];
+  for (let drz = -maxRing; drz <= maxRing; drz++) {
+    for (let drx = -maxRing; drx <= maxRing; drx++) {
+      const s = settlementForRegion(rx0 + drx, rz0 + drz, seed, sampleColFn, dimId);
+      if (!s) continue;
+      const dist = Math.hypot(s.ax - px, s.az - pz);
+      if (dist <= range) out.push({ ...s, dist: Math.round(dist) });
+    }
+  }
+  out.sort((a, b) => a.dist - b.dist);
+  return out;
+}
+
+export function findNearestSettlement(px, pz, dimId = 'overworld', seed = 0, sampleColFn = null, cultureFilter = null) {
+  if (dimId !== 'overworld' && dimId !== 'aetheris') return null;
+  const regionW = SIZE * SETTLEMENT_REGION_CHUNKS;
+  const rx0 = Math.floor(px / regionW);
+  const rz0 = Math.floor(pz / regionW);
+  const maxRing = cultureFilter ? 4 : 2;
+  let best = null;
+  for (let drz = -maxRing; drz <= maxRing; drz++) {
+    for (let drx = -maxRing; drx <= maxRing; drx++) {
+      const s = settlementForRegion(rx0 + drx, rz0 + drz, seed, sampleColFn, dimId);
+      if (!s) continue;
+      if (cultureFilter && s.culture !== cultureFilter) continue;
+      const dist = Math.hypot(s.ax - px, s.az - pz);
+      if (!best || dist < best.dist) best = { ...s, dist: Math.round(dist) };
+    }
+  }
+  return best;
+}
+
+export function isProtectedSettlementBlock(x, y, z, dimId = 'overworld', seed = 0, sampleColFn = null) {
+  if (dimId !== 'overworld' && dimId !== 'aetheris') return false;
+  const rx = Math.floor(chunkCoord(x) / SETTLEMENT_REGION_CHUNKS);
+  const rz = Math.floor(chunkCoord(z) / SETTLEMENT_REGION_CHUNKS);
+  const s = settlementForRegion(rx, rz, seed, sampleColFn, dimId);
+  if (!s) return false;
+  if (Math.abs(x - s.ax) > 12 || Math.abs(z - s.az) > 12) return false;
+  if (y < s.ay - 1 || y > s.ay + 12) return false;
+
+  // 公告委託板與柱座
+  const nb = s.noticeBoard;
+  if (x === nb.x && z === nb.z && (y === nb.y || y === nb.y - 1)) return true;
+
+  // 公共工藝台與其基座
+  for (const st of s.stations) {
+    if (x === st.x && z === st.z && (y === st.y || y === st.y - 1)) return true;
+  }
+
+  // 水井核心
+  const wl = s.well;
+  if (Math.abs(x - wl.x) <= 1 && Math.abs(z - wl.z) <= 1 && y >= wl.y && y <= wl.y + 3) return true;
+
+  // 燈籠與燈柱
+  for (const l of s.lanterns) {
+    if (x === l.x && z === l.z && y >= s.ay && y <= l.y) return true;
+  }
+
+  // 房屋門扉與外牆屋頂框架
+  for (const h of s.houses) {
+    if (x === h.doorX && z === h.doorZ && y >= h.doorY && y <= h.doorY + 1) return true;
+    if (x >= h.x0 && x <= h.x1 && z >= h.z0 && z <= h.z1 && y >= s.ay && y <= s.ay + 4) {
+      const onWall = x === h.x0 || x === h.x1 || z === h.z0 || z === h.z1;
+      if (y === s.ay || y === s.ay + 4 || onWall) return true;
+    }
+  }
+
+  // 觀星塔核心基座
+  if (s.culture === 'aether_observatory' && Math.abs(x - s.ax) <= 2 && Math.abs(z - s.az + 6) <= 2 && y >= s.ay && y <= s.ay + 9) {
+    return true;
+  }
+
+  return false;
+}
+
+export function updateSettlementLighting(world, worldTime, seed = null, sampleColFn = null) {
+  if (!world || !world.chunks) return { changed: 0, isNight: false, coords: [] };
+  const wt = Number.isFinite(worldTime) ? ((worldTime % 1) + 1) % 1 : 0.2;
+  const isNight = wt >= 0.48 || wt <= 0.04;
+  const targetBlk = isNight ? B.Lantern : B.Glass;
+  const targetMeta = isNight ? 1 : 0;
+  const dimId = world.activeDim || 'overworld';
+  const worldSeed = seed !== null ? seed : (world.seed ?? 0);
+
+  const visited = new Set();
+  const coords = [];
+  let changed = 0;
+  for (const c of world.chunks.values()) {
+    const rx = Math.floor(c.cx / SETTLEMENT_REGION_CHUNKS);
+    const rz = Math.floor(c.cz / SETTLEMENT_REGION_CHUNKS);
+    const rk = `${rx},${rz}`;
+    if (visited.has(rk)) continue;
+    visited.add(rk);
+
+    const s = settlementForRegion(rx, rz, worldSeed, sampleColFn, dimId);
+    if (!s) continue;
+    for (const l of s.lanterns) {
+      if (l.y < 1 || l.y >= HEIGHT) continue;
+      const lck = key(chunkCoord(l.x), chunkCoord(l.z));
+      const lc = world.chunks.get(lck);
+      if (!lc) continue;
+      const lx = l.x - lc.cx * SIZE;
+      const lz = l.z - lc.cz * SIZE;
+      const idx = index(lx, l.y, lz);
+      const cur = lc.blocks[idx];
+      if (cur !== B.Lantern && cur !== B.Glass) continue;
+      const curMeta = lc.meta ? lc.meta[idx] : 0;
+      let dirty = false;
+      if (cur !== targetBlk) {
+        lc.blocks[idx] = targetBlk;
+        changed++;
+        dirty = true;
+      }
+      if (curMeta !== targetMeta) {
+        if (!lc.meta) lc.meta = new Uint8Array(SIZE * SIZE * HEIGHT);
+        lc.meta[idx] = targetMeta;
+        dirty = true;
+      }
+      if (dirty) {
+        world.mark(lc.cx, lc.cz);
+        coords.push({ x: l.x, y: l.y, z: l.z, block: targetBlk, meta: targetMeta });
+      }
+    }
+  }
+  return { changed, isNight, coords };
+}
 
 function getRegionAnchor(rx, rz, seed, sampleColFn) {
   const h = hash(rx, rz, seed ^ 0x4f1bbcdc);
@@ -54,19 +382,21 @@ function isSurfaceValid(anchor) {
   return ay >= SEA + 5 && ay < HEIGHT - 16;
 }
 
-export function findNearestStructure(px, pz, seed, sampleColFn) {
+export function findNearestStructure(px, pz, seed, sampleColFn, targetType = null) {
   const regionW = SIZE * REGION_CHUNKS;
   const rx0 = Math.floor(px / regionW);
   const rz0 = Math.floor(pz / regionW);
+  const maxRing = targetType ? 4 : 1;
   let best = null;
-  for (let drz = -1; drz <= 1; drz++) {
-    for (let drx = -1; drx <= 1; drx++) {
+  for (let drz = -maxRing; drz <= maxRing; drz++) {
+    for (let drx = -maxRing; drx <= maxRing; drx++) {
       const a = getRegionAnchor(rx0 + drx, rz0 + drz, seed, sampleColFn);
       const candidates = [{ type: 'underground_dungeon', x: a.dungeonX, y: a.dungeonY + 1, z: a.dungeonZ }];
       if (isSurfaceValid(a)) {
         candidates.push({ type: a.surfaceKind, x: a.ax, y: a.ay + 1, z: a.az });
       }
       for (const c of candidates) {
+        if (targetType && c.type !== targetType) continue;
         const dist = Math.hypot(c.x - px, c.z - pz);
         if (!best || dist < best.dist) {
           best = { ...c, dist: Math.round(dist) };
@@ -159,6 +489,11 @@ export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
   };
 
   const anchor = getRegionAnchor(rx, rz, seed, sampleColFn);
+
+  const putMeta = (wx, wy, wz, val) => {
+    // 預留 meta hook（World.load 會依 edits/metaEdits 套用，聚落木門於動態作息切換）
+    void wx; void wy; void wz; void val;
+  };
 
   // 1. 地上／海底遺跡（含山坡柱基延伸填補，避免懸空）
   const dxA = Math.abs(ox + 8 - anchor.ax);
@@ -394,7 +729,177 @@ export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
     chests.push({ x: bx, y: cy + 1, z: bz, type: 'boss_altar', bossId: 'crystal_monarch' });
   }
 
+  // 4. 依生態域／維度配置 Phase 20 特色文化聚落（與出生點保持 >= 384m 隔離）
+  const srx = Math.floor(cx / SETTLEMENT_REGION_CHUNKS);
+  const srz = Math.floor(cz / SETTLEMENT_REGION_CHUNKS);
+  const settlement = settlementForRegion(srx, srz, seed, sampleColFn, 'overworld');
+  if (settlement) {
+    stampSettlementBlocks(settlement, ox, oz, put, fillFoundation, putMeta);
+  }
+
   return chests;
+}
+
+function stampSettlementBlocks(s, ox, oz, put, fillFoundation, putMeta = null) {
+  if (Math.abs(ox + 8 - s.ax) > 22 || Math.abs(oz + 8 - s.az) > 22) return;
+  const style = SETTLEMENT_CULTURES[s.culture];
+  if (!style) return;
+  const { ax, ay, az } = s;
+  const foundMat = s.culture === 'desert_oasis' ? B.Sandstone
+    : s.culture === 'aether_observatory' ? B.AetherStone
+      : s.culture === 'crystal_camp' ? B.DeepSlate
+        : B.Cobblestone;
+  const foundDepth = s.culture === 'coastal_port' ? 20 : 14;
+
+  // 地底晶匠避風營地先挖出拱形石窟空間
+  if (s.culture === 'crystal_camp') {
+    for (let dz = -10; dz <= 10; dz++) {
+      for (let dx = -10; dx <= 10; dx++) {
+        if (dx * dx + dz * dz > 110) continue;
+        put(ax + dx, ay, az + dz, B.DeepSlate);
+        fillFoundation(ax + dx, ay, az + dz, B.DeepSlate, 8);
+        for (let h = 1; h <= 6; h++) {
+          put(ax + dx, ay + h, az + dz, h === 6 ? B.DeepSlate : B.Air);
+        }
+      }
+    }
+    put(ax - 7, ay + 3, az - 7, B.GlowCrystal);
+    put(ax + 7, ay + 3, az + 7, B.GlowCrystal);
+  }
+
+  // 1. 中央廣場與連通道（含階梯與防浮空填地）
+  for (let dz = -4; dz <= 4; dz++) {
+    for (let dx = -4; dx <= 4; dx++) {
+      const mat = Math.abs(dx) <= 2 && Math.abs(dz) <= 2 ? style.roadBlock : style.floorBlock;
+      put(ax + dx, ay, az + dz, mat);
+      fillFoundation(ax + dx, ay, az + dz, s.culture === 'coastal_port' ? B.Log : foundMat, foundDepth);
+      if (s.culture !== 'crystal_camp') {
+        for (let h = 1; h <= 5; h++) put(ax + dx, ay + h, az + dz, B.Air);
+      }
+    }
+  }
+  for (let d = -8; d <= 8; d++) {
+    put(ax + d, ay, az, style.roadBlock);
+    fillFoundation(ax + d, ay, az, foundMat, foundDepth);
+    put(ax, ay, az + d, style.roadBlock);
+    fillFoundation(ax, ay, az + d, foundMat, foundDepth);
+  }
+  // 廣場出口階梯（木質／石質階梯）
+  put(ax + 5, ay, az, style.stairBlock);
+  put(ax - 5, ay, az, style.stairBlock);
+  put(ax, ay, az + 5, style.stairBlock);
+  put(ax, ay, az - 5, style.stairBlock);
+
+  // 2. 水井（3×3 石木井框＋清水）
+  const wl = s.well;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const center = dx === 0 && dz === 0;
+      put(wl.x + dx, ay, wl.z + dz, center ? B.Water : style.floorBlock);
+      fillFoundation(wl.x + dx, ay, wl.z + dz, foundMat, foundDepth);
+      if (center) {
+        put(wl.x + dx, ay - 1, wl.z + dz, foundMat);
+        put(wl.x + dx, ay + 1, wl.z + dz, B.Air);
+      } else if (Math.abs(dx) === 1 && Math.abs(dz) === 1) {
+        put(wl.x + dx, ay + 1, wl.z + dz, B.WoodFence);
+        put(wl.x + dx, ay + 2, wl.z + dz, B.WoodFence);
+      } else {
+        put(wl.x + dx, ay + 1, wl.z + dz, style.floorBlock);
+      }
+      put(wl.x + dx, ay + 3, wl.z + dz, style.roofBlock);
+    }
+  }
+
+  // 3. 公告委託板與公共工藝台
+  const nb = s.noticeBoard;
+  put(nb.x, ay, nb.z, style.roadBlock);
+  fillFoundation(nb.x, ay, nb.z, foundMat, foundDepth);
+  put(nb.x, nb.y - 1, nb.z, B.WoodFence);
+  put(nb.x, nb.y, nb.z, B.Sign);
+
+  for (const st of s.stations) {
+    put(st.x, ay, st.z, style.roadBlock);
+    fillFoundation(st.x, ay, st.z, foundMat, foundDepth);
+    put(st.x, st.y, st.z, st.block);
+  }
+
+  // 4. 民居／帳篷／神社（帶木門 meta 朝向、窗戶、床鋪與實心地基）
+  for (let hi = 0; hi < s.houses.length; hi++) {
+    const h = s.houses[hi];
+    for (let wz = h.z0; wz <= h.z1; wz++) {
+      for (let wx = h.x0; wx <= h.x1; wx++) {
+        put(wx, ay, wz, style.floorBlock);
+        fillFoundation(wx, ay, wz, foundMat, foundDepth);
+        const corner = (wx === h.x0 || wx === h.x1) && (wz === h.z0 || wz === h.z1);
+        const wall = wx === h.x0 || wx === h.x1 || wz === h.z0 || wz === h.z1;
+        for (let dy = 1; dy <= 4; dy++) {
+          if (dy === 4) {
+            put(wx, ay + dy, wz, corner ? style.pillarBlock : style.roofBlock);
+          } else if (wx === h.doorX && wz === h.doorZ && dy <= 2) {
+            if (dy === 1) {
+              put(wx, ay + dy, wz, B.WoodDoor);
+              putMeta?.(wx, ay + dy, wz, (h.dir & 3) | 4); // 白天預設開門
+            } else {
+              put(wx, ay + dy, wz, B.Air);
+            }
+          } else if (wall) {
+            const isWin = dy === 2 && !corner && (wx === Math.floor((h.x0 + h.x1) / 2) || wz === Math.floor((h.z0 + h.z1) / 2));
+            put(wx, ay + dy, wz, corner ? style.pillarBlock : isWin ? B.Glass : style.wallBlock);
+          } else {
+            put(wx, ay + dy, wz, B.Air);
+          }
+        }
+      }
+    }
+    put(h.inside.x - 1, ay + 1, h.inside.z - 1, B.Bed);
+    put(h.inside.x + 1, ay + 1, h.inside.z - 1, B.Torch);
+    if (s.culture === 'cherry_shrine' && hi === 0) {
+      // 櫻花鳥居門廊
+      put(ax - 1, ay + 1, az + 5, B.CherryLog);
+      put(ax - 1, ay + 2, az + 5, B.CherryLog);
+      put(ax + 1, ay + 1, az + 5, B.CherryLog);
+      put(ax + 1, ay + 2, az + 5, B.CherryLog);
+      for (let tx = -2; tx <= 2; tx++) put(ax + tx, ay + 3, az + 5, B.CherryLog);
+    }
+  }
+
+  // 5. 浮界／高山白色觀星塔主塔
+  if (s.culture === 'aether_observatory') {
+    const tx = ax, tz = az - 6;
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        put(tx + dx, ay, tz + dz, B.AetherStone);
+        if (s.dim === 'aetheris') {
+          put(tx + dx, ay - 1, tz + dz, B.FloatStone);
+          if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) put(tx + dx, ay - 2, tz + dz, B.AetherStone);
+        } else {
+          fillFoundation(tx + dx, ay, tz + dz, B.AetherStone, foundDepth);
+        }
+        const edge = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+        for (let dy = 1; dy <= 8; dy++) {
+          if (dy === 8) put(tx + dx, ay + dy, tz + dz, B.Glass);
+          else if (edge) {
+            const gate = dy <= 2 && dx === 0 && dz === 2;
+            put(tx + dx, ay + dy, tz + dz, gate ? B.Air : (Math.abs(dx) === 2 && Math.abs(dz) === 2 ? B.BasaltPillar : B.AetherStone));
+          } else {
+            put(tx + dx, ay + dy, tz + dz, B.Air);
+          }
+        }
+      }
+    }
+    put(tx, ay + 1, tz, B.AstrolabeTable);
+    put(tx, ay + 9, tz, B.StarMonument);
+  }
+
+  // 6. 聚落燈柱與夜間自動亮燈燈籠
+  for (const l of s.lanterns) {
+    put(l.x, ay, l.z, style.roadBlock);
+    fillFoundation(l.x, ay, l.z, foundMat, foundDepth);
+    put(l.x, ay + 1, l.z, B.WoodFence);
+    put(l.x, ay + 2, l.z, B.WoodFence);
+    put(l.x, l.y, l.z, B.Lantern);
+    putMeta?.(l.x, l.y, l.z, 1);
+  }
 }
 
 export function stampDimensionStructures(dimId, cx, cz, baseSeed, blocks) {
@@ -552,6 +1057,25 @@ export function stampDimensionStructures(dimId, cx, cz, baseSeed, blocks) {
         put(tx, ty + 2, tz, B.ResonancePillar);
         put(tx, ty + 3, tz, B.SeaLanternBlock);
       }
+    }
+  }
+
+  if (dimId === 'aetheris') {
+    const srx = Math.floor(cx / SETTLEMENT_REGION_CHUNKS);
+    const srz = Math.floor(cz / SETTLEMENT_REGION_CHUNKS);
+    const settlement = settlementForRegion(srx, srz, baseSeed, null, 'aetheris');
+    if (settlement) {
+      const fillDimFoundation = (wx, wy, wz, mat, maxDepth = 10) => {
+        if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
+        const lx = wx - ox, lz = wz - oz;
+        for (let d = 1; d <= maxDepth; d++) {
+          const yy = wy - d;
+          if (yy <= 2) break;
+          if (blocks[index(lx, yy, lz)] !== B.Air) break;
+          blocks[index(lx, yy, lz)] = mat;
+        }
+      };
+      stampSettlementBlocks(settlement, ox, oz, put, fillDimFoundation, null);
     }
   }
 

@@ -9,6 +9,7 @@ import { unpackSky, unpackR, unpackG, unpackB } from './lighting.js';
 import { sampleAnimationPose, appendRigGeometry } from './models.js';
 import { stepMobAI } from './ai.js';
 import { biomeAt } from './worldgen.js';
+import { WORLD_DIFFICULTIES } from './combat.js';
 
 function hexToRgb(hex) {
   if (typeof hex !== 'string' || hex[0] !== '#') return null;
@@ -20,11 +21,22 @@ function hexToRgb(hex) {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
-function dropColor(id) {
+function dropFaceColors(id, tilePalette = null) {
   const it = itemOf(id);
-  if (it) return hexToRgb(it.color) || [0.7, 0.9, 0.85];
-  const c = DEFAULT_TILES_RGB[blockTile(id, 2)] || DEFAULT_TILES_RGB[0];
-  return [c[0] / 255, c[1] / 255, c[2] / 255];
+  if (it) {
+    const c = hexToRgb(it.color) || [0.7, 0.9, 0.85];
+    return { top: c, bottom: c, side: c };
+  }
+  const pal = Array.isArray(tilePalette) && tilePalette.length > 0 ? tilePalette : DEFAULT_TILES_RGB;
+  const toRgb = (tIdx) => {
+    const c = pal[tIdx] || DEFAULT_TILES_RGB[tIdx] || DEFAULT_TILES_RGB[0];
+    return [c[0] / 255, c[1] / 255, c[2] / 255];
+  };
+  return {
+    top: toRgb(blockTile(id, 2)),
+    bottom: toRgb(blockTile(id, 3)),
+    side: toRgb(blockTile(id, 0)),
+  };
 }
 
 const DROP_FACE_SHADE = [0.82, 0.70, 1.0, 0.58, 0.88, 0.76];
@@ -37,10 +49,12 @@ const DROP_FACES = [
   [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]], // -Z
 ];
 
-function pushRotatedBox(pos, col, cx, cy, cz, hx, hy, hz, ang, rgb) {
+function pushRotatedBox(pos, col, cx, cy, cz, hx, hy, hz, ang, faceRgbs) {
   const ca = Math.cos(ang), sa = Math.sin(ang);
+  const isArr = Array.isArray(faceRgbs);
   for (let f = 0; f < 6; f++) {
     const shade = DROP_FACE_SHADE[f];
+    const rgb = isArr ? faceRgbs : (f === 2 ? faceRgbs.top : f === 3 ? faceRgbs.bottom : faceRgbs.side);
     const cr = rgb[0] * shade, cg = rgb[1] * shade, cb = rgb[2] * shade;
     const face = DROP_FACES[f];
     const q = new Array(4);
@@ -222,20 +236,23 @@ export class EntitySystem {
     return pickedUp;
   }
 
-  buildGeometry() {
+  buildGeometry(opts = null) {
     if (!this.drops.length && !this.projectiles.length) {
       return { positions: new Float32Array(0), colors: new Float32Array(0) };
     }
+    const skipTexturedBlocks = Boolean(opts?.skipTexturedBlocks);
+    const tilePalette = opts?.tilePalette ?? null;
     const pos = [], col = [];
     for (const d of this.drops) {
-      const ang = this.clock * 2.2 + d.id;
+      if (skipTexturedBlocks && d.id < 1000) continue;
+      const ang = this.clock * 2.2 + d.id * 0.7;
       const bob = Math.sin(this.clock * 3.5 + d.id) * 0.055;
       const cy = d.y + 0.16 + bob;
-      const rgb = dropColor(d.id);
+      const faceRgbs = dropFaceColors(d.id, tilePalette);
       if (d.id >= 1000) {
-        pushRotatedBox(pos, col, d.x, cy, d.z, 0.15, 0.15, 0.045, ang, rgb);
+        pushRotatedBox(pos, col, d.x, cy, d.z, 0.15, 0.15, 0.045, ang, faceRgbs);
       } else {
-        pushRotatedBox(pos, col, d.x, cy, d.z, 0.14, 0.14, 0.14, ang, rgb);
+        pushRotatedBox(pos, col, d.x, cy, d.z, 0.14, 0.14, 0.14, ang, faceRgbs);
       }
     }
     for (const p of this.projectiles) {
@@ -256,6 +273,53 @@ export class EntitySystem {
     }
     return { positions: new Float32Array(pos), colors: new Float32Array(col) };
   }
+
+  buildTexturedBlockDrops(world, tilePalette = null) {
+    const pos = [], uv = [], col = [], lt = [], idx = [];
+    let vertBase = 0;
+    const hx = 0.14, hy = 0.14, hz = 0.14;
+    for (const d of this.drops) {
+      if (d.id >= 1000) continue;
+      const ang = this.clock * 2.2 + d.id * 0.7;
+      const bob = Math.sin(this.clock * 3.5 + d.id) * 0.055;
+      const cy = d.y + 0.16 + bob;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const packed = world?.getLight
+        ? world.getLight(Math.floor(d.x), Math.floor(d.y), Math.floor(d.z))
+        : 0xf000;
+      const sky = unpackSky(packed) / 15;
+      const lr = unpackR(packed) / 15;
+      const lg = unpackG(packed) / 15;
+      const lb = unpackB(packed) / 15;
+      void tilePalette;
+
+      for (let f = 0; f < 6; f++) {
+        const tileId = blockTile(d.id, f);
+        const shade = DROP_FACE_SHADE[f];
+        const face = DROP_FACES[f];
+        for (let j = 0; j < 4; j++) {
+          const lx = face[j][0] * hx;
+          const ly = face[j][1] * hy;
+          const lz = face[j][2] * hz;
+          pos.push(d.x + lx * ca - lz * sa, cy + ly, d.z + lx * sa + lz * ca);
+          const u = (j === 1 || j === 2) ? 1 : 0;
+          const vv = j >= 2 ? 1 : 0;
+          uv.push(tileId, (u ? 1 : 0) | (vv ? 2 : 0));
+          col.push(shade, shade, shade);
+          lt.push(sky, lr, lg, lb);
+        }
+        idx.push(vertBase, vertBase + 1, vertBase + 2, vertBase, vertBase + 2, vertBase + 3);
+        vertBase += 4;
+      }
+    }
+    return {
+      positions: new Float32Array(pos),
+      uv: new Float32Array(uv),
+      colors: new Float32Array(col),
+      light: new Float32Array(lt),
+      indices: new Uint16Array(idx),
+    };
+  }
 }
 
 export const MAX_PERSISTED_MOBS_PER_CHUNK = 8;
@@ -265,34 +329,34 @@ export const MOB_DEFS = Object.freeze({
   stag: Object.freeze({
     id: 'stag', rigId: 'quadruped', hostile: false, dim: 'overworld',
     biomes: ['plains', 'forest', 'birch_forest'],
-    hp: 14, speed: 3.2, scale: 1.0,
+    hp: 18, speed: 3.2, scale: 1.0,
     preferredFood: [B.WildFlower, B.Leaves],
     drops: [[1081, 2], [1011, 1]],
-    palette: { body: [0.58, 0.40, 0.26], head: [0.64, 0.46, 0.30], limb: [0.46, 0.30, 0.20], accent: [0.86, 0.80, 0.66] },
+    palette: { body: [0.58, 0.40, 0.26], head: [0.64, 0.46, 0.30], limb: [0.46, 0.30, 0.20], accent: [0.86, 0.80, 0.66], eye: [0.96, 0.96, 0.94], pupil: [0.08, 0.06, 0.05], snout: [0.44, 0.30, 0.20], belly: [0.90, 0.86, 0.78] },
   }),
   fox: Object.freeze({
     id: 'fox', rigId: 'quadruped', hostile: false, dim: 'overworld',
     biomes: ['taiga', 'cherry_grove'],
-    hp: 10, speed: 3.8, scale: 0.68,
+    hp: 12, speed: 3.8, scale: 0.68,
     preferredFood: [1014, 1081],
     drops: [[1011, 1]],
-    palette: { body: [0.92, 0.94, 0.96], head: [0.95, 0.96, 0.98], limb: [0.76, 0.80, 0.85], accent: [0.88, 0.54, 0.32] },
+    palette: { body: [0.92, 0.94, 0.96], head: [0.95, 0.96, 0.98], limb: [0.76, 0.80, 0.85], accent: [0.88, 0.54, 0.32], eye: [0.98, 0.96, 0.88], pupil: [0.08, 0.09, 0.12], snout: [0.84, 0.76, 0.72], belly: [0.98, 0.98, 1.0] },
   }),
   frog: Object.freeze({
     id: 'frog', rigId: 'frog', hostile: false, dim: 'overworld',
     biomes: ['jungle', 'swamp', 'luminescent_mycelia'],
     hp: 8, speed: 2.6, scale: 0.72,
     preferredFood: [B.WildFlower, 1010],
-    drops: [[1006, 1]],
-    palette: { body: [0.28, 0.72, 0.44], head: [0.36, 0.82, 0.52], limb: [0.22, 0.58, 0.36], eye: [0.64, 0.98, 0.88] },
+    drops: [[1107, 1], [1006, 1]],
+    palette: { body: [0.28, 0.72, 0.44], head: [0.36, 0.82, 0.52], limb: [0.22, 0.58, 0.36], eye: [0.64, 0.98, 0.88], pupil: [0.06, 0.08, 0.10], snout: [0.32, 0.76, 0.48], belly: [0.84, 0.94, 0.72] },
   }),
   capybara: Object.freeze({
     id: 'capybara', rigId: 'quadruped', hostile: false, dim: 'overworld',
     biomes: ['swamp', 'crimson_bamboo'],
-    hp: 14, speed: 2.2, scale: 0.82,
+    hp: 16, speed: 2.2, scale: 0.82,
     preferredFood: [B.WildFlower, B.CrimsonLeaves],
-    drops: [[1011, 1]],
-    palette: { body: [0.54, 0.38, 0.25], head: [0.58, 0.42, 0.28], limb: [0.42, 0.29, 0.19], accent: [0.40, 0.28, 0.20] },
+    drops: [[1105, 1], [1011, 1]],
+    palette: { body: [0.54, 0.38, 0.25], head: [0.58, 0.42, 0.28], limb: [0.42, 0.29, 0.19], accent: [0.40, 0.28, 0.20], eye: [0.90, 0.88, 0.84], pupil: [0.06, 0.05, 0.05], snout: [0.46, 0.32, 0.22], belly: [0.68, 0.54, 0.38] },
   }),
   camel: Object.freeze({
     id: 'camel', rigId: 'quadruped', hostile: false, dim: 'overworld',
@@ -300,8 +364,8 @@ export const MOB_DEFS = Object.freeze({
     hp: 24, speed: 4.8, scale: 1.18,
     tameable: true, rideable: true, saddlebagSize: 18,
     preferredFood: [B.Cactus, 1010],
-    drops: [[1011, 2]],
-    palette: { body: [0.78, 0.64, 0.42], head: [0.82, 0.68, 0.46], limb: [0.68, 0.54, 0.34], accent: [0.48, 0.40, 0.32] },
+    drops: [[1105, 2], [1011, 2]],
+    palette: { body: [0.78, 0.64, 0.42], head: [0.82, 0.68, 0.46], limb: [0.68, 0.54, 0.34], accent: [0.48, 0.40, 0.32], eye: [0.95, 0.94, 0.90], pupil: [0.08, 0.06, 0.05], snout: [0.72, 0.58, 0.38], belly: [0.88, 0.78, 0.58] },
   }),
   jellyfish: Object.freeze({
     id: 'jellyfish', rigId: 'aquatic', hostile: false, dim: 'overworld',
@@ -309,15 +373,15 @@ export const MOB_DEFS = Object.freeze({
     hp: 8, speed: 1.6, scale: 0.78,
     preferredFood: [1014],
     drops: [[1006, 1]],
-    palette: { body: [0.48, 0.88, 0.96], head: [0.62, 0.95, 1.0], accent: [0.76, 0.58, 0.96] },
+    palette: { body: [0.48, 0.88, 0.96], head: [0.62, 0.95, 1.0], accent: [0.76, 0.58, 0.96], eye: [0.84, 0.98, 1.0], pupil: [0.18, 0.42, 0.68], snout: [0.58, 0.92, 0.98], belly: [0.72, 0.94, 0.98] },
   }),
   whale: Object.freeze({
     id: 'whale', rigId: 'aquatic', hostile: false, dim: 'overworld',
     biomes: ['deep_ocean'], aquatic: true,
-    hp: 40, speed: 2.1, scale: 2.1,
+    hp: 44, speed: 2.1, scale: 2.1,
     preferredFood: [1014],
     drops: [[1014, 4]],
-    palette: { body: [0.22, 0.36, 0.52], head: [0.26, 0.40, 0.56], accent: [0.74, 0.84, 0.92] },
+    palette: { body: [0.22, 0.36, 0.52], head: [0.26, 0.40, 0.56], accent: [0.74, 0.84, 0.92], eye: [0.92, 0.96, 1.0], pupil: [0.06, 0.10, 0.16], snout: [0.28, 0.44, 0.60], belly: [0.74, 0.84, 0.92] },
   }),
   skywing: Object.freeze({
     id: 'skywing', rigId: 'wing_quadruped', hostile: false, dim: 'aetheris',
@@ -325,8 +389,8 @@ export const MOB_DEFS = Object.freeze({
     hp: 24, speed: 6.2, scale: 1.12,
     tameable: true, rideable: true, glideMount: true,
     preferredFood: [B.SkyBlossom, 1013],
-    drops: [[1013, 1]],
-    palette: { body: [0.88, 0.95, 0.96], head: [0.94, 0.98, 1.0], limb: [0.72, 0.86, 0.90], accent: [0.54, 0.92, 0.88] },
+    drops: [[1103, 1], [1013, 1]],
+    palette: { body: [0.88, 0.95, 0.96], head: [0.94, 0.98, 1.0], limb: [0.72, 0.86, 0.90], accent: [0.54, 0.92, 0.88], eye: [0.96, 0.98, 1.0], pupil: [0.08, 0.14, 0.24], snout: [0.82, 0.90, 0.94], belly: [0.95, 0.99, 1.0] },
   }),
   amber_beetle: Object.freeze({
     id: 'amber_beetle', rigId: 'beetle', hostile: false, dim: 'overworld',
@@ -334,7 +398,7 @@ export const MOB_DEFS = Object.freeze({
     hp: 12, speed: 2.4, scale: 0.85,
     preferredFood: [B.AmberBlock, B.WildFlower],
     drops: [[B.AmberBlock, 1]],
-    palette: { body: [0.84, 0.54, 0.18], head: [0.46, 0.28, 0.14], limb: [0.36, 0.22, 0.12] },
+    palette: { body: [0.84, 0.54, 0.18], head: [0.46, 0.28, 0.14], limb: [0.36, 0.22, 0.12], accent: [0.96, 0.72, 0.22], eye: [0.98, 0.86, 0.34], pupil: [0.10, 0.07, 0.05], snout: [0.52, 0.32, 0.16], belly: [0.64, 0.42, 0.18] },
   }),
   cloud_manta: Object.freeze({
     id: 'cloud_manta', rigId: 'avian', hostile: false, dim: 'aetheris',
@@ -342,7 +406,7 @@ export const MOB_DEFS = Object.freeze({
     hp: 16, speed: 4.5, scale: 1.25,
     preferredFood: [B.SkyBlossom],
     drops: [[1010, 2]],
-    palette: { body: [0.78, 0.90, 0.96], head: [0.86, 0.95, 0.98], accent: [0.58, 0.88, 0.94], limb: [0.64, 0.78, 0.86] },
+    palette: { body: [0.78, 0.90, 0.96], head: [0.86, 0.95, 0.98], accent: [0.58, 0.88, 0.94], limb: [0.64, 0.78, 0.86], eye: [0.96, 0.99, 1.0], pupil: [0.10, 0.18, 0.28], snout: [0.90, 0.96, 0.98], belly: [0.92, 0.97, 0.99] },
   }),
   magma_strider: Object.freeze({
     id: 'magma_strider', rigId: 'beetle', hostile: false, dim: 'pyroclasm',
@@ -351,7 +415,7 @@ export const MOB_DEFS = Object.freeze({
     tameable: true, rideable: true,
     preferredFood: [1002, B.GlowCrystal],
     drops: [[1002, 2]],
-    palette: { body: [0.56, 0.24, 0.22], head: [0.86, 0.42, 0.20], limb: [0.32, 0.22, 0.24] },
+    palette: { body: [0.56, 0.24, 0.22], head: [0.86, 0.42, 0.20], limb: [0.32, 0.22, 0.24], accent: [0.98, 0.52, 0.16], eye: [1.0, 0.82, 0.28], pupil: [0.18, 0.06, 0.04], snout: [0.78, 0.36, 0.18], belly: [0.46, 0.18, 0.18] },
   }),
   star_moth: Object.freeze({
     id: 'star_moth', rigId: 'avian', hostile: false, dim: 'astral_rift',
@@ -359,86 +423,86 @@ export const MOB_DEFS = Object.freeze({
     hp: 12, speed: 4.0, scale: 0.95,
     preferredFood: [1013, B.GlowCrystal],
     drops: [[1013, 1]],
-    palette: { body: [0.64, 0.52, 0.88], head: [0.82, 0.72, 0.98], accent: [0.56, 0.94, 0.92], limb: [0.48, 0.38, 0.72] },
+    palette: { body: [0.64, 0.52, 0.88], head: [0.82, 0.72, 0.98], accent: [0.56, 0.94, 0.92], limb: [0.48, 0.38, 0.72], eye: [0.94, 0.98, 1.0], pupil: [0.14, 0.10, 0.24], snout: [0.76, 0.68, 0.92], belly: [0.88, 0.84, 0.98] },
   }),
 
   // ---- 11 類敵對怪物 ----
   crystal_golem: Object.freeze({
     id: 'crystal_golem', rigId: 'golem', hostile: true, dim: 'overworld',
     darkSpawn: true, maxY: 42,
-    hp: 40, damage: 6, speed: 2.3, scale: 1.15, aggroRange: 14, attackRange: 2.4,
+    hp: 38, damage: 7, speed: 2.2, scale: 1.15, aggroRange: 14, attackRange: 2.4,
     drops: [[1006, 2], [B.GlowCrystal, 1]],
-    palette: { body: [0.34, 0.40, 0.46], head: [0.40, 0.46, 0.52], limb: [0.28, 0.34, 0.40], accent: [0.46, 0.96, 0.88] },
+    palette: { body: [0.34, 0.40, 0.46], head: [0.40, 0.46, 0.52], limb: [0.28, 0.34, 0.40], accent: [0.46, 0.96, 0.88], eye: [0.56, 1.0, 0.92], pupil: [0.94, 1.0, 1.0], snout: [0.32, 0.38, 0.44], belly: [0.28, 0.34, 0.40] },
   }),
   umbra_stalker: Object.freeze({
     id: 'umbra_stalker', rigId: 'humanoid', hostile: true, dim: 'overworld',
     darkSpawn: true,
-    hp: 24, damage: 5, speed: 3.8, scale: 1.0, aggroRange: 18, attackRange: 2.1,
+    hp: 20, damage: 4, speed: 2.7, scale: 1.0, aggroRange: 18, attackRange: 2.1,
     drops: [[1013, 1]],
-    palette: { body: [0.14, 0.14, 0.22], head: [0.18, 0.16, 0.28], limb: [0.10, 0.10, 0.18] },
+    palette: { body: [0.14, 0.14, 0.22], head: [0.18, 0.16, 0.28], limb: [0.10, 0.10, 0.18], accent: [0.30, 0.22, 0.44], eye: [0.96, 0.36, 0.68], pupil: [0.18, 0.04, 0.12], snout: [0.24, 0.20, 0.34], belly: [0.22, 0.18, 0.32] },
   }),
   dune_scarab: Object.freeze({
     id: 'dune_scarab', rigId: 'beetle', hostile: true, dim: 'overworld',
     biomes: ['desert', 'badlands', 'glass_salt_flats'],
-    hp: 18, damage: 4, speed: 3.5, scale: 0.9, aggroRange: 14, attackRange: 2.0,
+    hp: 18, damage: 4, speed: 3.0, scale: 0.9, aggroRange: 14, attackRange: 2.0,
     drops: [[1011, 1]],
-    palette: { body: [0.76, 0.58, 0.30], head: [0.54, 0.36, 0.18], limb: [0.42, 0.28, 0.16] },
+    palette: { body: [0.76, 0.58, 0.30], head: [0.54, 0.36, 0.18], limb: [0.42, 0.28, 0.16], accent: [0.92, 0.76, 0.30], eye: [0.96, 0.72, 0.24], pupil: [0.08, 0.06, 0.04], snout: [0.48, 0.32, 0.16], belly: [0.64, 0.46, 0.24] },
   }),
   abyssal_wisp: Object.freeze({
     id: 'abyssal_wisp', rigId: 'aquatic', hostile: true, dim: 'overworld',
     biomes: ['deep_ocean', 'sunken_ruins'], aquatic: true, attackType: 'ranged',
     hp: 20, damage: 4, speed: 2.8, scale: 0.9, aggroRange: 16, kiteMin: 4.5, kiteMax: 10,
     drops: [[1006, 1]],
-    palette: { body: [0.16, 0.42, 0.64], head: [0.24, 0.62, 0.82], accent: [0.54, 0.96, 0.92] },
+    palette: { body: [0.16, 0.42, 0.64], head: [0.24, 0.62, 0.82], accent: [0.54, 0.96, 0.92], eye: [0.74, 1.0, 0.96], pupil: [0.08, 0.22, 0.34], snout: [0.30, 0.68, 0.86], belly: [0.34, 0.74, 0.88] },
   }),
   spore_stalker: Object.freeze({
     id: 'spore_stalker', rigId: 'humanoid', hostile: true, dim: 'overworld',
     biomes: ['luminescent_mycelia', 'swamp'], darkSpawn: true,
-    hp: 22, damage: 4, speed: 3.1, scale: 0.95, aggroRange: 15, attackRange: 2.1,
+    hp: 22, damage: 4, speed: 2.6, scale: 0.95, aggroRange: 15, attackRange: 2.1,
     drops: [[B.StarShroomCap, 1]],
-    palette: { body: [0.36, 0.34, 0.58], head: [0.56, 0.42, 0.78], limb: [0.30, 0.28, 0.46] },
+    palette: { body: [0.36, 0.34, 0.58], head: [0.56, 0.42, 0.78], limb: [0.30, 0.28, 0.46], accent: [0.72, 0.96, 0.88], eye: [0.82, 1.0, 0.94], pupil: [0.12, 0.18, 0.24], snout: [0.46, 0.38, 0.64], belly: [0.48, 0.44, 0.72] },
   }),
   gale_elemental: Object.freeze({
     id: 'gale_elemental', rigId: 'avian', hostile: true, dim: 'aetheris',
     flying: true, attackType: 'ranged',
-    hp: 24, damage: 5, speed: 4.4, scale: 1.05, aggroRange: 18, kiteMin: 5.0, kiteMax: 11,
+    hp: 24, damage: 5, speed: 3.4, scale: 1.05, aggroRange: 18, kiteMin: 5.0, kiteMax: 11,
     drops: [[1013, 1]],
-    palette: { body: [0.64, 0.92, 0.94], head: [0.84, 0.98, 1.0], accent: [0.42, 0.86, 0.92], limb: [0.52, 0.82, 0.88] },
+    palette: { body: [0.64, 0.92, 0.94], head: [0.84, 0.98, 1.0], accent: [0.42, 0.86, 0.92], limb: [0.52, 0.82, 0.88], eye: [0.96, 1.0, 1.0], pupil: [0.12, 0.32, 0.44], snout: [0.76, 0.96, 0.98], belly: [0.88, 0.98, 1.0] },
   }),
   aether_seraph: Object.freeze({
     id: 'aether_seraph', rigId: 'weaver', hostile: true, dim: 'aetheris',
     flying: true, attackType: 'ranged',
-    hp: 30, damage: 6, speed: 4.0, scale: 0.95, aggroRange: 20, kiteMin: 6.0, kiteMax: 12,
+    hp: 30, damage: 6, speed: 3.3, scale: 0.95, aggroRange: 20, kiteMin: 6.0, kiteMax: 12,
     drops: [[1017, 1]],
-    palette: { body: [0.82, 0.88, 0.94], head: [0.96, 0.94, 0.82], limb: [0.66, 0.76, 0.88], accent: [0.92, 0.80, 0.42] },
+    palette: { body: [0.82, 0.88, 0.94], head: [0.96, 0.94, 0.82], limb: [0.66, 0.76, 0.88], accent: [0.92, 0.80, 0.42], eye: [0.98, 0.94, 0.68], pupil: [0.20, 0.16, 0.34], snout: [0.90, 0.88, 0.78], belly: [0.88, 0.92, 0.96] },
   }),
   pyrite_sentinel: Object.freeze({
     id: 'pyrite_sentinel', rigId: 'golem', hostile: true, dim: 'pyroclasm',
     lavaSafe: true,
-    hp: 36, damage: 7, speed: 2.6, scale: 1.05, aggroRange: 16, attackRange: 2.4,
+    hp: 36, damage: 7, speed: 2.4, scale: 1.05, aggroRange: 16, attackRange: 2.4,
     drops: [[1018, 1]],
-    palette: { body: [0.32, 0.24, 0.24], head: [0.44, 0.28, 0.24], limb: [0.24, 0.18, 0.20], accent: [0.96, 0.56, 0.20] },
+    palette: { body: [0.32, 0.24, 0.24], head: [0.44, 0.28, 0.24], limb: [0.24, 0.18, 0.20], accent: [0.96, 0.56, 0.20], eye: [1.0, 0.72, 0.24], pupil: [1.0, 0.96, 0.72], snout: [0.38, 0.24, 0.22], belly: [0.28, 0.20, 0.20] },
   }),
   magma_hound: Object.freeze({
     id: 'magma_hound', rigId: 'quadruped', hostile: true, dim: 'pyroclasm',
     lavaSafe: true,
-    hp: 22, damage: 5, speed: 4.1, scale: 0.85, aggroRange: 18, attackRange: 2.0,
+    hp: 22, damage: 5, speed: 3.2, scale: 0.85, aggroRange: 18, attackRange: 2.0,
     drops: [[1002, 2]],
-    palette: { body: [0.46, 0.18, 0.14], head: [0.68, 0.24, 0.14], limb: [0.32, 0.14, 0.14], accent: [0.98, 0.62, 0.18] },
+    palette: { body: [0.46, 0.18, 0.14], head: [0.68, 0.24, 0.14], limb: [0.32, 0.14, 0.14], accent: [0.98, 0.62, 0.18], eye: [1.0, 0.76, 0.22], pupil: [0.20, 0.04, 0.02], snout: [0.52, 0.20, 0.14], belly: [0.82, 0.36, 0.16] },
   }),
   astral_shade: Object.freeze({
     id: 'astral_shade', rigId: 'humanoid', hostile: true, dim: 'astral_rift',
     darkSpawn: true,
-    hp: 28, damage: 6, speed: 3.9, scale: 1.02, aggroRange: 20, attackRange: 2.2,
+    hp: 28, damage: 5, speed: 3.1, scale: 1.02, aggroRange: 20, attackRange: 2.2,
     drops: [[1013, 2]],
-    palette: { body: [0.24, 0.22, 0.44], head: [0.38, 0.34, 0.66], limb: [0.18, 0.16, 0.36] },
+    palette: { body: [0.24, 0.22, 0.44], head: [0.38, 0.34, 0.66], limb: [0.18, 0.16, 0.36], accent: [0.68, 0.54, 0.96], eye: [0.74, 0.88, 1.0], pupil: [0.12, 0.10, 0.28], snout: [0.32, 0.28, 0.56], belly: [0.34, 0.30, 0.58] },
   }),
   void_leech: Object.freeze({
     id: 'void_leech', rigId: 'beetle', hostile: true, dim: 'astral_rift',
     flying: true, darkSpawn: true,
-    hp: 18, damage: 5, speed: 4.2, scale: 0.88, aggroRange: 18, attackRange: 1.9,
+    hp: 18, damage: 4, speed: 3.1, scale: 0.88, aggroRange: 18, attackRange: 1.9,
     drops: [[1019, 1]],
-    palette: { body: [0.32, 0.20, 0.48], head: [0.46, 0.28, 0.68], limb: [0.22, 0.14, 0.34] },
+    palette: { body: [0.32, 0.20, 0.48], head: [0.46, 0.28, 0.68], limb: [0.22, 0.14, 0.34], accent: [0.82, 0.48, 1.0], eye: [0.88, 0.58, 1.0], pupil: [0.10, 0.04, 0.16], snout: [0.38, 0.22, 0.56], belly: [0.44, 0.28, 0.64] },
   }),
 });
 
@@ -503,6 +567,7 @@ export class MobSystem {
   #nextId = 1;
   clock = 0;
   spawnAcc = 0;
+  hostileSpawnAcc = 0;
   maxActiveMobs = 24;
 
   clear() {
@@ -579,8 +644,10 @@ export class MobSystem {
     if (!def.flying) {
       const below = world.get(bx, by - 1, bz);
       if (!isSolid(below) && !(def.lavaSafe && below === B.Lava)) return false;
-      if (isSolid(world.get(bx, by, bz)) || isSolid(world.get(bx, by + 1, bz))) return false;
-    } else if (isSolid(world.get(bx, by, bz))) {
+      const bFeet = world.get(bx, by, bz);
+      const bHead = world.get(bx, by + 1, bz);
+      if (bFeet !== B.Air || bHead !== B.Air) return false;
+    } else if (world.get(bx, by, bz) !== B.Air) {
       return false;
     }
 
@@ -591,7 +658,7 @@ export class MobSystem {
       ? Math.max(0, Math.sin((((worldTime % 1) + 1) % 1) * Math.PI * 2))
       : 0;
     const effLight = Math.max(sky * daylight, blkMax);
-    if (def.darkSpawn && effLight >= 7) return false;
+    if (def.darkSpawn && effLight > 6) return false;
     return true;
   }
 
@@ -758,52 +825,76 @@ export class MobSystem {
     return best;
   }
 
-  #tryAmbientSpawn(world, playerCtx) {
-    const dim = world.activeDim || 'overworld';
-    const px = playerCtx.pos.x, py = playerCtx.pos.y, pz = playerCtx.pos.z;
-    const ang = (this.clock * 7.13 + this.mobs.length * 2.3) % (Math.PI * 2);
-    const dist = 14 + ((this.clock * 19) % 14);
+  #findGroundSpawnPos(world, px, py, pz, dist, ang) {
     const sx = Math.floor(px + Math.cos(ang) * dist) + 0.5;
     const sz = Math.floor(pz + Math.sin(ang) * dist) + 0.5;
-
-    let sy = -1;
+    const bx = Math.floor(sx), bz = Math.floor(sz);
     for (let y = Math.min(HEIGHT - 4, Math.floor(py + 12)); y >= Math.max(2, Math.floor(py - 16)); y--) {
-      const b = world.get(Math.floor(sx), y, Math.floor(sz));
-      const a = world.get(Math.floor(sx), y + 1, Math.floor(sz));
-      if (isSolid(b) && !isSolid(a)) { sy = y + 1; break; }
-    }
-    if (sy < 2) return;
-
-    const bio = dim === 'overworld' ? biomeAt(Math.floor(sx), Math.floor(sz), world.seed) : MOB_DEFS[ANIMAL_TYPES[0]].biomes[0];
-    const diff = playerCtx.worldDifficulty || 'normal';
-    const allowHostile = diff !== 'peaceful';
-    const wantHostile = allowHostile && (this.mobs.filter(m => m.hostile).length < 6) && ((Math.floor(this.clock * 10) & 1) === 1);
-
-    if (wantHostile) {
-      const candidates = HOSTILE_TYPES.filter(t => {
-        const d = MOB_DEFS[t];
-        if (d.dim !== dim) return false;
-        if (d.biomes && !d.biomes.includes(bio)) return false;
-        return this.canSpawnHostileAt(world, sx, sy, sz, t, playerCtx.worldTime ?? 0.5, dim);
-      });
-      if (candidates.length > 0) {
-        const pick = candidates[Math.floor(this.clock * 13) % candidates.length];
-        this.spawnMob(pick, { x: sx, y: sy, z: sz }, { dim });
-        return;
+      const b = world.get(bx, y, bz);
+      const a = world.get(bx, y + 1, bz);
+      const a2 = world.get(bx, y + 2, bz);
+      if (isSolid(b) && a === B.Air && a2 === B.Air) {
+        return { x: sx, y: y + 1, z: sz };
       }
     }
+    return null;
+  }
 
-    if (this.mobs.filter(m => !m.hostile).length < 10) {
-      const animals = ANIMAL_TYPES.filter(t => {
-        const d = MOB_DEFS[t];
-        if (d.dim !== dim) return false;
-        if (dim === 'overworld' && d.biomes && !d.biomes.includes(bio)) return false;
-        return !d.aquatic;
-      });
-      if (animals.length > 0) {
-        const pick = animals[Math.floor(this.clock * 17) % animals.length];
-        this.spawnMob(pick, { x: sx, y: sy, z: sz }, { dim });
-      }
+  #tryHostileSpawn(world, playerCtx) {
+    const dim = world.activeDim || 'overworld';
+    const diff = WORLD_DIFFICULTIES.includes(playerCtx.worldDifficulty) ? playerCtx.worldDifficulty : 'normal';
+    if (diff === 'peaceful') return;
+
+    const dayCount = Math.max(0, Number(playerCtx.dayCount) || 0);
+    const hostileCap = diff === 'hardcore' ? 8 : Math.min(6, 3 + Math.floor(dayCount));
+    if (this.mobs.filter(m => m.hostile).length >= hostileCap) return;
+
+    const px = playerCtx.pos.x, py = playerCtx.pos.y, pz = playerCtx.pos.z;
+    const ang = (this.clock * 7.13 + this.mobs.length * 2.3) % (Math.PI * 2);
+    const dist = 20 + ((this.clock * 19) % 12);
+    const spot = this.#findGroundSpawnPos(world, px, py, pz, dist, ang);
+    if (!spot) return;
+
+    const wt = (((playerCtx.worldTime ?? 0.5) % 1) + 1) % 1;
+    const daylight = (dim === 'overworld' || dim === 'aetheris') ? Math.max(0, Math.sin(wt * Math.PI * 2)) : 0;
+    const packed = world.getLight(Math.floor(spot.x), Math.floor(spot.y), Math.floor(spot.z));
+    const sky = unpackSky(packed);
+    const blkMax = Math.max(unpackR(packed), unpackG(packed), unpackB(packed));
+    const effLight = Math.max(sky * daylight, blkMax);
+    if (effLight > 6) return;
+
+    const bio = dim === 'overworld' ? biomeAt(Math.floor(spot.x), Math.floor(spot.z), world.seed) : MOB_DEFS[ANIMAL_TYPES[0]].biomes[0];
+    const candidates = HOSTILE_TYPES.filter(t => {
+      const d = MOB_DEFS[t];
+      if (d.dim !== dim) return false;
+      if (d.biomes && !d.biomes.includes(bio)) return false;
+      return this.canSpawnHostileAt(world, spot.x, spot.y, spot.z, t, wt, dim);
+    });
+    if (candidates.length > 0) {
+      const pick = candidates[Math.floor(this.clock * 13) % candidates.length];
+      this.spawnMob(pick, spot, { dim });
+    }
+  }
+
+  #tryAnimalSpawn(world, playerCtx) {
+    const dim = world.activeDim || 'overworld';
+    if (this.mobs.filter(m => !m.hostile).length >= 10) return;
+    const px = playerCtx.pos.x, py = playerCtx.pos.y, pz = playerCtx.pos.z;
+    const ang = (this.clock * 5.71 + this.mobs.length * 1.9) % (Math.PI * 2);
+    const dist = 14 + ((this.clock * 17) % 14);
+    const spot = this.#findGroundSpawnPos(world, px, py, pz, dist, ang);
+    if (!spot) return;
+
+    const bio = dim === 'overworld' ? biomeAt(Math.floor(spot.x), Math.floor(spot.z), world.seed) : MOB_DEFS[ANIMAL_TYPES[0]].biomes[0];
+    const animals = ANIMAL_TYPES.filter(t => {
+      const d = MOB_DEFS[t];
+      if (d.dim !== dim) return false;
+      if (dim === 'overworld' && d.biomes && !d.biomes.includes(bio)) return false;
+      return !d.aquatic;
+    });
+    if (animals.length > 0) {
+      const pick = animals[Math.floor(this.clock * 17) % animals.length];
+      this.spawnMob(pick, spot, { dim });
     }
   }
 
@@ -818,13 +909,14 @@ export class MobSystem {
       if (fe.age >= fe.maxLife) this.floatingEvents.splice(i, 1);
     }
 
-    const diff = playerCtx?.worldDifficulty || 'normal';
+    const diff = WORLD_DIFFICULTIES.includes(playerCtx?.worldDifficulty) ? playerCtx.worldDifficulty : 'normal';
     if (diff === 'peaceful') {
       this.clearHostiles();
     }
 
     const activeDim = world?.activeDim || 'overworld';
     const px = playerCtx?.pos?.x ?? 0;
+    const py = playerCtx?.pos?.y ?? 0;
     const pz = playerCtx?.pos?.z ?? 0;
 
     for (let i = this.mobs.length - 1; i >= 0; i--) {
@@ -842,7 +934,15 @@ export class MobSystem {
       m.breedCooldown = Math.max(0, (m.breedCooldown || 0) - safeDt);
       if (world) {
         const p = world.getLight(Math.floor(m.x), Math.floor(m.y), Math.floor(m.z));
-        m.light = Math.max(unpackSky(p), unpackR(p), unpackG(p), unpackB(p));
+        const wt = playerCtx?.worldTime ?? 0.5;
+        const daylight = (activeDim === 'overworld' || activeDim === 'aetheris')
+          ? Math.max(0, Math.sin((((wt % 1) + 1) % 1) * Math.PI * 2))
+          : 0;
+        m.light = Math.max(Math.round(unpackSky(p) * daylight), unpackR(p), unpackG(p), unpackB(p));
+        if (playerCtx?.playerHeldLightLevel > 0 && playerCtx?.pos) {
+          const dHeld = Math.hypot(m.x - px, m.y - py, m.z - pz);
+          m.light = Math.max(m.light, Math.max(0, Math.round(playerCtx.playerHeldLightLevel - dHeld)));
+        }
       }
 
       if (playerCtx?.mountedMobId === m.id) {
@@ -855,6 +955,35 @@ export class MobSystem {
       }
 
       const aiRes = world ? stepMobAI(m, world, playerCtx, safeDt, this.mobs) : { state: m.state, didAttack: false };
+
+      if (world && !m.aquatic && !m.flying) {
+        const bx = Math.floor(m.x), bz = Math.floor(m.z);
+        const bFeet = world.get(bx, Math.floor(m.y + 0.1), bz);
+        const bBody = world.get(bx, Math.floor(m.y + 0.7), bz);
+        if ((bFeet === B.Water || bFeet === B.HotSpring) && (bBody === B.Water || bBody === B.HotSpring)) {
+          const bAbove = world.get(bx, Math.floor(m.y + (m.height || 1.4)), bz);
+          if (!isSolid(bAbove)) m.y += Math.min(0.14, 1.8 * safeDt);
+        }
+      }
+
+      if (playerCtx?.pos) {
+        const dx = m.x - px;
+        const dz = m.z - pz;
+        const hDist = Math.hypot(dx, dz);
+        const yOverlap = (m.y + (m.height || 1.4)) > py && m.y < (py + 1.75);
+        if (hDist < 0.78 && yOverlap) {
+          const nx = hDist > 1e-4 ? dx / hDist : Math.cos(m.id || 1);
+          const nz = hDist > 1e-4 ? dz / hDist : Math.sin(m.id || 1);
+          const push = Math.min(0.35, (0.78 - hDist) + 2.5 * safeDt);
+          const tx = m.x + nx * push;
+          const tz = m.z + nz * push;
+          if (!world || (!isSolid(world.get(Math.floor(tx), Math.floor(m.y), Math.floor(tz))) && !isSolid(world.get(Math.floor(tx), Math.floor(m.y + 1), Math.floor(tz))))) {
+            m.x = tx;
+            m.z = tz;
+          }
+        }
+      }
+
       m.animPhase += safeDt * (aiRes.state === 'pursue' || aiRes.state === 'flee' ? 7.5 : aiRes.state === 'wander' ? 4.5 : 2.0);
       if (aiRes.didAttack && m.hostile && playerCtx?.mode === 'survival') {
         options?.onMobAttack?.(m);
@@ -865,7 +994,13 @@ export class MobSystem {
       this.spawnAcc += safeDt;
       if (this.spawnAcc >= 2.5) {
         this.spawnAcc = 0;
-        this.#tryAmbientSpawn(world, playerCtx);
+        this.#tryAnimalSpawn(world, playerCtx);
+      }
+      const spawnInterval = diff === 'hardcore' ? 4.0 : 6.0;
+      this.hostileSpawnAcc += safeDt;
+      if (this.hostileSpawnAcc >= spawnInterval) {
+        this.hostileSpawnAcc = 0;
+        this.#tryHostileSpawn(world, playerCtx);
       }
     }
   }
@@ -914,7 +1049,7 @@ export class MobSystem {
       const tint = m.hitFlash > 0
         ? [1.0, 0.18, 0.18, 0.72]
         : (m.state === 'telegraph' ? [1.0, 0.45, 0.18, 0.35 + (m.telegraphProgress || 0) * 0.45] : null);
-      appendRigGeometry(pos, col, def.rigId, pose, { x: m.x, y: m.y, z: m.z }, m.yaw, m.scale, def.palette, tint);
+      appendRigGeometry(pos, col, def.rigId, pose, { x: m.x, y: m.y, z: m.z }, m.yaw, m.scale, def.palette, tint, { species: m.type });
     }
 
     for (const fe of this.floatingEvents) {

@@ -201,11 +201,11 @@ export function generate(cx, cz, s) {
 
         // 依高度分帶生成礦脈與礫石
         if ((b === B.Stone || b === B.DeepSlate) && y >= 2) {
-          if (y >= 5 && y <= 30 && noise3(wx, y, wz, s ^ 0x6666, 6.5) > 0.855) b = B.GlowCrystal;
-          else if (y <= 20 && noise3(wx, y, wz, s ^ 0x5555, 4.2) > 0.845) b = B.DiamondOre;
-          else if (y >= 4 && y <= 36 && noise3(wx, y, wz, s ^ 0x4444, 4.6) > 0.83) b = B.GoldOre;
-          else if (y >= 6 && y <= 60 && noise3(wx, y, wz, s ^ 0x2222, 4.8) > 0.815) b = B.IronOre;
-          else if (y >= 10 && y <= 105 && noise3(wx, y, wz, s ^ 0x1111, 5.2) > 0.78) b = B.CoalOre;
+          if (y >= 5 && y <= 30 && noise3(wx, y, wz, s ^ 0x6666, 2.7) > 0.922) b = B.GlowCrystal;
+          else if (y <= 20 && noise3(wx, y, wz, s ^ 0x5555, 2.6) > 0.928) b = B.DiamondOre;
+          else if (y >= 4 && y <= 34 && noise3(wx, y, wz, s ^ 0x4444, 2.8) > 0.916) b = B.GoldOre;
+          else if (y >= 6 && y <= 58 && noise3(wx, y, wz, s ^ 0x2222, 3.0) > 0.896) b = B.IronOre;
+          else if (y >= 10 && y <= 100 && noise3(wx, y, wz, s ^ 0x1111, 3.2) > 0.880) b = B.CoalOre;
           else if (b === B.Stone && y >= 20 && y <= 76 && noise3(wx, y, wz, s ^ 0x3333, 8.5) > 0.80) b = B.Gravel;
         }
 

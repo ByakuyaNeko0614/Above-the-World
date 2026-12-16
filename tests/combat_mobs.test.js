@@ -220,3 +220,73 @@ test('Phase 19.3–19.5 entities.js MobSystem：12 動物、11 敵怪、光照/�
   assert.equal(geom.positions.length, geom.colors.length);
   assert.ok(geom.positions.length > 0 && geom.positions.length % 9 === 0);
 });
+
+test('Regression (Gate 2): umbra_stalker 夜間戶外 (sky=15, daylight=0.25) 應依日光縮放計算 m.light < 9', () => {
+  const w = flatWorld(64);
+  // Outdoors sky=15, no block light
+  const ms = new MobSystem();
+  const stalker = ms.spawnMob('umbra_stalker', { x: 5.5, y: 65, z: 5.5 });
+  ms.step(w, 0.04, {
+    pos: { x: 20, y: 65, z: 20 },
+    mode: 'survival',
+    worldDifficulty: 'normal',
+    worldTime: 0.75,
+    daylight: 0.25,
+  });
+  assert.ok(stalker.light < 9, `夜間戶外 sky=15, daylight=0.25 時 m.light 應縮放至 < 9，實際 ${stalker.light}`);
+});
+
+test('R3.2–R3.6: 武器冷卻縮放、23 種生物數值/肉類掉落、海底禁生、水中減速與防卡死分離', () => {
+  // R3.4 charge scaling
+  const ironSword = { id: 1041, count: 1, dur: 250, maxDur: 250 };
+  const target = { id: 10, type: 'dune_scarab', hostile: true, x: 0, y: 65, z: -2 };
+  const fullHit = computeWeaponHit({ charge: 1 }, target, ironSword, true);
+  assert.equal(fullHit.damage, Math.round(7 * 1.5));
+  assert.equal(fullHit.crit, true);
+  assert.equal(fullHit.knockback, true);
+
+  const halfHit = computeWeaponHit({ charge: 0.5 }, target, ironSword, true);
+  assert.equal(halfHit.damage, Math.round(7 * (0.2 + 0.8 * 0.25)));
+  assert.equal(halfHit.crit, false, '未滿 80% 蓄力不得觸發暴擊');
+  assert.equal(halfHit.knockback, false, '未滿 80% 蓄力應抑制擊退');
+
+  // R3.2 & R3.3 speeds + HP/DMG + R3.6 drops
+  for (const id of Object.keys(MOB_DEFS)) {
+    const d = MOB_DEFS[id];
+    assert.ok(Array.isArray(d.palette.eye), `${id} 應定義 eye 色票`);
+    assert.ok(Array.isArray(d.palette.pupil), `${id} 應定義 pupil 色票`);
+    if (d.hostile) {
+      if (d.flying) assert.ok(d.speed >= 3.0 && d.speed <= 3.5, `${id} 飛行敵怪速度應 <= 3.5`);
+      else assert.ok(d.speed >= 2.2 && d.speed <= 3.2, `${id} 陸地敵怪速度應介於 2.2..3.2，實際 ${d.speed}`);
+    }
+  }
+  assert.equal(MOB_DEFS.crystal_golem.hp, 38);
+  assert.equal(MOB_DEFS.crystal_golem.damage, 7);
+  assert.equal(MOB_DEFS.umbra_stalker.hp, 20);
+  assert.equal(MOB_DEFS.whale.hp, 44);
+  assert.ok(MOB_DEFS.skywing.drops.some(([id]) => id === 1103));
+  assert.ok(MOB_DEFS.camel.drops.some(([id]) => id === 1105));
+  assert.ok(MOB_DEFS.capybara.drops.some(([id]) => id === 1105));
+  assert.ok(MOB_DEFS.frog.drops.some(([id]) => id === 1107));
+  assert.ok(MOB_DEFS.stag.drops.some(([id]) => id === 1081));
+
+  // R3.5 forbid land hostiles from spawning underwater on seabed
+  const w = flatWorld(58);
+  for (let y = 59; y <= 64; y++) {
+    w.set(6, y, 6, B.Water);
+    w.setLight(6, y, 6, 0x0000);
+  }
+  const ms = new MobSystem();
+  assert.equal(ms.canSpawnHostileAt(w, 6, 59, 6, 'umbra_stalker', 0.75, 'overworld'), false, '陸地敵怪禁止於海底水中生成');
+  assert.equal(ms.canSpawnHostileAt(w, 6, 59, 6, 'abyssal_wisp', 0.75, 'overworld'), true, '水棲敵怪仍可於水中生成');
+
+  // R3.5 anti-overlap separation pushes mob away from player, never trapping player
+  const pPos = { x: 10.5, y: 59, z: 10.5 };
+  const closeMob = ms.spawnMob('umbra_stalker', { x: 10.6, y: 59, z: 10.5 });
+  const distBefore = Math.hypot(closeMob.x - pPos.x, closeMob.z - pPos.z);
+  for (let i = 0; i < 6; i++) {
+    ms.step(w, 0.04, { pos: pPos, mode: 'creative', worldDifficulty: 'normal', worldTime: 0.75 });
+  }
+  const distAfter = Math.hypot(closeMob.x - pPos.x, closeMob.z - pPos.z);
+  assert.ok(distAfter > distBefore && distAfter >= 0.70, `重疊怪物應被輕推遠離玩家 (${distBefore.toFixed(2)} -> ${distAfter.toFixed(2)})`);
+});

@@ -12,9 +12,9 @@ export const RECIPES = Object.freeze([
   Object.freeze({ id: 'planks_birch',   name: '木板 ×4（樺木原木）', out: [B.Planks, 4],     cost: [[B.BirchLog, 1]] }),
   Object.freeze({ id: 'planks_cherry',  name: '木板 ×4（櫻花原木）', out: [B.Planks, 4],     cost: [[B.CherryLog, 1]] }),
   Object.freeze({ id: 'sandstone',      name: '砂岩 ×1',             out: [B.Sandstone, 1],  cost: [[B.Sand, 4]] }),
-  Object.freeze({ id: 'glass',          name: '玻璃 ×1',             out: [B.Glass, 1],      cost: [[B.Sand, 1], [B.CoalOre, 1]] }),
-  Object.freeze({ id: 'bricks',         name: '紅磚 ×1',             out: [B.Bricks, 1],     cost: [[B.Dirt, 2], [B.CoalOre, 1]] }),
-  Object.freeze({ id: 'bricks_clay',    name: '紅磚 ×2（黏土）',     out: [B.Bricks, 2],     cost: [[B.Clay, 2], [B.CoalOre, 1]] }),
+  Object.freeze({ id: 'glass',          name: '玻璃 ×1',             out: [B.Glass, 1],      cost: [[B.Sand, 1], [1002, 1]] }),
+  Object.freeze({ id: 'bricks',         name: '紅磚 ×1',             out: [B.Bricks, 1],     cost: [[B.Dirt, 2], [1002, 1]] }),
+  Object.freeze({ id: 'bricks_clay',    name: '紅磚 ×2（黏土）',     out: [B.Bricks, 2],     cost: [[B.Clay, 2], [1002, 1]] }),
   Object.freeze({ id: 'terracotta_clay',name: '陶瓦 ×4',             out: [B.Terracotta, 4], cost: [[B.Clay, 2], [B.RedSand, 2]] }),
   Object.freeze({ id: 'stone',          name: '石頭 ×2',             out: [B.Stone, 2],      cost: [[B.Cobblestone, 4]] }),
   Object.freeze({ id: 'sand_gravel',    name: '沙子 ×1',             out: [B.Sand, 1],       cost: [[B.Gravel, 2]] }),
@@ -148,8 +148,8 @@ function cloneEntry(slot, count) {
 }
 
 export function applyDragDistribute(held, targetSlots, mode = 'split') {
-  if (!held || !Number.isInteger(held.count) || held.count <= 0 || !Array.isArray(targetSlots)) {
-    return { distributed: targetSlots, slots: targetSlots, remainder: held?.count ?? 0, count: 0 };
+  if (!held || !Number.isFinite(held.count) || !Number.isInteger(held.count) || held.count <= 0 || !Array.isArray(targetSlots)) {
+    return { distributed: 0, slots: Array.isArray(targetSlots) ? targetSlots : [], remainder: 0, count: 0 };
   }
   const maxStack = entryMaxStack(held.id);
   const eligible = [];

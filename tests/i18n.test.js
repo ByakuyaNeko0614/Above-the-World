@@ -83,3 +83,18 @@ test('Phase 19.6 所有 Boss、遺物 1090..1097 與 Boss HUD 雙語鍵值完整
     }
   }
 });
+
+test('R1–R4 新增道具 1098..1116 與雙語鍵值完整性', () => {
+  for (let id = 1098; id <= 1116; id++) {
+    const it = ITEMS[id];
+    assert.ok(it && it.name && it.enName && it.desc && it.enDesc, `道具 ${id} 須具備完整雙語名稱與說明`);
+  }
+  for (const k of [
+    'rendererLocalStatus', 'requiresKilnNotice', 'armorBroke',
+    'creativeTitle', 'clearHotbarBtn', 'settlementProtected',
+    'questLogTitle', 'npcNoNearby', 'companionTitle', 'stance_holdLantern',
+  ]) {
+    assert.ok(Object.hasOwn(STRINGS['zh-Hant'], k), `STRINGS['zh-Hant'] 缺少 ${k}`);
+    assert.ok(Object.hasOwn(STRINGS.en, k), `STRINGS.en 缺少 ${k}`);
+  }
+});

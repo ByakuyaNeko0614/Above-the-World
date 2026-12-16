@@ -359,7 +359,8 @@ function freeBucket(g, b) {
 
 export class Renderer {
   canvas;
-  name = 'WebGL 2 · 離線';
+  name = 'WebGL 2';
+  active = true;
   g;
   preset = 'high';
   program = null;
@@ -387,6 +388,12 @@ export class Renderer {
   extraVao;
   extraPosBuf;
   extraColBuf;
+  dropVao;
+  dropPosBuf;
+  dropUvBuf;
+  dropColBuf;
+  dropLightBuf;
+  dropIdxBuf;
   emptyVao;
   shadowFbo = null;
   shadowTex = null;
@@ -578,6 +585,27 @@ export class Renderer {
     g.bindBuffer(g.ARRAY_BUFFER, this.extraColBuf);
     g.enableVertexAttribArray(2);
     g.vertexAttribPointer(2, 3, g.FLOAT, false, 0, 0);
+
+    this.dropVao = g.createVertexArray();
+    this.dropPosBuf = g.createBuffer();
+    this.dropUvBuf = g.createBuffer();
+    this.dropColBuf = g.createBuffer();
+    this.dropLightBuf = g.createBuffer();
+    this.dropIdxBuf = g.createBuffer();
+    g.bindVertexArray(this.dropVao);
+    g.bindBuffer(g.ARRAY_BUFFER, this.dropPosBuf);
+    g.enableVertexAttribArray(0);
+    g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0);
+    g.bindBuffer(g.ARRAY_BUFFER, this.dropUvBuf);
+    g.enableVertexAttribArray(1);
+    g.vertexAttribPointer(1, 2, g.FLOAT, false, 0, 0);
+    g.bindBuffer(g.ARRAY_BUFFER, this.dropColBuf);
+    g.enableVertexAttribArray(2);
+    g.vertexAttribPointer(2, 3, g.FLOAT, false, 0, 0);
+    g.bindBuffer(g.ARRAY_BUFFER, this.dropLightBuf);
+    g.enableVertexAttribArray(3);
+    g.vertexAttribPointer(3, 4, g.FLOAT, false, 0, 0);
+    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, this.dropIdxBuf);
     g.bindVertexArray(null);
   }
 
@@ -718,6 +746,10 @@ export class Renderer {
       shadowEnabled: g.getUniformLocation(p, 'uShadowEnabled'),
       dimAmbient: g.getUniformLocation(p, 'uDimAmbient'),
       nightVision: g.getUniformLocation(p, 'uNightVision'),
+      heldLightPos: g.getUniformLocation(p, 'uHeldLightPos'),
+      heldLightCol: g.getUniformLocation(p, 'uHeldLightCol'),
+      compLightPos: g.getUniformLocation(p, 'uCompLightPos'),
+      compLightCol: g.getUniformLocation(p, 'uCompLightCol'),
     };
     const tier = SHADER_PRESETS.indexOf(clean);
     this._shadowDirty = true;
@@ -948,6 +980,26 @@ export class Renderer {
     if (this.loc.wind) g.uniform1f(this.loc.wind, 1.0 + rainMist * 1.4);
     if (this.loc.shadowEnabled) g.uniform1f(this.loc.shadowEnabled, shadowFade);
     if (this.loc.nightVision) g.uniform1f(this.loc.nightVision, Math.max(0, Math.min(1, Number(env?.nightVision) || 0)));
+    const hl = env?.heldLight;
+    if (this.loc.heldLightPos) {
+      if (hl && hl.range > 0) g.uniform4f(this.loc.heldLightPos, hl.x, hl.y, hl.z, hl.range);
+      else g.uniform4f(this.loc.heldLightPos, 0, 0, 0, 0);
+    }
+    if (this.loc.heldLightCol) {
+      const hc = hl?.color;
+      if (hl && hl.range > 0 && hc) g.uniform3f(this.loc.heldLightCol, hc[0], hc[1], hc[2]);
+      else g.uniform3f(this.loc.heldLightCol, 0, 0, 0);
+    }
+    const cl = env?.companionLight;
+    if (this.loc.compLightPos) {
+      if (cl && cl.range > 0) g.uniform4f(this.loc.compLightPos, cl.x, cl.y, cl.z, cl.range);
+      else g.uniform4f(this.loc.compLightPos, 0, 0, 0, 0);
+    }
+    if (this.loc.compLightCol) {
+      const cc = cl?.color;
+      if (cl && cl.range > 0 && cc) g.uniform3f(this.loc.compLightCol, cc[0], cc[1], cc[2]);
+      else g.uniform3f(this.loc.compLightCol, 0, 0, 0);
+    }
     if (this.loc.lightVP) {
       g.uniformMatrix4fv(this.loc.lightVP, false, lightVP || this._ident);
     }
@@ -1030,6 +1082,36 @@ export class Renderer {
         calls++;
         triangles += vertCount / 3;
       }
+    }
+
+    // 1c. 貼圖迷你方塊 3D 掉落物（mode == 8）
+    const td = extraGeom?.texturedDrops;
+    if (td && td.indices && td.indices.length > 0) {
+      const tdPos = td.positions instanceof Float32Array ? td.positions : new Float32Array(td.positions);
+      const tdUv = td.uv instanceof Float32Array ? td.uv : new Float32Array(td.uv);
+      const tdCol = td.colors instanceof Float32Array ? td.colors : new Float32Array(td.colors);
+      const tdLt = td.light instanceof Float32Array ? td.light : new Float32Array(td.light);
+      const tdIdx = (td.indices instanceof Uint16Array || td.indices instanceof Uint32Array)
+        ? td.indices
+        : new Uint16Array(td.indices);
+      g.uniform3f(this.loc.origin, 0, 0, 0);
+      g.uniform1f(this.loc.posScale, 1.0);
+      g.uniform1i(this.loc.packUV, 1);
+      g.uniform1i(this.loc.mode, 8);
+      g.bindVertexArray(this.dropVao);
+      g.bindBuffer(g.ARRAY_BUFFER, this.dropPosBuf);
+      g.bufferData(g.ARRAY_BUFFER, tdPos, g.DYNAMIC_DRAW);
+      g.bindBuffer(g.ARRAY_BUFFER, this.dropUvBuf);
+      g.bufferData(g.ARRAY_BUFFER, tdUv, g.DYNAMIC_DRAW);
+      g.bindBuffer(g.ARRAY_BUFFER, this.dropColBuf);
+      g.bufferData(g.ARRAY_BUFFER, tdCol, g.DYNAMIC_DRAW);
+      g.bindBuffer(g.ARRAY_BUFFER, this.dropLightBuf);
+      g.bufferData(g.ARRAY_BUFFER, tdLt, g.DYNAMIC_DRAW);
+      g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, this.dropIdxBuf);
+      g.bufferData(g.ELEMENT_ARRAY_BUFFER, tdIdx, g.DYNAMIC_DRAW);
+      g.drawElements(g.TRIANGLES, tdIdx.length, tdIdx instanceof Uint32Array ? g.UNSIGNED_INT : g.UNSIGNED_SHORT, 0);
+      calls++;
+      triangles += tdIdx.length / 3;
     }
 
     // 2. 高空雲層（雲穹浮界位於下方雲海 y=18；封閉地底與星淵裂境關閉雲層）
@@ -1162,6 +1244,12 @@ export class Renderer {
     g.deleteBuffer(this.extraPosBuf);
     g.deleteBuffer(this.extraColBuf);
     g.deleteVertexArray(this.extraVao);
+    if (this.dropPosBuf) g.deleteBuffer(this.dropPosBuf);
+    if (this.dropUvBuf) g.deleteBuffer(this.dropUvBuf);
+    if (this.dropColBuf) g.deleteBuffer(this.dropColBuf);
+    if (this.dropLightBuf) g.deleteBuffer(this.dropLightBuf);
+    if (this.dropIdxBuf) g.deleteBuffer(this.dropIdxBuf);
+    if (this.dropVao) g.deleteVertexArray(this.dropVao);
     g.deleteBuffer(this.starBuffer);
     g.deleteVertexArray(this.starVao);
     g.deleteBuffer(this.lineBuffer);

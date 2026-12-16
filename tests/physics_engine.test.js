@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { B, SIZE, index } from '../src/constants.js';
 import { World } from '../src/world.js';
-import { Player } from '../src/physics.js';
+import { Player, stepPhysiology } from '../src/physics.js';
 import { createInventory } from '../src/inventory.js';
 import { FallingBlockSystem } from '../src/falling.js';
 import { FluidSystem } from '../src/fluid.js';
@@ -255,5 +255,79 @@ test('R1.4 3D 迷你方塊掉落物：6 面立方體幾何、0.65s 拾取冷卻�
   for (let i = 0; i < 30; i++) esMag.step(w, 0.04, nearPlayer, invMag);
   assert.equal(esMag.drops.length, 0, '進入預設 1.10 磁吸半徑內應成功吸取進包');
   assert.equal(invMag[0]?.id, B.Dirt);
+});
+
+test('R1.2 多面貼圖 3D 掉落物、R3.5 水中游速與 R3.7 體溫夾限/門檻', () => {
+  const { w } = flatWorld();
+  const es = new EntitySystem();
+  es.spawnDrop(B.Grass, 1, 5.5, 11.2, 5.5);
+  es.spawnDrop(1003, 1, 7.5, 11.2, 5.5); // item drop
+
+  // Default buildGeometry still emits 108 floats per drop, with distinct top/side/bottom colors on Grass
+  const gAll = es.buildGeometry();
+  assert.equal(gAll.positions.length, 216);
+  const topColor = [gAll.colors[2 * 18], gAll.colors[2 * 18 + 1], gAll.colors[2 * 18 + 2]];
+  const sideColor = [gAll.colors[0], gAll.colors[1], gAll.colors[2]];
+  assert.notDeepEqual(topColor, sideColor, '草地掉落物頂面與側面顏色應不同');
+
+  // skipTexturedBlocks omits block drop (< 1000) while keeping item drop (>= 1000)
+  const gItemsOnly = es.buildGeometry({ skipTexturedBlocks: true });
+  assert.equal(gItemsOnly.positions.length, 108);
+
+  // buildTexturedBlockDrops emits only block drops (< 1000) with UV tileId & cornerBits
+  const td = es.buildTexturedBlockDrops(w);
+  assert.ok(td.positions instanceof Float32Array && td.positions.length === 72);
+  assert.ok(td.uv instanceof Float32Array && td.uv.length === 48);
+  assert.ok(td.colors instanceof Float32Array && td.colors.length === 72);
+  assert.ok(td.light instanceof Float32Array && td.light.length === 96);
+  assert.ok(td.indices instanceof Uint16Array && td.indices.length === 36);
+  // Face 2 (+Y top of B.Grass) is tile 0, Face 0 (+X side of B.Grass) is tile 1, Face 3 (-Y bottom) is tile 2
+  assert.equal(td.uv[0], 1);
+  assert.equal(td.uv[2 * 8], 0);
+  assert.equal(td.uv[3 * 8], 2);
+
+  // R3.5 swim speed >= 3.3
+  for (let x = 2; x <= 12; x++) {
+    for (let z = 2; z <= 6; z++) {
+      for (let y = 11; y <= 14; y++) w.set(x, y, z, B.Water);
+    }
+  }
+  const swimmer = new Player();
+  swimmer.pos = { x: 4.5, y: 12.0, z: 4.5 };
+  swimmer.yaw = -Math.PI / 2; // +X
+  swimmer.step(w, 0.1, new Set(['KeyW']));
+  assert.ok(swimmer.vx >= 3.2, `基礎游速應提升至 ~3.3，實際 ${swimmer.vx}`);
+
+  // R3.7 temperature clamp [0, 100] & warning/damage thresholds
+  const physState = {
+    mode: 'survival',
+    survivalDifficulty: 'full',
+    dead: false,
+    health: 20,
+    hunger: 20,
+    temperature: 150,
+    keys: new Set(),
+    mouseHeld: false,
+    equipment: { head: null, chest: null, legs: null, feet: null, acc1: null, acc2: null },
+  };
+  const rHot = stepPhysiology(physState, 3.0, 'desert', 1.0, true, 'pyroclasm');
+  assert.ok(physState.temperature >= 0 && physState.temperature <= 100, `體溫應被夾限於 [0,100]，實際 ${physState.temperature}`);
+  assert.equal(rHot.heatWarning, true);
+  assert.equal(rHot.tempDmg, 1);
+
+  physState.temperature = -50;
+  physState.physAcc = 0;
+  const rCold = stepPhysiology(physState, 3.0, 'taiga', 0.1, false, 'astral_rift');
+  assert.ok(physState.temperature >= 0 && physState.temperature <= 100, `體溫應被夾限於 [0,100]，實際 ${physState.temperature}`);
+  assert.equal(rCold.coldWarning, true);
+  assert.equal(rCold.tempDmg, 1);
+
+  // Normal range [20..80] triggers neither warning nor damage
+  physState.temperature = 50;
+  physState.physAcc = 2.9;
+  const rOk = stepPhysiology(physState, 0.2, 'plains', 0.8, false, 'overworld');
+  assert.equal(rOk.coldWarning, false);
+  assert.equal(rOk.heatWarning, false);
+  assert.equal(rOk.tempDmg, 0);
 });
 

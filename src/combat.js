@@ -11,10 +11,13 @@ export function computeWeaponHit(attackerState, targetMob, weaponSlot, isCrit = 
   let base = 2;
   if (it) {
     if (typeof it.damage === 'number') base = it.damage;
+    else if (typeof weaponSlot?.damage === 'number') base = weaponSlot.damage;
     else if (it.toolType === 'pickaxe') base = 2 + (it.tier || 1);
     else if (it.toolType === 'axe') base = 3 + (it.tier || 1);
     else if (it.toolType === 'shovel') base = 1.5 + (it.tier || 1);
     else base = 2;
+  } else if (typeof weaponSlot?.damage === 'number') {
+    base = weaponSlot.damage;
   } else if (heldBlock) {
     base = 2;
   }
@@ -23,12 +26,20 @@ export function computeWeaponHit(attackerState, targetMob, weaponSlot, isCrit = 
     base += 3;
   }
 
-  let mult = isCrit ? 1.5 : 1.0;
+  const rawCharge = attackerState?.charge;
+  const charge = typeof rawCharge === 'number' && Number.isFinite(rawCharge)
+    ? Math.max(0, Math.min(1, rawCharge))
+    : 1;
+  const chargeScale = 0.2 + 0.8 * charge * charge;
+  const effectiveCrit = Boolean(isCrit && charge >= 0.8);
+  const allowKnockback = charge >= 0.8;
+
+  let mult = effectiveCrit ? 1.5 : 1.0;
   let immune = false;
   let cooled = false;
   let stunDuration = 0;
 
-  const mobType = targetMob?.type || '';
+  const mobType = targetMob?.type || targetMob?.id || '';
   if (mobType === 'crystal_golem') {
     if (projKind === 'arrow') {
       immune = true;
@@ -45,18 +56,24 @@ export function computeWeaponHit(attackerState, targetMob, weaponSlot, isCrit = 
     if (lightLvl >= 9) mult *= 2.0;
   } else if (mobType === 'sylvan_heartwarden' && (targetMob?.phase ?? 1) === 1) {
     if (it?.toolType === 'axe') mult *= 2.0;
+  } else if (mobType === 'crystal_monarch') {
+    if (it?.toolType === 'pickaxe') mult *= 2.2;
+  } else if (mobType === 'obsidian_colossus') {
+    if (it?.toolType === 'pickaxe') mult *= 1.8;
   } else if (mobType === 'ignis_forge_lord' && projKind === 'frost_orb') {
     cooled = true;
     stunDuration = 3.5;
     mult *= 1.5;
   }
 
-  const damage = immune ? 0 : Math.max(1, Math.round(base * mult));
+  const damage = immune ? 0 : Math.max(1, Math.round(base * mult * chargeScale));
   return {
     damage,
-    crit: Boolean(isCrit && !immune),
+    crit: Boolean(effectiveCrit && !immune),
+    knockback: allowKnockback && !immune,
+    charge,
     immune,
-    weakness: mult > (isCrit ? 1.5 : 1.0),
+    weakness: mult > (effectiveCrit ? 1.5 : 1.0),
     cooled,
     stunDuration,
   };
@@ -189,7 +206,7 @@ export function applyIncomingDamage(state, rawDmg, sourcePos = null, reason = 'm
     }
   }
 
-  const def = Math.max(0, Number(armorStats?.defense) || 0);
+  const def = opts?.ignoreArmor ? 0 : Math.max(0, Number(armorStats?.defense) || 0);
   dmg *= Math.max(0.22, 1 - def * 0.032);
   const finalDmg = Math.max(1, Math.round(dmg));
 

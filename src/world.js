@@ -260,11 +260,11 @@ export class World {
     this.dirty.delete(k);
   }
 
-  unload(cx, cz) {
+  unload(cx, cz, opts = null) {
     const k = key(cx, cz);
     this.chunks.delete(k);
     this.dirty.delete(k);
-    this.mark(cx, cz);
+    if (opts?.markNeighbors !== false) this.mark(cx, cz);
   }
 
   mark(cx, cz) {

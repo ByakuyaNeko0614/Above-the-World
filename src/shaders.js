@@ -116,8 +116,27 @@ uniform float uLightning;
 uniform float uRainMist;
 uniform vec3 uDimAmbient;
 uniform float uNightVision;
+uniform vec4 uHeldLightPos;
+uniform vec3 uHeldLightCol;
+uniform vec4 uCompLightPos;
+uniform vec3 uCompLightCol;
 
 out vec4 outColor;
+
+vec3 evalDynLight(vec3 wp) {
+  vec3 dl = vec3(0.0);
+  if (uHeldLightPos.w > 0.01) {
+    float d1 = length(wp - uHeldLightPos.xyz);
+    float a1 = clamp(1.0 - d1 / uHeldLightPos.w, 0.0, 1.0);
+    dl += uHeldLightCol * (a1 * a1);
+  }
+  if (uCompLightPos.w > 0.01) {
+    float d2 = length(wp - uCompLightPos.xyz);
+    float a2 = clamp(1.0 - d2 / uCompLightPos.w, 0.0, 1.0);
+    dl += uCompLightCol * (a2 * a2);
+  }
+  return dl;
+}
 
 ${hasHigh ? `
 float sampleShadow(vec4 sc, float d, float ndl) {
@@ -153,9 +172,14 @@ void main(){
     outColor = vec4(mix(sky, vColor, starAlpha), 1.0);
     return;
   }
-  if (mode == 1) { outColor = vec4(mix(vec3(0.12, 0.19, 0.19), sky, smoothstep(fog.x, fog.y, dist)), 1.0); return; }
+  vec3 dynLight = evalDynLight(vWorldPos);
+  if (mode == 1) {
+    vec3 lc = vec3(0.12, 0.19, 0.19) + dynLight * 0.15;
+    outColor = vec4(mix(lc, sky, smoothstep(fog.x, fog.y, dist)), 1.0);
+    return;
+  }
   if (mode == 5) {
-    vec3 c = vColor * clamp(daylight + uLightning * 0.7, 0.18, 1.35);
+    vec3 c = vColor * (clamp(daylight + uLightning * 0.7, 0.18, 1.35) + dynLight);
     outColor = vec4(mix(c, sky, smoothstep(fog.x, fog.y, dist)), 1.0);
     return;
   }
@@ -170,11 +194,11 @@ void main(){
 
   vec4 t = texture(tex, vUV);
   if (mode == 4) {
-    vec3 c = t.rgb * (daylight * 0.85 + 0.15 + uLightning * 0.5);
+    vec3 c = t.rgb * (daylight * 0.85 + 0.15 + uLightning * 0.5 + dynLight * 0.25);
     outColor = vec4(mix(c, sky, smoothstep(fog.x * 1.5, fog.y * 2.8, dist)), t.a * 0.68);
     return;
   }
-  if (mode == 0 && t.a < 0.5) discard;
+  if ((mode == 0 || mode == 8) && t.a < 0.5) discard;
   if (mode == 0 && abs(vTile - 12.0) < 0.5 && vCtm > 0.5) {
     float bw = 1.02 / uTileSize;
     float mTop = mod(vCtm, 2.0);
@@ -200,11 +224,11 @@ void main(){
 
   ${hasMed ? `
   vec3 skyHemi = mix(vec3(0.24, 0.28, 0.38), vec3(0.42, 0.58, 0.78), N.y * 0.5 + 0.5);
-  vec3 moonBounce = vec3(0.10, 0.14, 0.24) * (0.35 + 0.65 * (N.y * 0.5 + 0.5)) * skyVal * smoothstep(0.45, 0.22, daylight);
+  vec3 moonBounce = vec3(0.10, 0.14, 0.24) * (0.35 + 0.65 * (N.y * 0.5 + 0.5)) * skyVal * (1.0 - smoothstep(0.22, 0.45, daylight));
   vec3 directSky = sunCol * (0.06 + 0.78 * NdotL) * shadow * skyVal * sunVis * (1.0 - uRainMist * 0.35);
   vec3 ambientSky = skyHemi * (0.14 + 0.34 * daylight + uLightning * 0.55) * skyVal + moonBounce;
   vec3 skyTerm = directSky + ambientSky;
-  vec3 litTotal = max(skyTerm, ambientFloor) + blockGlow * (1.0 - 0.35 * clamp(length(skyTerm) * 0.58, 0.0, 1.0));
+  vec3 litTotal = max(skyTerm, ambientFloor) + blockGlow * (1.0 - 0.35 * clamp(length(skyTerm) * 0.58, 0.0, 1.0)) + dynLight;
   litTotal = max(litTotal, vec3(0.52, 0.58, 0.68) * uNightVision);
   vec3 voxLit = vColor * litTotal;
   vec3 H = normalize(L + V);
@@ -212,7 +236,7 @@ void main(){
   float sunFactor = max(daylight, 0.10) + uLightning * 0.75;
   float dirBoost = 0.72 + 0.34 * NdotL * sunVis;
   vec3 directSky = vec3(skyVal * sunFactor * dirBoost) * mix(vec3(1.04, 0.72, 0.48), vec3(1.02, 0.98, 0.92), smoothstep(0.28, 0.78, daylight));
-  vec3 litTotal = max(directSky, ambientFloor) + blockGlow * (1.0 - 0.35 * clamp(skyVal * daylight, 0.0, 1.0));
+  vec3 litTotal = max(directSky, ambientFloor) + blockGlow * (1.0 - 0.35 * clamp(skyVal * daylight, 0.0, 1.0)) + dynLight;
   litTotal = max(litTotal, vec3(0.52, 0.58, 0.68) * uNightVision);
   vec3 voxLit = vColor * litTotal;
   `}
@@ -229,6 +253,15 @@ void main(){
   float fogF = smoothstep(fogStart, fogEnd, dist);
 
   if (mode == 3) {
+    if (abs(vTile - 22.0) < 0.5) {
+      float iceFresnel = pow(1.0 - max(0.0, abs(V.y)), 3.0);
+      vec3 iceLight = max(vec3(skyVal * (0.28 + 0.72 * daylight) + uLightning * 0.55), ambientFloor) + blockGlow * 0.85 + dynLight * 0.65;
+      iceLight = max(iceLight, vec3(0.52, 0.58, 0.68) * uNightVision);
+      vec3 cIce = t.rgb * vColor * iceLight + sunCol * (0.12 * sunVis * skyVal);
+      cIce = mix(cIce, fogSky * 0.92 + vec3(0.08, 0.14, 0.18), clamp(iceFresnel * 0.28, 0.0, 0.28));
+      outColor = vec4(mix(cIce, fogSky, fogF), 0.78);
+      return;
+    }
     ${hasMed ? `
     if (abs(vTile - 8.0) < 0.5) {
       float depth = clamp(vCtm / 15.0, 0.0, 1.0);
@@ -240,9 +273,9 @@ void main(){
       vec3 wN = normalize(vec3(w1 * 0.14, 1.0, w2 * 0.14));
       float fresnel = pow(1.0 - max(0.0, dot(wN, V)), 3.2);
       float sunGlint = pow(max(0.0, dot(wN, H)), 96.0) * sunVis * shadow * (1.0 - uRainMist * 0.7);
-      float shoreFoam = smoothstep(0.18, 0.0, depth) * smoothstep(0.35, 0.8, 0.5 + w1 * 0.5);
+      float shoreFoam = (1.0 - smoothstep(0.0, 0.18, depth)) * smoothstep(0.35, 0.8, 0.5 + w1 * 0.5);
       float skyReflMask = clamp(skyVal * 0.85 + 0.15, 0.15, 1.0);
-      vec3 waterBase = waterTint * (0.28 + 0.66 * skyVal * daylight) + blockGlow * 0.75 + uDimAmbient * 0.4;
+      vec3 waterBase = waterTint * (0.28 + 0.66 * skyVal * daylight) + blockGlow * 0.75 + dynLight * 0.55 + uDimAmbient * 0.4;
       vec3 cWater = mix(waterBase, fogSky, clamp(fresnel * 0.62, 0.04, 0.62) * skyReflMask);
       cWater += sunCol * sunGlint * 0.68;
       cWater = mix(cWater, vec3(0.92, 0.98, 1.0), shoreFoam * 0.54 * (0.35 + 0.65 * skyVal));
@@ -253,7 +286,7 @@ void main(){
     if (abs(vTile - 68.0) < 0.5) {
       float rip = sin(vWorldPos.x * 2.1 + uTime * 1.6) * cos(vWorldPos.z * 2.0 - uTime * 1.3);
       vec3 springCol = mix(vec3(0.20, 0.70, 0.64), vec3(0.42, 0.86, 0.82), 0.5 + rip * 0.5);
-      vec3 cSpring = springCol * (0.45 + 0.50 * skyVal * daylight) + blockGlow * 0.85 + vec3(0.06, 0.18, 0.18);
+      vec3 cSpring = springCol * (0.45 + 0.50 * skyVal * daylight) + blockGlow * 0.85 + dynLight * 0.55 + vec3(0.06, 0.18, 0.18);
       outColor = vec4(mix(cSpring, fogSky, fogF), 0.78);
       return;
     }
@@ -290,7 +323,7 @@ void main(){
   else if (isCrimson) albedo *= mix(vec3(1.0), uSeasonTint, 0.4);
   ` : ''}
 
-  vec3 em = (mode == 0 || mode == 3) ? texture(uEmissiveTex, vUV).rgb : vec3(0.0);
+  vec3 em = (mode == 0 || mode == 3 || mode == 8) ? texture(uEmissiveTex, vUV).rgb : vec3(0.0);
   ${hasMed ? `
   vec4 mat = (mode == 0) ? texture(uMaterialTex, vUV) : vec4(0.8, 0.5, 0.05, 1.0);
   if (mode == 0 && abs(vCtm - 2.0) < 0.5 && abs(vTile - 12.0) > 0.5 && skyVal > 0.12) {
@@ -343,7 +376,7 @@ void main() {
   vec3 twilight = vec3(0.92, 0.46, 0.30);
   vec3 nightZenith = vec3(0.03, 0.05, 0.12);
 
-  float sunsetMask = smoothstep(0.65, 0.25, uDaylight) * smoothstep(0.18, 0.42, uDaylight);
+  float sunsetMask = (1.0 - smoothstep(0.25, 0.65, uDaylight)) * smoothstep(0.18, 0.42, uDaylight);
   vec3 baseSky = mix(horizonDay, mix(nightZenith, zenithDay, smoothstep(0.25, 0.78, uDaylight)), smoothstep(0.0, 0.65, max(0.0, h)));
 
   float sunDot = max(0.0, dot(dir, normalize(uSunDir)));
@@ -352,14 +385,14 @@ void main() {
 
   if (h > 0.08 && uDaylight < 0.48 && uAurora > 0.05) {
     float wave = sin(dir.x * 5.2 + uTime * 0.45 + sin(dir.z * 3.8 - uTime * 0.3)) * 0.5 + 0.5;
-    float band = smoothstep(0.15, 0.42, h) * smoothstep(0.88, 0.35, h) * smoothstep(0.35, 0.88, wave);
+    float band = smoothstep(0.15, 0.42, h) * (1.0 - smoothstep(0.35, 0.88, h)) * smoothstep(0.35, 0.88, wave);
     vec3 aurCol = mix(vec3(0.15, 0.92, 0.68), vec3(0.56, 0.42, 0.95), sin(dir.z * 3.0 + uTime * 0.2) * 0.5 + 0.5);
     baseSky += aurCol * band * uAurora * clamp((0.48 - uDaylight) * 2.5, 0.0, 1.0) * 0.55;
   }
 
   vec3 m2Dir = normalize(vec3(-uSunDir.x * 0.85 + 0.25, -uSunDir.y * 0.85 + 0.22, -uSunDir.z * 0.85 - 0.18));
   float m2 = smoothstep(0.9988, 0.9994, dot(dir, m2Dir));
-  baseSky = mix(baseSky, vec3(0.84, 0.76, 0.98), m2 * smoothstep(0.52, 0.28, uDaylight));
+  baseSky = mix(baseSky, vec3(0.84, 0.76, 0.98), m2 * (1.0 - smoothstep(0.28, 0.52, uDaylight)));
 
   baseSky += vec3(0.55, 0.65, 0.82) * uLightning * 0.45;
   outColor = vec4(baseSky, 1.0);

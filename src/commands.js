@@ -311,6 +311,7 @@ export function executeCommand(raw, ctx = {}) {
       if (rem > 0 && typeof ctx.onOverflowDrop === 'function') {
         ctx.onOverflowDrop({ id: entryId, count: rem });
       }
+      state.quests?.syncInventoryCounts?.(state.inventory);
     }
     (ctx.renderHotbar ?? ctx.hud?.renderHotbar)?.();
     return ok(tr('cmdGave', { name: localizedBlockName(entryId, lang), count }));
@@ -422,7 +423,8 @@ export function executeCommand(raw, ctx = {}) {
       return ok(tr('cmdLocated', { name: nearest.bossId || 'Boss Altar', x: nearest.x, y: nearest.y, z: nearest.z, dist: nearest.dist }));
     }
     if (world.activeDim !== 'overworld') return fail(tr('cmdLocateNone'));
-    const found = findNearestStructure(state.player.pos.x, state.player.pos.z, world.seed, sampleColumn);
+    const targetType = kind === 'structure' ? null : kind;
+    const found = findNearestStructure(state.player.pos.x, state.player.pos.z, world.seed, sampleColumn, targetType);
     if (!found) return fail(tr('cmdLocateNone'));
     return ok(tr('cmdLocated', { name: found.type, x: found.x, y: found.y, z: found.z, dist: found.dist }));
   }

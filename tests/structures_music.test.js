@@ -6,7 +6,7 @@ import { itemOf } from '../src/items.js';
 import { seedOf } from '../src/noise.js';
 import { World } from '../src/world.js';
 import { generate, sampleColumn } from '../src/worldgen.js';
-import { REGION_CHUNKS, DIM_REGION_CHUNKS, findNearestStructure, stampDimensionStructures } from '../src/structures.js';
+import { REGION_CHUNKS, DIM_REGION_CHUNKS, SETTLEMENT_CULTURES, settlementForRegion, findNearestStructure, findNearestSettlement, stampDimensionStructures } from '../src/structures.js';
 import { generateChestLoot } from '../src/loot.js';
 import { MusicEngine } from '../src/music.js';
 
@@ -201,4 +201,22 @@ test('Phase 19.6 boss_altar 區塊生成與 World.load/putChunk 註冊 + MusicEn
   w2.putChunk(altarChunk.cx, altarChunk.cz, fresh.blocks, null, null, fresh.chests);
   const reg2 = w2.blockEntities.get('overworld', altarEnt.x, altarEnt.y, altarEnt.z);
   assert.ok(reg2 && reg2.type === 'boss_altar');
+});
+
+test('Phase 20.1 五大文化聚落生成涵蓋主世界與雲穹浮界且維持決定性', () => {
+  const s = seedOf('horizon-08');
+  const seenCultures = new Set();
+  for (let rz = -4; rz <= 4; rz++) {
+    for (let rx = -4; rx <= 4; rx++) {
+      const st = settlementForRegion(rx, rz, s, sampleColumn, 'overworld');
+      if (st) seenCultures.add(st.culture);
+    }
+  }
+  const aetherSt = findNearestSettlement(500, 0, 'aetheris', s, null);
+  assert.ok(aetherSt && aetherSt.culture === 'aether_observatory', '雲穹浮界應生成白色觀星塔聚落');
+  seenCultures.add(aetherSt.culture);
+
+  for (const c of Object.keys(SETTLEMENT_CULTURES)) {
+    assert.ok(seenCultures.has(c), `應能生成文化聚落 ${c}`);
+  }
 });

@@ -177,3 +177,28 @@ test('Phase 19.6 召喚星壇接近自動覺醒、已擊敗不重複觸發與手
   assert.equal(rematch.ok, true);
   assert.equal(bm.getActiveBoss()?.id, 'sylvan_heartwarden');
 });
+
+test('Regression (Gate 2): ignis_forge_lord 站在上方 (y=54) 跨過 y=52 溫泉池可正常冷卻暈眩，且 damageBoss 不重複疊加暴擊/斧倍率', () => {
+  const w = flatBossWorld(50);
+  // HotSpring pool at by = 52 (2 blocks below boss y = 54)
+  for (let z = 6; z <= 10; z++) {
+    for (let x = 6; x <= 10; x++) {
+      w.set(x, 51, z, B.Obsidian);
+      w.set(x, 52, z, B.HotSpring);
+    }
+  }
+  const bm = new BossManager();
+  const ignis = bm.spawnBoss('ignis_forge_lord', { x: 8.5, y: 54, z: 8.5 }, 'pyroclasm', 'pyroclasm:8,54,8');
+  ignis.overheated = true;
+  bm.step(w, 0.05, { pos: { x: 8.5, y: 54, z: 12.5 }, mode: 'survival', worldDifficulty: 'normal' });
+  assert.equal(ignis.overheated, false, 'y=54 上方跨過 by=52 溫泉池應解除過熱');
+  assert.ok(ignis.stunTimer > 0, '溫泉冷卻後應進入 stunned 暈眩狀態');
+  bm.clear();
+
+  // No double-multiplication of isCrit or axe weakness on top of precomputed computeWeaponHit damage
+  const sylvan = bm.spawnBoss('sylvan_heartwarden', { x: 8, y: 65, z: 8 }, 'overworld', 'overworld:8,65,8');
+  const hpBefore = sylvan.hp;
+  const hitRes = bm.damageBoss(15, { toolType: 'axe', weaponId: 1027, isCrit: true }, { x: 8, y: 65, z: 10 });
+  assert.equal(hitRes.damage, 15, 'BossManager.damageBoss 不應在 computeWeaponHit 後重複乘上 isCrit 與 axe 倍率');
+  assert.equal(hpBefore - sylvan.hp, 15);
+});

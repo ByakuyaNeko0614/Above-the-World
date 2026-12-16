@@ -271,3 +271,116 @@ test('Phase 19 worldDifficulty 與 chunkEntities 經 v2 存檔完整序列化與
   assert.equal(res.data.chunkEntities['overworld:0,0'][0].tamed, true);
   assert.equal(res.data.chunkEntities['overworld:0,0'][0].saddlebag[0].count, 12);
 });
+
+test('Regression (Gate 2): menu.writeCurrentWorld 在非 survival 模式 (creative) 下仍保留 defeatedBosses、astralWings 與 inventory', async () => {
+  const prevDoc = globalThis.document;
+  const dummyEl = () => ({ hidden: true, value: '', textContent: '', disabled: false, querySelector: () => null, addEventListener() {}, append() {} });
+  globalThis.document = {
+    getElementById: () => dummyEl(),
+    querySelectorAll: () => [],
+    activeElement: null,
+    body: { classList: { toggle() {} } },
+  };
+  try {
+    const { createMenu } = await import('../src/menu.js');
+    const savedWorlds = new Map();
+    let savedIndex = [];
+    const storage = {
+      storageOk: true,
+      putWorld: (id, json) => { savedWorlds.set(id, json); return true; },
+      readIndex: () => savedIndex,
+      writeIndex: (list) => { savedIndex = list; return true; },
+    };
+    const w = new World(12345);
+    const inv = Array(36).fill(null);
+    inv[0] = { id: B.GlowCrystal, count: 7 };
+    const state = {
+      started: true,
+      currentWorldId: 'w_creative_persist',
+      currentWorldName: 'Creative Boss Test',
+      currentSeedText: 'atw-cb',
+      world: w,
+      mode: 'creative',
+      worldDifficulty: 'normal',
+      worldCreated: 1000,
+      player: { pos: { x: 4, y: 70, z: 4 }, yaw: 0, pitch: 0 },
+      spawn: { x: 0.5, y: 70, z: 0.5, dim: 'overworld' },
+      health: 20,
+      hunger: 20,
+      temperature: 50,
+      survivalDifficulty: 'classic',
+      worldTime: 0.2,
+      dayCount: 1,
+      hotbar: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      inventory: inv,
+      equipment: { head: null, chest: null, legs: null, feet: null, acc1: null, acc2: null },
+      discoveredRecipes: new Set(['planks_oak']),
+      defeatedBosses: new Set(['astral_weaver', 'astral_rift:0,90,0']),
+      astralWings: true,
+      waypoints: [],
+    };
+    const menu = createMenu(state, { language: 'en' }, storage, { show() {}, resetMining() {} });
+    assert.equal(menu.writeCurrentWorld(), true);
+    const res = deserialize(savedWorlds.get('w_creative_persist'));
+    assert.equal(res.ok, true);
+    assert.equal(res.data.mode, 'creative');
+    assert.equal(res.data.astralWings, true);
+    assert.deepEqual(res.data.defeatedBosses, ['astral_weaver', 'astral_rift:0,90,0']);
+    assert.deepEqual(res.data.inventory[0], { id: B.GlowCrystal, count: 7 });
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+  }
+});
+
+test('R3.7 & Phase 20 temperature [0,100] 夾限與 quests / companion / reputation / npcStates v2 roundtrip', async () => {
+  const { QuestSystem } = await import('../src/quests.js');
+  const { NpcSystem } = await import('../src/npc.js');
+
+  const qs = new QuestSystem();
+  qs.acceptQuest('q_timber_supply');
+  qs.onCollect(B.Log, 5);
+  qs.addReputation('coastal_port', 25);
+
+  const npcs = new NpcSystem();
+  npcs.recruitCompanion({ free: true, stance: 'holdLantern', pos: { x: 14.5, y: 68, z: -9.5 }, dim: 'overworld' });
+  npcs.equipCompanionSlot('lantern', { id: 1113, count: 1 });
+
+  const json = serialize({
+    id: 'w_p20',
+    name: 'Phase 20 Save',
+    seed: 4242,
+    mode: 'survival',
+    temperature: 145, // 應夾限至 100
+    player: { x: 12, y: 68, z: -8 },
+    quests: qs,
+    npcs,
+  });
+
+  const parsed = JSON.parse(json);
+  assert.equal(parsed.temperature, 100);
+
+  // 驗證反序列化夾限 < 0 -> 0 與 > 100 -> 100
+  const lowTemp = JSON.parse(json);
+  lowTemp.temperature = -28;
+  const resLow = deserialize(JSON.stringify(lowTemp));
+  assert.equal(resLow.ok, true);
+  assert.equal(resLow.data.temperature, 0);
+
+  const res = deserialize(json);
+  assert.equal(res.ok, true);
+  assert.equal(res.data.temperature, 100);
+  assert.equal(res.data.reputation.coastal_port, 25);
+  assert.equal(res.data.quests.active.q_timber_supply.progress, 5);
+  assert.equal(res.data.companion.stance, 'holdLantern');
+  assert.equal(res.data.companion.equipment.lantern.id, 1113);
+
+  const qs2 = QuestSystem.fromJSON(res.data.quests);
+  assert.equal(qs2.getReputation('coastal_port'), 25);
+  assert.equal(qs2.active.q_timber_supply.progress, 5);
+
+  const npcs2 = new NpcSystem();
+  npcs2.restoreState(res.data.companion, res.data.npcStates);
+  assert.equal(npcs2.companion.stance, 'holdLantern');
+  assert.ok(npcs2.getCompanionLight('overworld'));
+});

@@ -43,6 +43,9 @@ const I = {
   AetherKey: 1078, PyroKey: 1079, AstralKey: 1080,
   Venison: 1081, CookedVenison: 1082, Saddlebag: 1083, AnimalWhistle: 1084, HorizonShield: 1085, FrostOrb: 1086,
   HeartOfTheGrove: 1090, NatureStaff: 1091,
+  DiamondSword: 1098, DiamondHelm: 1099, DiamondChest: 1100, DiamondLegs: 1101, DiamondBoots: 1102,
+  RawPoultry: 1103, RoastedPoultry: 1104, RawCamelMeat: 1105, SpicedRoast: 1106,
+  RawFrogLegs: 1107, GrilledFrogLegs: 1108, HeartyStew: 1109, BlossomTart: 1110, GlowfishSkewer: 1111,
 };
 
 function compileRecipe(spec) {
@@ -113,6 +116,7 @@ const RAW_RECIPES = [
   { id: 'shears',         category: 'tools', pattern: [' I', 'I '], key: { I: I.IronIngot }, out: [I.Shears, 1] },
   { id: 'wood_sword',     category: 'tools', pattern: ['M', 'M', 'S'], key: { M: B.Planks, S: I.Stick }, out: [I.WoodSword, 1] },
   { id: 'iron_sword',     category: 'tools', pattern: ['M', 'M', 'S'], key: { M: I.IronIngot, S: I.Stick }, out: [I.IronSword, 1] },
+  { id: 'diamond_sword',  category: 'tools', pattern: ['M', 'M', 'S'], key: { M: I.Diamond, S: I.Stick }, out: [I.DiamondSword, 1] },
   { id: 'star_sword',     category: 'tools', pattern: ['M', 'M', 'S'], key: { M: I.StarSteel, S: I.Stick }, out: [I.StarSword, 1] },
   { id: 'stone_spear',    category: 'tools', pattern: ['  M', ' S ', 'S  '], key: { M: B.Cobblestone, S: I.Stick }, out: [I.StoneSpear, 1] },
   { id: 'star_spear',     category: 'tools', pattern: ['  M', ' S ', 'S  '], key: { M: I.StarSteel, S: I.Stick }, out: [I.StarSpear, 1] },
@@ -122,10 +126,10 @@ const RAW_RECIPES = [
   { id: 'animal_whistle', category: 'tools', pattern: ['G', 'S'], key: { G: I.GoldIngot, S: I.Stick }, out: [I.AnimalWhistle, 1] },
 
   // ---- 2. building (建築構件與實用家具: 24 組) ----
-  { id: 'torch_coal',     category: 'building', pattern: ['C', 'S'], key: { C: B.CoalOre, S: I.Stick }, out: [B.Torch, 4] },
+  { id: 'torch_coal',     category: 'building', pattern: ['C', 'S'], key: { C: I.Coal, S: I.Stick }, out: [B.Torch, 4] },
   { id: 'torch_char',     category: 'building', pattern: ['C', 'S'], key: { C: I.Charcoal, S: I.Stick }, out: [B.Torch, 4] },
   { id: 'lantern_crystal',category: 'building', pattern: ['III', 'IGI', 'III'], key: { I: I.IronIngot, G: B.GlowCrystal }, out: [B.Lantern, 2] },
-  { id: 'campfire_craft', category: 'building', anyLog: true, pattern: [' S ', 'SCS', 'LLL'], key: { S: I.Stick, C: B.CoalOre, L: B.Log }, out: [B.Campfire, 1] },
+  { id: 'campfire_craft', category: 'building', anyLog: true, pattern: [' S ', 'SCS', 'LLL'], key: { S: I.Stick, C: I.Coal, L: B.Log }, out: [B.Campfire, 1] },
   { id: 'chest_wood',     category: 'building', pattern: ['PPP', 'P P', 'PPP'], key: { P: B.Planks }, out: [B.Chest, 1] },
   { id: 'sign_wood',      category: 'building', pattern: ['PPP', 'PPP', ' S '], key: { P: B.Planks, S: I.Stick }, out: [B.Sign, 2] },
   { id: 'bed_camp',       category: 'building', pattern: ['FFF', 'PPP'], key: { F: I.Fiber, P: B.Planks }, out: [B.Bed, 1] },
@@ -139,9 +143,9 @@ const RAW_RECIPES = [
   { id: 'wood_trapdoor',  category: 'building', pattern: ['PPP', 'PPP'], key: { P: B.Planks }, out: [B.Trapdoor, 2] },
   { id: 'sandstone_pack', category: 'building', pattern: ['SS', 'SS'], key: { S: B.Sand }, out: [B.Sandstone, 2] },
   { id: 'bricks_clay',    category: 'building', pattern: ['BB', 'BB'], key: { B: I.ClayBrick }, out: [B.Bricks, 2] },
-  { id: 'bricks_coal',    category: 'building', ingredients: [[B.Clay, 2], [B.CoalOre, 1]], out: [B.Bricks, 2] },
+  { id: 'bricks_coal',    category: 'building', ingredients: [[B.Clay, 2], [I.Coal, 1]], out: [B.Bricks, 2] },
   { id: 'terracotta_pack',category: 'building', ingredients: [[B.Clay, 2], [B.RedSand, 2]], out: [B.Terracotta, 4] },
-  { id: 'glass_mix',      category: 'building', ingredients: [[B.Sand, 2], [B.CoalOre, 1]], out: [B.Glass, 2] },
+  { id: 'glass_mix',      category: 'building', ingredients: [[B.Sand, 2], [I.Coal, 1]], out: [B.Glass, 2] },
   { id: 'cobble_press',   category: 'building', pattern: ['CC', 'CC'], key: { C: B.Cobblestone }, out: [B.Stone, 4] },
   { id: 'gravel_sift',    category: 'building', ingredients: [[B.Gravel, 2]], out: [B.Sand, 1] },
   { id: 'ice_freeze',     category: 'building', pattern: ['SS', 'SS'], key: { S: B.Snow }, out: [B.Ice, 2] },
@@ -149,8 +153,8 @@ const RAW_RECIPES = [
 
   // ---- 3. smelting (工作站＋精煉熔鑄: 10 組) ----
   { id: 'kiln_craft',     category: 'smelting', pattern: ['CCC', 'C C', 'CCC'], key: { C: B.Cobblestone }, out: [B.Kiln, 1] },
-  { id: 'coal_refine',    category: 'smelting', ingredients: [[B.CoalOre, 1]], out: [I.Coal, 2] },
-  { id: 'charcoal_burn',  category: 'smelting', station: 'kiln', anyLog: true, ingredients: [[B.Log, 1]], out: [I.Charcoal, 2] },
+  { id: 'charcoal_compact',category:'smelting', ingredients: [[I.Charcoal, 2]], out: [I.Coal, 1] },
+  { id: 'charcoal_burn',  category: 'smelting', station: 'kiln', anyLog: true, ingredients: [[B.Log, 1]], out: [I.Charcoal, 1] },
   { id: 'iron_smelt',     category: 'smelting', station: 'kiln', ingredients: [[B.IronOre, 1]], out: [I.IronIngot, 1] },
   { id: 'gold_smelt',     category: 'smelting', station: 'kiln', ingredients: [[B.GoldOre, 1]], out: [I.GoldIngot, 1] },
   { id: 'aetherium_smelt',category: 'smelting', station: 'kiln', ingredients: [[B.AetheriumOre, 1]], out: [I.Aetherium, 1] },
@@ -160,6 +164,9 @@ const RAW_RECIPES = [
   { id: 'diamond_cut',    category: 'smelting', station: 'kiln', ingredients: [[B.DiamondOre, 1]], out: [I.Diamond, 1] },
   { id: 'fish_cook',      category: 'smelting', station: 'kiln', ingredients: [[I.RawFish, 1]], out: [I.CookedFish, 1] },
   { id: 'venison_cook',   category: 'smelting', station: 'kiln', ingredients: [[I.Venison, 1]], out: [I.CookedVenison, 1] },
+  { id: 'poultry_cook',   category: 'smelting', station: 'kiln', ingredients: [[I.RawPoultry, 1]], out: [I.RoastedPoultry, 1] },
+  { id: 'camel_cook',     category: 'smelting', station: 'kiln', ingredients: [[I.RawCamelMeat, 1]], out: [I.SpicedRoast, 1] },
+  { id: 'frog_cook',      category: 'smelting', station: 'kiln', ingredients: [[I.RawFrogLegs, 1]], out: [I.GrilledFrogLegs, 1] },
   { id: 'star_steel_cast',category: 'smelting', station: 'artisan', pattern: ['IGI', 'GSG', 'IGI'], key: { I: I.IronIngot, G: I.CrystalShard, S: B.GlowCrystal }, out: [I.StarSteel, 2] },
   { id: 'astral_cast',    category: 'smelting', station: 'artisan', pattern: ['ADA', 'PSP', 'ADA'], key: { A: I.Astralite, D: I.Diamond, P: I.Pyrite, S: I.StarSteel }, out: [I.AstralIngot, 2] },
 
@@ -168,7 +175,7 @@ const RAW_RECIPES = [
   { id: 'star_dust_synth',category: 'resonance', ingredients: [[I.CrystalShard, 2], [I.GoldIngot, 1]], out: [I.StarEssence, 2] },
   { id: 'altar_craft',    category: 'resonance', pattern: [' G ', 'DCD', 'SSS'], key: { G: B.GlowCrystal, D: I.Diamond, C: I.CrystalShard, S: B.DeepSlate }, out: [B.ResonanceAltar, 1] },
   { id: 'resonance_staff',category: 'resonance', pattern: ['  G', ' S ', 'I  '], key: { G: B.GlowCrystal, S: I.StarSteel, I: I.Stick }, out: [I.Staff, 1] },
-  { id: 'flare_orb',      category: 'resonance', ingredients: [[I.CrystalShard, 1], [B.CoalOre, 1]], out: [I.FlareOrb, 4] },
+  { id: 'flare_orb',      category: 'resonance', ingredients: [[I.CrystalShard, 1], [I.Coal, 1]], out: [I.FlareOrb, 4] },
   { id: 'frost_crystal_orb', category: 'resonance', ingredients: [[B.Ice, 1], [I.CrystalShard, 1]], out: [I.FrostOrb, 4] },
   { id: 'horizon_glider', category: 'resonance', pattern: ['F F', 'FLF', 'S S'], key: { F: I.Fiber, L: I.Leather, S: I.Stick }, out: [I.Glider, 1] },
   { id: 'night_lens',     category: 'resonance', pattern: ['IGI', 'C C'], key: { I: I.IronIngot, G: B.Glass, C: I.CrystalShard }, out: [I.Lens, 1] },
@@ -190,6 +197,10 @@ const RAW_RECIPES = [
   { id: 'camel_saddlebag',category: 'armor', pattern: ['L L', 'LCL', 'LLL'], key: { L: I.Leather, C: B.Chest }, out: [I.Saddlebag, 1] },
   ...armorSet('hide', I.Leather, I.HideHood, I.HideCoat, I.HideLegs, I.HideBoots),
   ...armorSet('iron', I.IronIngot, I.IronHelm, I.IronChest, I.IronLegs, I.IronBoots),
+  { id: 'diamond_helm',    category: 'armor', pattern: ['MMM', 'M M'],        key: { M: I.Diamond }, out: [I.DiamondHelm, 1] },
+  { id: 'diamond_chest',   category: 'armor', pattern: ['M M', 'MMM', 'MMM'], key: { M: I.Diamond }, out: [I.DiamondChest, 1] },
+  { id: 'diamond_greaves', category: 'armor', pattern: ['MMM', 'M M', 'M M'], key: { M: I.Diamond }, out: [I.DiamondLegs, 1] },
+  { id: 'diamond_boots',   category: 'armor', pattern: ['M M', 'M M'],        key: { M: I.Diamond }, out: [I.DiamondBoots, 1] },
   ...armorSet('star', I.StarSteel, I.StarHelm, I.StarChest, I.StarLegs, I.StarBoots),
 
   // ---- 6. alchemy (煉金鍋、料理與探索藥劑: 8 組) ----
@@ -201,6 +212,9 @@ const RAW_RECIPES = [
   { id: 'cave_sight',     category: 'alchemy', station: 'cauldron', ingredients: [[B.GlowCrystal, 1], [I.GoldIngot, 1], [I.GlassBottle, 1]], out: [I.SightElixir, 1] },
   { id: 'vital_elixir',   category: 'alchemy', station: 'cauldron', ingredients: [[B.WildFlower, 2], [I.CrystalShard, 1], [I.GlassBottle, 1]], out: [I.VitalElixir, 1] },
   { id: 'feather_dew',    category: 'alchemy', station: 'cauldron', ingredients: [[I.Fiber, 2], [I.StarEssence, 1], [I.GlassBottle, 1]], out: [I.FeatherDew, 1] },
+  { id: 'hearty_stew',    category: 'alchemy', station: 'cauldron', ingredients: [[I.Venison, 1], [B.StarShroomCap, 1], [I.Stick, 1]], out: [I.HeartyStew, 1] },
+  { id: 'blossom_tart',   category: 'alchemy', ingredients: [[B.WildFlower, 1], [B.SkyBlossom, 1], [I.Fiber, 1]], out: [I.BlossomTart, 1] },
+  { id: 'glowfish_skewer',category: 'alchemy', ingredients: [[I.RawFish, 1], [I.CrystalShard, 1], [I.Stick, 1]], out: [I.GlowfishSkewer, 1] },
 
   // ---- 7. dimensional (星盤製圖、捲軸與異界鑰匙前導: 5 組) ----
   { id: 'astrolabe_craft',category: 'dimensional', pattern: [' G ', 'CCC', 'P P'], key: { G: I.GoldIngot, C: I.CrystalShard, P: B.Planks }, out: [B.AstrolabeTable, 1] },
@@ -317,6 +331,7 @@ export function matchGrid(grid, gridSize = 2, allowArtisan = false) {
   const trimmed = trimGrid(grid, gridSize);
   if (!trimmed) return null;
   for (const r of CRAFTING_RECIPES) {
+    if (r.station === 'kiln' || r.station === 'cauldron') continue;
     if (r.station === 'artisan' && !allowArtisan && gridSize < 3) continue;
     if (r.pattern) {
       if (matchPatternRows(trimmed, r.pattern, r.key, false, r) || matchPatternRows(trimmed, r.pattern, r.key, true, r)) {

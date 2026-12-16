@@ -341,28 +341,27 @@ export class BossManager {
     const projKind = weaponCtx?.projectileKind || null;
 
     let dmg = raw;
-    if (weaponCtx?.isCrit) dmg *= 1.5;
+    const precomputed = Boolean(weaponCtx?.precomputed);
 
     if (boss.id === 'sylvan_heartwarden' && boss.phase === 1) {
       if (toolType === 'axe') {
-        dmg *= 1.30;
         boss.shellIntegrity = Math.max(0, boss.shellIntegrity - dmg);
       } else if (boss.shellIntegrity > 0) {
         dmg *= 0.85;
       }
     } else if (boss.id === 'crystal_monarch') {
       if (toolType === 'pickaxe') {
-        dmg *= 2.2;
+        if (!precomputed) dmg *= 2.2;
         boss.shellIntegrity = Math.max(0, boss.shellIntegrity - dmg);
       } else if (boss.shellIntegrity > 0) {
         dmg *= 0.85;
       }
     } else if (boss.id === 'obsidian_colossus' && toolType === 'pickaxe') {
-      dmg *= 1.8;
+      if (!precomputed) dmg *= 1.8;
     } else if (boss.id === 'ignis_forge_lord') {
       if (projKind === 'frost_orb') {
         this.applyFrostOrb({ x: boss.x, y: boss.y, z: boss.z });
-        dmg *= 1.5;
+        if (!precomputed) dmg *= 1.5;
       } else if (boss.overheated) {
         dmg *= 0.2;
       } else if (boss.stunTimer > 0) {
@@ -382,12 +381,23 @@ export class BossManager {
 
     if (boss.hp > 0) {
       const hpRatio = boss.hp / Math.max(1, boss.maxHp);
+      const prevPhase = boss.phase;
       if (boss.maxPhases >= 3) {
         if (hpRatio <= 0.33 && boss.phase < 3) boss.phase = 3;
         else if (hpRatio <= 0.66 && boss.phase < 2) boss.phase = 2;
       } else if (hpRatio <= 0.50 && boss.phase < 2) {
         boss.phase = 2;
+      }
+      if (boss.phase !== prevPhase) {
         if (boss.id === 'sylvan_heartwarden') boss.shellIntegrity = 0;
+        if (boss.id === 'astral_weaver') {
+          boss.gravityPulse = true;
+          if (boss.phase === 3 && Array.isArray(boss.anchors)) {
+            for (const a of boss.anchors) a.alive = true;
+            boss.shielded = true;
+          }
+        }
+        boss._pendingPhaseCb = true;
       }
     }
 
@@ -482,12 +492,26 @@ export class BossManager {
           boss.shielded = true;
         }
       }
+      boss._pendingPhaseCb = true;
+    }
+    if (boss._pendingPhaseCb) {
+      boss._pendingPhaseCb = false;
       options?.onPhaseChange?.(boss);
     }
 
-    // 熾核鍛爐霸主：溫泉冷卻 + 過熱蓄能
+    // 熾核鍛爐霸主：溫泉冷卻 + 過熱蓄能（覆蓋 boss.y - 0.2 至 boss.y - 2.2 高度）
     if (boss.id === 'ignis_forge_lord') {
-      if (world && world.get(Math.floor(boss.x), Math.floor(boss.y - 0.2), Math.floor(boss.z)) === B.HotSpring) {
+      let inHotSpring = false;
+      if (world) {
+        const bx = Math.floor(boss.x), bz = Math.floor(boss.z);
+        for (let dy = 0; dy <= 2; dy++) {
+          if (world.get(bx, Math.floor(boss.y - 0.2 - dy), bz) === B.HotSpring) {
+            inHotSpring = true;
+            break;
+          }
+        }
+      }
+      if (inHotSpring) {
         if (boss.overheated) {
           boss.overheated = false;
           boss.stunTimer = Math.max(boss.stunTimer, 2.5);

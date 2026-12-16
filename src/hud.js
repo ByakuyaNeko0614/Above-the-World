@@ -1,37 +1,17 @@
 // HUD、熱鍵列、背包、3×3 自由合成與配方書、五大工藝站視窗、生理條與地標管理（DOM 層）。
 import { B } from './constants.js';
-import { BLOCKS, blockTile } from './blocks.js';
-import { biomeAt } from './worldgen.js';
+import { BLOCKS, blockOf, blockTile } from './blocks.js';
+import { biomeAt, sampleColumn } from './worldgen.js';
 import { DIMENSION_IDS, getDimension } from './dimensions.js';
 import { createIconFactory, createTooltipController } from './icons.js';
 import { ITEM_LIST, AFFIXES, itemOf, entryMaxStack } from './items.js';
-import { addItem, countItem, MAX_STACK, canStackMerge, applyDragDistribute } from './inventory.js';
+import { addItem, removeItem, countItem, MAX_STACK, canStackMerge, applyDragDistribute, normalizeSlot } from './inventory.js';
 import { getCommandSuggestions } from './commands.js';
-import {
-  RECIPE_CATEGORIES,
-  matchGrid,
-  canCraftRecipe,
-  craftBatch,
-  autoFillGrid,
-  filterRecipes,
-  ingredientGroup,
-  countRecipeIngredient,
-  canCraftAtStation,
-} from './crafting.js';
-import {
-  SMELT_MAP,
-  FUEL_BURN,
-  BREW_RECIPES,
-  ensureKilnEntity,
-  ensureChestEntity,
-  infuseToolWithAffix,
-  brewAlchemyRecipe,
-  quickTransferSlot,
-  sortChestSlots,
-  getSignLines,
-  setSignLines,
-  computeAstrolabeClue,
-} from './stations.js';
+import { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } from './crafting.js';
+import { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } from './stations.js';
+import { SETTLEMENT_CULTURES } from './structures.js';
+import { COMPANION_STANCES, TRADES_BY_ROLE, executeTrade, repairGear } from './npc.js';
+import { DIALOGUE_TREES, QUEST_DEFS, QUEST_MAP, QUEST_STATUS, MAX_ACTIVE_QUESTS } from './quests.js';
 import { t, COMPASS, localizedBlockName, localizedBiomeName } from './i18n.js';
 import { MAX_WAYPOINTS, WAYPOINT_COLORS, addWaypoint, removeWaypoint, waypointBearing } from './waypoints.js';
 
@@ -52,6 +32,12 @@ export function createHud(state, settings, callbacks) {
   let cursorSig = '';
   let cmdHistIdx = 0;
   let cmdDraft = '';
+  let questTab = 'active';
+  let questCultureFilter = null;
+  let activeNpc = null;
+  let npcNodeId = 'greet';
+  let npcView = 'talk';
+  let trackerSig = '';
   const icons = createIconFactory();
   const tooltip = createTooltipController();
 
@@ -91,12 +77,15 @@ export function createHud(state, settings, callbacks) {
       cnt.textContent = String(s.count);
       btn.append(cnt);
     }
-    if (s.maxDur && s.dur < s.maxDur) {
+    const itInfo = itemOf(s.id);
+    const maxDur = s.maxDur || itInfo?.maxDurability || 0;
+    const curDur = typeof s.dur === 'number' ? s.dur : maxDur;
+    if (maxDur > 0 && curDur < maxDur) {
       const bar = document.createElement('div');
       bar.className = 'dur-bar';
       const fill = document.createElement('div');
       fill.className = 'dur-fill';
-      const pct = Math.max(0, Math.min(100, Math.round((s.dur / s.maxDur) * 100)));
+      const pct = Math.max(0, Math.min(100, Math.round((curDur / maxDur) * 100)));
       fill.style.width = `${pct}%`;
       if (pct < 25) fill.style.background = '#ff7b7b';
       bar.append(fill);
@@ -108,7 +97,15 @@ export function createHud(state, settings, callbacks) {
   }
 
   function choose(n) {
+    const prevSelected = state.selected;
     state.selected = ((n - 1 + 9) % 9) + 1;
+    if (state.selected !== prevSelected) {
+      const nextSlot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+      const nextId = state.mode === 'survival' ? (nextSlot ? nextSlot.id : 0) : state.hotbar[state.selected - 1];
+      const nextIt = nextId >= 1000 ? itemOf(nextId) : null;
+      state.attackCooldownMax = nextIt?.attackCooldown || 0.4;
+      state.attackCooldown = 0;
+    }
     Array.from($('hotbar').children).forEach((x, i) => x.classList.toggle('active', i + 1 === state.selected));
     if (state.mode === 'spectator') {
       $('selected').textContent = '';
@@ -117,7 +114,7 @@ export function createHud(state, settings, callbacks) {
       $('selected').textContent = s ? `${bName(s.id)} × ${s.count}` : tr('emptyHand');
     } else {
       const id = state.hotbar[state.selected - 1];
-      $('selected').textContent = `${bName(id)} · ∞`;
+      $('selected').textContent = id ? `${bName(id)} · ∞` : tr('emptyHand');
     }
   }
 
@@ -163,8 +160,12 @@ export function createHud(state, settings, callbacks) {
     $('hunger').hidden = !full;
     $('temp').hidden = !full;
     if (full) {
+      const tempVal = Math.max(0, Math.min(100, Math.round(state.temperature ?? 50)));
+      const tempEl = $('temp');
       $('hunger').textContent = `${tr('hungerLabel')} ${Math.round(state.hunger ?? 20)}/20`;
-      $('temp').textContent = `${tr('tempLabel')} ${Math.round(state.temperature ?? 50)}°`;
+      tempEl.textContent = `${tr('tempLabel')} ${tempVal}°`;
+      tempEl.classList.toggle('cold', tempVal < 20);
+      tempEl.classList.toggle('hot', tempVal > 80);
     }
     if (oxBubbles >= 0) {
       $('oxygen').textContent = `${tr('oxygenLabel')} ${'●'.repeat(oxBubbles)}${'○'.repeat(10 - oxBubbles)}`;
@@ -264,6 +265,14 @@ export function createHud(state, settings, callbacks) {
     if (group === 'craft') return state.craftGrid[Number(idx)] ?? null;
     if (group === 'equip') return state.equipment[idx] ?? null;
     if (group === 'altar') return state.altarItem ?? null;
+    if (group === 'creativeStore') {
+      if (!Array.isArray(state.creativeStorage) || state.creativeStorage.length !== 27) state.creativeStorage = Array(27).fill(null);
+      return state.creativeStorage[Number(idx)] ?? null;
+    }
+    if (group === 'creativeHotbar') {
+      const id = state.hotbar[Number(idx)] || 0;
+      return id ? { id, count: 1 } : null;
+    }
     if (group === 'chest') return activeStationChest()?.slots?.[Number(idx)] ?? null;
     if (group === 'saddlebag') return activeStationSaddlebag()?.[Number(idx)] ?? null;
     if (group === 'kiln') {
@@ -280,7 +289,12 @@ export function createHud(state, settings, callbacks) {
     else if (group === 'craft') state.craftGrid[Number(idx)] = val;
     else if (group === 'equip') state.equipment[idx] = val;
     else if (group === 'altar') state.altarItem = val;
-    else if (group === 'chest') {
+    else if (group === 'creativeStore') {
+      if (!Array.isArray(state.creativeStorage) || state.creativeStorage.length !== 27) state.creativeStorage = Array(27).fill(null);
+      state.creativeStorage[Number(idx)] = val;
+    } else if (group === 'creativeHotbar') {
+      state.hotbar[Number(idx)] = val?.id || 0;
+    } else if (group === 'chest') {
       const ch = activeStationChest();
       if (ch) {
         ch.slots[Number(idx)] = val;
@@ -301,7 +315,7 @@ export function createHud(state, settings, callbacks) {
 
   function canAcceptSlot(group, idx, item) {
     if (!item) return false;
-    if (group === 'inv' || group === 'craft' || group === 'chest' || group === 'saddlebag') return true;
+    if (group === 'inv' || group === 'craft' || group === 'chest' || group === 'saddlebag' || group === 'creativeStore' || group === 'creativeHotbar') return true;
     if (group === 'kiln') return Number(idx) === 0 ? Boolean(SMELT_MAP[item.id]) : Boolean(FUEL_BURN[item.id]);
     if (group === 'equip') {
       const it = itemOf(item.id);
@@ -353,6 +367,7 @@ export function createHud(state, settings, callbacks) {
       return false;
     }
     setSlotRef(group, idx, rem > 0 ? { ...src, count: rem } : null);
+    state.quests?.syncInventoryCounts?.(state.inventory);
     return true;
   }
 
@@ -361,7 +376,7 @@ export function createHud(state, settings, callbacks) {
     const slice = [];
     for (let i = 0; i < gSize * gSize; i++) slice.push(state.craftGrid[i] || null);
     const matched = matchGrid(slice, gSize, gSize === 3);
-    if (!matched) return false;
+    if (!matched || matched.station === 'kiln' || matched.station === 'cauldron') return false;
 
     if (shiftKey) {
       let made = 0;
@@ -384,10 +399,12 @@ export function createHud(state, settings, callbacks) {
         }
         made++;
       }
+      if (made > 0) state.quests?.syncInventoryCounts?.(state.inventory);
       return made > 0;
     }
 
-    const outItem = { id: matched.out[0], count: matched.out[1] };
+    const outItem = normalizeSlot({ id: matched.out[0], count: matched.out[1] })
+      || { id: matched.out[0], count: matched.out[1] };
     const maxS = entryMaxStack(outItem.id);
     if (state.heldCursor) {
       if (!canStackMerge(state.heldCursor, outItem) || state.heldCursor.count + outItem.count > maxS) return false;
@@ -401,6 +418,7 @@ export function createHud(state, settings, callbacks) {
       cSlot.count--;
       if (cSlot.count <= 0) state.craftGrid[i] = null;
     }
+    state.quests?.syncInventoryCounts?.(state.inventory);
     return true;
   }
 
@@ -424,9 +442,16 @@ export function createHud(state, settings, callbacks) {
     activeDrag = null;
     if (!commit) {
       if (drag.mode === 'split') {
+        for (const v of drag.visited) {
+          if (drag.origSlots.has(v.key)) {
+            setSlotRef(v.group, v.idx, cloneSlotObj(drag.origSlots.get(v.key)));
+          }
+        }
         state.heldCursor = drag.origHeld;
       }
       renderCursorItem();
+      renderHotbar();
+      renderInvModal();
       return;
     }
     if (drag.mode === 'split') {
@@ -473,14 +498,16 @@ export function createHud(state, settings, callbacks) {
     if (!cur) return false;
     const maxS = entryMaxStack(cur.id);
     if (cur.count >= maxS) return false;
+    const arr = (state.mode === 'creative' && !state.activeStation) ? state.creativeStorage : state.inventory;
+    if (!Array.isArray(arr)) return false;
     let moved = false;
-    for (let i = 0; i < state.inventory.length && cur.count < maxS; i++) {
-      const s = state.inventory[i];
+    for (let i = 0; i < arr.length && cur.count < maxS; i++) {
+      const s = arr[i];
       if (!canStackMerge(cur, s)) continue;
       const take = Math.min(s.count, maxS - cur.count);
       cur.count += take;
       s.count -= take;
-      if (s.count <= 0) state.inventory[i] = null;
+      if (s.count <= 0) arr[i] = null;
       moved = true;
     }
     return moved;
@@ -902,13 +929,30 @@ export function createHud(state, settings, callbacks) {
 
     tooltip.hide();
     if (state.mode === 'creative' && !state.activeStation) {
-      $('invTitle').textContent = tr('blockPickerTitle');
+      if (!Array.isArray(state.creativeStorage) || state.creativeStorage.length !== 27) {
+        state.creativeStorage = Array(27).fill(null);
+      }
+      $('invTitle').textContent = tr('creativeTitle');
       state.pickerCat = state.pickerCat || 'all';
+
+      const wb = document.createElement('div');
+      wb.className = 'creative-workbench';
+
+      const catHead = document.createElement('div');
+      catHead.className = 'inv-sep';
+      catHead.textContent = tr('creativeCatalog');
 
       const tabs = document.createElement('div');
       tabs.className = 'craft-tabs';
       const tabBtns = [];
-      for (const [cid, lbl] of [['all', tr('pickerAll')], ['blocks', tr('pickerBlocks')], ['stations', tr('pickerStations')], ['items', tr('pickerItems')]]) {
+      for (const [cid, lbl] of [
+        ['all', tr('pickerAll')],
+        ['blocks', tr('pickerBlocks')],
+        ['nature', tr('pickerNature')],
+        ['stations', tr('pickerStations')],
+        ['combat', tr('pickerCombat')],
+        ['misc', tr('pickerMisc')],
+      ]) {
         const tb = document.createElement('button');
         tb.className = 'tab-btn' + (state.pickerCat === cid ? ' active' : '');
         tb.textContent = lbl;
@@ -920,53 +964,150 @@ export function createHud(state, settings, callbacks) {
         tabBtns.push([cid, tb]);
         tabs.append(tb);
       }
+
       const sInp = document.createElement('input');
       sInp.className = 'field';
       sInp.dataset.role = 'picker-search';
-      sInp.style.marginBottom = '10px';
       sInp.placeholder = tr('pickerSearchPlaceholder');
       sInp.value = state.pickerQuery || '';
-      const grid = document.createElement('div');
-      grid.className = 'inv-grid';
+
+      const catGrid = document.createElement('div');
+      catGrid.className = 'creative-catalog-grid';
+
+      const NATURE_IDS = new Set([
+        B.Grass, B.Log, B.Leaves, B.Water, B.Snow, B.Cactus, B.Ice, B.SpruceLog, B.SpruceLeaves,
+        B.JungleLog, B.JungleLeaves, B.BirchLog, B.BirchLeaves, B.CherryLog, B.CherryLeaves,
+        B.SavannaGrass, B.WildFlower, B.Lava, B.HotSpring, B.MyceliumGrass, B.StarShroomStem,
+        B.StarShroomCap, B.CrimsonBamboo, B.CrimsonLeaves, B.AmberLog, B.AmberBlock,
+        B.AetherGrass, B.SkyBlossom,
+      ]);
+      const isStationOrLight = (blk) => Boolean(blk.station) || (blk.id >= 59 && blk.id <= 65) || blk.id === B.GlowCrystal || blk.id === B.Torch || blk.id === B.Lantern || blk.id === B.Campfire || blk.id === B.StarMonument;
 
       const populatePicker = () => {
         tooltip.hide();
-        grid.innerHTML = '';
+        catGrid.innerHTML = '';
         const pCat = state.pickerCat || 'all';
         const pQuery = (state.pickerQuery || '').trim().toLowerCase();
-        const addPickerEntry = (id) => {
+        const addCatalogEntry = (id) => {
           const nm = bName(id);
-          if (pQuery && !nm.toLowerCase().includes(pQuery)) return;
+          const enNm = localizedBlockName(id, 'en');
+          const keyStr = id >= 1000 ? (itemOf(id)?.key || '') : (blockOf(id).key || '');
+          if (pQuery && !nm.toLowerCase().includes(pQuery) && !enNm.toLowerCase().includes(pQuery) && !keyStr.toLowerCase().includes(pQuery)) return;
           const btn = document.createElement('button');
           btn.className = 'inv-slot';
           if (state.hotbar[state.selected - 1] === id) btn.classList.add('pick');
           btn.setAttribute('aria-label', nm);
           btn.append(makeIcon(id, 28));
           bindTooltip(btn, id, null);
-          btn.onclick = () => {
-            state.hotbar[state.selected - 1] = id;
-            renderHotbar();
-            closeInventory(true);
-            show(tr('pickedSlot', { slot: state.selected, name: nm }));
-          };
-          grid.append(btn);
+          btn.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 && e.button !== 2) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.shiftKey) {
+              const emptyBar = state.hotbar.findIndex(x => !x);
+              if (emptyBar >= 0) {
+                state.hotbar[emptyBar] = id;
+              } else {
+                const emptySto = state.creativeStorage.findIndex(x => !x);
+                if (emptySto >= 0) state.creativeStorage[emptySto] = { id, count: entryMaxStack(id) };
+                else state.hotbar[state.selected - 1] = id;
+              }
+              renderHotbar();
+              renderInvModal();
+              show(tr('creativePickedStack', { name: nm }));
+              return;
+            }
+            const qty = e.button === 2 ? 1 : entryMaxStack(id);
+            state.heldCursor = { id, count: qty };
+            renderCursorItem(e.clientX, e.clientY);
+          });
+          catGrid.append(btn);
         };
 
         for (const blk of BLOCKS.filter(b => b.placeable)) {
-          const isTech = Boolean(blk.station) || (blk.id >= 59 && blk.id <= 65) || blk.id === B.GlowCrystal || blk.id === B.Torch || blk.id === B.Lantern;
-          if (pCat === 'items') continue;
-          if (pCat === 'stations' && !isTech) continue;
-          if (pCat === 'blocks' && isTech) continue;
-          addPickerEntry(blk.id);
+          const tech = isStationOrLight(blk);
+          const nat = NATURE_IDS.has(blk.id);
+          if (pCat === 'combat' || pCat === 'misc') continue;
+          if (pCat === 'stations' && !tech) continue;
+          if (pCat === 'nature' && !nat) continue;
+          if (pCat === 'blocks' && (tech || nat)) continue;
+          addCatalogEntry(blk.id);
         }
-        if (pCat === 'all' || pCat === 'items') {
-          for (const it of ITEM_LIST) addPickerEntry(it.id);
+        for (const it of ITEM_LIST) {
+          if (pCat === 'blocks' || pCat === 'nature') continue;
+          if (pCat === 'stations' && it.id !== 1113) continue;
+          if (pCat === 'combat' && it.cat !== 'tool' && it.cat !== 'weapon' && it.cat !== 'armor') continue;
+          if (pCat === 'misc' && it.cat !== 'mat' && it.cat !== 'food' && it.cat !== 'alchemy' && it.cat !== 'scroll' && it.cat !== 'acc') continue;
+          addCatalogEntry(it.id);
         }
       };
 
       sInp.oninput = () => { state.pickerQuery = sInp.value; populatePicker(); };
-      body.append(tabs, sInp, grid);
+
+      const orgHead = document.createElement('div');
+      orgHead.className = 'creative-org-head';
+      const hotLbl = document.createElement('div');
+      hotLbl.className = 'inv-sep';
+      hotLbl.textContent = tr('creativeHotbar');
+      const orgActs = document.createElement('div');
+      orgActs.className = 'creative-org-acts';
+      const clearBarBtn = document.createElement('button');
+      clearBarBtn.type = 'button';
+      clearBarBtn.className = 'mini';
+      clearBarBtn.textContent = tr('clearHotbarBtn');
+      clearBarBtn.onclick = () => {
+        state.hotbar.fill(0);
+        renderHotbar();
+        renderInvModal();
+        show(tr('creativeClearedHotbar'));
+      };
+      const trashBtn = document.createElement('button');
+      trashBtn.type = 'button';
+      trashBtn.className = 'creative-trash';
+      trashBtn.dataset.slotGroup = 'creativeTrash';
+      trashBtn.dataset.slotIdx = '0';
+      trashBtn.textContent = tr('creativeTrash');
+      orgActs.append(clearBarBtn, trashBtn);
+      orgHead.append(hotLbl, orgActs);
+
+      const hotRow = document.createElement('div');
+      hotRow.className = 'inv-grid';
+      for (let i = 0; i < 9; i++) {
+        const bid = state.hotbar[i] || 0;
+        const btn = document.createElement('button');
+        btn.className = 'inv-slot hot' + (i === state.selected - 1 ? ' pick' : '');
+        btn.dataset.slotGroup = 'creativeHotbar';
+        btn.dataset.slotIdx = String(i);
+        slotEls.set(`creativeHotbar:${i}`, btn);
+        btn.setAttribute('aria-label', bid ? bName(bid) : tr('emptySlot'));
+        if (bid) {
+          btn.append(makeIcon(bid, 26));
+          bindTooltip(btn, bid, null);
+        }
+        hotRow.append(btn);
+      }
+
+      const stoLbl = document.createElement('div');
+      stoLbl.className = 'inv-sep';
+      stoLbl.textContent = `${tr('creativeStorage')} — ${tr('creativeTip')}`;
+      const stoGrid = document.createElement('div');
+      stoGrid.className = 'inv-grid';
+      for (let i = 0; i < 27; i++) {
+        const s = state.creativeStorage[i];
+        const btn = document.createElement('button');
+        btn.className = 'inv-slot';
+        btn.dataset.slotGroup = 'creativeStore';
+        btn.dataset.slotIdx = String(i);
+        slotEls.set(`creativeStore:${i}`, btn);
+        btn.setAttribute('aria-label', s ? `${bName(s.id)} × ${s.count}` : tr('emptySlot'));
+        if (s) decorateSlot(btn, s, 26);
+        stoGrid.append(btn);
+      }
+
+      wb.append(catHead, tabs, sInp, catGrid, orgHead, hotRow, stoLbl, stoGrid);
+      body.append(wb);
       populatePicker();
+      renderCursorItem();
       if (focusRole === 'picker-search') {
         sInp.focus({ preventScroll: true });
         if (selStart !== null) sInp.setSelectionRange(selStart, selEnd);
@@ -1221,6 +1362,11 @@ export function createHud(state, settings, callbacks) {
               show(tr('kilnLoaded'));
             };
             acts.append(loadBtn);
+          } else {
+            const kilnReqBtn = document.createElement('button');
+            kilnReqBtn.textContent = tr('stationKiln');
+            kilnReqBtn.onclick = () => show(tr('requiresKilnNotice'));
+            acts.append(kilnReqBtn);
           }
         } else {
           if (r.station === 'pocket' || (r.station === 'artisan' && gSize === 3)) {
@@ -1256,6 +1402,7 @@ export function createHud(state, settings, callbacks) {
             if (can && !stationOk) cb.title = tr('needStation', { station: stationLabelFor(r.station) });
             cb.onclick = () => {
               if (craftBatch(state.inventory, r, cnt) > 0) {
+                state.quests?.syncInventoryCounts?.(state.inventory);
                 renderHotbar();
                 renderInvModal();
               }
@@ -1299,19 +1446,23 @@ export function createHud(state, settings, callbacks) {
   function closeInventory(resume = true) {
     tooltip.hide();
     finishActiveDrag(false);
-    if (state.heldCursor) {
-      const rem = addItem(state.inventory, state.heldCursor.id, state.heldCursor.count || 1, state.heldCursor);
-      if (rem > 0) callbacks.onOverflowDrop?.({ ...state.heldCursor, count: rem });
+    if (state.mode === 'creative' && !state.activeStation) {
       state.heldCursor = null;
-    }
-    if (state.altarItem) {
-      const rem = addItem(state.inventory, state.altarItem.id, state.altarItem.count || 1, state.altarItem);
-      if (rem > 0) callbacks.onOverflowDrop?.({ ...state.altarItem, count: rem });
-      state.altarItem = null;
+    } else {
+      if (state.heldCursor) {
+        const rem = addItem(state.inventory, state.heldCursor.id, state.heldCursor.count || 1, state.heldCursor);
+        if (rem > 0) callbacks.onOverflowDrop?.({ ...state.heldCursor, count: rem });
+        state.heldCursor = null;
+      }
+      if (state.altarItem) {
+        const rem = addItem(state.inventory, state.altarItem.id, state.altarItem.count || 1, state.altarItem);
+        if (rem > 0) callbacks.onOverflowDrop?.({ ...state.altarItem, count: rem });
+        state.altarItem = null;
+      }
+      returnCraftGridToInv();
+      state.quests?.syncInventoryCounts?.(state.inventory);
     }
     renderCursorItem();
-    // 關閉時把未製作的合成格物品還回背包，滿格則掉落於玩家腳邊
-    returnCraftGridToInv();
     kilnRefs = null;
     slotEls.clear();
     state.activeStation = null;
@@ -1359,6 +1510,59 @@ export function createHud(state, settings, callbacks) {
     const idx = group === 'equip' ? rawIdx : Number(rawIdx);
     const key = `${group}:${idx}`;
 
+    if (group === 'creativeTrash') {
+      state.heldCursor = null;
+      renderCursorItem(e.clientX, e.clientY);
+      return;
+    }
+
+    if (group === 'creativeHotbar') {
+      const curBarId = state.hotbar[idx] || 0;
+      if (e.button === 0 && e.shiftKey) {
+        if (curBarId) {
+          const emptySto = state.creativeStorage.findIndex(x => !x);
+          if (emptySto >= 0) {
+            state.creativeStorage[emptySto] = { id: curBarId, count: entryMaxStack(curBarId) };
+            state.hotbar[idx] = 0;
+            renderHotbar();
+            renderInvModal();
+          }
+        }
+        return;
+      }
+      if (!state.heldCursor) {
+        if (curBarId) {
+          state.heldCursor = { id: curBarId, count: e.button === 2 ? 1 : entryMaxStack(curBarId) };
+          if (e.button === 0) state.hotbar[idx] = 0;
+          renderCursorItem(e.clientX, e.clientY);
+          renderHotbar();
+          renderInvModal();
+        }
+      } else {
+        const nextId = state.heldCursor.id;
+        state.hotbar[idx] = nextId;
+        state.heldCursor = (e.button === 0 && curBarId) ? { id: curBarId, count: entryMaxStack(curBarId) } : null;
+        renderCursorItem(e.clientX, e.clientY);
+        renderHotbar();
+        renderInvModal();
+      }
+      return;
+    }
+
+    if (group === 'creativeStore' && e.button === 0 && e.shiftKey) {
+      const s = getSlotRef('creativeStore', idx);
+      if (s) {
+        const emptyBar = state.hotbar.findIndex(x => !x);
+        if (emptyBar >= 0) {
+          state.hotbar[emptyBar] = s.id;
+          setSlotRef('creativeStore', idx, null);
+          renderHotbar();
+          renderInvModal();
+        }
+      }
+      return;
+    }
+
     if (group === 'craftOut') {
       if (e.button === 0 && craftFromGridOutput(e.shiftKey)) {
         renderCursorItem(e.clientX, e.clientY);
@@ -1388,6 +1592,7 @@ export function createHud(state, settings, callbacks) {
         }
       }
       state.world.blockEntities.set(state.world.activeDim, state.activeStation.x, state.activeStation.y, state.activeStation.z, k);
+      state.quests?.syncInventoryCounts?.(state.inventory);
       renderCursorItem(e.clientX, e.clientY);
       renderHotbar();
       renderInvModal();
@@ -1486,7 +1691,7 @@ export function createHud(state, settings, callbacks) {
     const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-slot-group][data-slot-idx]');
     if (!hit) return;
     const group = hit.dataset.slotGroup;
-    if (group !== 'inv' && group !== 'craft' && group !== 'chest' && group !== 'saddlebag' && group !== 'kiln') return;
+    if (group !== 'inv' && group !== 'craft' && group !== 'chest' && group !== 'saddlebag' && group !== 'kiln' && group !== 'creativeStore') return;
     const idx = Number(hit.dataset.slotIdx);
     const key = `${group}:${idx}`;
     if (activeDrag.visitedSet.has(key)) return;
@@ -1822,7 +2027,8 @@ export function createHud(state, settings, callbacks) {
     const pos = state.player.pos;
     const statPlace = activePlaceLabel(pos.x, pos.z);
     const wTag = workerCount > 0 ? ` (W:${state.inFlight.size}/${workerCount})` : '';
-    $('stats').textContent = `${state.fps.toFixed(0)} FPS  ·  ${state.frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)} · ${statPlace}\n${tr('statsChunks')}  ${state.world.chunks.size}/${state.targets.length}  ·  ${tr('statsDirty')} ${state.world.dirty.size}${wTag}\nDraw  ${state.metrics.calls}  ·  Tri ${state.metrics.triangles.toLocaleString()}\nMesh  ${(state.metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${state.lastJob.toFixed(1)} / peak ${state.maxJob.toFixed(1)} ms\n${rendererName}`;
+    const rLabel = `${rendererName} · ${tr('rendererLocalStatus')}`;
+    $('stats').textContent = `${state.fps.toFixed(0)} FPS  ·  ${state.frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)} · ${statPlace}\n${tr('statsChunks')}  ${state.world.chunks.size}/${state.targets.length}  ·  ${tr('statsDirty')} ${state.world.dirty.size}${wTag}\nDraw  ${state.metrics.calls}  ·  Tri ${state.metrics.triangles.toLocaleString()}\nMesh  ${(state.metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${state.lastJob.toFixed(1)} / peak ${state.maxJob.toFixed(1)} ms\n${rLabel}`;
   }
 
   function updateCompassAndTarget() {
@@ -1845,6 +2051,752 @@ export function createHud(state, settings, callbacks) {
     ring.hidden = false;
     ring.classList.toggle('finishing', state.mineProgress > 0.85);
     $('mineArc').setAttribute('stroke-dashoffset', (RING_C * (1 - Math.min(1, state.mineProgress))).toFixed(2));
+  }
+
+  function updateAttackCharge() {
+    const el = $('attackCharge');
+    if (!el) return;
+    const cd = state.attackCooldown || 0;
+    const maxCd = Math.max(0.05, state.attackCooldownMax || 0.4);
+    if (!state.playing || state.mode === 'spectator' || cd <= 0.001) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    const fill = $('attackChargeFill');
+    if (fill) {
+      const pct = Math.max(0, Math.min(100, Math.round((1 - cd / maxCd) * 100)));
+      fill.style.width = `${pct}%`;
+    }
+  }
+
+  function updateQuestTracker(settlements = null) {
+    const box = $('questTracker');
+    const body = $('qtBody');
+    if (!box || !body) return;
+    const qs = state.quests;
+    const activeList = qs?.getActiveList?.() || [];
+    if (!state.playing || activeList.length === 0) {
+      box.hidden = true;
+      trackerSig = '';
+      return;
+    }
+    box.hidden = false;
+    const px = Math.round(state.player?.pos?.x || 0);
+    const pz = Math.round(state.player?.pos?.z || 0);
+    const collapsed = box.classList.contains('collapsed');
+    const sig = `${settings.language}|${collapsed}|${px},${pz}|` + activeList.map(q => `${q.id}:${Math.floor(q.progress)}/${q.targetCount}`).join(';');
+    if (sig === trackerSig) return;
+    trackerSig = sig;
+    body.innerHTML = '';
+    for (const q of activeList) {
+      const item = document.createElement('div');
+      item.className = 'qt-item';
+      const titleRow = document.createElement('div');
+      titleRow.className = 'qt-title';
+      const tSpan = document.createElement('span');
+      tSpan.textContent = settings.language === 'en' ? q.enTitle : q.title;
+      const ready = q.progress >= q.targetCount;
+      const pSpan = document.createElement('span');
+      pSpan.className = ready ? 'qt-ready' : '';
+      pSpan.textContent = ready ? '✓' : `${Math.floor(q.progress)}/${q.targetCount}`;
+      titleRow.append(tSpan, pSpan);
+      item.append(titleRow);
+      if (q.target && Number.isFinite(q.target.x)) {
+        const dist = Math.round(Math.hypot(q.target.x - state.player.pos.x, q.target.z - state.player.pos.z));
+        const sub = document.createElement('div');
+        sub.className = 'qt-prog';
+        sub.textContent = `◎ ${Math.round(q.target.x)}, ${Math.round(q.target.z)} (${dist}m)`;
+        item.append(sub);
+      } else if (Array.isArray(settlements) && settlements.length > 0 && ready) {
+        const sub = document.createElement('div');
+        sub.className = 'qt-prog qt-ready';
+        sub.textContent = tr('questTurnInBtn');
+        item.append(sub);
+      }
+      body.append(item);
+    }
+  }
+
+  const qtToggle = $('qtToggle');
+  if (qtToggle) {
+    qtToggle.onclick = () => {
+      const box = $('questTracker');
+      if (!box) return;
+      box.classList.toggle('collapsed');
+      qtToggle.textContent = box.classList.contains('collapsed') ? '▸' : '▾';
+      trackerSig = '';
+      updateQuestTracker();
+    };
+  }
+
+  function renderQuestModal() {
+    const body = $('questBody');
+    const qs = state.quests;
+    if (!body || !qs) return;
+    body.innerHTML = '';
+
+    const repRow = document.createElement('div');
+    repRow.className = 'quest-rep-row';
+    for (const [cid, meta] of Object.entries(SETTLEMENT_CULTURES)) {
+      const rep = qs.getReputation(cid);
+      const tier = qs.getReputationTier(cid);
+      const pill = document.createElement('span');
+      pill.className = 'rep-pill';
+      const cName = settings.language === 'en' ? meta.enName : meta.name;
+      const tName = settings.language === 'en' ? tier.enName : tier.name;
+      pill.textContent = `${cName}: ${rep} (${tName})`;
+      repRow.append(pill);
+    }
+    body.append(repRow);
+
+    const activeList = qs.getActiveList();
+    const availList = qs.getAvailableQuests(null);
+    if (questCultureFilter) {
+      availList.sort((a, b) => (a.culture === questCultureFilter ? -1 : 0) - (b.culture === questCultureFilter ? -1 : 0));
+    }
+    const compList = [...qs.completed].map(id => QUEST_MAP[id]).filter(Boolean);
+
+    const tabs = document.createElement('div');
+    tabs.className = 'craft-tabs';
+    for (const [tid, lbl] of [
+      ['active', tr('questTabActive', { n: activeList.length, max: MAX_ACTIVE_QUESTS })],
+      ['available', tr('questTabAvailable', { n: availList.length })],
+      ['completed', tr('questTabCompleted', { n: compList.length })],
+    ]) {
+      const b = document.createElement('button');
+      b.className = 'tab-btn' + (questTab === tid ? ' active' : '');
+      b.textContent = lbl;
+      b.onclick = () => { questTab = tid; renderQuestModal(); };
+      tabs.append(b);
+    }
+    body.append(tabs);
+
+    const list = document.createElement('div');
+    list.className = 'quest-list';
+
+    if (questTab === 'active') {
+      if (activeList.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'wp-empty';
+        empty.textContent = tr('questNoActive');
+        list.append(empty);
+      }
+      for (const act of activeList) {
+        const def = QUEST_MAP[act.id];
+        const card = document.createElement('div');
+        card.className = 'quest-card';
+        const head = document.createElement('div');
+        head.className = 'quest-card-head';
+        const cMeta = SETTLEMENT_CULTURES[act.culture];
+        head.innerHTML = '';
+        const titleSp = document.createElement('span');
+        titleSp.textContent = settings.language === 'en' ? act.enTitle : act.title;
+        const badge = document.createElement('span');
+        badge.className = 'station-badge';
+        badge.textContent = cMeta ? (settings.language === 'en' ? cMeta.enName : cMeta.name) : act.culture;
+        head.append(titleSp, badge);
+
+        const desc = document.createElement('div');
+        desc.className = 'craft-cost';
+        desc.textContent = def ? (settings.language === 'en' ? def.enDesc : def.desc) : '';
+
+        const bar = document.createElement('div');
+        bar.className = 'quest-prog-bar';
+        const fill = document.createElement('div');
+        fill.className = 'quest-prog-fill';
+        fill.style.width = `${Math.min(100, Math.round((act.progress / Math.max(1, act.targetCount)) * 100))}%`;
+        bar.append(fill);
+
+        const progTxt = document.createElement('div');
+        progTxt.className = 'craft-cost';
+        progTxt.textContent = `${Math.floor(act.progress)} / ${act.targetCount}` + (act.target ? ` · ◎ (${Math.round(act.target.x)}, ${Math.round(act.target.z)})` : '');
+
+        const acts = document.createElement('div');
+        acts.className = 'quest-acts';
+        if (qs.isReadyToTurnIn(act.id)) {
+          const turnBtn = document.createElement('button');
+          turnBtn.className = 'primary mini';
+          turnBtn.style.width = 'auto';
+          turnBtn.style.marginTop = '0';
+          turnBtn.textContent = tr('questTurnInBtn');
+          turnBtn.onclick = () => {
+            const res = qs.turnInQuest(act.id, state.mode === 'survival' ? state.inventory : state.inventory, addItem);
+            if (!res.ok) {
+              show(res.reason === 'inventory_full' ? tr('invFull') : res.reason);
+              return;
+            }
+            renderHotbar();
+            callbacks.resetMinimap();
+            updateQuestTracker();
+            callbacks.autosave(false);
+            show(tr('questCompletedNotice', { title: settings.language === 'en' ? act.enTitle : act.title }));
+            renderQuestModal();
+          };
+          acts.append(turnBtn);
+        }
+        const abBtn = document.createElement('button');
+        abBtn.className = 'mini';
+        abBtn.textContent = tr('questAbandonBtn');
+        abBtn.onclick = () => {
+          qs.abandonQuest(act.id);
+          callbacks.resetMinimap();
+          updateQuestTracker();
+          renderQuestModal();
+        };
+        acts.append(abBtn);
+        card.append(head, desc, bar, progTxt, acts);
+        list.append(card);
+      }
+    } else if (questTab === 'available') {
+      if (availList.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'wp-empty';
+        empty.textContent = tr('questNoAvailable');
+        list.append(empty);
+      }
+      for (const q of availList) {
+        const card = document.createElement('div');
+        card.className = 'quest-card';
+        const head = document.createElement('div');
+        head.className = 'quest-card-head';
+        const cMeta = SETTLEMENT_CULTURES[q.culture];
+        const titleSp = document.createElement('span');
+        titleSp.textContent = settings.language === 'en' ? q.enTitle : q.title;
+        const badge = document.createElement('span');
+        badge.className = 'station-badge';
+        badge.textContent = cMeta ? (settings.language === 'en' ? cMeta.enName : cMeta.name) : q.culture;
+        head.append(titleSp, badge);
+
+        const desc = document.createElement('div');
+        desc.className = 'craft-cost';
+        desc.textContent = settings.language === 'en' ? q.enDesc : q.desc;
+
+        const rewTxt = document.createElement('div');
+        rewTxt.className = 'craft-cost';
+        const itemsStr = (q.rewards?.items || []).map(([id, cnt]) => `${bName(id)} ×${cnt}`).join(' + ');
+        rewTxt.textContent = `${tr('questRewardsLabel')}: ${itemsStr} · +${q.rewards?.reputation || 10} ${tr('questRepLabel')}`;
+
+        const acts = document.createElement('div');
+        acts.className = 'quest-acts';
+        const accBtn = document.createElement('button');
+        accBtn.className = 'mini';
+        accBtn.textContent = tr('questAcceptBtn');
+        accBtn.disabled = activeList.length >= MAX_ACTIVE_QUESTS;
+        accBtn.onclick = () => {
+          const res = qs.acceptQuest(q.id, null, state.player.pos, state.world.seed, sampleColumn);
+          if (!res.ok) {
+            show(tr('questMaxNotice', { max: MAX_ACTIVE_QUESTS }));
+            return;
+          }
+          qs.syncInventoryCounts(state.inventory);
+          callbacks.resetMinimap();
+          updateQuestTracker();
+          show(tr('questAcceptedNotice', { title: settings.language === 'en' ? q.enTitle : q.title }));
+          questTab = 'active';
+          renderQuestModal();
+        };
+        acts.append(accBtn);
+        card.append(head, desc, rewTxt, acts);
+        list.append(card);
+      }
+    } else {
+      if (compList.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'wp-empty';
+        empty.textContent = tr('questNoCompleted');
+        list.append(empty);
+      }
+      for (const q of compList) {
+        const card = document.createElement('div');
+        card.className = 'quest-card';
+        const head = document.createElement('div');
+        head.className = 'quest-card-head';
+        head.textContent = `✓ ${settings.language === 'en' ? q.enTitle : q.title}`;
+        const desc = document.createElement('div');
+        desc.className = 'craft-cost';
+        desc.textContent = settings.language === 'en' ? q.enDesc : q.desc;
+        card.append(head, desc);
+        list.append(card);
+      }
+    }
+
+    body.append(list);
+  }
+
+  function openQuestModal(cultureFilter = null, fromModal = false) {
+    if ((!state.playing && !fromModal) || state.dead || !state.started) return;
+    questCultureFilter = cultureFilter;
+    state.modalMode = 'quests';
+    state.playing = false;
+    state.keys.clear();
+    state.mouseHeld = false;
+    resetMining();
+    state.quests?.syncInventoryCounts?.(state.inventory);
+    renderQuestModal();
+    if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
+    callbacks.openDialog($('questDialog'));
+  }
+
+  function closeQuestModal(resume = true) {
+    state.modalMode = null;
+    if ($('questDialog')?.open) $('questDialog').close();
+    if (resume && state.started && !state.dead) callbacks.enterPlay(true);
+  }
+
+  if ($('questClose')) $('questClose').onclick = () => closeQuestModal(true);
+  if ($('questDialog')) {
+    $('questDialog').addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeQuestModal(true);
+    });
+  }
+
+  function renderNpcModal() {
+    const body = $('npcBody');
+    const titleEl = $('npcTitle');
+    const npcSys = callbacks.getNpcSystem?.();
+    if (!body || !activeNpc || !npcSys) return;
+    body.innerHTML = '';
+
+    const isEn = settings.language === 'en';
+    const langKey = isEn ? 'en' : 'zh-Hant';
+    titleEl.textContent = isEn ? activeNpc.enName : activeNpc.name;
+    const qs = state.quests;
+    const rep = qs?.getReputation?.(activeNpc.culture) ?? 0;
+    const tier = qs?.getReputationTier?.(activeNpc.culture);
+    const tierLabel = tier ? (isEn ? tier.enName : tier.name) : '';
+    const cMeta = SETTLEMENT_CULTURES[activeNpc.culture];
+
+    const metaRow = document.createElement('div');
+    metaRow.className = 'npc-meta';
+    const cBadge = document.createElement('span');
+    cBadge.className = 'station-badge';
+    cBadge.textContent = cMeta ? (isEn ? cMeta.enName : cMeta.name) : activeNpc.culture;
+    const rBadge = document.createElement('span');
+    rBadge.className = 'rep-pill';
+    rBadge.textContent = tr('npcReputation', { rep, tier: tierLabel });
+    metaRow.append(cBadge, rBadge);
+    body.append(metaRow);
+
+    if (qs) {
+      const readyQuests = qs.getActiveList().filter(q => q.culture === activeNpc.culture && qs.isReadyToTurnIn(q.id));
+      for (const rq of readyQuests) {
+        const rqBtn = document.createElement('button');
+        rqBtn.className = 'primary';
+        rqBtn.style.marginTop = '0';
+        rqBtn.style.marginBottom = '10px';
+        rqBtn.textContent = `${tr('questTurnInBtn')}: ${isEn ? rq.enTitle : rq.title}`;
+        rqBtn.onclick = () => {
+          const res = qs.turnInQuest(rq.id, state.inventory, addItem);
+          if (!res.ok) {
+            show(res.reason === 'inventory_full' ? tr('invFull') : res.reason);
+            return;
+          }
+          renderHotbar();
+          callbacks.resetMinimap();
+          updateQuestTracker();
+          callbacks.autosave(false);
+          show(tr('questCompletedNotice', { title: isEn ? rq.enTitle : rq.title }));
+          renderNpcModal();
+        };
+        body.append(rqBtn);
+      }
+    }
+
+    if (npcView === 'shop') {
+      const backBtn = document.createElement('button');
+      backBtn.className = 'mini';
+      backBtn.textContent = `← ${tr('npcTalkTitle')}`;
+      backBtn.onclick = () => { npcView = 'talk'; renderNpcModal(); };
+      body.append(backBtn);
+
+      const trades = TRADES_BY_ROLE[activeNpc.role] || [];
+      const list = document.createElement('div');
+      list.className = 'npc-shop-list';
+      for (const trd of trades) {
+        const row = document.createElement('div');
+        row.className = 'npc-trade-row';
+        const info = document.createElement('div');
+        info.className = 'npc-trade-info';
+        const title = document.createElement('strong');
+        title.textContent = `${bName(trd.reward[0])} ×${trd.reward[1]}`;
+        const costTxt = document.createElement('span');
+        costTxt.className = 'craft-cost';
+        costTxt.textContent = trd.cost.map(([cid, q]) => `${bName(cid)} ×${q}`).join(' + ')
+          + (trd.minRep > 0 ? ` · ${tr('npcRepReq', { rep: trd.minRep })}` : '');
+        info.append(title, costTxt);
+
+        const acts = document.createElement('div');
+        acts.className = 'npc-trade-acts';
+        for (const qty of [1, 5]) {
+          const btn = document.createElement('button');
+          btn.className = 'mini';
+          btn.textContent = tr('npcBuyBtn', { qty });
+          btn.disabled = rep < (trd.minRep || 0);
+          btn.onclick = () => {
+            const res = executeTrade(trd, state.inventory, addItem, removeItem, qty, rep);
+            if (!res.ok) {
+              if (res.reason === 'reputation_too_low') show(tr('tradeRepLow', { rep: trd.minRep }));
+              else if (res.reason === 'inventory_full') show(tr('invFull'));
+              else show(tr('tradeMissingItems'));
+              return;
+            }
+            qs?.syncInventoryCounts?.(state.inventory);
+            renderHotbar();
+            show(tr('tradeSuccess'));
+            callbacks.autosave(false);
+            renderNpcModal();
+          };
+          acts.append(btn);
+        }
+        row.append(info, acts);
+        list.append(row);
+      }
+      body.append(list);
+      return;
+    }
+
+    const tree = DIALOGUE_TREES[activeNpc.role] || DIALOGUE_TREES.builder;
+    const node = tree.nodes[npcNodeId] || tree.nodes[tree.root];
+
+    const dBox = document.createElement('div');
+    dBox.className = 'npc-dialogue-box';
+    dBox.textContent = node.text[langKey] || node.text['zh-Hant'];
+    body.append(dBox);
+
+    const choices = document.createElement('div');
+    choices.className = 'npc-choices';
+    for (const ch of (node.choices || [])) {
+      const btn = document.createElement('button');
+      btn.textContent = ch.label[langKey] || ch.label['zh-Hant'];
+      btn.onclick = () => {
+        if (ch.next) {
+          npcNodeId = ch.next;
+          renderNpcModal();
+          return;
+        }
+        if (ch.action === 'open_shop') {
+          npcView = 'shop';
+          renderNpcModal();
+        } else if (ch.action === 'open_quests') {
+          const cul = activeNpc.culture;
+          closeNpcModal(false);
+          openQuestModal(cul, true);
+        } else if (ch.action === 'heal') {
+          npcSys.healPlayer(state, state.inventory, 0);
+          renderVitals();
+          show(tr('npcHealedNotice'));
+        } else if (ch.action === 'repair') {
+          const heldSlot = state.inventory[state.selected - 1];
+          let targetSlot = heldSlot;
+          let targetRes = repairGear(targetSlot, state.inventory, removeItem, 4);
+          if (!targetRes.ok && (targetRes.reason === 'no_gear' || targetRes.reason === 'already_full')) {
+            for (const ek of ['head', 'chest', 'legs', 'feet']) {
+              const eqSlot = state.equipment?.[ek];
+              if (eqSlot) {
+                const tryEq = repairGear(eqSlot, state.inventory, removeItem, 4);
+                if (tryEq.ok) {
+                  targetSlot = eqSlot;
+                  targetRes = tryEq;
+                  break;
+                }
+              }
+            }
+          }
+          if (targetRes.ok) {
+            renderHotbar();
+            renderVitals();
+            show(tr('npcRepairedNotice', { name: bName(targetSlot.id) }));
+            callbacks.autosave(false);
+          } else {
+            show(tr('npcRepairFail'));
+          }
+        } else if (ch.action === 'recruit_companion') {
+          if (npcSys.companion && npcSys.companion.recruited) {
+            show(tr('recruitAlready'));
+            return;
+          }
+          const hasSeal = countItem(state.inventory, 1115) > 0;
+          const res = npcSys.recruitCompanion({
+            inventory: state.inventory,
+            useSeal: hasSeal,
+            coinCost: 12,
+            free: state.mode === 'creative',
+            pos: { x: state.player.pos.x + 1.5, y: state.player.pos.y, z: state.player.pos.z + 1.5 },
+            dim: state.world.activeDim,
+          });
+          if (!res.ok) {
+            show(tr('recruitFailCoins'));
+            return;
+          }
+          renderHotbar();
+          callbacks.resetMinimap();
+          callbacks.autosave(false);
+          show(tr('recruitSuccess'));
+          closeNpcModal(false);
+          openCompanionModal(res.companion, true);
+        } else if (ch.action === 'open_companion') {
+          closeNpcModal(false);
+          openCompanionModal(npcSys.companion, true);
+        } else {
+          closeNpcModal(true);
+        }
+      };
+      choices.append(btn);
+    }
+    body.append(choices);
+  }
+
+  function openNpcModal(npc) {
+    if (!state.playing || state.dead || !npc) return;
+    activeNpc = npc;
+    npcNodeId = DIALOGUE_TREES[npc.role]?.root || 'greet';
+    npcView = 'talk';
+    state.modalMode = 'npc';
+    state.playing = false;
+    state.keys.clear();
+    state.mouseHeld = false;
+    resetMining();
+    state.quests?.syncInventoryCounts?.(state.inventory);
+    renderNpcModal();
+    if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
+    callbacks.openDialog($('npcDialog'));
+  }
+
+  function closeNpcModal(resume = true) {
+    activeNpc = null;
+    state.modalMode = null;
+    if ($('npcDialog')?.open) $('npcDialog').close();
+    if (resume && state.started && !state.dead) callbacks.enterPlay(true);
+  }
+
+  if ($('npcClose')) $('npcClose').onclick = () => closeNpcModal(true);
+  if ($('npcDialog')) {
+    $('npcDialog').addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeNpcModal(true);
+    });
+  }
+
+  function renderCompanionModal() {
+    const body = $('companionBody');
+    const npcSys = callbacks.getNpcSystem?.();
+    const comp = npcSys?.companion;
+    if (!body || !comp || !comp.recruited) return;
+    body.innerHTML = '';
+
+    const isEn = settings.language === 'en';
+    const topMeta = document.createElement('div');
+    topMeta.className = 'npc-meta';
+    const nm = document.createElement('strong');
+    nm.textContent = `${isEn ? comp.enName : comp.name} · ${tr('companionHp', { hp: Math.round(comp.hp), max: comp.maxHp })}`;
+    const topActs = document.createElement('div');
+    topActs.className = 'npc-trade-acts';
+    const healBtn = document.createElement('button');
+    healBtn.className = 'mini';
+    healBtn.textContent = tr('companionHealBtn');
+    healBtn.disabled = comp.hp >= comp.maxHp;
+    healBtn.onclick = () => {
+      comp.hp = Math.min(comp.maxHp, comp.hp + 8);
+      show(tr('companionHealed'));
+      renderCompanionModal();
+    };
+    const disBtn = document.createElement('button');
+    disBtn.className = 'mini';
+    disBtn.textContent = tr('companionDismissBtn');
+    disBtn.onclick = () => {
+      for (const sk of ['weapon', 'armor', 'lantern']) {
+        const s = comp.equipment?.[sk];
+        if (s && s.id) {
+          const rem = addItem(state.inventory, s.id, s.count || 1, s);
+          if (rem > 0) callbacks.onOverflowDrop?.({ ...s, count: rem });
+        }
+      }
+      for (const bs of (comp.backpack || [])) {
+        if (bs && bs.id && bs.count > 0) {
+          const rem = addItem(state.inventory, bs.id, bs.count, bs);
+          if (rem > 0) callbacks.onOverflowDrop?.({ ...bs, count: rem });
+        }
+      }
+      npcSys.companion = null;
+      renderHotbar();
+      callbacks.resetMinimap();
+      callbacks.autosave(false);
+      show(tr('companionDismissed'));
+      closeCompanionModal(true);
+    };
+    topActs.append(healBtn, disBtn);
+    topMeta.append(nm, topActs);
+    body.append(topMeta);
+
+    const sLbl = document.createElement('div');
+    sLbl.className = 'inv-sep';
+    sLbl.textContent = tr('companionStances');
+    body.append(sLbl);
+
+    const stanceGrid = document.createElement('div');
+    stanceGrid.className = 'stance-grid';
+    for (const st of COMPANION_STANCES) {
+      const sb = document.createElement('button');
+      sb.className = 'stance-btn' + (comp.stance === st ? ' active' : '');
+      sb.textContent = tr(`stance_${st}`);
+      sb.onclick = () => {
+        npcSys.setCompanionStance(st);
+        callbacks.autosave(false);
+        renderCompanionModal();
+      };
+      stanceGrid.append(sb);
+    }
+    body.append(stanceGrid);
+
+    const eLbl = document.createElement('div');
+    eLbl.className = 'inv-sep';
+    eLbl.textContent = tr('companionEquip');
+    body.append(eLbl);
+
+    const eqRow = document.createElement('div');
+    eqRow.className = 'comp-equip-row';
+    const slotLabels = { weapon: tr('companionWeapon'), armor: tr('companionArmor'), lantern: tr('companionLantern') };
+    for (const sk of ['weapon', 'armor', 'lantern']) {
+      const cur = comp.equipment?.[sk];
+      const b = document.createElement('button');
+      b.className = 'inv-slot';
+      b.style.width = '54px';
+      b.setAttribute('aria-label', cur ? bName(cur.id) : slotLabels[sk]);
+      if (cur) {
+        decorateSlot(b, cur, 24);
+        b.onclick = () => {
+          const res = npcSys.equipCompanionSlot(sk, null);
+          if (res.ok && res.prev) {
+            const rem = addItem(state.inventory, res.prev.id, res.prev.count || 1, res.prev);
+            if (rem > 0) callbacks.onOverflowDrop?.({ ...res.prev, count: rem });
+            renderHotbar();
+            renderCompanionModal();
+          }
+        };
+      } else {
+        const sp = document.createElement('span');
+        sp.className = 'equip-empty';
+        sp.textContent = slotLabels[sk];
+        b.append(sp);
+      }
+      eqRow.append(b);
+    }
+    body.append(eqRow);
+
+    const qLbl = document.createElement('div');
+    qLbl.className = 'inv-sep';
+    qLbl.textContent = tr('companionQuickEquip');
+    body.append(qLbl);
+
+    const qRow = document.createElement('div');
+    qRow.className = 'comp-equip-row';
+    for (let i = 0; i < state.inventory.length; i++) {
+      const s = state.inventory[i];
+      if (!s) continue;
+      const it = itemOf(s.id);
+      let targetSlot = null;
+      if (it?.cat === 'weapon') targetSlot = 'weapon';
+      else if (it?.cat === 'armor') targetSlot = 'armor';
+      else if (s.id === 1113 || s.id === B.Lantern || s.id === B.Torch) targetSlot = 'lantern';
+      if (!targetSlot) continue;
+      const qb = document.createElement('button');
+      qb.className = 'mini';
+      qb.textContent = bName(s.id);
+      qb.onclick = () => {
+        const one = s.count > 1 ? { ...s, count: 1 } : s;
+        const res = npcSys.equipCompanionSlot(targetSlot, one);
+        if (res.ok) {
+          if (s.count > 1) s.count -= 1;
+          else state.inventory[i] = null;
+          if (res.prev) {
+            const rem = addItem(state.inventory, res.prev.id, res.prev.count || 1, res.prev);
+            if (rem > 0) callbacks.onOverflowDrop?.({ ...res.prev, count: rem });
+          }
+          renderHotbar();
+          renderCompanionModal();
+        }
+      };
+      qRow.append(qb);
+    }
+    body.append(qRow);
+
+    const bHead = document.createElement('div');
+    bHead.className = 'creative-org-head';
+    const bLbl = document.createElement('div');
+    bLbl.className = 'inv-sep';
+    bLbl.textContent = tr('companionBag');
+    const storeBtn = document.createElement('button');
+    storeBtn.className = 'mini';
+    storeBtn.textContent = tr('companionStoreHeld');
+    storeBtn.onclick = () => {
+      const held = state.inventory[state.selected - 1];
+      if (!held) return;
+      const rem = addItem(comp.backpack, held.id, held.count, held);
+      if (rem < held.count) {
+        if (rem <= 0) state.inventory[state.selected - 1] = null;
+        else held.count = rem;
+        renderHotbar();
+        renderCompanionModal();
+      } else {
+        show(tr('invFull'));
+      }
+    };
+    bHead.append(bLbl, storeBtn);
+    body.append(bHead);
+
+    const bagGrid = document.createElement('div');
+    bagGrid.className = 'comp-bag-grid';
+    for (let i = 0; i < 9; i++) {
+      const bs = comp.backpack[i];
+      const b = document.createElement('button');
+      b.className = 'inv-slot';
+      if (bs) {
+        decorateSlot(b, bs, 24);
+        b.onclick = () => {
+          const rem = addItem(state.inventory, bs.id, bs.count || 1, bs);
+          if (rem < (bs.count || 1)) {
+            comp.backpack[i] = rem > 0 ? { ...bs, count: rem } : null;
+            state.quests?.syncInventoryCounts?.(state.inventory);
+            renderHotbar();
+            renderCompanionModal();
+          } else {
+            show(tr('invFull'));
+          }
+        };
+      }
+      bagGrid.append(b);
+    }
+    body.append(bagGrid);
+  }
+
+  function openCompanionModal(comp = null, fromModal = false) {
+    const npcSys = callbacks.getNpcSystem?.();
+    const target = comp || npcSys?.companion;
+    if ((!state.playing && !fromModal) || state.dead || !state.started || !target || !target.recruited) return;
+    state.modalMode = 'companion';
+    state.playing = false;
+    state.keys.clear();
+    state.mouseHeld = false;
+    resetMining();
+    renderCompanionModal();
+    if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
+    callbacks.openDialog($('companionDialog'));
+  }
+
+  function closeCompanionModal(resume = true) {
+    state.modalMode = null;
+    if ($('companionDialog')?.open) $('companionDialog').close();
+    if (resume && state.started && !state.dead) callbacks.enterPlay(true);
+  }
+
+  if ($('companionClose')) $('companionClose').onclick = () => closeCompanionModal(true);
+  if ($('companionDialog')) {
+    $('companionDialog').addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeCompanionModal(true);
+    });
   }
 
   function updateBossBar(boss) {
@@ -1890,7 +2842,15 @@ export function createHud(state, settings, callbacks) {
     updateStats,
     updateCompassAndTarget,
     updateMineRing,
+    updateAttackCharge,
+    updateQuestTracker,
     updateBossBar,
+    openQuestModal,
+    closeQuestModal,
+    openNpcModal,
+    closeNpcModal,
+    openCompanionModal,
+    closeCompanionModal,
     openCommandPanel,
     closeCommandPanel,
   };

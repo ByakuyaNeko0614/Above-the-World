@@ -84,6 +84,8 @@ export function createMenu(state, settings, storage, callbacks) {
     if (!state.started || !state.currentWorldId) return false;
     callbacks.flushChunkEntities?.();
     const now = Date.now();
+    const npcSer = state.npcs?.serializeState?.();
+    const questJson = state.quests?.toJSON?.() ?? null;
     const data = {
       id: state.currentWorldId,
       name: state.currentWorldName,
@@ -111,10 +113,16 @@ export function createMenu(state, settings, storage, callbacks) {
       dayCount: state.dayCount ?? 0,
       world: state.world,
       hotbar: [...state.hotbar],
-      inventory: state.mode === 'survival' ? state.inventory : null,
+      inventory: state.inventory,
       equipment: state.equipment,
       discoveredRecipes: [...state.discoveredRecipes],
+      defeatedBosses: [...(state.defeatedBosses || [])],
+      astralWings: Boolean(state.astralWings),
       waypoints: normalizeWaypoints(state.waypoints),
+      quests: questJson,
+      reputation: questJson?.reputation ?? null,
+      companion: npcSer?.companion ?? null,
+      npcStates: npcSer?.npcStates ?? null,
     };
     const json = serialize(data);
     const saved = storage.putWorld(state.currentWorldId, json);
@@ -172,7 +180,7 @@ export function createMenu(state, settings, storage, callbacks) {
 
     callbacks.applyLoadedWorld(data);
 
-    const savedBar = Array.isArray(data.hotbar) && data.hotbar.length === 9 && data.hotbar.every(bid => isValidEntryId(bid))
+    const savedBar = Array.isArray(data.hotbar) && data.hotbar.length === 9 && data.hotbar.every(bid => bid === 0 || isValidEntryId(bid))
       ? data.hotbar
       : DEFAULT_HOTBAR;
     state.hotbar.splice(0, 9, ...savedBar);
@@ -405,6 +413,9 @@ export function createMenu(state, settings, storage, callbacks) {
         state.worldTime = 0.14;
         state.health = 20;
         state.oxygen = 10;
+        state.attackCooldown = 0;
+        state.attackCooldownMax = 0.4;
+        state.creativeStorage = Array(27).fill(null);
         state.waypoints = [];
         state.inventory = createInventory();
         state.started = true;

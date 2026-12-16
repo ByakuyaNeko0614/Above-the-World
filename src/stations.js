@@ -1,7 +1,7 @@
 // 五大工藝工作站、儲物箱、告示牌與營火/床鋪純邏輯系統（搭配 BlockEntityStore 持久化；不碰 DOM）。
 import { B } from './constants.js';
 import { addItem, consumeItems, normalizeSlot } from './inventory.js';
-import { AFFIXES, applyAffix } from './items.js';
+import { AFFIXES, applyAffix, entryMaxStack } from './items.js';
 import { CRAFTING_RECIPES, canCraftRecipe } from './crafting.js';
 import { findNearestStructure } from './structures.js';
 import { sampleColumn } from './worldgen.js';
@@ -26,6 +26,9 @@ export const SMELT_MAP = Object.freeze({
   [B.AmberLog]: { out: 1001, qty: 1, time: 3.0 },
   1014: { out: 1015, qty: 1, time: 2.5 },
   1081: { out: 1082, qty: 1, time: 2.5 },
+  1103: { out: 1104, qty: 1, time: 2.5 },
+  1105: { out: 1106, qty: 1, time: 2.5 },
+  1107: { out: 1108, qty: 1, time: 2.5 },
 });
 
 export const FUEL_BURN = Object.freeze({
@@ -58,7 +61,8 @@ export function stepKilns(store, dt) {
     if (!ent || ent.type !== 'kiln') continue;
     let dirty = false;
     const rule = ent.input ? SMELT_MAP[ent.input.id] : null;
-    const canOut = rule && (!ent.output || (ent.output.id === rule.out && ent.output.count + rule.qty <= 64));
+    const maxStack = rule ? entryMaxStack(rule.out) : 64;
+    const canOut = rule && (!ent.output || (ent.output.id === rule.out && ent.output.count + rule.qty <= maxStack));
 
     if (ent.burnLeft > 0) {
       ent.burnLeft = Math.max(0, ent.burnLeft - dt);
@@ -144,11 +148,14 @@ export function quickTransferSlot(fromArr, fromIdx, toArr) {
   return true;
 }
 
-export function sortChestSlots(slots) {
+export function sortChestSlots(slots, size = null) {
+  if (!Array.isArray(slots)) return;
+  const cap = Number.isInteger(size) && size > 0 ? size : (slots.length || CHEST_SIZE);
   const items = slots.filter(Boolean).sort((a, b) => a.id - b.id);
-  const fresh = Array(CHEST_SIZE).fill(null);
+  const fresh = Array(cap).fill(null);
   for (const s of items) addItem(fresh, s.id, s.count, s);
-  for (let i = 0; i < CHEST_SIZE; i++) slots[i] = fresh[i];
+  slots.length = cap;
+  for (let i = 0; i < cap; i++) slots[i] = fresh[i];
 }
 
 export function setSignLines(store, dim, x, y, z, lines) {

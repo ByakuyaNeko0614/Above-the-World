@@ -313,3 +313,16 @@ test('R1.7 /weather, /give, /spawnpoint, /dim, /heal, /seed 指令契約', () =>
   assert.equal(sRes.ok, true);
   assert.ok(sRes.message.includes('atw-test99') || sRes.message.includes('123456789'));
 });
+
+test('Regression (Gate 2): /locate 指定特定結構類型應正確篩選或傳遞 kind', () => {
+  const { ctx } = createMockCtx();
+  ctx.world.seed = 2660099567; // horizon-08
+  ctx.state.player.pos = { x: 8, y: 70, z: 8 };
+
+  const dungRes = executeCommand('/locate underground_dungeon', ctx);
+  assert.equal(dungRes.ok, true, '/locate underground_dungeon 應成功定位地下迷宮');
+  assert.ok(
+    dungRes.message.includes('underground_dungeon') || dungRes.type === 'underground_dungeon',
+    `指定 underground_dungeon 時不應回傳其他結構類型：${dungRes.message}`,
+  );
+});

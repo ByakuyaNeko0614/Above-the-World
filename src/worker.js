@@ -76,16 +76,20 @@ self.onmessage = (e) => {
   if (msg.type === 'build') {
     const { genId, cx, cz, dim } = msg;
     if (typeof dim === 'string' && dim !== world.activeDim) world.setDimension(dim);
-    // 先確保四鄰與自身區塊都載入並備齊體素光照，跨區塊 AO 與照明才無接縫
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const ch = ensureChunk(cx + dx, cz + dz);
-      if (ch && !ch.light) computeChunkLight(world, ch);
+    // 先確保八鄰與自身區塊都載入並備齊體素光照，跨區塊 AO 與照明才無接縫
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dz === 0) continue;
+        const ch = ensureChunk(cx + dx, cz + dz);
+        if (ch && !ch.light) computeChunkLight(world, ch);
+      }
     }
     const c = ensureChunk(cx, cz);
     computeChunkLight(world, c);
     const mesh = meshChunk(world, c);
     const blocks = new Uint8Array(c.blocks);
     const light = new Uint16Array(c.light);
+    const meta = c.meta ? new Uint8Array(c.meta) : null;
     const transfers = [
       blocks.buffer,
       light.buffer,
@@ -101,7 +105,7 @@ self.onmessage = (e) => {
       mesh.water.indices.buffer,
     ];
     self.postMessage(
-      { type: 'built', genId, dim: world.activeDim, cx, cz, blocks, light, chests: c.chests ?? null, opaque: mesh.opaque, water: mesh.water },
+      { type: 'built', genId, dim: world.activeDim, cx, cz, blocks, light, meta, chests: c.chests ?? null, opaque: mesh.opaque, water: mesh.water },
       transfers,
     );
   }

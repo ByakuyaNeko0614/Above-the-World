@@ -19,6 +19,7 @@ function isHazard(blkId, lavaSafe) {
 }
 
 function isPassableCell(world, x, y, z, opts) {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return false;
   const { aquatic, flying, lavaSafe, clearanceH } = opts;
   if (y < 1 || y + clearanceH > HEIGHT) return false;
   if (aquatic) {
@@ -84,6 +85,11 @@ class MinHeap {
 }
 
 export function findPath3D(world, start, goal, opts = {}) {
+  if (!world || !start || !goal ||
+      !Number.isFinite(start.x) || !Number.isFinite(start.y) || !Number.isFinite(start.z) ||
+      !Number.isFinite(goal.x) || !Number.isFinite(goal.y) || !Number.isFinite(goal.z)) {
+    return [];
+  }
   const cfg = {
     maxNodes: Math.max(8, Number(opts.maxNodes) || 160),
     stepUp: Math.max(0, Number(opts.stepUp ?? 1)),
@@ -299,7 +305,8 @@ export function stepMobAI(mob, world, playerCtx, dt, allMobs = []) {
     !playerCtx.dead &&
     playerCtx.mode !== 'spectator' &&
     playerCtx.mode !== 'creative' &&
-    playerCtx.difficulty !== 'peaceful'
+    playerCtx.difficulty !== 'peaceful' &&
+    playerCtx.worldDifficulty !== 'peaceful'
   );
 
   const dxP = pPos ? (pPos.x - mob.x) : 0;
@@ -413,6 +420,18 @@ export function stepMobAI(mob, world, playerCtx, dt, allMobs = []) {
     }
   }
 
+  const inWater = Boolean(
+    world &&
+    !mob.aquatic &&
+    !mob.flying &&
+    ((b => b === B.Water || b === B.HotSpring)(world.get(Math.floor(mob.x), Math.floor(mob.y + 0.1), Math.floor(mob.z))) ||
+     (b => b === B.Water || b === B.HotSpring)(world.get(Math.floor(mob.x), Math.floor(mob.y + 0.6), Math.floor(mob.z)))),
+  );
+  if (inWater) {
+    moveX *= 0.45;
+    moveZ *= 0.45;
+  }
+
   mob.vx = moveX;
   mob.vz = moveZ;
   if (Math.abs(moveX) > 1e-4 || Math.abs(moveZ) > 1e-4) {
@@ -427,10 +446,10 @@ export function stepMobAI(mob, world, playerCtx, dt, allMobs = []) {
         mob.x = nx;
         mob.y = by + 1;
         mob.z = nz;
-      } else if (!isSolid(bodyBlk) && !isHazard(bodyBlk, Boolean(mob.lavaSafe)) && (isSolid(belowBlk) || isSolid(world.get(bx, by - 2, bz)))) {
+      } else if (!isSolid(bodyBlk) && !isHazard(bodyBlk, Boolean(mob.lavaSafe)) && (inWater || bodyBlk === B.Water || bodyBlk === B.HotSpring || isSolid(belowBlk) || isSolid(world.get(bx, by - 2, bz)))) {
         mob.x = nx;
         mob.z = nz;
-        if (!isSolid(belowBlk) && isSolid(world.get(bx, by - 2, bz))) mob.y = by - 1;
+        if (!inWater && !isSolid(belowBlk) && isSolid(world.get(bx, by - 2, bz))) mob.y = by - 1;
       }
     } else {
       mob.x = nx;

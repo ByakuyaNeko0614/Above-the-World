@@ -248,27 +248,69 @@ function strokeOutlinedPoly(ctx, pts, fill, stroke = '#101b1d') {
   ctx.stroke();
 }
 
+const STAR_STEEL_KEYS = new Set([
+  'StarSteelIngot', 'StarPickaxe', 'StarAxe', 'StarShovel',
+  'StarSword', 'StarSpear', 'StarCrown', 'StarArmor', 'StarGreaves', 'StarBoots',
+]);
+const DIAMOND_KEYS = new Set([
+  'Diamond', 'DiamondPickaxe', 'DiamondAxe', 'DiamondShovel',
+  'DiamondSword', 'DiamondHelm', 'DiamondChest', 'DiamondGreaves', 'DiamondBoots',
+]);
+
+function drawGoldStarCrest(ctx, cx, cy, r = 4.2) {
+  const ir = r * 0.36;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx + ir, cy - ir);
+  ctx.lineTo(cx + r, cy);
+  ctx.lineTo(cx + ir, cy + ir);
+  ctx.lineTo(cx, cy + r);
+  ctx.lineTo(cx - ir, cy + ir);
+  ctx.lineTo(cx - r, cy);
+  ctx.lineTo(cx - ir, cy - ir);
+  ctx.closePath();
+  ctx.fillStyle = '#ffd86b';
+  ctx.fill();
+  ctx.strokeStyle = '#6f4e12';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+}
+
+function drawPrismGlints(ctx, x, y) {
+  ctx.fillStyle = '#e8ffff';
+  ctx.fillRect(x, y, 3, 2);
+  ctx.fillRect(x + 2, y - 2, 2, 2);
+}
+
 function drawItemGlyph(ctx, it) {
   const c = it.color || '#d5e8a3';
-  const dark = '#111b1e';
-  const wood = '#8f6239';
+  const isStar = STAR_STEEL_KEYS.has(it.key);
+  const isDia = DIAMOND_KEYS.has(it.key);
+  const dark = isDia ? '#1698b4' : isStar ? '#162448' : '#111b1e';
+  const wood = isStar ? '#5a4a78' : '#8f6239';
 
   if (it.toolType === 'pickaxe') {
     ctx.strokeStyle = wood; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(7, 25); ctx.lineTo(22, 10); ctx.stroke();
     strokeOutlinedPoly(ctx, [[8, 6], [19, 5], [26, 12], [25, 22], [21, 14], [14, 9]], c, dark);
+    if (isDia) drawPrismGlints(ctx, 18, 8);
+    if (isStar) drawGoldStarCrest(ctx, 21, 11, 3.8);
     return;
   }
   if (it.toolType === 'axe') {
     ctx.strokeStyle = wood; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(7, 25); ctx.lineTo(22, 10); ctx.stroke();
     strokeOutlinedPoly(ctx, [[13, 5], [23, 6], [26, 14], [18, 17], [14, 11]], c, dark);
+    if (isDia) drawPrismGlints(ctx, 19, 8);
+    if (isStar) drawGoldStarCrest(ctx, 21, 11, 3.6);
     return;
   }
   if (it.toolType === 'shovel') {
     ctx.strokeStyle = wood; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(7, 25); ctx.lineTo(19, 13); ctx.stroke();
     strokeOutlinedPoly(ctx, [[17, 7], [25, 5], [24, 14], [19, 16], [16, 12]], c, dark);
+    if (isDia) drawPrismGlints(ctx, 20, 8);
+    if (isStar) drawGoldStarCrest(ctx, 21, 10, 3.4);
     return;
   }
   if (it.toolType === 'shears') {
@@ -280,18 +322,29 @@ function drawItemGlyph(ctx, it) {
     return;
   }
 
-  if (it.key === 'WoodSword' || it.key === 'IronSword' || it.key === 'StarSword') {
-    strokeOutlinedPoly(ctx, [[11, 19], [25, 5], [27, 7], [13, 21]], c, dark);
-    ctx.strokeStyle = '#d4b26b'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(8, 15); ctx.lineTo(17, 24); ctx.stroke();
-    ctx.strokeStyle = wood;
-    ctx.beginPath(); ctx.moveTo(6, 26); ctx.lineTo(11, 21); ctx.stroke();
+  if (it.key === 'WoodSword' || it.key === 'IronSword' || it.key === 'DiamondSword' || it.key === 'StarSword') {
+    if (isStar) {
+      strokeOutlinedPoly(ctx, [[10, 18], [26, 4], [28, 7], [14, 22]], c, dark);
+      ctx.strokeStyle = '#ffd86b'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(7, 14); ctx.lineTo(18, 25); ctx.stroke();
+      ctx.strokeStyle = wood;
+      ctx.beginPath(); ctx.moveTo(6, 26); ctx.lineTo(11, 21); ctx.stroke();
+      drawGoldStarCrest(ctx, 13, 19, 3.6);
+    } else {
+      strokeOutlinedPoly(ctx, [[11, 19], [25, 5], [27, 7], [13, 21]], c, dark);
+      if (isDia) drawPrismGlints(ctx, 19, 10);
+      ctx.strokeStyle = isDia ? '#1698b4' : '#d4b26b'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(8, 15); ctx.lineTo(17, 24); ctx.stroke();
+      ctx.strokeStyle = wood;
+      ctx.beginPath(); ctx.moveTo(6, 26); ctx.lineTo(11, 21); ctx.stroke();
+    }
     return;
   }
   if (it.key === 'StoneSpear' || it.key === 'StarSpear') {
     ctx.strokeStyle = wood; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(5, 27); ctx.lineTo(21, 11); ctx.stroke();
     strokeOutlinedPoly(ctx, [[18, 10], [27, 4], [22, 14]], c, dark);
+    if (isStar) drawGoldStarCrest(ctx, 20, 12, 3.6);
     return;
   }
   if (it.key === 'RecurveBow') {
@@ -308,7 +361,7 @@ function drawItemGlyph(ctx, it) {
     strokeOutlinedPoly(ctx, [[5, 24], [10, 21], [8, 27]], '#e6786a', dark);
     return;
   }
-  if (it.key === 'ResonanceStaff') {
+  if (it.key === 'ResonanceStaff' || it.key === 'NatureStaff') {
     ctx.strokeStyle = wood; ctx.lineWidth = 3; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(7, 27); ctx.lineTo(20, 12); ctx.stroke();
     ctx.fillStyle = c;
@@ -316,8 +369,8 @@ function drawItemGlyph(ctx, it) {
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
     return;
   }
-  if (it.key === 'FlareOrb') {
-    ctx.fillStyle = 'rgba(255, 224, 120, 0.35)';
+  if (it.key === 'FlareOrb' || it.key === 'FrostCrystalOrb') {
+    ctx.fillStyle = it.key === 'FrostCrystalOrb' ? 'rgba(158, 242, 255, 0.35)' : 'rgba(255, 224, 120, 0.35)';
     ctx.beginPath(); ctx.arc(16, 16, 11, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = c;
     ctx.beginPath(); ctx.arc(16, 16, 6.5, 0, Math.PI * 2); ctx.fill();
@@ -329,17 +382,34 @@ function drawItemGlyph(ctx, it) {
   if (it.cat === 'armor') {
     if (it.armorSlot === 'head') {
       strokeOutlinedPoly(ctx, [[7, 22], [7, 13], [11, 7], [21, 7], [25, 13], [25, 22], [21, 22], [20, 16], [12, 16], [11, 22]], c, dark);
+      if (isDia) drawPrismGlints(ctx, 13, 9);
+      if (isStar) drawGoldStarCrest(ctx, 16, 11, 3.8);
     } else if (it.armorSlot === 'chest') {
       strokeOutlinedPoly(ctx, [[5, 9], [11, 6], [13, 10], [19, 10], [21, 6], [27, 9], [25, 16], [22, 15], [22, 26], [10, 26], [10, 15], [7, 16]], c, dark);
+      if (isDia) {
+        drawPrismGlints(ctx, 12, 14);
+        ctx.fillStyle = '#e8ffff'; ctx.fillRect(15, 18, 2, 5);
+      }
+      if (isStar) {
+        ctx.fillStyle = '#ffd86b';
+        ctx.fillRect(10, 23, 12, 2);
+        drawGoldStarCrest(ctx, 16, 17, 4.2);
+      }
     } else if (it.armorSlot === 'legs') {
       strokeOutlinedPoly(ctx, [[7, 6], [25, 6], [24, 26], [18, 26], [16, 15], [14, 26], [8, 26]], c, dark);
+      if (isDia) drawPrismGlints(ctx, 10, 9);
+      if (isStar) {
+        ctx.fillStyle = '#ffd86b';
+        ctx.fillRect(8, 7, 16, 2.2);
+        drawGoldStarCrest(ctx, 16, 11, 3.2);
+      }
     } else {
       strokeOutlinedPoly(ctx, [[5, 7], [12, 7], [12, 18], [17, 19], [17, 25], [4, 25]], c, dark);
       strokeOutlinedPoly(ctx, [[17, 9], [24, 9], [24, 19], [29, 20], [29, 25], [16, 25]], c, dark);
       ctx.fillStyle = '#20242a';
       ctx.fillRect(4, 23, 13, 3);
       ctx.fillRect(16, 23, 13, 3);
-      ctx.fillStyle = '#ffffff60';
+      ctx.fillStyle = isStar ? '#ffd86b' : isDia ? '#e8ffff' : '#ffffff60';
       ctx.fillRect(6, 8, 5, 2.5);
       ctx.fillRect(18, 10, 5, 2.5);
     }
@@ -363,6 +433,19 @@ function drawItemGlyph(ctx, it) {
       ctx.strokeStyle = '#d6b868'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(16, 18, 7, 0, Math.PI * 2); ctx.stroke();
       strokeOutlinedPoly(ctx, [[16, 5], [20, 9], [16, 13], [12, 9]], c, dark);
+    } else if (it.key === 'StarlightLantern') {
+      ctx.fillStyle = 'rgba(255, 223, 120, 0.25)';
+      ctx.beginPath(); ctx.arc(16, 17, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#d8a648'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(16, 7, 3.5, Math.PI, 0); ctx.stroke();
+      ctx.fillStyle = '#5a4326';
+      ctx.fillRect(10, 9, 12, 3);
+      ctx.fillRect(9, 24, 14, 3);
+      ctx.strokeStyle = '#4c381f'; ctx.lineWidth = 1.8;
+      ctx.strokeRect(10, 11, 12, 14);
+      ctx.fillStyle = c;
+      ctx.fillRect(12, 12, 8, 11);
+      drawGoldStarCrest(ctx, 16, 17.5, 3.6);
     } else {
       ctx.strokeStyle = '#d6c6a8'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(6, 26); ctx.lineTo(18, 14); ctx.stroke();
@@ -417,17 +500,20 @@ function drawItemGlyph(ctx, it) {
   }
   if (it.key?.endsWith('Ingot')) {
     strokeOutlinedPoly(ctx, [[5, 18], [13, 10], [27, 10], [27, 16], [19, 24], [5, 24]], c, dark);
-    ctx.fillStyle = '#ffffff70'; ctx.fillRect(13, 12, 10, 2);
+    ctx.fillStyle = isStar ? '#b4c6e8' : '#ffffff70'; ctx.fillRect(13, 12, 10, 2);
+    if (isStar) drawGoldStarCrest(ctx, 16, 18, 3.8);
     return;
   }
   if (it.key === 'Diamond' || it.key === 'AstraliteGem') {
     strokeOutlinedPoly(ctx, [[10, 8], [22, 8], [27, 15], [16, 27], [5, 15]], c, dark);
-    ctx.fillStyle = '#ffffff88'; ctx.fillRect(11, 10, 5, 3);
+    ctx.fillStyle = '#e8ffff'; ctx.fillRect(10, 10, 6, 3);
+    ctx.fillStyle = '#ffffff99'; ctx.fillRect(13, 14, 3, 7);
     return;
   }
-  if (it.key === 'CrystalShard' || it.key === 'StarEssence') {
+  if (it.key === 'CrystalShard' || it.key === 'StarEssence' || it.key === 'AncientRelicShard') {
     strokeOutlinedPoly(ctx, [[16, 4], [22, 17], [16, 27], [10, 17]], c, dark);
     strokeOutlinedPoly(ctx, [[8, 12], [13, 17], [9, 25], [5, 20]], c, dark);
+    if (it.key === 'AncientRelicShard') drawGoldStarCrest(ctx, 16, 15, 3.2);
     return;
   }
   if (it.key === 'GlassBottle') {
@@ -439,6 +525,64 @@ function drawItemGlyph(ctx, it) {
   if (it.key === 'RawFish' || it.key === 'CookedFish') {
     strokeOutlinedPoly(ctx, [[4, 11], [10, 15], [20, 9], [28, 16], [20, 23], [10, 17], [4, 21]], c, dark);
     ctx.fillStyle = '#142024'; ctx.fillRect(22, 14, 2, 2);
+    return;
+  }
+  if (it.key === 'RawPoultry' || it.key === 'RoastedPoultry') {
+    ctx.strokeStyle = '#efe5d0'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(6, 25); ctx.lineTo(14, 17); ctx.stroke();
+    strokeOutlinedPoly(ctx, [[11, 16], [17, 7], [25, 9], [26, 17], [17, 22]], c, dark);
+    ctx.fillStyle = '#ffffff55'; ctx.fillRect(18, 10, 4, 2);
+    return;
+  }
+  if (it.key === 'RawCamelMeat' || it.key === 'SpicedRoast' || it.key === 'Venison' || it.key === 'CookedVenison') {
+    strokeOutlinedPoly(ctx, [[6, 14], [12, 8], [25, 10], [26, 20], [17, 25], [6, 22]], c, dark);
+    ctx.fillStyle = it.key.startsWith('Raw') || it.key === 'Venison' ? '#f0d8d4' : '#ffd27d';
+    ctx.fillRect(11, 13, 9, 2.5);
+    ctx.fillRect(14, 18, 6, 2);
+    return;
+  }
+  if (it.key === 'RawFrogLegs' || it.key === 'GrilledFrogLegs') {
+    strokeOutlinedPoly(ctx, [[6, 11], [14, 8], [15, 18], [9, 25], [5, 22]], c, dark);
+    strokeOutlinedPoly(ctx, [[16, 11], [24, 8], [26, 18], [20, 25], [16, 22]], c, dark);
+    return;
+  }
+  if (it.key === 'HeartyStew') {
+    strokeOutlinedPoly(ctx, [[5, 16], [27, 16], [23, 26], [9, 26]], '#7c5336', dark);
+    ctx.fillStyle = c; ctx.fillRect(7, 13, 18, 4);
+    ctx.fillStyle = '#9a70d8'; ctx.fillRect(11, 11, 4, 3);
+    ctx.fillStyle = '#f2c672'; ctx.fillRect(17, 12, 4, 3);
+    return;
+  }
+  if (it.key === 'BlossomTart') {
+    strokeOutlinedPoly(ctx, [[5, 16], [16, 9], [27, 16], [23, 25], [9, 25]], '#d6a45c', dark);
+    ctx.fillStyle = c; ctx.fillRect(9, 14, 14, 5);
+    ctx.fillStyle = '#7bf0dc'; ctx.fillRect(14, 12, 4, 3);
+    return;
+  }
+  if (it.key === 'GlowfishSkewer') {
+    ctx.strokeStyle = wood; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(5, 27); ctx.lineTo(27, 5); ctx.stroke();
+    strokeOutlinedPoly(ctx, [[9, 17], [15, 12], [20, 17], [14, 22]], '#e2a266', dark);
+    strokeOutlinedPoly(ctx, [[17, 9], [22, 6], [25, 11], [20, 14]], c, dark);
+    return;
+  }
+  if (it.key === 'StarCoin') {
+    ctx.beginPath(); ctx.arc(16, 16, 10, 0, Math.PI * 2);
+    ctx.fillStyle = c; ctx.fill();
+    ctx.strokeStyle = '#9e7012'; ctx.lineWidth = 1.8; ctx.stroke();
+    drawGoldStarCrest(ctx, 16, 16, 5.2);
+    return;
+  }
+  if (it.key === 'ContractSeal') {
+    strokeOutlinedPoly(ctx, [[7, 6], [25, 6], [25, 26], [16, 22], [7, 26]], c, dark);
+    ctx.beginPath(); ctx.arc(16, 15, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#c44646'; ctx.fill();
+    return;
+  }
+  if (it.key === 'StyleScroll') {
+    strokeOutlinedPoly(ctx, [[6, 9], [26, 7], [24, 23], [8, 25]], c, dark);
+    ctx.fillStyle = '#ffd86b'; ctx.fillRect(10, 13, 12, 3);
+    ctx.fillStyle = '#7ef0d4'; ctx.fillRect(11, 18, 10, 2);
     return;
   }
   if (it.key === 'AncientKeyShard') {

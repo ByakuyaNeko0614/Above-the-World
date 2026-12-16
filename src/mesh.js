@@ -175,8 +175,10 @@ export function meshChunk(w, c) {
         if (!b) continue;
         const info = blockOf(b);
         const shape = blockShape(b);
-        const isLiquid = info.render === 'liquid' || info.render === 'translucent';
-        const bucket = isLiquid ? wat : opq;
+        const isLiquid = info.render === 'liquid';
+        const isTranslucent = info.render === 'translucent';
+        const isWaterBucket = isLiquid || isTranslucent;
+        const bucket = isWaterBucket ? wat : opq;
         const shadeSeed = .92 + .08 * hash(ox + x, oz + z, w.seed ^ y);
         const selfEm = blockEmission(b);
 
@@ -232,7 +234,8 @@ export function meshChunk(w, c) {
           } else if (shape === 'cross_plant') {
             pushCrossQuad(bucket, x, y, z, b, shadeSeed, cellLt, 1);
           } else if (shape === 'torch') {
-            pushSubBox(bucket, x, y, z, 0.42, 0, 0.42, 0.58, 0.68, 0.58, b, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.44, 0, 0.44, 0.56, 0.54, 0.56, B.Planks, shadeSeed, cellLt, null);
+            pushSubBox(bucket, x, y, z, 0.43, 0.54, 0.43, 0.57, 0.72, 0.57, b, shadeSeed, 0xffb6, [15, 11, 6]);
           } else if (shape === 'lantern') {
             pushSubBox(bucket, x, y, z, 0.25, 0.05, 0.25, 0.75, 0.72, 0.75, b, shadeSeed, cellLt, selfEm);
           } else if (shape === 'campfire') {
@@ -244,8 +247,10 @@ export function meshChunk(w, c) {
           continue;
         }
 
-        const isWaterOrLava = info.render === 'liquid';
-        const lowerTop = isWaterOrLava && at(x, y + 1, z) !== b;
+        const isWaterOrLava = isLiquid;
+        const aboveBlk = at(x, y + 1, z);
+        const coveredByIce = (b === B.Water || b === B.HotSpring) && aboveBlk === B.Ice;
+        const lowerTop = isWaterOrLava && aboveBlk !== b && !coveredByIce;
         const liqMeta = isWaterOrLava && c.meta ? c.meta[idx] : 0;
 
         let waterDepth = 0;
@@ -263,10 +268,17 @@ export function meshChunk(w, c) {
         for (let f = 0; f < 6; f++) {
           const { d, a1, a2, v, light } = F[f];
           const nx = x + d[0], ny = y + d[1], nz = z + d[2];
+          if ((isLiquid || b === B.Ice) && (nx < 0 || nx >= SIZE || nz < 0 || nz >= SIZE) && !neighborChunk(nx, nz)) {
+            continue;
+          }
+          if (coveredByIce && f === 2) continue;
           const adj = at(nx, ny, nz);
 
-          if (isLiquid) {
-            if (adj === b || isOpaque(adj)) continue;
+          if (b === B.Ice) {
+            if (adj === B.Ice || isOpaque(adj)) continue;
+            if (f === 3 && (adj === B.Water || adj === B.HotSpring)) continue;
+          } else if (isWaterBucket) {
+            if (adj === b || isOpaque(adj) || ((b === B.Water || b === B.HotSpring) && adj === B.Ice)) continue;
           } else if (info.render === 'cutout') {
             if (isOpaque(adj) || (b === B.Glass && adj === B.Glass)) continue;
           } else {
@@ -292,7 +304,7 @@ export function meshChunk(w, c) {
             hi4 = 1;
           } else if (b === B.Water) {
             hi4 = waterDepth & 15;
-          } else if (!isLiquid && (adj === B.Water || adj === B.HotSpring)) {
+          } else if (!isWaterBucket && (adj === B.Water || adj === B.HotSpring)) {
             hi4 = 2;
           }
 
@@ -312,7 +324,7 @@ export function meshChunk(w, c) {
             const o2 = isOpaque(b2) ? 1 : 0;
             const oc = isOpaque(bc) ? 1 : 0;
             let ao = 1;
-            if (!isLiquid) {
+            if (!isWaterBucket) {
               const lvl = o1 && o2 ? 0 : 3 - (o1 + o2 + oc);
               ao = AO_CURVE[lvl];
             }

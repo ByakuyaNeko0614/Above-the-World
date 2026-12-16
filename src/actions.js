@@ -1,14 +1,16 @@
 // 玩家互動動作、世界重置、多維度切換、存檔套用與重生控制（從 game.js 抽出）。
 import { HEIGHT, B, chunkCoord } from './constants.js';
 import { blockOf, blockShape } from './blocks.js';
-import { elevation, findSpawn } from './worldgen.js';
+import { elevation, findSpawn, sampleColumn } from './worldgen.js';
 import { DIMENSION_IDS, getDimension, findSafeDimLanding } from './dimensions.js';
+import { findNearestSettlement, isProtectedSettlementBlock } from './structures.js';
+import { QuestSystem } from './quests.js';
 import { seedOf } from './noise.js';
 import { World } from './world.js';
 import { updateLightAround } from './lighting.js';
 import { Player, BODY, CROUCH_BODY, collides, overlaps, ray } from './physics.js';
 import { GAME_MODES } from './state.js';
-import { itemOf, isBlockId, canHarvest, damageTool, getArmorStats } from './items.js';
+import { itemOf, isBlockId, canHarvest, damageTool, computeArmorStats as getArmorStats } from './items.js';
 import { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } from './combat.js';
 import { addItem, removeItem, consumeItems } from './inventory.js';
 import { unlockRecipesForItem } from './crafting.js';
@@ -19,7 +21,7 @@ import { t, localizedBlockName } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 
 export function createActions(state, settings, systems, callbacks) {
-  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, bossManager, glider, resonance, hud, workerPool } = systems;
+  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, npcSystem, bossManager, glider, resonance, hud, workerPool } = systems;
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -61,16 +63,36 @@ export function createActions(state, settings, systems, callbacks) {
     callbacks.autosave?.(false);
   }
 
+  function wearArmor(dmgAmount, opts = null) {
+    if (state.mode !== 'survival' || dmgAmount <= 0 || opts?.ignoreArmor) return;
+    const wear = Math.max(1, Math.floor(dmgAmount / 4));
+    let changed = false;
+    for (const k of ['head', 'chest', 'legs', 'feet']) {
+      const slot = state.equipment?.[k];
+      if (!slot) continue;
+      const next = damageTool(slot, wear);
+      if (next !== slot) changed = true;
+      state.equipment[k] = next;
+      if (!next) {
+        audio?.playBreak?.(B.IronOre);
+        hud?.show?.(tr('armorBroke', { name: bName(slot.id) }));
+      }
+    }
+    if (changed) hud?.renderVitals?.();
+  }
+
   function applyDamage(amount, reason, sourcePos = null, opts = null) {
     if (state.mode !== 'survival' || state.dead || amount <= 0) return;
-    if (sourcePos || opts?.combat) {
+    const isKillReason = reason === 'kill' || reason === '/kill command' || reason === tr('killCommand');
+    const effOpts = isKillReason ? { ...(opts || {}), ignoreArmor: true } : opts;
+    if (sourcePos || effOpts?.combat) {
       const res = applyIncomingDamage(
         state,
         amount,
         sourcePos,
         reason,
         getArmorStats(state.equipment),
-        { ...opts, nowSec: performance.now() / 1000 },
+        { ...effOpts, nowSec: performance.now() / 1000 },
       );
       if (res.dodged) return;
       if (res.blocked) {
@@ -80,6 +102,30 @@ export function createActions(state, settings, systems, callbacks) {
       if (res.event) mobSystem?.spawnDamageEvent?.(res.event);
       if (res.damage > 0) {
         cancelSleep();
+        wearArmor(amount, effOpts);
+        if (sourcePos && state.player?.pos) {
+          const dx = state.player.pos.x - sourcePos.x;
+          const dz = state.player.pos.z - sourcePos.z;
+          const dist = Math.hypot(dx, dz);
+          let kx, kz;
+          if (dist < 0.15) {
+            const yaw = state.player.yaw || 0;
+            kx = Math.sin(yaw);
+            kz = Math.cos(yaw);
+          } else {
+            kx = dx / dist;
+            kz = dz / dist;
+          }
+          const submerged = typeof state.world?.get === 'function' && typeof state.player.submerged === 'function' && state.player.submerged(state.world);
+          const pushH = res.blocked ? 2.2 : 4.6;
+          state.player.vx = kx * pushH;
+          state.player.vz = kz * pushH;
+          if (submerged) {
+            state.player.vy = Math.max(0, state.player.vy || 0);
+          } else {
+            state.player.vy = Math.max(state.player.vy || 0, res.blocked ? 1.8 : 3.2);
+          }
+        }
         audio.playHurt?.();
         hud.renderVitals();
       }
@@ -87,11 +133,12 @@ export function createActions(state, settings, systems, callbacks) {
       return;
     }
     cancelSleep();
-    const mult = (state.worldDifficulty === 'hardcore' && reason !== 'kill' && reason !== '/kill command') ? 1.5 : 1;
+    const mult = (state.worldDifficulty === 'hardcore' && !isKillReason) ? 1.5 : 1;
     const dmg = Math.max(1, Math.round(amount * mult));
     state.health = Math.max(0, state.health - dmg);
     state.lastDamageAgo = 0;
     state.regenAcc = 0;
+    wearArmor(amount, effOpts);
     audio.playHurt?.();
     hud.renderVitals();
     if (state.health === 0) triggerDeath(reason);
@@ -141,6 +188,7 @@ export function createActions(state, settings, systems, callbacks) {
         }
       }
     }
+    if (res.bossId) state.quests?.onKill?.(res.bossId, 1);
     if (res.bossId === 'astral_weaver') {
       state.astralWings = true;
       const mx = Math.floor(res.altarPos.x) + 2;
@@ -166,8 +214,13 @@ export function createActions(state, settings, systems, callbacks) {
     const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
     const weaponSlot = slot || (heldId >= 1000 ? { id: heldId } : null);
     const heldBlock = heldId > 0 && heldId < 1000 ? heldId : null;
-    const isCrit = !state.player.onGround && state.player.vy < -0.5;
+    const isCrit = !state.player.grounded && state.player.vy < -0.5;
     const it = heldId >= 1000 ? itemOf(heldId) : null;
+
+    const curCd = Math.max(0, Number(state.attackCooldown) || 0);
+    const maxCd = Math.max(0.05, Number(state.attackCooldownMax) || 0.4);
+    const charge = Math.max(0, Math.min(1, 1 - curCd / maxCd));
+    const cdMax = it?.attackCooldown || 0.4;
 
     let hitSomething = false;
     if (activeBoss && (!activeBoss.dim || activeBoss.dim === state.world.activeDim)) {
@@ -188,10 +241,10 @@ export function createActions(state, settings, systems, callbacks) {
       const bdz = activeBoss.z - origin.z;
       const bDist = Math.hypot(bdx, bdy, bdz);
       if (bDist <= 4.5 && bDist > 0.1 && (bdx * dir.x + bdy * dir.y + bdz * dir.z) / bDist >= 0.30) {
-        const baseHit = computeWeaponHit({ voxelLight: 8 }, activeBoss, weaponSlot, isCrit, heldBlock);
+        const baseHit = computeWeaponHit({ voxelLight: 8, charge }, activeBoss, weaponSlot, isCrit, heldBlock);
         const bossRes = bossManager.damageBoss(
           baseHit.damage,
-          { toolType: it?.toolType, weaponId: heldId, isCrit, affixes: slot?.affixes },
+          { toolType: it?.toolType, weaponId: heldId, isCrit: baseHit.crit, affixes: slot?.affixes, precomputed: true },
           state.player.pos,
           { defeatedBosses: state.defeatedBosses },
         );
@@ -203,21 +256,46 @@ export function createActions(state, settings, systems, callbacks) {
     if (hits.length === 0 && !hitSomething) return false;
 
     for (const { mob, knockback } of hits) {
-      const dmgInfo = computeWeaponHit({ voxelLight: mob.light || 0 }, mob, weaponSlot, isCrit, heldBlock);
-      const res = mobSystem.damageMob(mob, dmgInfo, knockback);
+      const dmgInfo = computeWeaponHit({ voxelLight: mob.light || 0, charge }, mob, weaponSlot, isCrit, heldBlock);
+      let kb = null;
+      if (dmgInfo.knockback) {
+        const dx = mob.x - (state.player.pos?.x ?? 0);
+        const dz = mob.z - (state.player.pos?.z ?? 0);
+        if (Math.hypot(dx, dz) < 0.15) {
+          const yaw = state.player.yaw || 0;
+          kb = { x: -Math.sin(yaw) * 5.2, y: 2.6, z: -Math.cos(yaw) * 5.2, kx: -Math.sin(yaw) * 5.2, ky: 2.6, kz: -Math.cos(yaw) * 5.2 };
+        } else {
+          kb = knockback;
+        }
+      }
+      const res = mobSystem.damageMob(mob, dmgInfo, kb);
       if (res.killed) {
         for (const [dropId, qty] of res.drops) {
           entities.spawnDrop(dropId, qty, mob.x, mob.y + 0.5, mob.z);
         }
+        state.quests?.onKill?.(mob.type, 1);
       }
       hitSomething = true;
     }
-    audio.playHit?.(isCrit);
+    state.attackCooldownMax = cdMax;
+    state.attackCooldown = cdMax;
+    audio.playHit?.(isCrit && charge >= 0.8);
     if (state.mode === 'survival' && slot) {
       state.inventory[state.selected - 1] = damageTool(slot, 1);
       hud.renderHotbar();
     }
     return hitSomething;
+  }
+
+  function triggerMissSwing() {
+    if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0) return false;
+    const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+    const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
+    const it = heldId >= 1000 ? itemOf(heldId) : null;
+    const cdMax = it?.attackCooldown || 0.4;
+    state.attackCooldownMax = cdMax;
+    state.attackCooldown = cdMax;
+    return true;
   }
 
   function onWorldBlockChanged(wx, wy, wz, bVal) {
@@ -254,6 +332,11 @@ export function createActions(state, settings, systems, callbacks) {
 
   function breakBlock(h) {
     if (state.mode === 'spectator') return false;
+    const activeDim = state.world.activeDim;
+    if (isProtectedSettlementBlock(h.x, h.y, h.z, activeDim, state.world.seed, sampleColumn)) {
+      hud.show(tr('settlementProtected'));
+      return false;
+    }
     if (!blockOf(h.block).breakable) {
       hud.show(tr('unbreakable', { name: bName(h.block) }));
       return false;
@@ -272,13 +355,13 @@ export function createActions(state, settings, systems, callbacks) {
           const vk = `${nx},${ny},${nz}`;
           if (seen.has(vk)) continue;
           seen.add(vk);
+          if (isProtectedSettlementBlock(nx, ny, nz, activeDim, state.world.seed, sampleColumn)) continue;
           if (state.world.get(nx, ny, nz) === h.block) targets.push({ x: nx, y: ny, z: nz, b: h.block });
         }
       }
     }
 
     let anyBroke = false;
-    const activeDim = state.world.activeDim;
     for (const tb of targets) {
       const ent = state.world.blockEntities.get(activeDim, tb.x, tb.y, tb.z);
       if (!state.world.set(tb.x, tb.y, tb.z, B.Air)) {
@@ -330,8 +413,54 @@ export function createActions(state, settings, systems, callbacks) {
     minimap.reset();
     if (state.mode === 'survival') {
       if (heldSlot) state.inventory[state.selected - 1] = damageTool(heldSlot, targets.length);
+      state.quests?.syncInventoryCounts?.(state.inventory);
       hud.renderHotbar();
     }
+    return true;
+  }
+
+  function pickAimedNpcOrCompanion(maxDist = 4.5, minDot = 0.72) {
+    if (!npcSystem || !state.player) return null;
+    const dim = state.world?.activeDim || 'overworld';
+    const eye = state.player.eye();
+    const dir = state.player.direction();
+    const candidates = [];
+    if (npcSystem.companion && npcSystem.companion.recruited && npcSystem.companion.dim === dim) {
+      candidates.push({ kind: 'companion', entity: npcSystem.companion });
+    }
+    for (const n of (npcSystem.npcs || [])) {
+      if (n && n.dim === dim) candidates.push({ kind: 'npc', entity: n });
+    }
+    let best = null;
+    let bestScore = -1;
+    for (const c of candidates) {
+      const ex = c.entity.x - eye.x;
+      const ey = (c.entity.y + 1.0) - eye.y;
+      const ez = c.entity.z - eye.z;
+      const d = Math.hypot(ex, ey, ez);
+      if (d > maxDist || d < 0.05) continue;
+      const dot = (ex * dir.x + ey * dir.y + ez * dir.z) / d;
+      if (dot >= minDot && dot > bestScore) {
+        bestScore = dot;
+        best = { ...c, dist: d };
+      }
+    }
+    return best;
+  }
+
+  function interactNpcOrCompanion() {
+    if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0) return false;
+    const target = pickAimedNpcOrCompanion(4.8, 0.55)
+      || npcSystem?.findNearestInteractable?.(state.player.pos.x, state.player.pos.y, state.player.pos.z, state.world.activeDim, 4.5);
+    if (!target) {
+      hud.show(tr('npcNoNearby'));
+      return false;
+    }
+    if (target.kind === 'companion') {
+      hud.openCompanionModal?.(target.entity);
+      return true;
+    }
+    hud.openNpcModal?.(target.entity);
     return true;
   }
 
@@ -429,6 +558,13 @@ export function createActions(state, settings, systems, callbacks) {
         audio.playPlace(B.GlowCrystal);
         return true;
       }
+    }
+
+    const aimedNpc = pickAimedNpcOrCompanion(4.2, 0.84);
+    if (aimedNpc) {
+      if (aimedNpc.kind === 'companion') hud.openCompanionModal?.(aimedNpc.entity);
+      else hud.openNpcModal?.(aimedNpc.entity);
+      return true;
     }
 
     const targetMob = mobSystem?.pickTargetMob?.(state.player.eye(), state.player.direction(), 4.2);
@@ -546,8 +682,15 @@ export function createActions(state, settings, systems, callbacks) {
     if (heldItem && state.mode === 'survival' && (heldItem.food || heldItem.heal || heldItem.heatBuff || heldItem.coldBuff)) {
       if (heldItem.food) state.hunger = Math.min(20, (state.hunger ?? 20) + heldItem.food);
       if (heldItem.heal) state.health = Math.min(20, state.health + heldItem.heal);
-      if (heldItem.heatBuff) state.temperature = Math.max(40, (state.temperature ?? 50) - heldItem.heatBuff);
-      if (heldItem.coldBuff) state.temperature = Math.min(60, (state.temperature ?? 50) + heldItem.coldBuff);
+      if (heldItem.heatBuff) {
+        const cur = Math.max(0, Math.min(100, state.temperature ?? 50));
+        state.temperature = cur > 40 ? Math.max(40, cur - heldItem.heatBuff) : cur;
+      }
+      if (heldItem.coldBuff) {
+        const cur = Math.max(0, Math.min(100, state.temperature ?? 50));
+        state.temperature = cur < 60 ? Math.min(60, cur + heldItem.coldBuff) : cur;
+      }
+      state.temperature = Math.max(0, Math.min(100, state.temperature ?? 50));
       removeItem(state.inventory, state.selected - 1, 1);
       audio.playSplash();
       hud.renderHotbar();
@@ -613,6 +756,15 @@ export function createActions(state, settings, systems, callbacks) {
       hud.show(tr('bossAwakened', { name: tr(`boss_${res.boss.id}`) }));
       return true;
     }
+    if (hitInfo.station === 'sign') {
+      const nearSettle = findNearestSettlement(state.hit.x, state.hit.z, state.world.activeDim, state.world.seed, sampleColumn);
+      if (nearSettle && nearSettle.noticeBoard.x === state.hit.x && nearSettle.noticeBoard.y === state.hit.y && nearSettle.noticeBoard.z === state.hit.z) {
+        hud.openQuestModal?.(nearSettle.culture);
+        return true;
+      }
+      hud.openInventory({ kind: 'sign', x: state.hit.x, y: state.hit.y, z: state.hit.z });
+      return true;
+    }
     if (hitInfo.station) {
       hud.openInventory({ kind: hitInfo.station, x: state.hit.x, y: state.hit.y, z: state.hit.z });
       return true;
@@ -659,6 +811,17 @@ export function createActions(state, settings, systems, callbacks) {
     audio.playPlace(blkId);
     if (b === B.Water || blkId === B.Water) particles.spawnSplash(p.x + 0.5, p.y + 0.9, p.z + 0.5);
     minimap.reset();
+    const nearSettle = findNearestSettlement(p.x, p.z, state.world.activeDim, state.world.seed, sampleColumn);
+    if (nearSettle && Math.hypot(p.x - nearSettle.ax, p.z - nearSettle.az) <= 28) {
+      const prevRep = state.quests?.getReputation?.(nearSettle.culture) ?? 0;
+      const newRep = state.quests?.onPlayerBuildInSettlement?.(blkId, nearSettle, 'place') ?? 0;
+      if (newRep > prevRep) {
+        const tier = state.quests.getReputationTier(nearSettle.culture);
+        const cLabel = settings.language === 'en' ? nearSettle.enName : nearSettle.name;
+        const tLabel = settings.language === 'en' ? tier.enName : tier.name;
+        hud.show(tr('settlementRepUp', { culture: cLabel, rep: newRep, tier: tLabel }));
+      }
+    }
     if (state.mode === 'survival') {
       removeItem(state.inventory, state.selected - 1, 1);
       hud.renderHotbar();
@@ -698,6 +861,11 @@ export function createActions(state, settings, systems, callbacks) {
     state.health = 20;
     state.hunger = 20;
     state.temperature = 50;
+    state.attackCooldown = 0;
+    state.attackCooldownMax = 0.4;
+    state.creativeStorage = Array(27).fill(null);
+    state.creativeStorage = Array(27).fill(null);
+    state.quests = new QuestSystem();
     state.equipment = { head: null, chest: null, legs: null, feet: null, acc1: null, acc2: null };
     state.discoveredRecipes = new Set();
     state.oxygen = 10;
@@ -722,6 +890,8 @@ export function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
+    npcSystem?.clear?.();
+    npcSystem?.restoreState?.(null, null);
     bossManager?.clear?.();
     glider.reset();
     resonance.clear();
@@ -751,7 +921,18 @@ export function createActions(state, settings, systems, callbacks) {
     if (state.mode === 'spectator') state.player.flying = true;
     state.health = (data.health ?? 20) <= 0 ? 20 : (data.health ?? 20);
     state.hunger = data.hunger ?? 20;
-    state.temperature = data.temperature ?? 50;
+    state.temperature = Math.max(0, Math.min(100, data.temperature ?? 50));
+    state.attackCooldown = 0;
+    state.attackCooldownMax = 0.4;
+    state.creativeStorage = Array(27).fill(null);
+    state.quests = QuestSystem.fromJSON(data.quests);
+    if (data.reputation && typeof data.reputation === 'object') {
+      for (const [k, v] of Object.entries(data.reputation)) {
+        if (k in state.quests.reputation && Number.isFinite(v) && v >= 0) {
+          state.quests.reputation[k] = Math.max(state.quests.reputation[k], Math.round(v));
+        }
+      }
+    }
     state.survivalDifficulty = data.survivalDifficulty === 'full' ? 'full' : settings.survivalDifficulty;
     state.worldDifficulty = data.worldDifficulty || settings.worldDifficulty || 'normal';
     state.dodgeIframes = 0;
@@ -776,6 +957,8 @@ export function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
+    npcSystem?.clear?.();
+    npcSystem?.restoreState?.(data.companion || null, data.npcStates || null);
     bossManager?.clear?.();
     for (const c of state.world.chunks.values()) {
       mobSystem?.restoreForChunk?.(state.world, state.world.activeDim, c.cx, c.cz);
@@ -852,6 +1035,8 @@ export function createActions(state, settings, systems, callbacks) {
     breakBlock,
     placeBlock,
     attackMelee,
+    triggerMissSwing,
+    interactNpcOrCompanion,
     handleBossDefeated,
     dodgeRoll,
     dismountMob,

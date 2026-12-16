@@ -112,7 +112,7 @@ export class Minimap {
     this._lastRender = -Infinity;
   }
 
-  render(world, player, waypoints = [], force = false) {
+  render(world, player, waypoints = [], force = false, overlayOpts = null) {
     if (!this.canvas || !this.ctx) return false;
     const now = nowMs();
     if (!force && now - this._lastRender < this.throttleMs) return false;
@@ -133,6 +133,9 @@ export class Minimap {
     this._drawTerrain(ctx, w, h, world, px, pz);
     this._drawNorthBadge(ctx, w);
     this._drawWaypoints(ctx, w, h, px, pz, yaw, visibleWps);
+    if (overlayOpts) {
+      this._drawOverlayMarkers(ctx, w, h, px, pz, yaw, activeDim, overlayOpts);
+    }
     this._drawPlayerArrow(ctx, w / 2, h / 2, yaw);
     return true;
   }
@@ -269,6 +272,76 @@ export class Minimap {
       ctx.lineWidth = 1.6;
       ctx.fill?.();
       ctx.stroke?.();
+      ctx.restore?.();
+    }
+  }
+
+  _drawOverlayMarkers(ctx, w, h, px, pz, yaw, activeDim, overlayOpts) {
+    const rawList = Array.isArray(overlayOpts)
+      ? overlayOpts
+      : (Array.isArray(overlayOpts?.markers) ? [...overlayOpts.markers] : []);
+    if (!Array.isArray(overlayOpts) && overlayOpts?.companion?.recruited) {
+      const comp = overlayOpts.companion;
+      if (!rawList.some(m => m && m.kind === 'companion')) {
+        rawList.push({ kind: 'companion', x: comp.x, z: comp.z, dim: comp.dim || 'overworld', color: '#9cf6d8', symbol: '◆' });
+      }
+    }
+    if (rawList.length === 0) return;
+
+    const halfX = w / 2;
+    const halfY = h / 2;
+    const scale = Math.min(w, h) / SCAN_BLOCKS;
+    const rim = Math.min(halfX, halfY) - 7;
+
+    for (let i = 0; i < rawList.length; i++) {
+      const m = rawList[i];
+      if (!m || !Number.isFinite(m.x) || !Number.isFinite(m.z)) continue;
+      if (m.dim && m.dim !== activeDim) continue;
+
+      const { dist, relAngle } = waypointBearing(px, pz, yaw, m);
+      const worldAngle = relAngle - yaw;
+      const r = Math.min(rim, dist * scale);
+      const x = halfX + Math.sin(worldAngle) * r;
+      const y = halfY - Math.cos(worldAngle) * r;
+
+      ctx.save?.();
+      ctx.translate?.(x, y);
+      if (m.kind === 'quest_target') {
+        ctx.beginPath?.();
+        ctx.arc?.(0, 0, 5.5, 0, Math.PI * 2);
+        ctx.strokeStyle = m.color || '#48f8ff';
+        ctx.lineWidth = 1.8;
+        ctx.stroke?.();
+      } else if (m.kind === 'quest_available' || m.kind === 'quest_turnin') {
+        ctx.beginPath?.();
+        ctx.arc?.(0, 0, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#0e1d1bd9';
+        ctx.fill?.();
+        ctx.strokeStyle = m.color || (m.kind === 'quest_turnin' ? '#6effa8' : '#ffd24d');
+        ctx.lineWidth = 1.4;
+        ctx.stroke?.();
+        if (typeof ctx.fillText === 'function') {
+          ctx.font = '800 8px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = m.color || (m.kind === 'quest_turnin' ? '#6effa8' : '#ffd24d');
+          ctx.fillText(m.kind === 'quest_turnin' ? '?' : '!', 0, 0.5);
+        }
+      } else if (m.kind === 'settlement') {
+        ctx.fillStyle = m.color || '#f2c879';
+        ctx.strokeStyle = '#0e1d1b';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect?.(-3, -3, 6, 6);
+        ctx.strokeRect?.(-3, -3, 6, 6);
+      } else {
+        ctx.beginPath?.();
+        ctx.arc?.(0, 0, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = m.color || '#9cf6d8';
+        ctx.strokeStyle = '#0e1d1b';
+        ctx.lineWidth = 1.2;
+        ctx.fill?.();
+        ctx.stroke?.();
+      }
       ctx.restore?.();
     }
   }

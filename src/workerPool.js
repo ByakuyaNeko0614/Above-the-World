@@ -31,6 +31,8 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
   const { pool: workerPool, blobUrl: workerBlobUrl } = spawnWorkers(desiredPool);
   const inFlightWorker = new Map();
   const pendingUploads = [];
+  const borderStale = new Set();
+  const inFlightDirty = new Set();
   let disposed = false;
 
   function dispose() {
@@ -49,7 +51,25 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
   }
 
   function broadcast(msg) {
+    if (msg && (msg.type === 'edit' || msg.type === 'meta') && typeof msg.x === 'number' && typeof msg.z === 'number') {
+      const cx = chunkCoord(msg.x), cz = chunkCoord(msg.z);
+      for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nk = key(cx + dx, cz + dz);
+        if (state.inFlight.has(nk)) inFlightDirty.add(nk);
+      }
+    }
     for (const slot of workerPool) slot.w.postMessage(msg);
+  }
+
+  function ensureNeighborLights(c) {
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dz === 0) continue;
+        const nb = state.world.chunks.get(key(c.cx + dx, c.cz + dz));
+        if (nb && !nb.light) computeChunkLight(state.world, nb);
+      }
+    }
+    if (!c.light) computeChunkLight(state.world, c);
   }
 
   for (const slot of workerPool) {
@@ -83,6 +103,8 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
     state.streamed.clear();
     inFlightWorker.clear();
     pendingUploads.length = 0;
+    borderStale.clear();
+    inFlightDirty.clear();
     callbacks.onResetCache?.();
     for (const slot of workerPool) slot.busy = 0;
     if (!workerPool.length) return;
@@ -113,8 +135,9 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
     const want = new Set(state.targets.map(tg => key(tg.cx, tg.cz)));
     for (const [ck, c] of state.world.chunks) {
       if (!want.has(ck)) {
+        callbacks.onChunkUnload?.(c.cx, c.cz);
         renderer.remove(ck);
-        state.world.unload(c.cx, c.cz);
+        state.world.unload(c.cx, c.cz, { markNeighbors: false });
         state.inFlight.delete(ck);
         state.streamed.delete(ck);
         inFlightWorker.delete(ck);
@@ -165,6 +188,13 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
         state.world.putChunk(m.cx, m.cz, m.blocks, m.light ?? null, m.meta ?? null, m.chests ?? null);
         renderer.put(job.k, { cx: m.cx, cz: m.cz, opaque: m.opaque, water: m.water });
         state.streamed.add(job.k);
+        if (inFlightDirty.delete(job.k)) state.world.dirty.add(job.k);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nk = key(m.cx + dx, m.cz + dz);
+          if (borderStale.delete(nk) && state.world.chunks.has(nk)) {
+            state.world.dirty.add(nk);
+          }
+        }
         didWork = true;
       }
       const maxInFlight = workerPool.length * 2;
@@ -178,10 +208,15 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
         slot.busy++;
         slot.w.postMessage({ type: 'build', genId: state.worldGenId, dim: state.world.activeDim, cx: next.cx, cz: next.cz });
       }
-      const neighborReady = state.targets.find(a =>
-        state.world.dirty.has(key(a.cx, a.cz)) &&
-        [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) =>
-          state.world.chunks.has(key(a.cx + x, a.cz + z)) || !state.targets.some(n => n.cx === a.cx + x && n.cz === a.cz + z)));
+      const targetSet = new Set(state.targets.map(n => key(n.cx, n.cz)));
+      const neighborReady = state.targets.find(a => {
+        const ak = key(a.cx, a.cz);
+        if (!state.world.dirty.has(ak) || !state.world.chunks.has(ak) || !state.streamed.has(ak)) return false;
+        return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([x, z]) => {
+          const nk = key(a.cx + x, a.cz + z);
+          return state.world.chunks.has(nk) || !targetSet.has(nk);
+        });
+      });
       const fallbackDirty = !neighborReady && state.targets.every(a => state.world.chunks.has(key(a.cx, a.cz)))
         ? state.targets.map(a => key(a.cx, a.cz)).find(dk => state.world.dirty.has(dk))
         : null;
@@ -190,7 +225,12 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
         state.world.dirty.delete(dk);
         const c = state.world.chunks.get(dk);
         if (c) {
-          if (!c.light) computeChunkLight(state.world, c);
+          const hasMissingNb = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(
+            ([dx, dz]) => !state.world.chunks.has(key(c.cx + dx, c.cz + dz))
+          );
+          if (hasMissingNb) borderStale.add(dk);
+          else borderStale.delete(dk);
+          ensureNeighborLights(c);
           renderer.put(dk, meshChunk(state.world, c));
           state.streamed.add(dk);
           didWork = true;
@@ -210,7 +250,7 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
         state.world.dirty.delete(k);
         const c = state.world.chunks.get(k);
         if (c) {
-          if (!c.light) computeChunkLight(state.world, c);
+          ensureNeighborLights(c);
           renderer.put(k, meshChunk(state.world, c));
           didWork = true;
         }
@@ -223,7 +263,7 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
             state.world.dirty.delete(k);
             const c = state.world.chunks.get(k);
             if (c) {
-              if (!c.light) computeChunkLight(state.world, c);
+              ensureNeighborLights(c);
               renderer.put(k, meshChunk(state.world, c));
               didWork = true;
             }

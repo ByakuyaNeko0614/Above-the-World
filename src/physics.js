@@ -214,7 +214,7 @@ export class Player {
     const inMud = this.grounded && footBlk === B.Clay;
     const allowSprint = envOpts?.canSprint !== false && !this.crouching;
     const sprinting = allowSprint && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
-    const speed = (water ? 2.8 : this.crouching ? 2.2 : inMud ? 2.6 : sprinting ? 7.5 : 4.5) / l;
+    const speed = (water ? 3.3 : this.crouching ? 2.2 : inMud ? 2.6 : sprinting ? 7.5 : 4.5) / l;
 
     const wishVx = (right * Math.cos(this.yaw) - forward * Math.sin(this.yaw)) * speed;
     const wishVz = (-right * Math.sin(this.yaw) - forward * Math.cos(this.yaw)) * speed;
@@ -247,7 +247,7 @@ export class Player {
     }
     if (water) {
       if (keys.has('Space')) {
-        this.vy = Math.min(4.4, this.vy + 22 * dt);
+        this.vy = Math.min(4.4, this.vy + 14 * dt);
         const waterBlockY = isLiquidWater(bodyBlk) ? Math.floor(this.pos.y + 0.6) : Math.floor(this.pos.y + 0.08);
         if (!isLiquidWater(headBlk) && this.pos.y >= waterBlockY + 0.15) {
           const atSurface = !isLiquidWater(bodyBlk) && isLiquidWater(feetBlk);
@@ -275,7 +275,7 @@ export class Player {
             }
           }
           if (atSurface || againstLedge) {
-            this.vy = Math.max(this.vy, 6.4 * Math.sqrt(gravScale));
+            this.vy = Math.max(this.vy, 6.8 * Math.sqrt(gravScale));
           }
         }
       } else if (crouchPressed) {
@@ -429,8 +429,10 @@ export class Player {
 }
 
 export function stepPhysiology(state, dt, biome = 'plains', daylight = 1, nearHeat = false, activeDim = 'overworld') {
+  const curTemp = Math.max(0, Math.min(100, Number.isFinite(state?.temperature) ? state.temperature : 50));
+  if (state && typeof state.temperature === 'number') state.temperature = curTemp;
   if (state.mode !== 'survival' || state.survivalDifficulty !== 'full' || state.dead || dt <= 0) {
-    return { hungerDmg: 0, tempDmg: 0 };
+    return { hungerDmg: 0, tempDmg: 0, coldWarning: curTemp < 20, heatWarning: curTemp > 80, tempWarning: curTemp < 20 ? 'cold' : curTemp > 80 ? 'heat' : null };
   }
   const sprint = (state.keys.has('ShiftLeft') || state.keys.has('ShiftRight')) &&
     (state.keys.has('KeyW') || state.keys.has('KeyS') || state.keys.has('KeyA') || state.keys.has('KeyD'));
@@ -446,11 +448,13 @@ export function stepPhysiology(state, dt, biome = 'plains', daylight = 1, nearHe
   else if (biome === 'desert' || biome === 'badlands') targetTemp = 82;
   if (daylight < 0.4) targetTemp -= 14;
   if (nearHeat) targetTemp += 22;
+  targetTemp = Math.max(0, Math.min(100, targetTemp));
 
   if (targetTemp < 50) targetTemp = Math.min(50, targetTemp + coldResist * 0.65);
   else if (targetTemp > 50) targetTemp = Math.max(50, targetTemp - heatResist * 0.65);
+  targetTemp = Math.max(0, Math.min(100, targetTemp));
 
-  state.temperature = (state.temperature ?? 50) + (targetTemp - (state.temperature ?? 50)) * Math.min(1, dt * 0.15);
+  state.temperature = Math.max(0, Math.min(100, curTemp + (targetTemp - curTemp) * Math.min(1, dt * 0.15)));
 
   let hungerDmg = 0;
   let tempDmg = 0;
@@ -460,7 +464,10 @@ export function stepPhysiology(state, dt, biome = 'plains', daylight = 1, nearHe
     if (state.hunger <= 0 && state.health > 1) hungerDmg = 1;
     if (state.temperature < 10 || state.temperature > 90) tempDmg = 1;
   }
-  return { hungerDmg, tempDmg };
+  const coldWarning = state.temperature < 20;
+  const heatWarning = state.temperature > 80;
+  const tempWarning = coldWarning ? 'cold' : heatWarning ? 'heat' : null;
+  return { hungerDmg, tempDmg, coldWarning, heatWarning, tempWarning };
 }
 
 export function ray(w, o, d, max = 6) {

@@ -119,24 +119,47 @@ function paintTilePixel(t, u, v, pack, resolution) {
 
   // 礦物脈（煤礦、鐵礦、金礦、鑽石礦）+ Emissive 結晶
   if (t === 15 || t === 16 || t === 27 || t === 28) {
-    const d1 = Math.hypot(u - 0.32, v - 0.34);
-    const d2 = Math.hypot(u - 0.70, v - 0.66);
-    const d3 = Math.hypot(u - 0.36, v - 0.76);
-    const vein = d1 < 0.14 || d2 < 0.15 || (t >= 27 && d3 < 0.11);
-    if (vein) {
-      const vc = t === 15 ? acc.coal : t === 16 ? acc.iron : t === 27 ? acc.gold : acc.diamond;
-      r = vc[0]; g = vc[1]; b = vc[2];
-      const core = d1 < 0.07 || d2 < 0.07 || (t >= 27 && d3 < 0.06);
-      delta = core ? 18 : -4;
-      height = 190;
-      rough = t === 15 ? 160 : 75;
-      spec = t === 15 ? 40 : 185;
-      if (t === 28) {
-        er = vc[0] * (core ? 0.55 : 0.25) * emStrength;
-        eg = vc[1] * (core ? 0.65 : 0.30) * emStrength;
-        eb = vc[2] * (core ? 0.75 : 0.35) * emStrength;
-      } else if (t === 27 && core) {
-        er = 55 * emStrength; eg = 38 * emStrength; eb = 6 * emStrength;
+    if (t === 28) {
+      // 電光稜鏡青鑽石礦：深青邊緣 + 亮青晶體 + 白青高光棱閃
+      const c1 = Math.abs(u - 0.30) + Math.abs(v - 0.34);
+      const c2 = Math.abs(u - 0.70) + Math.abs(v - 0.64);
+      const c3 = Math.abs(u - 0.36) + Math.abs(v - 0.74);
+      const minD = Math.min(c1, c2, c3);
+      if (minD < 0.16) {
+        const dCore = acc.diamond;
+        const dGlint = acc.diamondGlint ?? [232, 255, 255];
+        const dEdge = acc.diamondEdge ?? [22, 152, 180];
+        if (minD < 0.055) {
+          r = dGlint[0]; g = dGlint[1]; b = dGlint[2];
+          delta = 16;
+          er = 200 * emStrength; eg = 248 * emStrength; eb = 255 * emStrength;
+        } else if (minD < 0.115) {
+          r = dCore[0]; g = dCore[1]; b = dCore[2];
+          delta = 10;
+          er = dCore[0] * 0.72 * emStrength; eg = dCore[1] * 0.78 * emStrength; eb = dCore[2] * 0.85 * emStrength;
+        } else {
+          r = dEdge[0]; g = dEdge[1]; b = dEdge[2];
+          delta = -4;
+          er = dEdge[0] * 0.35 * emStrength; eg = dEdge[1] * 0.45 * emStrength; eb = dEdge[2] * 0.55 * emStrength;
+        }
+        height = 205; rough = 42; spec = 235;
+      }
+    } else {
+      const d1 = Math.hypot(u - 0.32, v - 0.34);
+      const d2 = Math.hypot(u - 0.70, v - 0.66);
+      const d3 = Math.hypot(u - 0.36, v - 0.76);
+      const vein = d1 < 0.14 || d2 < 0.15 || (t >= 27 && d3 < 0.11);
+      if (vein) {
+        const vc = t === 15 ? acc.coal : t === 16 ? acc.iron : acc.gold;
+        r = vc[0]; g = vc[1]; b = vc[2];
+        const core = d1 < 0.07 || d2 < 0.07 || (t >= 27 && d3 < 0.06);
+        delta = core ? 18 : -4;
+        height = 190;
+        rough = t === 15 ? 160 : 75;
+        spec = t === 15 ? 40 : 185;
+        if (t === 27 && core) {
+          er = 55 * emStrength; eg = 38 * emStrength; eb = 6 * emStrength;
+        }
       }
     }
   }
@@ -202,11 +225,14 @@ function paintTilePixel(t, u, v, pack, resolution) {
     spec = 220;
   }
   if (t === 22) {
-    const streak = Math.abs((u - v) % 0.5) < 0.08 ? 22 : (nLow - 0.5) * 14;
-    delta = streak;
+    // 無縫晶冰：對稱週期冰紋＋邊緣歸零無暗框
+    const diag = (((u - v) % 0.5) + 0.5) % 0.5;
+    const sheen = Math.sin((u + v) * Math.PI * 2) * 5;
+    const edgeFade = Math.min(1, edgeDist * 6);
+    delta = (diag < 0.065 ? 14 : sheen) * edgeFade;
     alpha = 0.78;
-    rough = 40;
-    spec = 200;
+    rough = 36;
+    spec = 210;
   }
 
   // 基岩
@@ -366,13 +392,19 @@ function paintTilePixel(t, u, v, pack, resolution) {
     // 營火 / 燈籠 / 火把：暖琥珀發光核心
     const rad = Math.hypot(u - 0.5, v - (t === 66 ? 0.28 : 0.5));
     if (t === 66) {
-      if (Math.abs(u - 0.5) > 0.18 || v < 0.14) alpha = 0;
-      else if (v < 0.42) {
-        r = 255; g = 218; b = 104;
-        er = 255 * emStrength; eg = 185 * emStrength; eb = 72 * emStrength;
+      const coreDist = Math.hypot(u - 0.5, v - 0.5);
+      alpha = 1;
+      if (coreDist < 0.22) {
+        r = 255; g = 244; b = 176;
+        er = 255 * emStrength; eg = 220 * emStrength; eb = 110 * emStrength;
+      } else if (coreDist < 0.44) {
+        r = 255; g = 196; b = 76;
+        er = 255 * emStrength; eg = 175 * emStrength; eb = 64 * emStrength;
       } else {
-        r = 128; g = 88; b = 52;
+        r = 238; g = 128; b = 38;
+        er = 225 * emStrength; eg = 112 * emStrength; eb = 32 * emStrength;
       }
+      rough = 40; spec = 160;
     } else if (rad < 0.34) {
       er = r * 0.92 * emStrength; eg = g * 0.86 * emStrength; eb = b * 0.72 * emStrength;
       if (rad < 0.16) delta = 22;

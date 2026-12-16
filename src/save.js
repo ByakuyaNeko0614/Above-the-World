@@ -13,6 +13,88 @@ export const legacyWorldKey = (id) => `bth.world.${id}`;
 
 const finite = (v, fb = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fb);
 
+function sanitizeReputation(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof k === 'string' && /^[a-z0-9_]+$/.test(k) && typeof v === 'number' && Number.isFinite(v)) {
+      out[k] = Math.max(0, Math.round(v));
+    }
+  }
+  return out;
+}
+
+function sanitizeQuests(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const active = {};
+  if (raw.active && typeof raw.active === 'object' && !Array.isArray(raw.active)) {
+    let count = 0;
+    for (const [id, entry] of Object.entries(raw.active)) {
+      if (count >= 3) break;
+      if (!entry || typeof entry !== 'object') continue;
+      active[id] = {
+        id: String(entry.id || id),
+        kind: typeof entry.kind === 'string' ? entry.kind : 'collect',
+        culture: typeof entry.culture === 'string' ? entry.culture : 'coastal_port',
+        title: typeof entry.title === 'string' ? entry.title : id,
+        enTitle: typeof entry.enTitle === 'string' ? entry.enTitle : id,
+        progress: Math.max(0, finite(entry.progress, 0)),
+        targetCount: Math.max(1, finite(entry.targetCount, 1)),
+        target: entry.target && Number.isFinite(entry.target.x) && Number.isFinite(entry.target.z)
+          ? { x: entry.target.x, y: finite(entry.target.y, 64), z: entry.target.z, dim: typeof entry.target.dim === 'string' ? entry.target.dim : 'overworld' }
+          : null,
+        acceptedAt: finite(entry.acceptedAt, Date.now()),
+      };
+      count++;
+    }
+  }
+  const completed = Array.isArray(raw.completed) ? raw.completed.filter(x => typeof x === 'string') : [];
+  const trackedOrder = Array.isArray(raw.trackedOrder) ? raw.trackedOrder.filter(x => typeof x === 'string' && Boolean(active[x])).slice(0, 3) : Object.keys(active).slice(0, 3);
+  const unlockedBlueprints = Array.isArray(raw.unlockedBlueprints) ? raw.unlockedBlueprints.filter(x => typeof x === 'string') : [];
+  return {
+    active,
+    completed,
+    trackedOrder,
+    reputation: sanitizeReputation(raw.reputation),
+    unlockedBlueprints,
+  };
+}
+
+function sanitizeCompanion(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !raw.recruited) return null;
+  const stance = raw.stance === 'stay' || raw.stance === 'aggro' || raw.stance === 'holdLantern' ? raw.stance : 'follow';
+  return {
+    id: String(raw.id || 'companion_main'),
+    name: typeof raw.name === 'string' && raw.name ? raw.name.slice(0, 40) : '星旅同伴・青嵐',
+    enName: typeof raw.enName === 'string' && raw.enName ? raw.enName.slice(0, 40) : 'Companion Seiran',
+    recruited: true,
+    stance,
+    dim: typeof raw.dim === 'string' && raw.dim.trim() ? raw.dim.trim() : DEFAULT_DIM,
+    x: finite(raw.x, 0),
+    y: finite(raw.y, 65),
+    z: finite(raw.z, 0),
+    yaw: finite(raw.yaw, 0),
+    hp: Math.max(1, Math.min(40, finite(raw.hp, 26))),
+    maxHp: Math.max(1, Math.min(40, finite(raw.maxHp, 26))),
+    equipment: {
+      weapon: raw.equipment?.weapon ?? null,
+      armor: raw.equipment?.armor ?? null,
+      lantern: raw.equipment?.lantern ?? null,
+    },
+    backpack: Array.isArray(raw.backpack)
+      ? Array.from({ length: 9 }, (_, i) => raw.backpack[i] ?? null)
+      : Array(9).fill(null),
+  };
+}
+
+function sanitizeNpcStates(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  return {
+    lastMigratedDay: Math.max(-1, Math.floor(finite(raw.lastMigratedDay, -1))),
+    npcs: Array.isArray(raw.npcs) ? raw.npcs.slice(0, 48).filter(n => n && typeof n === 'object') : [],
+  };
+}
+
 function serializeEditMap(mapObj) {
   const out = {};
   if (mapObj instanceof Map) {
@@ -89,6 +171,12 @@ export function serialize(state) {
 
   const now = Date.now();
   const pos = state.player?.pos ?? state.player ?? { x: 0.5, y: 90, z: 0.5 };
+  const rawQuests = state.quests?.toJSON ? state.quests.toJSON() : (state.quests && typeof state.quests === 'object' ? state.quests : null);
+  const npcSer = state.npcs?.serializeState ? state.npcs.serializeState() : null;
+  const rawComp = npcSer?.companion ?? (state.companion && typeof state.companion === 'object' ? state.companion : null);
+  const rawNpcStates = npcSer?.npcStates ?? (state.npcStates && typeof state.npcStates === 'object' ? state.npcStates : null);
+  const rawRep = state.reputation && typeof state.reputation === 'object' ? state.reputation : (rawQuests?.reputation ?? null);
+
   return JSON.stringify({
     format: SAVE_FORMAT,
     version: SAVE_VERSION,
@@ -130,6 +218,10 @@ export function serialize(state) {
     defeatedBosses: state.defeatedBosses ? [...state.defeatedBosses] : [],
     astralWings: Boolean(state.astralWings),
     waypoints: normalizeWaypoints(state.waypoints),
+    quests: sanitizeQuests(rawQuests),
+    reputation: sanitizeReputation(rawRep),
+    companion: sanitizeCompanion(rawComp),
+    npcStates: sanitizeNpcStates(rawNpcStates),
   });
 }
 
@@ -164,6 +256,18 @@ export function validate(data) {
         if (!m.ok) return m;
       }
     }
+  }
+  if (data.quests !== undefined && data.quests !== null && (typeof data.quests !== 'object' || Array.isArray(data.quests))) {
+    return { ok: false, error: '存檔任務資料無效' };
+  }
+  if (data.reputation !== undefined && data.reputation !== null && (typeof data.reputation !== 'object' || Array.isArray(data.reputation))) {
+    return { ok: false, error: '存檔聚落聲望資料無效' };
+  }
+  if (data.companion !== undefined && data.companion !== null && (typeof data.companion !== 'object' || Array.isArray(data.companion))) {
+    return { ok: false, error: '存檔同伴資料無效' };
+  }
+  if (data.npcStates !== undefined && data.npcStates !== null && (typeof data.npcStates !== 'object' || Array.isArray(data.npcStates))) {
+    return { ok: false, error: '存檔 NPC 資料無效' };
   }
   return { ok: true };
 }
@@ -265,6 +369,10 @@ export function deserialize(json) {
       defeatedBosses: Array.isArray(data.defeatedBosses) ? data.defeatedBosses.filter(x => typeof x === 'string') : [],
       astralWings: Boolean(data.astralWings),
       waypoints: normalizeWaypoints(data.waypoints),
+      quests: sanitizeQuests(data.quests),
+      reputation: sanitizeReputation(data.reputation ?? data.quests?.reputation),
+      companion: sanitizeCompanion(data.companion),
+      npcStates: sanitizeNpcStates(data.npcStates),
     },
   };
 }

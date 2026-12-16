@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { B, SIZE, index } from '../src/constants.js';
 import { BLOCKS, blockShape } from '../src/blocks.js';
-import { ITEM_LIST, describeEntry } from '../src/items.js';
+import { ITEM_LIST, itemOf, describeEntry } from '../src/items.js';
+import { createIconFactory } from '../src/icons.js';
 import { World } from '../src/world.js';
 import { meshChunk } from '../src/mesh.js';
 import { ResonanceNetwork } from '../src/resonance.js';
@@ -67,4 +68,51 @@ test('日間著色器具備 dFdx/dFdy 法線照明、天光半球與 3x3 PCF 陰
   const high = buildMainShaders('high');
   assert.ok(high.fs.includes('dFdx(vWorldPos)') && high.fs.includes('skyHemi'));
   assert.ok(high.fs.includes('NdotL') && high.fs.includes('s / 9.0'));
+});
+
+test('R1.4 鑽石與星鋼色盤區隔且全數道具 1098..1116 可安全繪製圖示', () => {
+  assert.equal(itemOf(1005).color, '#48f8ff');
+  assert.equal(itemOf(1007).color, '#3c5ea8');
+  assert.notEqual(itemOf(1005).color, itemOf(1007).color);
+
+  const prevDoc = globalThis.document;
+  const noop = () => {};
+  const fakeCtx = () => ({
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    lineCap: 'butt',
+    lineJoin: 'miter',
+    beginPath: noop,
+    closePath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    quadraticCurveTo: noop,
+    arc: noop,
+    fill: noop,
+    stroke: noop,
+    fillRect: noop,
+    strokeRect: noop,
+    drawImage: noop,
+    save: noop,
+    restore: noop,
+    setTransform: noop,
+  });
+  globalThis.document = {
+    createElement: () => ({ width: 32, height: 32, style: {}, getContext: fakeCtx }),
+  };
+  try {
+    const factory = createIconFactory();
+    for (let id = 1098; id <= 1116; id++) {
+      const icon = factory.makeIcon(id, null, 24);
+      assert.ok(icon && icon.width === 32, `道具 ${id} 應正常產出 32×32 圖示`);
+    }
+    for (const id of [1005, 1007, 1042, 1044, 1058, 1059, 1060, 1061]) {
+      const icon = factory.makeIcon(id, null, 24);
+      assert.ok(icon && icon.width === 32);
+    }
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+  }
 });

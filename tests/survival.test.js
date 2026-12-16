@@ -39,8 +39,8 @@ test('合成配方與材料不足判定', () => {
   assert.equal(countItem(inv, B.Planks), 4);
 
   addItem(inv, B.Sand, 1);
-  assert.equal(canCraft(inv, glassRecipe), false, '缺少煤礦應不可合成');
-  addItem(inv, B.CoalOre, 1);
+  assert.equal(canCraft(inv, glassRecipe), false, '缺少煤炭應不可合成');
+  addItem(inv, 1002, 1);
   assert.equal(craft(inv, glassRecipe), true);
   assert.equal(countItem(inv, B.Glass), 1);
 });

@@ -26,10 +26,12 @@ export function createInput(canvas, state, settings, callbacks) {
       if (!state.playing || state.mode === 'spectator') return;
       callbacks.unlockAudio();
       if (callbacks.attackMelee?.()) return;
+      state.hit = ray(state.world, state.player.eye(), state.player.direction());
       if (state.mode === 'creative') {
-        state.hit = ray(state.world, state.player.eye(), state.player.direction());
         if (state.hit) callbacks.breakBlock(state.hit);
+        else callbacks.triggerMissSwing?.();
       } else {
+        if (!state.hit) callbacks.triggerMissSwing?.();
         state.mouseHeld = true;
       }
     },
@@ -97,6 +99,9 @@ export function createInput(canvas, state, settings, callbacks) {
     if (touch.enabled) {
       if ($('invDialog').open) $('invDialog').close();
       if ($('wpDialog').open) $('wpDialog').close();
+      if ($('questDialog')?.open) $('questDialog').close();
+      if ($('npcDialog')?.open) $('npcDialog').close();
+      if ($('companionDialog')?.open) $('companionDialog').close();
       if (!state.dead) $('deathOverlay').hidden = true;
       state.modalMode = null;
       state.playing = true;
@@ -116,6 +121,9 @@ export function createInput(canvas, state, settings, callbacks) {
       if (document.pointerLockElement === canvas) {
         if ($('invDialog').open) $('invDialog').close();
         if ($('wpDialog').open) $('wpDialog').close();
+        if ($('questDialog')?.open) $('questDialog').close();
+        if ($('npcDialog')?.open) $('npcDialog').close();
+        if ($('companionDialog')?.open) $('companionDialog').close();
         if (!state.dead) $('deathOverlay').hidden = true;
         state.modalMode = null;
         state.playing = true;
@@ -178,6 +186,27 @@ export function createInput(canvas, state, settings, callbacks) {
         if (e.code === 'KeyB' && !typing) {
           e.preventDefault();
           callbacks.closeWpDialog(true);
+        }
+        return;
+      }
+      if ($('questDialog')?.open) {
+        if ((e.code === 'KeyJ' || e.code === 'Escape') && !typing) {
+          e.preventDefault();
+          callbacks.closeQuestModal?.(true);
+        }
+        return;
+      }
+      if ($('npcDialog')?.open) {
+        if (e.code === 'Escape' && !typing) {
+          e.preventDefault();
+          callbacks.closeNpcModal?.(true);
+        }
+        return;
+      }
+      if ($('companionDialog')?.open) {
+        if (e.code === 'Escape' && !typing) {
+          e.preventDefault();
+          callbacks.closeCompanionModal?.(true);
         }
         return;
       }
@@ -255,6 +284,16 @@ export function createInput(canvas, state, settings, callbacks) {
         callbacks.openWpDialog();
         return;
       }
+      if (e.code === 'KeyV' && state.mode !== 'spectator') {
+        e.preventDefault();
+        callbacks.interactNpcOrCompanion?.();
+        return;
+      }
+      if (e.code === 'KeyJ') {
+        e.preventDefault();
+        callbacks.openQuestModal?.();
+        return;
+      }
       if (e.code === 'KeyR' && state.mode !== 'spectator') {
         callbacks.onDodgeRoll?.();
         return;
@@ -299,10 +338,12 @@ export function createInput(canvas, state, settings, callbacks) {
       if (e.button === 0 || e.button === 1 || e.button === 2) e.preventDefault();
       if (e.button === 0) {
         if (callbacks.attackMelee?.()) return;
+        state.hit = ray(state.world, state.player.eye(), state.player.direction());
         if (state.mode === 'creative') {
-          state.hit = ray(state.world, state.player.eye(), state.player.direction());
           if (state.hit) callbacks.breakBlock(state.hit);
+          else callbacks.triggerMissSwing?.();
         } else {
+          if (!state.hit) callbacks.triggerMissSwing?.();
           state.mouseHeld = true;
         }
       } else if (e.button === 2) {

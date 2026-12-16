@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { B } from '../src/constants.js';
-import { BLOCKS } from '../src/blocks.js';
+import { BLOCKS, blockOf } from '../src/blocks.js';
 import {
   ITEMS,
   AFFIXES,
@@ -12,7 +12,7 @@ import {
   applyAffix,
   computeArmorStats,
 } from '../src/items.js';
-import { createInventory, addItem, countItem, canStackMerge, applyDragDistribute } from '../src/inventory.js';
+import { createInventory, addItem, countItem, canStackMerge, applyDragDistribute, RECIPES } from '../src/inventory.js';
 import { SMELT_MAP } from '../src/stations.js';
 import {
   RECIPE_CATEGORIES,
@@ -102,7 +102,7 @@ test('工具階級採集門檻、倍率、耐久損耗與護甲減傷屬性', ()
     acc2: null,
   };
   const stats = computeArmorStats(eq);
-  assert.equal(stats.defense, 13);
+  assert.equal(stats.defense, 10);
   assert.ok(stats.coldResist > 20 && stats.passiveAcc.has('HorizonGlider'));
   assert.ok(Object.keys(AFFIXES).length === 7);
   assert.equal(applyAffix(ironPick, 'haste'), true);
@@ -113,7 +113,7 @@ test('工具階級採集門檻、倍率、耐久損耗與護甲減傷屬性', ()
 test('Unit 4 配方擴展：anyLog/anyLeaf 群組配對、新礦石冶煉、星界合金與工作站權限', () => {
   const campGrid = [
     null, { id: 1000, count: 1 }, null,
-    { id: 1000, count: 1 }, { id: B.CoalOre, count: 1 }, { id: 1000, count: 1 },
+    { id: 1000, count: 1 }, { id: 1002, count: 1 }, { id: 1000, count: 1 },
     { id: B.AmberLog, count: 1 }, { id: B.BirchLog, count: 1 }, { id: B.Log, count: 1 },
   ];
   assert.equal(matchGrid(campGrid, 3, true)?.id, 'campfire_craft');
@@ -175,7 +175,7 @@ test('R1.2 canStackMerge 與 applyDragDistribute 拖曳分配（平分／單顆�
   const heldSplit = { id: B.Stone, count: 10 };
   const splitRes = applyDragDistribute(heldSplit, splitTargets, 'split');
   // 3 eligible slots (indices 0, 1, 3): 10 / 3 = 3 each; slot 1 clamps at 64 (adds 4? or perSlot=3 -> 60+3=63, leftover 1; if clamped at 64, remainder >= 1)
-  const outSlots = splitRes.distributed || splitRes.slots || splitTargets;
+  const outSlots = Array.isArray(splitRes.distributed) ? splitRes.distributed : (splitRes.slots || splitTargets);
   const remCount = typeof splitRes.remainder === 'number'
     ? splitRes.remainder
     : (splitRes.remainder?.count ?? 0);
@@ -191,7 +191,7 @@ test('R1.2 canStackMerge 與 applyDragDistribute 拖曳分配（平分／單顆�
   // Clamping at MAX_STACK (64)
   const clampTargets = [{ id: B.Stone, count: 62 }, null];
   const clampRes = applyDragDistribute({ id: B.Stone, count: 10 }, clampTargets, 'split');
-  const clampOut = clampRes.distributed || clampRes.slots || clampTargets;
+  const clampOut = Array.isArray(clampRes.distributed) ? clampRes.distributed : (clampRes.slots || clampTargets);
   const clampRem = typeof clampRes.remainder === 'number'
     ? clampRes.remainder
     : (clampRes.remainder?.count ?? 0);
@@ -202,7 +202,7 @@ test('R1.2 canStackMerge 與 applyDragDistribute 拖曳分配（平分／單顆�
   // 3) applyDragDistribute('single'): 1 per eligible slot until empty
   const singleTargets = [null, { id: B.Dirt, count: 1 }, { id: B.Planks, count: 2 }, null, null];
   const singleRes = applyDragDistribute({ id: B.Planks, count: 2 }, singleTargets, 'single');
-  const singleOut = singleRes.distributed || singleRes.slots || singleTargets;
+  const singleOut = Array.isArray(singleRes.distributed) ? singleRes.distributed : (singleRes.slots || singleTargets);
   const singleRem = typeof singleRes.remainder === 'number'
     ? singleRes.remainder
     : (singleRes.remainder?.count ?? 0);
@@ -241,6 +241,78 @@ test('Phase 19.3–19.4 新增道具 1081..1086（鹿肉、烤鹿肉、鞍袋、
   for (const outId of [1083, 1084, 1085, 1086]) {
     const rec = CRAFTING_RECIPES.find(r => r.out[0] === outId);
     assert.ok(rec, `CRAFTING_RECIPES 缺少產出道具 ${outId} 的配方`);
+  }
+});
+
+test('Regression (Gate 2): applyDragDistribute 遇到 count: NaN 安全回傳 0 無 NaN 污染', () => {
+  const slots = [null, { id: B.Stone, count: 2 }];
+  const res = applyDragDistribute({ id: B.Stone, count: NaN }, slots, 'split');
+  assert.equal(Number.isNaN(res.remainder), false, 'remainder 不可為 NaN');
+  assert.equal(res.remainder, 0);
+  const distCount = typeof res.distributed === 'number' ? res.distributed : (res.count ?? 0);
+  assert.equal(distCount, 0);
+  assert.deepEqual(slots, [null, { id: B.Stone, count: 2 }]);
+});
+
+test('R2.2–R2.4 / R3.2 / R3.4 / R3.6 / R4 掉落、冶煉規則、鑽石階、平衡數值、料理與新道具', () => {
+  // R2.2: 煤礦與鑽石礦直接掉落成品，配方改用煤炭 (1002)
+  assert.equal(blockOf(B.CoalOre).drop, 1002);
+  assert.equal(blockOf(B.DiamondOre).drop, 1005);
+  for (const rid of ['torch_coal', 'campfire_craft', 'bricks_coal', 'glass_mix', 'flare_orb']) {
+    const r = CRAFTING_RECIPES.find(x => x.id === rid);
+    assert.ok(r, `缺少配方 ${rid}`);
+    assert.ok(r.cost.some(([id]) => id === 1002), `${rid} 應改用煤炭 (1002)`);
+    assert.ok(!r.cost.some(([id]) => id === B.CoalOre), `${rid} 不應再使用煤礦方塊`);
+  }
+  for (const rid of ['glass', 'bricks', 'bricks_clay']) {
+    const r = RECIPES.find(x => x.id === rid);
+    assert.ok(r && r.cost.some(([id]) => id === 1002) && !r.cost.some(([id]) => id === B.CoalOre));
+  }
+  assert.ok(CRAFTING_RECIPES.find(x => x.id === 'charcoal_compact')?.out[0] === 1002);
+
+  // R2.3: 嚴禁於工作台／隨身格直接分解礦石取得鐵錠或金錠
+  for (const r of CRAFTING_RECIPES) {
+    if (r.out[0] === 1003 || r.out[0] === 1004) {
+      assert.equal(r.station, 'kiln', `配方 ${r.id} 產出錠類僅能於熔煉窯執行`);
+    }
+  }
+  for (const r of RECIPES) {
+    assert.notEqual(r.out[0], 1003);
+    assert.notEqual(r.out[0], 1004);
+  }
+
+  // R2.4 & R3.2 & R3.4: 鑽石裝備、四階護甲總防禦、武器傷害與攻擊冷卻
+  for (const rid of ['diamond_sword', 'diamond_helm', 'diamond_chest', 'diamond_greaves', 'diamond_boots']) {
+    const r = CRAFTING_RECIPES.find(x => x.id === rid);
+    assert.ok(r, `缺少鑽石階配方 ${rid}`);
+    assert.equal(r.station, 'artisan');
+  }
+  assert.equal(computeArmorStats({ head: { id: 1050 }, chest: { id: 1051 }, legs: { id: 1052 }, feet: { id: 1053 } }).defense, 6);
+  assert.equal(computeArmorStats({ head: { id: 1054 }, chest: { id: 1055 }, legs: { id: 1056 }, feet: { id: 1057 } }).defense, 10);
+  assert.equal(computeArmorStats({ head: { id: 1099 }, chest: { id: 1100 }, legs: { id: 1101 }, feet: { id: 1102 } }).defense, 14);
+  assert.equal(computeArmorStats({ head: { id: 1058 }, chest: { id: 1059 }, legs: { id: 1060 }, feet: { id: 1061 } }).defense, 18);
+
+  assert.equal(itemOf(1040).damage, 4);
+  assert.equal(itemOf(1041).damage, 7);
+  assert.equal(itemOf(1098).damage, 9);
+  assert.equal(itemOf(1042).damage, 12);
+  assert.equal(itemOf(1098).attackCooldown, 0.55);
+  assert.equal(itemOf(1044).attackCooldown, 0.80);
+  assert.equal(itemOf(1020).attackCooldown, 0.65);
+  assert.equal(itemOf(1021).attackCooldown, 0.95);
+
+  // R3.6: 肉類烹調與料理配方
+  assert.equal(SMELT_MAP[1103]?.out, 1104);
+  assert.equal(SMELT_MAP[1105]?.out, 1106);
+  assert.equal(SMELT_MAP[1107]?.out, 1108);
+  for (const rid of ['hearty_stew', 'blossom_tart', 'glowfish_skewer']) {
+    assert.ok(CRAFTING_RECIPES.find(x => x.id === rid), `缺少料理配方 ${rid}`);
+  }
+
+  // R4: Phase 20 道具 1112..1116
+  for (let id = 1112; id <= 1116; id++) {
+    const it = itemOf(id);
+    assert.ok(it && it.key && it.name && it.enName && it.cat, `缺少 Phase 20 道具 ${id}`);
   }
 });
 

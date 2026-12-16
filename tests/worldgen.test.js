@@ -33,9 +33,9 @@ test('seedOf / hash 與舊版一致', () => {
 
 test('地形 v4 FNV-1a 快照測試與決定性', () => {
   const cases = [
-    ['horizon-08', 0, 0, '28198b06'],
-    ['horizon-08', 5, -3, '37aa733f'],
-    ['abc', 0, 0, '677f9228'],
+    ['horizon-08', 0, 0, '35f94bd7'],
+    ['horizon-08', 5, -3, '27da2d48'],
+    ['abc', 0, 0, 'f3f8b6a2'],
   ];
   for (const [text, cx, cz, expected] of cases) {
     const s = seedOf(text);
@@ -124,6 +124,7 @@ test('地形 v4 包含 21 種生態域、高山雪峰、寒帶結冰與深層礦
   }
   assert.ok(deepSlate > 0, '應生成深板岩');
   assert.ok(coal > 0 && iron > 0 && gold > 0 && diamond > 0 && glow > 0, '應生成煤、鐵、金、鑽石與發光晶石');
+  assert.ok(coal < 350 && iron < 250 && gold < 100 && diamond < 50 && glow < 50, `R3.1 單一區塊礦脈應經節制平衡：coal=${coal}, iron=${iron}, gold=${gold}, diamond=${diamond}, glow=${glow}`);
 });
 
 test('洞穴不會挖穿海底', () => {

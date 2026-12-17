@@ -36,6 +36,7 @@ const MODE_ALIASES = Object.freeze({
 
 const CMD_ALIASES = Object.freeze({
   gm: 'gamemode',
+  mode: 'gamemode',
   setworldspawn: 'spawnpoint',
   '?': 'help',
 });
@@ -63,6 +64,9 @@ export const COMMAND_DEFS = Object.freeze([
   Object.freeze({ name: 'seed', aliases: [], usage: '/seed', desc: '顯示目前世界種子碼', enDesc: 'Show current world seed' }),
   Object.freeze({ name: 'locate', aliases: [], usage: '/locate <structure|boss>', desc: '尋找最近遺跡或首領祭壇', enDesc: 'Locate nearest structure or boss altar' }),
   Object.freeze({ name: 'summon', aliases: [], usage: '/summon <type> [x y z]', desc: '召喚生物或首領', enDesc: 'Summon a creature or boss' }),
+  Object.freeze({ name: 'kick', aliases: [], usage: '/kick <player> [reason]', desc: '（房主）將連線玩家移出房間', enDesc: '(Host) Kick a connected player' }),
+  Object.freeze({ name: 'perm', aliases: [], usage: '/perm <player> <builder|visitor>', desc: '（房主）調整連線玩家建造權限', enDesc: '(Host) Set player permission (builder/visitor)' }),
+  Object.freeze({ name: 'mute', aliases: [], usage: '/mute <player>', desc: '（房主）切換玩家聊天禁言', enDesc: '(Host) Toggle chat mute for a player' }),
 ]);
 
 const DEF_MAP = new Map(COMMAND_DEFS.map(d => [d.name, d]));
@@ -144,8 +148,17 @@ export function getCommandSuggestions(prefix, context = null) {
   else if (cmd === 'weather' && argIdx === 0) pool = [...WEATHER_CHOICES];
   else if (cmd === 'difficulty' && argIdx === 0) pool = [...DIFFICULTY_CHOICES];
   else if (cmd === 'dim' && argIdx === 0) pool = [...DIMENSION_IDS];
-  else if (cmd === 'tp' && argIdx === 0) pool = [...DIMENSION_IDS, '~'];
-  else if (cmd === 'time') {
+  else if (cmd === 'tp' && argIdx === 0) {
+    const peerNames = Array.isArray(context?.peerNames) ? context.peerNames : [];
+    pool = [...peerNames, ...DIMENSION_IDS, '~'];
+  } else if (cmd === 'kick' && argIdx === 0) {
+    pool = Array.isArray(context?.peerNames) ? context.peerNames : [];
+  } else if (cmd === 'perm') {
+    if (argIdx === 0) pool = Array.isArray(context?.peerNames) ? context.peerNames : [];
+    else if (argIdx === 1) pool = ['builder', 'visitor'];
+  } else if (cmd === 'mute' && argIdx === 0) {
+    pool = Array.isArray(context?.peerNames) ? context.peerNames : [];
+  } else if (cmd === 'time') {
     if (argIdx === 0) pool = [...TIME_SUBS];
     else if (argIdx === 1 && parts[1]?.toLowerCase() === 'set') pool = Object.keys(TIME_PRESETS);
   } else if (cmd === 'locate' && argIdx === 0) {
@@ -206,11 +219,28 @@ export function executeCommand(raw, ctx = {}) {
       ctx.hud?.syncModeUI?.();
     }
     const modeLbl = tr(nextMode === 'survival' ? 'modeSurvival' : nextMode === 'spectator' ? 'modeSpectator' : 'modeCreative');
+    ctx.onWorldSync?.();
     return ok(tr('modeChanged', { mode: modeLbl }), { mode: nextMode });
   }
 
   if (cmd === 'tp') {
     if (!state?.player || !world) return fail(tr('cmdNoWorld'));
+    if (args.length === 1 && ctx.net?.isOnline) {
+      const targetPeer = ctx.net.findPeerByNameOrId?.(args[0]);
+      if (!targetPeer) return fail(tr('cmdPeerNotFound', { player: args[0] }));
+      const pDim = targetPeer.dim || 'overworld';
+      if (pDim !== world.activeDim && typeof ctx.travelToDimension === 'function') {
+        ctx.travelToDimension(pDim, targetPeer.x, targetPeer.z, null, false, targetPeer.y);
+      } else {
+        world.load?.(chunkCoord(targetPeer.x), chunkCoord(targetPeer.z));
+        state.player.pos = { x: targetPeer.x, y: targetPeer.y, z: targetPeer.z };
+        state.player.vy = 0;
+        state.player.fallStartY = null;
+        ctx.updateTargets?.();
+        ctx.resetMinimap?.();
+      }
+      return ok(tr('cmdTeleported', { dim: pDim, x: targetPeer.x.toFixed(1), y: targetPeer.y.toFixed(1), z: targetPeer.z.toFixed(1) }));
+    }
     let dim = world.activeDim || 'overworld';
     let idx = 0;
     if (args.length >= 4 && DIMENSION_IDS.includes(args[0].toLowerCase())) {
@@ -270,6 +300,7 @@ export function executeCommand(raw, ctx = {}) {
       weather.dayCount = state.dayCount ?? 0;
       weather.lastWorldTime = state.worldTime;
     }
+    ctx.onWorldSync?.();
     return ok(tr('cmdTimeSet', { day: state.dayCount ?? 0, norm: state.worldTime.toFixed(2) }));
   }
 
@@ -290,6 +321,7 @@ export function executeCommand(raw, ctx = {}) {
       }
       weather.step?.(0, state?.worldTime ?? 0.25, 'plains', mode);
     }
+    ctx.onWorldSync?.();
     return ok(tr('cmdWeatherSet', { weather: mode }));
   }
 
@@ -332,6 +364,7 @@ export function executeCommand(raw, ctx = {}) {
     }
     ctx.saveSettings?.(settings);
     (ctx.syncModeUI ?? ctx.hud?.syncModeUI)?.();
+    ctx.onWorldSync?.();
     return ok(tr('cmdDifficultySet', { diff: val }));
   }
 
@@ -456,6 +489,31 @@ export function executeCommand(raw, ctx = {}) {
       return ok(tr('summonOk', { type: m.type, x: sx.toFixed(1), y: sy.toFixed(1), z: sz.toFixed(1) }));
     }
     return fail(tr('cmdSummonUnavailable'));
+  }
+
+  if (cmd === 'kick' || cmd === 'perm' || cmd === 'mute') {
+    const net = ctx.net;
+    if (!net || !net.isOnline || net.role !== 'host') {
+      return fail(tr('cmdHostOnly'));
+    }
+    const targetName = args[0];
+    if (!targetName) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get(cmd).usage }));
+    const peer = net.findPeerByNameOrId?.(targetName);
+    if (!peer) return fail(tr('cmdPeerNotFound', { player: targetName }));
+    if (cmd === 'kick') {
+      const reason = args.slice(1).join(' ') || tr('mpKickedDefault');
+      net.kickPeer(peer.id, reason);
+      return ok(tr('cmdKickedPeer', { player: peer.name }));
+    }
+    if (cmd === 'perm') {
+      const role = String(args[1] || '').toLowerCase();
+      if (role !== 'builder' && role !== 'visitor') return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('perm').usage }));
+      net.setPeerPermission(peer.id, role);
+      return ok(tr('cmdPermChanged', { player: peer.name, role }));
+    }
+    const nextMuted = !peer.muted;
+    net.setPeerMuted(peer.id, nextMuted);
+    return ok(tr(nextMuted ? 'cmdMutedPeer' : 'cmdUnmutedPeer', { player: peer.name }));
   }
 
   return fail(tr('cmdUnknown', { cmd: parsed.rawName }));

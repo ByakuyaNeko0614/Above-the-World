@@ -8,7 +8,7 @@ import { QuestSystem } from './quests.js';
 import { seedOf } from './noise.js';
 import { World } from './world.js';
 import { updateLightAround } from './lighting.js';
-import { Player, BODY, CROUCH_BODY, collides, overlaps, ray } from './physics.js';
+import { Player, BODY, CROUCH_BODY, collides, overlaps, collectPlayerBoxes, ray } from './physics.js';
 import { GAME_MODES } from './state.js';
 import { itemOf, isBlockId, canHarvest, damageTool, computeArmorStats as getArmorStats } from './items.js';
 import { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } from './combat.js';
@@ -206,6 +206,7 @@ export function createActions(state, settings, systems, callbacks) {
 
   function attackMelee() {
     if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0) return false;
+    state.localSwingTimer = 0.28;
     const activeMobs = mobSystem ? mobSystem.mobs.filter(m => !m.dead && (!m.dim || m.dim === state.world.activeDim)) : [];
     const hits = sweepMeleeTargets(state.player, activeMobs, 3.4, 0.45);
     const activeBoss = bossManager?.getActiveBoss?.();
@@ -289,6 +290,7 @@ export function createActions(state, settings, systems, callbacks) {
 
   function triggerMissSwing() {
     if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0) return false;
+    state.localSwingTimer = 0.28;
     const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
     const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
     const it = heldId >= 1000 ? itemOf(heldId) : null;
@@ -298,10 +300,37 @@ export function createActions(state, settings, systems, callbacks) {
     return true;
   }
 
-  function onWorldBlockChanged(wx, wy, wz, bVal) {
+  function onWorldBlockChanged(wx, wy, wz, bVal, skipNet = false) {
     state.ready = false;
     updateLightAround(state.world, wx, wy, wz);
     workerPool.broadcast({ type: 'edit', dim: state.world.activeDim, x: wx, y: wy, z: wz, b: bVal });
+    if (!skipNet) {
+      const mVal = state.world.getMeta(wx, wy, wz);
+      systems.net?.sendLocalBlockOp?.(state.world.activeDim, wx, wy, wz, bVal, mVal);
+    }
+  }
+
+  function applyRemoteBlockOp(op) {
+    if (!op || !state.world) return false;
+    const dim = op.dim || state.world.activeDim;
+    const bx = Math.floor(op.x), by = Math.floor(op.y), bz = Math.floor(op.z);
+    const bv = Number(op.b) || 0;
+    const mv = Number(op.meta) & 0xff;
+    if (dim !== state.world.activeDim) {
+      state.world.setInDim(dim, bx, by, bz, bv);
+      state.world.setMetaInDim(dim, bx, by, bz, mv);
+      workerPool.broadcast({ type: 'edit', dim, x: bx, y: by, z: bz, b: bv });
+      workerPool.broadcast({ type: 'meta', dim, x: bx, y: by, z: bz, v: mv });
+      return true;
+    }
+    state.world.setOrRecord(bx, by, bz, bv);
+    state.world.setMetaOrRecord(bx, by, bz, mv);
+    state.ready = false;
+    updateLightAround(state.world, bx, by, bz);
+    workerPool.broadcast({ type: 'edit', dim, x: bx, y: by, z: bz, b: bv });
+    workerPool.broadcast({ type: 'meta', dim, x: bx, y: by, z: bz, v: mv });
+    minimap.reset();
+    return true;
   }
 
   function setGameMode(nextMode) {
@@ -332,6 +361,11 @@ export function createActions(state, settings, systems, callbacks) {
 
   function breakBlock(h) {
     if (state.mode === 'spectator') return false;
+    if (systems.net?.canModifyBlocks?.() === false) {
+      hud.show(tr('mpVisitorReadOnly'));
+      return false;
+    }
+    state.localSwingTimer = 0.28;
     const activeDim = state.world.activeDim;
     if (isProtectedSettlementBlock(h.x, h.y, h.z, activeDim, state.world.seed, sampleColumn)) {
       hud.show(tr('settlementProtected'));
@@ -513,6 +547,7 @@ export function createActions(state, settings, systems, callbacks) {
     workerPool.syncReset();
     workerPool.updateTargets();
     hud.updateCompassAndTarget();
+    systems.net?.onLocalDimensionChanged?.(dest);
     audio.playPlace(B.GlowCrystal);
     hud.show(customNotice || tr('dimArrivedNotice', { dim: tr(`dim_${dest}`) }));
     return dest;
@@ -703,17 +738,21 @@ export function createActions(state, settings, systems, callbacks) {
 
     const hitInfo = blockOf(state.hit.block);
     if (hitInfo.station === 'prism') {
+      if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
       const nextMode = ((state.world.getMeta(state.hit.x, state.hit.y, state.hit.z) & 3) + 1) & 3;
       state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, nextMode);
       workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: nextMode });
+      systems.net?.sendLocalBlockOp?.(state.world.activeDim, state.hit.x, state.hit.y, state.hit.z, state.hit.block, nextMode);
       hud.show(['OR', 'AND', 'NOT', 'PULSE'][nextMode]);
       audio.playPlace(B.GlowCrystal);
       return true;
     }
     if (hitInfo.station === 'door' || hitInfo.station === 'trapdoor') {
+      if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
       const m = state.world.getMeta(state.hit.x, state.hit.y, state.hit.z);
       state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, m ^ 4);
       workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: m ^ 4 });
+      systems.net?.sendLocalBlockOp?.(state.world.activeDim, state.hit.x, state.hit.y, state.hit.z, state.hit.block, m ^ 4);
       state.ready = false;
       audio.playPlace(state.hit.block);
       return true;
@@ -771,6 +810,10 @@ export function createActions(state, settings, systems, callbacks) {
     }
 
     const p = state.hit.prev;
+    if (systems.net?.canModifyBlocks?.() === false) {
+      hud.show(tr('mpVisitorReadOnly'));
+      return false;
+    }
     const b = state.world.get(p.x, p.y, p.z);
     if (b !== B.Air && b !== B.Water && b !== B.Lava && b !== B.HotSpring) return false;
 
@@ -789,6 +832,17 @@ export function createActions(state, settings, systems, callbacks) {
       hud.show(tr('cantPlaceSelf'));
       return false;
     }
+    if (systems.net?.isOnline) {
+      const remotePeers = systems.net.getRemotePlayers(Date.now(), state.world.activeDim);
+      const rBoxes = collectPlayerBoxes(remotePeers, state.world.activeDim);
+      for (const rb of rBoxes) {
+        if (rb[3] > p.x && rb[0] < p.x + 1 && rb[4] > p.y && rb[1] < p.y + 1 && rb[5] > p.z && rb[2] < p.z + 1) {
+          hud.show(tr('mpCantPlaceOnPlayer'));
+          return false;
+        }
+      }
+    }
+    state.localSwingTimer = 0.28;
     if (getDimension(state.world.activeDim).vaporizeWater && (blkId === B.Water || blkId === B.HotSpring)) {
       particles.spawnSteam(p.x + 0.5, p.y + 0.5, p.z + 0.5, 4);
       audio.playSplash();
@@ -898,6 +952,7 @@ export function createActions(state, settings, systems, callbacks) {
     weather.reset(state.world.seed, state.worldTime, 0);
     minimap.reset();
     hud.resetMining();
+    systems.net?.setWorld?.(state.world, state.currentSeedText);
     workerPool.syncReset();
     workerPool.updateTargets();
   }
@@ -978,6 +1033,7 @@ export function createActions(state, settings, systems, callbacks) {
     state.hit = null;
     state.preview = true;
     state.started = true;
+    systems.net?.setWorld?.(state.world, state.currentSeedText);
     workerPool.syncReset();
     workerPool.updateTargets();
   }
@@ -1032,6 +1088,7 @@ export function createActions(state, settings, systems, callbacks) {
     cancelSleep,
     completeSleep,
     onWorldBlockChanged,
+    applyRemoteBlockOp,
     breakBlock,
     placeBlock,
     attackMelee,

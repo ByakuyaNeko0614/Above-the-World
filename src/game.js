@@ -10,7 +10,8 @@ import { computeChunkLight, updateLightAround, unpackSky } from './lighting.js';
 import { WeatherSystem } from './weather.js';
 import { buildAtlases } from './textures.js';
 import { resolvePack, validateCustomPack, exportPackTemplate, loadCustomPack, CUSTOM_PACK_KEY } from './pack.js';
-import { ray, fallDamage, stepPhysiology, blockCollisionBox } from './physics.js';
+import { ray, fallDamage, stepPhysiology, blockCollisionBox, resolvePlayerOverlap } from './physics.js';
+import { World } from './world.js';
 import { generateRandomSeed } from './noise.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { executeCommand } from './commands.js';
@@ -37,6 +38,7 @@ import { createMenu } from './menu.js';
 import { createInput } from './input.js';
 import { createWorkerPool } from './workerPool.js';
 import { createActions } from './actions.js';
+import { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } from './net.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -87,6 +89,14 @@ export function start(factory) {
   let kilnAcc = 0;
   let mergePosBuf = new Float32Array(2048);
   let mergeColBuf = new Float32Array(2048);
+  let shadowCasterBuf = new Float32Array(2048);
+  let localAnimPhase = 0;
+  let localAnimState = 'idle';
+
+  const net = new MultiplayerSession();
+  net.localName = settings.playerName || 'Explorer';
+  net.localSkin = settings.playerSkin;
+  net.setWorld(state.world, state.currentSeedText);
 
   const getCachedBiome = (wx, wz) => {
     const dim = state.world.activeDim || 'overworld';
@@ -147,6 +157,10 @@ export function start(factory) {
     getMobById: (id) => mobSystem.getMobById(id),
     getNpcSystem: () => npcSystem,
     getSettlements: () => cachedSettlements,
+    isMultiplayerOnline: () => net.isOnline,
+    sendChat: (txt) => net.sendChat(txt),
+    shareWaypoint: (wp) => net.shareWaypoint(wp),
+    getPeerNames: () => [...net.peers.values()].map(p => p.name),
     travelToDimension(dimId, tx = null, tz = null) {
       return actions.travelToDimension(dimId, tx, tz);
     },
@@ -166,6 +180,8 @@ export function start(factory) {
         mobSystem,
         npcSystem,
         bossManager,
+        net,
+        onWorldSync: () => net.broadcastWorldSync(),
         setGameMode: actions.setGameMode,
         travelToDimension: actions.travelToDimension,
         triggerDeath: actions.triggerDeath,
@@ -204,6 +220,7 @@ export function start(factory) {
     resonance,
     hud,
     workerPool,
+    net,
   }, {
     canvas,
     autosave: (n) => menu?.autosave(n) ?? false,
@@ -285,6 +302,110 @@ export function start(factory) {
     importCustomPack,
     exportCustomPackJson,
     resetCustomPack,
+    getNet: () => net,
+    onProfileChange: (name, skin) => net.updateLocalProfile(name, skin),
+  });
+
+  net.setHandlers({
+    getLocalState: () => {
+      const hSlot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+      const heldId = state.mode === 'survival' ? (hSlot ? hSlot.id : 0) : state.hotbar[state.selected - 1];
+      return {
+        dim: state.world.activeDim,
+        mode: state.mode,
+        crouching: state.player.crouching,
+        flying: state.player.flying,
+        gliding: glider.gliding,
+        x: state.player.pos.x,
+        y: state.player.pos.y,
+        z: state.player.pos.z,
+        yaw: state.player.yaw,
+        pitch: state.player.pitch,
+        vx: state.player.vx,
+        vy: state.player.vy,
+        vz: state.player.vz,
+        heldId,
+        anim: localAnimState,
+        animPhase: localAnimPhase,
+        swing: Math.max(0, Math.min(1, (state.localSwingTimer || 0) / 0.28)),
+        worldTime: state.worldTime,
+        dayCount: state.dayCount || 0,
+        weather: settings.weatherMode,
+        worldDifficulty: state.worldDifficulty,
+        spawn: state.spawn,
+      };
+    },
+    getTargets: () => state.targets,
+    onWelcome: (msg) => {
+      for (const k of state.world.chunks.keys()) renderer.remove(k);
+      state.world = new World(msg.seed >>> 0);
+      state.world.setDimension(msg.activeDim || 'overworld');
+      state.currentWorldId = null;
+      state.currentWorldName = msg.roomName || 'Multiplayer';
+      state.currentSeedText = msg.seedText || String(msg.seed >>> 0);
+      state.worldTime = Number.isFinite(msg.worldTime) ? msg.worldTime : 0.14;
+      state.dayCount = Math.max(0, Math.floor(msg.dayCount || 0));
+      state.worldDifficulty = msg.worldDifficulty || 'normal';
+      settings.weatherMode = msg.weather || 'auto';
+      const sp = msg.spawn || { x: 0.5, y: 72, z: 0.5, dim: msg.activeDim || 'overworld' };
+      state.spawn = { x: sp.x, y: sp.y, z: sp.z, dim: sp.dim || state.world.activeDim };
+      state.player.pos = { x: sp.x, y: sp.y, z: sp.z };
+      state.player.vy = 0;
+      state.player.fallStartY = null;
+      state.targetKey = '';
+      state.ready = false;
+      state.started = true;
+      net.setWorld(state.world, state.currentSeedText);
+      workerPool.syncReset();
+      workerPool.updateTargets();
+      net.syncVisibleChunks(state.world.activeDim, state.targets);
+      minimap.reset();
+      hud.syncModeUI();
+      hud.renderHotbar();
+      if ($('mpDialog')?.open) $('mpDialog').close();
+      input?.enterPlay(false);
+    },
+    onRemoteBlockOp: (op) => actions.applyRemoteBlockOp(op),
+    onChunksDeltaApplied: (deltas) => {
+      state.ready = false;
+      for (const d of deltas) {
+        for (const [idx, b] of (d.edits || [])) {
+          const lx = idx % 16;
+          const lz = Math.floor(idx / 16) % 16;
+          const ly = Math.floor(idx / 256);
+          const wx = d.cx * 16 + lx;
+          const wz = d.cz * 16 + lz;
+          workerPool.broadcast({ type: 'edit', dim: d.dim, x: wx, y: ly, z: wz, b });
+          if (d.dim === state.world.activeDim) updateLightAround(state.world, wx, ly, wz);
+        }
+        for (const [idx, v] of (d.meta || [])) {
+          const lx = idx % 16;
+          const lz = Math.floor(idx / 16) % 16;
+          const ly = Math.floor(idx / 256);
+          workerPool.broadcast({ type: 'meta', dim: d.dim, x: d.cx * 16 + lx, y: ly, z: d.cz * 16 + lz, v });
+        }
+      }
+      minimap.reset();
+    },
+    onBlockRejected: (reason) => hud.show(tr('mpBlockRejected', { reason })),
+    onWorldSync: (msg) => {
+      if (net.role !== 'client') return;
+      if (Number.isFinite(msg.worldTime)) state.worldTime = msg.worldTime;
+      if (Number.isFinite(msg.dayCount)) state.dayCount = msg.dayCount;
+      if (msg.worldDifficulty) state.worldDifficulty = msg.worldDifficulty;
+      if (msg.weather) settings.weatherMode = msg.weather;
+    },
+    onChatMessage: (pkt) => hud.appendChatMessage(pkt),
+    onWaypointShared: (pkt) => hud.appendChatMessage(pkt),
+    onKicked: (reason) => {
+      hud.show(reason);
+      menu?.syncMpUI?.();
+      hud.updateMpBadge({ online: false });
+    },
+    onPeersChanged: () => {
+      menu?.syncMpUI?.();
+      hud.updateMpBadge({ online: net.isOnline, role: net.role, peers: net.peerCount, ping: net.pingMs });
+    },
   });
 
   input = createInput(canvas, state, settings, {
@@ -336,9 +457,17 @@ export function start(factory) {
   menu.applyLanguage();
   document.body.classList.toggle('reduced-motion', !!settings.reducedMotion);
   actions.resetWorld(seed.value);
+  net.setWorld(state.world, state.currentSeedText);
   storage.hydrateFromIdb(() => menu.renderWorlds());
 
-  const debugMode = new URLSearchParams(location.search).has('debug');
+  const urlParams = new URLSearchParams(location.search);
+  const inviteRoom = urlParams.get('room');
+  if (inviteRoom && $('mpJoinCode')) {
+    $('mpJoinCode').value = inviteRoom.trim().toUpperCase().slice(0, 10);
+    hud.show(tr('mpRoomInviteNotice', { code: $('mpJoinCode').value }));
+  }
+
+  const debugMode = urlParams.has('debug');
   if (debugMode) debugpanel.hidden = false;
 
   const diag = () => ({
@@ -385,6 +514,10 @@ export function start(factory) {
     day: weather.dayCount,
     waypoints: state.waypoints.length,
     hit: state.hit ? { ...state.hit } : null,
+    mpRole: net.role,
+    mpPeers: net.peerCount,
+    mpPing: net.pingMs,
+    playerSkinPreset: settings.playerSkin?.preset || 'seiran_explorer',
   });
 
   Object.defineProperty(window, 'atwDiagnostics', { value: diag, configurable: false });
@@ -442,9 +575,13 @@ export function start(factory) {
     const raw = (now - state.last) / 1000;
     state.last = now;
     const dt = Math.min(.05, Math.max(0, raw));
+    const nowMs = Date.now();
+    const remotePlayersPre = net.isOnline ? net.getRemotePlayers(nowMs) : [];
+    const remoteCollisionBoxes = net.isOnline ? getRemotePlayerCollisionBoxes(remotePlayersPre, state.world.activeDim) : null;
     if (state.playing && !state.dead) {
       state.worldTime = (state.worldTime + dt / 1200) % 1;
       state.attackCooldown = Math.max(0, (state.attackCooldown || 0) - dt);
+      state.localSwingTimer = Math.max(0, (state.localSwingTimer || 0) - dt);
       hud.updateAttackCharge?.();
       const nowSec = now / 1000;
       const mobDimKey = `${state.world.seed}:${state.world.activeDim}`;
@@ -524,7 +661,11 @@ export function start(factory) {
               gravityScale: effGravScale,
               noclip: state.mode === 'spectator',
               flySpeedMult: state.mode === 'spectator' ? (state.spectatorSpeed || 1) : 1,
+              solidBoxes: remoteCollisionBoxes,
             });
+            if (net.isOnline) {
+              resolvePlayerOverlap(state.world, state.player, remotePlayersPre, state.world.activeDim, 1 / 120, state.mode === 'spectator');
+            }
           }
           if (state.mode === 'survival' && !state.dead) {
             const dmg = fallDamage(state.player.lastFallDist, featherLvl);
@@ -817,6 +958,9 @@ export function start(factory) {
         state.stepDist = 0;
       }
       workerPool.updateTargets();
+      if (net.role === 'client') {
+        net.syncVisibleChunks(state.world.activeDim, state.targets);
+      }
       state.hit = state.mode === 'spectator' ? null : ray(state.world, state.player.eye(), state.player.direction());
 
       if (state.mode === 'survival' && !state.dead) {
@@ -952,7 +1096,27 @@ export function start(factory) {
     const bGeom = bossManager.buildGeometry(state.world.activeDim);
     const gGeom = glider.buildGeometry(state.player.pos);
     const rGeom = resonance.buildGeometry(now / 1000);
-    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom].filter(g => g && g.positions.length > 0);
+
+    const hMoveSpeed = Math.hypot(state.player.pos.x - (state._prevPx ?? state.player.pos.x), state.player.pos.z - (state._prevPz ?? state.player.pos.z)) / Math.max(0.001, dt);
+    state._prevPx = state.player.pos.x;
+    state._prevPz = state.player.pos.z;
+    if ((state.localSwingTimer || 0) > 0.01) localAnimState = 'attack';
+    else if (glider.gliding) localAnimState = 'glide';
+    else if (underwater) localAnimState = 'swim';
+    else if (!state.player.grounded && !state.player.flying) localAnimState = 'jump';
+    else if (state.player.crouching) localAnimState = 'crouch';
+    else if (hMoveSpeed > 5.5) localAnimState = 'run';
+    else if (hMoveSpeed > 0.35) localAnimState = 'walk';
+    else localAnimState = 'idle';
+    localAnimPhase += dt * (localAnimState === 'run' ? 9 : localAnimState === 'walk' ? 6 : 2.2);
+
+    if (net.isOnline) {
+      net.step(dt, nowMs, { mobs: mobSystem.mobs, boss: activeBoss });
+    }
+    const remotePlayers = net.isOnline ? net.getRemotePlayers(nowMs) : [];
+    const remoteGeom = remotePlayers.length > 0 ? buildRemotePlayersGeometry(remotePlayers, state.world.activeDim, now / 1000) : null;
+
+    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);
@@ -971,6 +1135,37 @@ export function start(factory) {
     }
     if (texturedDrops && texturedDrops.indices && texturedDrops.indices.length > 0) {
       extraGeom = { positions: extraGeom.positions, colors: extraGeom.colors, texturedDrops };
+    }
+    const localHeldSlot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+    const localHeldId = state.mode === 'survival' ? (localHeldSlot ? localHeldSlot.id : 0) : state.hotbar[state.selected - 1];
+    const localShadowPos = buildLocalPlayerShadowGeometry(
+      state.player,
+      settings.playerSkin,
+      localAnimState,
+      localAnimPhase,
+      now / 1000,
+      state.mode,
+      localHeldId,
+    );
+    const remotePosLen = remoteGeom?.positions?.length || 0;
+    const scTotal = localShadowPos.length + remotePosLen;
+    let shadowCasters = null;
+    if (scTotal >= 9) {
+      if (scTotal > shadowCasterBuf.length) {
+        shadowCasterBuf = new Float32Array(Math.max(scTotal, shadowCasterBuf.length * 2));
+      }
+      if (localShadowPos.length > 0) shadowCasterBuf.set(localShadowPos, 0);
+      if (remotePosLen > 0) shadowCasterBuf.set(remoteGeom.positions, localShadowPos.length);
+      shadowCasters = shadowCasterBuf.subarray(0, scTotal);
+    }
+    const shadowDecals = buildPlayerShadowDecals(state.world, state.player, remotePlayers, state.world.activeDim, state.mode);
+    const shadowCastersKey = `${Math.round(state.player.pos.x * 8)},${Math.round(state.player.pos.y * 8)},${Math.round(state.player.pos.z * 8)}:${localAnimState}:${remotePlayers.map(p => `${p.id}@${Math.round(p.x * 6)},${Math.round(p.y * 6)},${Math.round(p.z * 6)}`).join('|')}`;
+    if (shadowCasters || shadowDecals.positions.length > 0) {
+      extraGeom = {
+        ...extraGeom,
+        shadowCasters,
+        shadowDecals,
+      };
     }
     const dimInfo = getDimension(state.world.activeDim);
     const { passiveAcc: framePassive } = computeArmorStats(state.equipment);
@@ -1021,9 +1216,15 @@ export function start(factory) {
       highlightBox,
       heldLight,
       companionLight,
+      shadowCastersKey,
       mineProgress: state.mode === 'survival' && state.mouseHeld ? state.mineProgress : 0,
     };
     state.metrics = renderer.draw(eye, dir, state.hit, settings.radius, settings.fov, state.worldTime, now / 1000, settings.fog, underwater, extraGeom, env);
+    if (net.isOnline && state.playing) {
+      hud.updateNameplates(projectNameplates(remotePlayers, state.world.activeDim, renderer.getViewProj(), innerWidth, innerHeight, eye));
+    } else {
+      hud.updateNameplates([]);
+    }
     if (state.wantScreenshot) {
       state.wantScreenshot = false;
       canvas.toBlob((blob) => {
@@ -1043,14 +1244,18 @@ export function start(factory) {
       state.frameMs = (now - state.lastStat) / state.frames;
       state.frames = 0;
       state.lastStat = now;
-      hud.updateStats(renderer.name, workerPool.count);
+      hud.updateStats(renderer.name, workerPool.count, { online: net.isOnline, role: net.role, peers: net.peerCount, ping: net.pingMs });
+      hud.updateMpBadge({ online: net.isOnline, role: net.role, peers: net.peerCount, ping: net.pingMs });
       if (debugMode) debugpanel.textContent = JSON.stringify(diag());
     }
     if (state.playing) {
       hud.updateCompassAndTarget();
       hud.updateQuestTracker?.(cachedSettlements);
       if (!$('mapWrap').hidden && !$('hud').classList.contains('hud-min')) {
-        const overlayMarkers = state.quests?.getMinimapMarkers?.(cachedSettlements, npcSystem) || [];
+        const overlayMarkers = [
+          ...(state.quests?.getMinimapMarkers?.(cachedSettlements, npcSystem) || []),
+          ...getRemotePlayerMinimapMarkers(remotePlayers, state.world.activeDim),
+        ];
         minimap.render(state.world, state.player, state.waypoints, false, {
           markers: overlayMarkers,
           companion: npcSystem.companion,

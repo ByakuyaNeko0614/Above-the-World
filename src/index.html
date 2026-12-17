@@ -9,7 +9,7 @@
 </head>
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div><div id="portalFlash" hidden></div>
-<div id="hud" hidden><div class="top"><div class="brand"><svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke-opacity="0.45"/><path d="M4 20l6.5-9 3.5 5 3.5-7 6.5 11"/><path d="M14 2v4M2 14h3M23 14h3" stroke-opacity="0.7"/></svg><span>ABOVE THE WORLD<small id="hudMode">穹頂之上 · 自由創造</small></span></div><button id="pause" class="glass icon-btn" aria-label="暫停遊戲"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span class="btn-label" data-i18n="pauseBtn">暫停</span></button></div><div id="bossBar" class="boss-bar glass" hidden><div class="boss-head"><span id="bossName"></span><span id="bossPhase" class="boss-phase"></span></div><div class="boss-track"><div id="bossHpFill" class="boss-fill"></div></div><div id="bossStatus" class="boss-status" hidden></div></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 隱藏 · B 地標</div></div><aside id="questTracker" class="glass quest-tracker" hidden><div class="qt-head"><span data-i18n="questTrackerTitle">委託追蹤 (J)</span><button type="button" id="qtToggle" class="mini qt-toggle" aria-label="折疊任務追蹤">▾</button></div><div id="qtBody" class="qt-body"></div></aside><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="attackCharge" hidden><div id="attackChargeFill"></div></div><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 C 蹲伏　 R 閃避　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 B 地標　 左鍵攻擊/挖掘 · 右鍵互動/格擋</div></div></div>
+<div id="hud" hidden><div id="nameplates" aria-hidden="true"></div><div class="top"><div class="brand"><svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke-opacity="0.45"/><path d="M4 20l6.5-9 3.5 5 3.5-7 6.5 11"/><path d="M14 2v4M2 14h3M23 14h3" stroke-opacity="0.7"/></svg><span>ABOVE THE WORLD<small id="hudMode">穹頂之上 · 自由創造</small></span><span id="mpHudBadge" class="tag mp-badge" hidden></span></div><button id="pause" class="glass icon-btn" aria-label="暫停遊戲"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span class="btn-label" data-i18n="pauseBtn">暫停</span></button></div><div id="bossBar" class="boss-bar glass" hidden><div class="boss-head"><span id="bossName"></span><span id="bossPhase" class="boss-phase"></span></div><div class="boss-track"><div id="bossHpFill" class="boss-fill"></div></div><div id="bossStatus" class="boss-status" hidden></div></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 隱藏 · B 地標</div></div><div id="chatFeed" class="chat-feed" aria-live="polite"></div><aside id="questTracker" class="glass quest-tracker" hidden><div class="qt-head"><span data-i18n="questTrackerTitle">委託追蹤 (J)</span><button type="button" id="qtToggle" class="mini qt-toggle" aria-label="折疊任務追蹤">▾</button></div><div id="qtBody" class="qt-body"></div></aside><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="attackCharge" hidden><div id="attackChargeFill"></div></div><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 C 蹲伏　 R 閃避　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 B 地標　 左鍵攻擊/挖掘 · 右鍵互動/格擋</div></div></div>
 <main id="menu" class="overlay">
   <div class="menu-shell">
     <div class="menu-col-main">
@@ -64,12 +64,13 @@
         <button id="play" class="primary"><span class="btn-label">開始探索</span><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
         <div class="actions">
           <button id="newworld" hidden data-i18n="newWorldBtn">新世界</button>
+          <button id="multiplayerBtn" class="icon-btn"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span data-i18n="mpBtn">多人聯機</span></button>
           <button id="settings" class="icon-btn"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span data-i18n="settingsBtn">設定</span></button>
           <button id="help" class="icon-btn"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span data-i18n="helpBtn">操作指南</span></button>
         </div>
         <div id="error" role="alert"></div>
       </section>
-      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v2.2</span></footer>
+      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.0</span></footer>
     </div>
     <section id="worldsWrap" class="panel worlds-panel">
       <div class="panel-title">
@@ -120,9 +121,92 @@
 <dialog id="questDialog" class="quest-dialog"><div class="inv-head"><h2 data-i18n="questLogTitle">聚落委託任務誌</h2><button id="questClose" class="mini" data-i18n="questCloseBtn">完成 (J)</button></div><div id="questBody"></div></dialog>
 <dialog id="npcDialog" class="npc-dialog"><div class="inv-head"><h2 id="npcTitle">NPC</h2><button id="npcClose" class="mini" data-i18n="npcCloseBtn">關閉 (Esc)</button></div><div id="npcBody"></div></dialog>
 <dialog id="companionDialog" class="companion-dialog"><div class="inv-head"><h2 data-i18n="companionTitle">冒險同伴面板</h2><button id="companionClose" class="mini" data-i18n="companionCloseBtn">關閉 (Esc)</button></div><div id="companionBody"></div></dialog>
+<dialog id="mpDialog" class="mp-dialog">
+  <div class="inv-head"><h2 data-i18n="mpTitle">多人連線大廳與角色造型</h2><button type="button" id="mpClose" class="mini" data-i18n="mpCloseBtn">關閉</button></div>
+  <div class="mp-layout">
+    <section class="mp-skin-panel">
+      <div class="panel-title"><span data-i18n="mpSkinTitle">獨立角色造型</span><button type="button" id="mpSkinRandom" class="mini" data-i18n="mpSkinRandom">隨機</button></div>
+      <div class="mp-preview-row">
+        <canvas id="mpSkinCanvas" width="112" height="140" aria-label="角色造型預覽"></canvas>
+        <div class="mp-nick-col">
+          <label for="mpNick" data-i18n="mpNickLabel">玩家暱稱</label>
+          <input id="mpNick" class="field" maxlength="20" autocomplete="off">
+          <label for="mpHairStyle" data-i18n="mpHairStyle">髮型／頭飾</label>
+          <select id="mpHairStyle"></select>
+          <label for="mpCloakStyle" data-i18n="mpCloakStyle">披風／背飾</label>
+          <select id="mpCloakStyle"></select>
+        </div>
+      </div>
+      <div id="mpSkinPresets" class="mp-presets"></div>
+      <div class="mp-colors-grid">
+        <label><span data-i18n="mpColSkin">膚色</span><input type="color" id="mpColSkin"></label>
+        <label><span data-i18n="mpColHair">髮色</span><input type="color" id="mpColHair"></label>
+        <label><span data-i18n="mpColEye">瞳色</span><input type="color" id="mpColEye"></label>
+        <label><span data-i18n="mpColShirt">衣色</span><input type="color" id="mpColShirt"></label>
+        <label><span data-i18n="mpColAccent">飾色</span><input type="color" id="mpColAccent"></label>
+        <label><span data-i18n="mpColPants">褲色</span><input type="color" id="mpColPants"></label>
+        <label><span data-i18n="mpColBoots">靴色</span><input type="color" id="mpColBoots"></label>
+        <label><span data-i18n="mpColCloak">披風</span><input type="color" id="mpColCloak"></label>
+      </div>
+    </section>
+    <section class="mp-room-panel">
+      <div class="craft-tabs mp-tabs">
+        <button type="button" id="mpTabHost" class="tab-btn active" data-i18n="mpTabHost">建立房間</button>
+        <button type="button" id="mpTabJoin" class="tab-btn" data-i18n="mpTabJoin">加入房間</button>
+        <button type="button" id="mpTabNet" class="tab-btn" data-i18n="mpTabNet">網路信令</button>
+      </div>
+      <div id="mpStatusBanner" class="mp-status" role="status"></div>
+      <div id="mpPaneHost" class="mp-pane">
+        <div class="mp-form-row">
+          <div><label for="mpRoomName" data-i18n="mpRoomName">房間名稱</label><input id="mpRoomName" class="field" maxlength="32" value="Above the World"></div>
+          <div><label for="mpMaxPlayers" data-i18n="mpMaxPlayers">人數上限</label><select id="mpMaxPlayers"><option value="2">2</option><option value="4">4</option><option value="6">6</option><option value="8" selected>8</option></select></div>
+        </div>
+        <label for="mpDefaultPerm" data-i18n="mpDefaultPerm">預設訪客權限</label>
+        <select id="mpDefaultPerm"><option value="builder" data-i18n="mpPermBuilder">可共建（建築與挖掘）</option><option value="visitor" data-i18n="mpPermVisitor">僅參觀（防破壞）</option></select>
+        <div class="mp-btn-row">
+          <button type="button" id="mpHostTrackA" class="primary mini-prim" data-i18n="mpHostTrackA">Track A · 產生零伺服器邀請碼</button>
+          <button type="button" id="mpHostTrackB" class="mini" data-i18n="mpHostTrackB">Track B · 建立 6 碼房間連結</button>
+        </div>
+        <div id="mpTrackBShare" class="mp-code-box" hidden>
+          <div class="mp-code-line"><strong id="mpRoomCodeOut">------</strong><button type="button" id="mpCopyLinkBtn" class="mini" data-i18n="mpCopyLink">複製連結</button></div>
+        </div>
+        <div id="mpHostInviteBox" class="mp-invite-box" hidden>
+          <label for="mpHostOfferOut" data-i18n="mpOfferOutLabel">1. 傳給好友的邀請碼（Offer）</label>
+          <div class="seedrow"><input id="mpHostOfferOut" readonly><button type="button" id="mpCopyOfferBtn" class="mini" data-i18n="mpCopyBtn">複製</button></div>
+          <label for="mpHostAnswerIn" data-i18n="mpAnswerInLabel">2. 貼上好友回傳的回應碼（Answer）</label>
+          <div class="seedrow"><input id="mpHostAnswerIn" autocomplete="off"><button type="button" id="mpAcceptAnswerBtn" class="mini" data-i18n="mpConnectBtn">完成連線</button></div>
+        </div>
+        <div class="inv-sep" data-i18n="mpPeerListTitle">連線玩家與治理</div>
+        <div id="mpPeerList" class="mp-peer-list"></div>
+        <button type="button" id="mpCloseRoomBtn" class="mini mp-danger" hidden data-i18n="mpCloseRoom">關閉房間</button>
+      </div>
+      <div id="mpPaneJoin" class="mp-pane" hidden>
+        <label for="mpJoinCode" data-i18n="mpJoinRoomLabel">Track B · 輸入 6 碼房間號</label>
+        <div class="seedrow"><input id="mpJoinCode" maxlength="10" autocomplete="off" placeholder="ABC123"><button type="button" id="mpJoinTrackB" class="mini" data-i18n="mpJoinRoomBtn">連線進房</button></div>
+        <label for="mpJoinOfferIn" data-i18n="mpJoinOfferLabel">Track A · 貼上房主邀請碼（Offer）</label>
+        <div class="seedrow"><input id="mpJoinOfferIn" autocomplete="off" placeholder="ATW1:..."><button type="button" id="mpJoinTrackA" class="mini" data-i18n="mpGenAnswerBtn">產生回應碼</button></div>
+        <div id="mpJoinAnswerBox" class="mp-invite-box" hidden>
+          <label for="mpJoinAnswerOut" data-i18n="mpJoinAnswerLabel">將此回應碼（Answer）傳回給房主</label>
+          <div class="seedrow"><input id="mpJoinAnswerOut" readonly><button type="button" id="mpCopyAnswerBtn" class="mini" data-i18n="mpCopyBtn">複製</button></div>
+        </div>
+        <div class="mp-btn-row">
+          <button type="button" id="mpSaveCopyBtn" class="mini" hidden data-i18n="mpSaveCopy">下載離線世界副本</button>
+          <button type="button" id="mpDisconnectBtn" class="mini mp-danger" hidden data-i18n="mpDisconnect">中斷連線</button>
+        </div>
+      </div>
+      <div id="mpPaneNet" class="mp-pane" hidden>
+        <label for="mpSignalingUrl" data-i18n="mpSigUrlLabel">Track B 信令伺服器網址（選填，Cloudflare Worker）</label>
+        <input id="mpSignalingUrl" class="field" placeholder="https://your-worker.workers.dev" autocomplete="off">
+        <label for="mpIceServers" data-i18n="mpIceLabel">自訂 STUN / TURN（選填，每行或逗號分隔）</label>
+        <textarea id="mpIceServers" class="field mp-textarea" rows="3" placeholder="stun:stun.l.google.com:19302"></textarea>
+        <p class="mp-net-note" data-i18n="mpNetNote">預設支援 Track A 零伺服器 P2P 邀請碼，完全不需任何後端即可在 GitHub Pages 或離線 HTML 直接連線。</p>
+      </div>
+    </section>
+  </div>
+</dialog>
 <div id="deathOverlay" class="overlay death" hidden><div class="death-box"><h2 data-i18n="deathTitle">你倒下了</h2><p id="deathReason">生命值歸零，物品欄已保留。</p><button id="respawn" class="primary"><span data-i18n="respawnBtn">在出生點重生</span><svg class="ui-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></div></div>
 <div id="sleepOverlay" class="overlay sleep" hidden><div class="sleep-box"><p data-i18n="sleepingText">正在休息至黎明…</p></div></div>
-<div id="cmdOverlay" class="cmd-overlay" hidden><div id="cmdLog" class="cmd-log"></div><div id="cmdSuggest" class="cmd-suggest" hidden></div><div class="cmd-row"><input id="cmdInput" class="field cmd-input" maxlength="200" autocomplete="off" spellcheck="false" placeholder="/help"><div class="cmd-hint" data-i18n="cmdHint">Enter 執行 · Tab 補全 · ↑↓ 歷史 · Esc 關閉</div></div></div>
+<div id="cmdOverlay" class="cmd-overlay" hidden><div id="cmdLog" class="cmd-log"></div><div id="cmdSuggest" class="cmd-suggest" hidden></div><div class="cmd-row"><div class="cmd-input-row"><input id="cmdInput" class="field cmd-input" maxlength="200" autocomplete="off" spellcheck="false" placeholder="/help"><button type="button" id="cmdShareWp" class="mini" hidden data-i18n="mpSharePosBtn">分享座標</button></div><div class="cmd-hint" data-i18n="cmdHint">Enter 執行 · Tab 補全 · ↑↓ 歷史 · Esc 關閉</div></div></div>
 <pre id="debugpanel" hidden></pre>
 <script type="module" src="main.js"></script>
 </body>

@@ -27,6 +27,7 @@ A lightweight, zero-dependency procedural voxel sandbox exploration game for the
 - **HUD 維度／生態標示、小地圖與地標導航**：羅盤與效能面板即時顯示雙語生態域、`WebGL 2 · 運行中（單機）` 狀態或當前維度；右上角 128×128 即時俯視小地圖（`M` 隱藏／顯示；熾核地淵自動切面掃描內部熔洞）支援高程、坡度、24 格水深著色與聚落／任務／同伴標記；按 `B` 管理最多 32 個依維度標註的自訂顏色地標（自由創造可跨界傳送），隨 v2 存檔保留。
 - **三模式與指令面板／生理生存**：支援自由創造（飛行 `F`/`Space`/`C`、6 分類搜尋物品目錄＋27 格創造整理空間）、生存探索（生命、飽食度、夾限 `0..100` 體溫計、護甲耐久損耗、氧氣、工具階級、3D 破壞裂紋、夜晚睡眠跳過與強化詞條）與旁觀模式（無碰撞 3D 飛行與滾輪調速）；按 `/` 或 `T` 開啟遊戲內指令面板。
 - **存檔、音效與適應配樂**：localStorage＋IndexedDB 鏡像備援與 `v1→v2` / `bth.*→atw.*` 自動遷移、`.atw.json`（相容 `.horizon.json`）世界匯出入、WebAudio 即時合成音效與五聲音階適應配樂（含洞窟延遲混響）、觸控介面（`?touch=1`）與 1–4 執行緒 Web Worker 視錐優先串流。
+- **WebRTC P2P 多人連線、獨立皮膚、碰撞與影子（Phase 21 / v3.0.0）**：`skins.js`＋`protocol.js`＋`net.js` 提供 GitHub Pages 雙軌免後端連線（**Track A 零伺服器邀請碼**＋可選 **Track B 6 碼邊緣信令**）、8 套預設＋自訂立體髮型／披風色票的 **獨立玩家皮膚**、玩家對玩家 **實體碰撞** 與防壓方塊檢核、**3D 太陽陰影投射＋全畫質接地接觸陰影**、100ms 插值、Chunk Delta 差異同步（節省 >98% 頻寬）、跨維度並行探索、團隊聊天與共享路標、頭頂名牌、小地圖隊友箭頭與房主治理指令（`/kick`、`/perm`、`/mute`）。
 
 ### English Summary
 
@@ -37,6 +38,7 @@ A lightweight, zero-dependency procedural voxel sandbox exploration game for the
 - **Skeletal Animals, Hostile Combat & 7 Multi-Phase Bosses**: `models.js` + `ai.js` 3D A* pathfinding driving **12 detailed animals** (with eyes/facial features, meat drops, breeding, taming, 18-slot Camel pack, Skywing glide mount, MagmaStrider lava mount, 48m Beast Whistle recall), **11 paced voxel-light & dimension hostiles** (underwater anti-lock separation & seabed spawn protection), arc sweep + attack cooldown meter (`#attackCharge`) + jump crits + `KeyR` dodge roll + `HorizonShield` 70% block/reflect, Peaceful/Normal/Hardcore modes, and **7 multi-phase Bosses** with Boss Altar triggers, red telegraphs, `#bossBar`, and `boss_epic` music.
 - **Cultural Settlements, NPCs, Quests & Companions (Phase 20 / v2.2.0)**: `structures.js` + `npc.js` + `quests.js` add **5 cultural settlements** with anti-floating foundations, night-auto-lit lanterns, and core protection; **7 NPC roles** (Builder, Blacksmith, Cartographer, Herbalist, Migrating Astrologer, Star Sentinel, and recruitable **Companion**) with daytime patrol and night/storm/threat door-closing shelter AI; bilingual dialogue trees (`V` to interact), Star Coin economy & reputation unlocks, 3-slot tracked Quest Log (`J`) with minimap `!`/`?` markers, and 4-stance Companion with dynamic lantern light and equippable gear.
 - **Audio, Navigation & Zero-Dependency Build**: Procedural WebAudio SFX + adaptive pentatonic music with cave reverb, bilingual `zh-Hant`/`en` HUD (`WebGL 2 · Active (Local)` status), `128×128` dimension-aware minimap (`M`, cavern slice in Pyroclasm), dimension-tagged waypoints (`B`), Creative (6-tab searchable catalog + 27-slot storage) / Survival (armor durability wear + clamped `[0..100]` body temperature) / Spectator modes, `/` & `T` command panel, v2 IndexedDB-backed saves (`bth.* → atw.*` migration), touch UI, and a 1–4 worker pool bundled into a single offline `index.html`.
+- **WebRTC P2P Multiplayer, Skins, Collision & Shadows (Phase 21 / v3.0.0)**: `skins.js` + `protocol.js` + `net.js` add zero-server Track A invite codes (`ATW1:`) and optional Track B 6-char signaling (`server/signaling-worker.js`, not bundled), 8 preset + fully customizable **independent player skins** (hairstyles, cloaks, colors), solid **player-to-player collision** & anti-overlap placement, **3D sun shadow casting + all-tier contact ground shadows**, 44-byte binary movement sync with 100 ms interpolation, >98% bandwidth-saving Chunk Delta sync, cross-dimension multiplayer isolation, in-game chat & shared waypoints, nameplates, teammate minimap arrows, and host governance (`/kick`, `/perm`, `/mute`, `/tp <player>`).
 
 ---
 
@@ -105,7 +107,9 @@ src/                           原始碼（ES modules）
   wildlife.js                  天空鳥群、海洋魚群與破壞／濺水粒子系統
   i18n.js / touch.js           雙語字典（zh-Hant / en）與觸控虛擬搖桿
   settings.js / worker.js / workerPool.js 設定夾限、Web Worker 與視錐串流池
+  skins.js / protocol.js / net.js 獨立玩家皮膚、二進位同步協議與雙軌 WebRTC P2P 連線
   actions.js / state.js / game.js / main.js 玩家動作、狀態、主迴圈協調與入口
+server/signaling-worker.js     選配 Track B 免費邊緣信令轉發器（不打包進 index.html）
 tools/                         零依賴打包器（build.mjs）與開發伺服器（serve.mjs）
 tests/                         node:test 單元與回歸測試
 docs/                          預覽截圖（preview.png）

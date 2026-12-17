@@ -1,4 +1,6 @@
 // 玩家設定與本機儲存（含範圍夾限與無 localStorage 時的記憶體降級）。
+import { DEFAULT_PLAYER_SKIN, normalizePlayerSkin } from './skins.js';
+
 export const SETTINGS_KEY = 'atw.settings.v1';
 export const LEGACY_SETTINGS_KEY = 'bth.settings.v1';
 
@@ -23,6 +25,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   volume: 0.7,
   language: 'zh-Hant',
   reducedMotion: false,
+  playerName: '',
+  playerSkin: DEFAULT_PLAYER_SKIN,
+  signalingUrl: '',
+  iceServers: '',
 });
 
 const clamp = (v, lo, hi, fallback) => {
@@ -67,6 +73,12 @@ export function clampSettings(raw) {
     volume: Math.round(clamp(s.volume, 0, 1, DEFAULT_SETTINGS.volume) * 100) / 100,
     language: s.language === 'en' ? 'en' : 'zh-Hant',
     reducedMotion: typeof s.reducedMotion === 'boolean' ? s.reducedMotion : DEFAULT_SETTINGS.reducedMotion,
+    playerName: typeof s.playerName === 'string' ? s.playerName.trim().slice(0, 20) : DEFAULT_SETTINGS.playerName,
+    playerSkin: normalizePlayerSkin(s.playerSkin),
+    signalingUrl: typeof s.signalingUrl === 'string' && /^https?:\/\//i.test(s.signalingUrl.trim())
+      ? s.signalingUrl.trim().replace(/\/+$/, '').slice(0, 200)
+      : DEFAULT_SETTINGS.signalingUrl,
+    iceServers: typeof s.iceServers === 'string' ? s.iceServers.trim().slice(0, 400) : DEFAULT_SETTINGS.iceServers,
   };
 }
 

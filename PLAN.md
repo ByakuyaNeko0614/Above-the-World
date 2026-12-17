@@ -436,11 +436,11 @@ server/
 
 ### Phase 21 — GitHub Pages 多人連線架構（WebRTC P2P Multiplayer，v3.0）
 > **目標**：讓部署在純靜態的 GitHub Pages（`https://byakuyaneko0614.github.io/Above-the-World/`）也能直接開房與朋友即時連線同樂，同時不破壞任何離線單機可用性！
-- [ ] 21.1 `protocol.js` 精簡／二進位同步協議（純邏輯，零瀏覽器依賴，Node 可測）：
+- [x] 21.1 `protocol.js` 精簡／二進位同步協議（純邏輯，零瀏覽器依賴，Node 可測）：
   - 定義緊湊訊息包：`HELLO` / `WELCOME(seed, activeDim, worldTime, weather, hostSettings)` / `CHUNK_DELTAS(dim, cx, cz, deltas)` / `BLOCK_OP(dim, x, y, z, b, meta)` / `PLAYER_STATE(id, dim, x, y, z, yaw, pitch, anim, heldItem)` / `ENTITY_SYNC` / `BOSS_SYNC` / `CHAT` / `WAYPOINT_SHARE` / `PERMISSION` / `KICK`。
   - **關鍵頻寬最佳化（Chunk Delta 同步）**：絕不在網路傳送整塊 `48–96 KiB` 原始陣列；Client 拿到同一組 `world.seed` 后直接用自己的 Web Worker 在本機程序化算出地形，Host 只需傳送該區塊的 `edits` 與 `metaEdits` 差異列表（通常僅數十位元組，節省 **>98%** 頻寬！）。
   - **房主權威模型（Host-Authoritative）**：房主本地模擬世界為主真理，檢核客端方塊距離（`<= 7` 格）、防非法 ID 與生存材料／傷害結算後再廣播給所有同行玩家，確保無多端狀態分歧。
-- [ ] 21.2 `net.js` **雙軌 WebRTC DataChannel 連線層（專為 GitHub Pages 純靜態部署量身打造）**：
+- [x] 21.2 `net.js` **雙軌 WebRTC DataChannel 連線層（專為 GitHub Pages 純靜態部署量身打造）**：
   - 基於瀏覽器原生 `RTCPeerConnection` 建立兩條頻道：`ctrl`（Ordered & Reliable，傳送區塊差異、方塊操作、聊天、交易、路標）與 `move`（Unordered & MaxRetransmits: 0，以 20 Hz 高頻同步移動／朝向／揮臂）。內建公共 STUN 並於設定頁開放自訂 STUN/TURN（應對嚴格對稱型 NAT）。
   - **Track A — 100% 零伺服器邀請碼（Zero-Server SDP Copy-Paste / QR，永遠可用且不依賴任何外部服務）**：
     1. 房主點「建立連線房間」於本地產生經壓縮編碼的 Offer 邀請碼。
@@ -448,16 +448,16 @@ server/
   - **Track B — 一鍵 6 碼房間號／URL 邀請連結（可選極簡免費邊緣信令）**：
     - 在獨立目錄 `server/signaling-worker.js`（**絕不打包進 `index.html`**）撰寫 `<100` 行零依賴免費層 Cloudflare Worker / Deno Deploy 信令轉發器（WebSocket／HTTP 交換一次性 SDP 握手資訊後即離場，**不經手任何遊戲資料或存檔流量**）。
     - 設定頁可填預設公開或個人信令端點；填妥後房主開房一鍵取得分享連結 `https://byakuyaneko0614.github.io/Above-the-World/?room=XXXXXX`，朋友點開瀏覽器直接連線進房；信令斷線時自動提示並降級回 Track A。
-- [ ] 21.3 網路同步平滑與容錯機制：
+- [x] 21.3 網路同步平滑與容錯機制：
   - 本地玩家操作維持 **0 延遲即時預測（Client Prediction）**，遠端玩家與怪物移動採 **100 ms 插值緩衝（Snapshot Interpolation）** 確保絲滑不瞬移。
   - **興趣區（Area of Interest, AOI）過濾**：Host 依每位連線玩家當下的維度與視野半徑只發送周邊範圍的實體與方塊增量，大幅降低 8 人同時在不同地點探索的頻寬壓力。
   - 支援即時 Ping（ms）顯示、房主重啟世界重新同步、**客端離線下載當前聯機世界副本**保留建築紀念，以及 Host 離開時乾淨關閉房間提示。
-- [ ] 21.4 多人聯機專屬 UI、角色外觀與治理：
+- [x] 21.4 多人聯機專屬 UI、角色外觀與治理：
   - 主選單與暫停頁加入「**多人連線大廳**」：開房（設定房名、上限 2–8 人、訪客權限：`可共建` / `僅參觀防破壞`、即時踢出／禁言名單）與加入房間（房間號或貼上邀請碼），並可設定個人暱稱與體素人物造型色票。
   - 3D 遠端玩家人物表現：渲染完整體素角色骨骼模型、手持工具／方塊與揮臂／挖掘動畫，頭頂懸浮半透明暱稱標籤與所在小地圖彩色方向圖標。
   - 遊戲內聊天室與團隊協作：`T` 鍵開啟雙語聊天視窗（支援將地標貼進對話發給隊友實現 **團隊共享路標**）、房主管理指令（`/tp`、`/time`、`/weather`、`/mode`、`/kick`）。
-- [ ] 21.5 跨維度並行聯機支援：允許同房不同玩家各自前往不同維度（如一人在主世界建築、另一人在雲穹浮界採集或熾核地淵探索），Host 按各玩家所在維度獨立維持動態載入區與實體更新，並確保雙方隨時回主世界匯合資料完全一致。
-- [ ] 21.6 測試：在 Node 測試環境實作可注入的虛擬 `MockLoopbackTransport`，對接 `net.js`＋`protocol.js`＋`World` 跑完整 **2–3 端模擬聯機測試**：種子同步、並發放方塊衝突由 Host 裁決、Chunk Delta 高壓縮率驗證、AOI 維度隔離、聊天／共享路標與斷線清理；確保單人離線無任何連線嘗試或報錯。
+- [x] 21.5 跨維度並行聯機支援：允許同房不同玩家各自前往不同維度（如一人在主世界建築、另一人在雲穹浮界採集或熾核地淵探索），Host 按各玩家所在維度獨立維持動態載入區與實體更新，並確保雙方隨時回主世界匯合資料完全一致。
+- [x] 21.6 測試：在 Node 測試環境實作可注入的虛擬 `MockLoopbackTransport`，對接 `net.js`＋`protocol.js`＋`World` 跑完整 **2–3 端模擬聯機測試**：種子同步、並發放方塊衝突由 Host 裁決、Chunk Delta 高壓縮率驗證、AOI 維度隔離、聊天／共享路標與斷線清理；確保單人離線無任何連線嘗試或報錯。
 
 **驗收**：部署於 GitHub Pages 後，房主開房分享 `?room=XXXXXX` 連結（或無伺服器貼上邀請碼）即可讓遠端好友瀏覽器直接載入相同種子、互相看見彼此 3D 人物、共同建造與下洞討伐 Boss，斷網環境下單機功能 100% 不受影響。
 
@@ -527,3 +527,4 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 | 2026-12-10 | Teamwork Swarm (M1–M6 / Phase 18.5 & Phase 19) | 完成 **Phase 18.5 與 Phase 19（v2.1.0）**：`R1.1–R1.9` 水中游泳躍岸、背包拖曳平分／單顆、3D 八階破壞裂紋（`mode == 7`）與加粗準心環、3D 六面迷你掉落物、床鋪睡眠跳夜與清晨晴朗、創造／生存／旁觀三模式、`/`／`T` 指令面板、精確掃掠 AABB 碰撞與 `C` 蹲伏防墜、開局隨機種子碼；`R2.1–R2.2` 更名為《Above the World》含 `bth.*→atw.*` 無損遷移與雙欄工作室主畫面重製；`R3.1` 異界 14×14 區域結構充實與寶箱減量 85–90%；`19.1–19.6` 新增方塊 `85..89`（`8×14` 圖集）與道具 `1081..1097`、`models.js` 骨骼樹、`ai.js` 3D A* 群聚與前搖、12 種馴服／繁殖／騎乘動物與 11 種敵怪、`combat.js` 三難度／`R` 翻滾／圓盾反彈、7 位多階段 Boss 與遺跡祭壇＋頂部 `#bossBar` 與 `boss_epic` 配樂；130 項測試全過、`node tools/build.mjs` 打包成功（`872.9 KiB`）。 | 待接續 Phase 20（NPC 與聚落） |
 | 2026-12-17 | Teamwork + Executor (v2.2.0 / 20 Fixes & Phase 20) | 整合 Repair Round 1 修正，解決 20 項實測回饋並完成 **Phase 20（v2.2.0）**：(1) **渲染與視覺**：全數 9 組骨骼與 23 種生物補上眼睛／五官／花紋與 Z-fighting 修正、3D 貼圖多面方塊掉落物（`mode == 8`、去除非預設包重複染色）、消除冰海／溫泉跨區塊共面簾幕與鄰區塊 Light／Worker 同步、強化鑽石（`#48f8ff`）與星鋼（`#3c5ea8`/`#ffd86b`）區分、修正 5 處 GLSL ES 300 反向 `smoothstep`、釐清 `WebGL 2 · 運行中（單機）` HUD 狀態與更新 `docs/preview.png`／`README.md`（併修正 1280×720 主畫面 `<h1>` 垂直置中裁切）；(2) **採集、合成與裝備**：新增細長雙段火把與手持／同伴動態提燈照明、煤礦／鑽石礦直落煤炭與鑽石、鎖定鐵／金錠與鍋釜配方不可在 2×2/3×3 合成格繞過、補齊鑽石劍／四件套（`1098..1102`）、生存受擊扣減護甲耐久度、`creativeStorage` 27 格＋6 分類搜尋創造目錄（與生存背包完全隔離）；(3) **平衡與物理**：壓實礦脈波長與門檻、重算武器傷害／護甲／23 隻生物血量與夜間移速／生成節奏、新增 `#attackCharge` 攻擊冷卻與修復彈道傷害及 Boss 階段觸發、海底禁生陸怪與防卡死分離、動物掉落生禽／駝肉／蛙腿等擴充料理（`1103..1111`）並夾限體溫 `[0, 100]`；(4) **Phase 20**：`structures.js` 5 類聚落（`>=384m` 排除出生點、防浮空、夜間不污染 `edits` 自動亮燈）、`npc.js` 7 種職業＋開門通行／返屋關門 AI＋防作弊交易、`quests.js` 雙語對話／星晶幣／聲望／3 格追蹤與 `Minimap` 標記、4 指令可穿裝冒險同伴；通過 **165/165** 測試、`node tools/build.mjs`（`1092.0 KiB`）與 WebGL 2 瀏覽器實測（`/`、`?debug`、`/src/index.html?debug`、`?debug&touch=1` 0 console 錯誤）。 | 已提交推送至 `origin/main`，下一步可規劃 Phase 21（WebRTC P2P 多人連線） |
 | 2026-12-17 | Executor (v2.2.1 — Ocean Optics & Soft Shadows) | 針對玩家回報海面與樹影馬賽克感全面重寫 WebGL 2 水體與陰影管線（`shaders.js`、`renderer.js`、`textures.js`）：(1) **硬體 PCF 柔影**：將 `SHADOW_RES` 升至 `2048×2048`（緊湊 `half=44` 視錐與 texel snapping）、改用 `sampler2DShadow` + `LINEAR` + `COMPARE_REF_TO_TEXTURE` 搭配法線偏移世界投影、IGN 旋轉 16-tap Poisson 圓盤取樣與專用 `1×1` `dummyShadowTex`；(2) **樹葉柔化陰影**：將樹葉貼圖改為雙八度有機雜訊（消除規律菱格點陣），並於陰影着色器替樹葉方塊採用 `alpha < 0.12` 門檻產生連貫樹冠陰影，雲層紋理改用 `LINEAR` 濾波；(3) **擬真海面光學**：移除棋盤狀 `sin(x)*cos(z)` 波紋與全海白塊泡沬，改用多向浪湧＋3-octave FBM 法線、Beer-Lambert 水深吸收漸變、Schlick Fresnel 天空倒影、雙層太陽／月亮高光閃爍、波峰次表面散射、有機邊緣碎浪泡沬（僅限岸邊 `vCtm < 1.5`）、Voronoi 感焦散與水下陰影調制，並替樹葉加入逆光透射與自然 ACES 色調壓縮；通過 **166/166** 測試、`node tools/build.mjs`（`1097.3 KiB`）、真實瀏覽器 `low`/`medium`/`high`/`ultra` 全四階編譯與運行（0 console/WebGL 錯誤，128–136 FPS）及更新 `docs/preview.png`。 | 已提交推送至 `origin/main` |
+| 2026-12-18 | Executor (Phase 21 / v3.0 — WebRTC P2P Multiplayer, Skins, Collision & Shadows) | 完成 Phase 21.1–21.6（v3.0.0）並實作每位玩家獨立皮膚、實體碰撞與影子：(1) **獨立玩家皮膚系統（`skins.js`、`models.js`、`settings.js`、`menu.js`）**：內建 8 套原創造型預設、6 種 3D 髮型／頭飾（短髮／長髮／馬尾／兜帽／冠冕／探險帽）、5 種披風背飾（圍巾／披風／背包／摺疊滑翔翼）、8 項色票自訂器與即時 2D 造型預覽室（`#mpSkinCanvas`），並透過 `skinFromId` 為每位玩家自動賦予差異化外觀；(2) **玩家實體碰撞（`physics.js`、`actions.js`、`protocol.js`）**：支援 `solidBoxes` 掃掠軸向 AABB 碰撞（水平阻擋、踩頭站立、蹲伏縮減高度、旁觀者無視碰撞）、`resolvePlayerOverlap` 防穿牆重疊推離與禁止在玩家位置放置實心方塊；(3) **玩家雙層影子（`shaders.js`、`renderer.js`、`net.js`）**：`High`/`Ultra` 啟用本地與遠端玩家 3D 骨骼動態投射至 2048px 太陽陰影貼圖（並替 `mode == 5` 遠端玩家加入環境陰影接收），全 4 階光影與室內皆渲染 `mode == 9` 接地柔和接觸圓盤陰影（依地形碰撞盒與高度衰減）；(4) **P2P 連線與跨維度同步（`protocol.js`、`net.js`、`world.js`、`server/signaling-worker.js`）**：實作 44-byte 二進位 `PLAYER_STATE`、節省 >98% 頻寬的 Chunk Delta 同步、房主權威裁決＋客端回滾、Track A 零伺服器邀請碼（`ATW1:`）＋Track B 6 碼邊緣信令（81 行，不入包）、100ms 插值緩衝、AOI 維度隔離與切換即時通知、聊天室／地標分享／頭頂名牌／小地圖隊友箭頭、房主治理指令（`/kick`、`/perm`、`/mute`、`/tp <player>`）與客端離線副本下載；通過 **172/172** 測試、`node tools/build.mjs`（`1246.0 KiB`）及打包版／開發版瀏覽器實機驗證（0 console/WebGL 錯誤，81–119 FPS）。 | 全路線圖主要階段已完成（9.4 LICENSE 依 §7 留待使用者決定） |

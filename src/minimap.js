@@ -327,6 +327,19 @@ export class Minimap {
           ctx.fillStyle = m.color || (m.kind === 'quest_turnin' ? '#6effa8' : '#ffd24d');
           ctx.fillText(m.kind === 'quest_turnin' ? '?' : '!', 0, 0.5);
         }
+      } else if (m.kind === 'player') {
+        ctx.rotate?.(-(m.yaw || 0));
+        ctx.beginPath?.();
+        ctx.moveTo?.(0, -6);
+        ctx.lineTo?.(4.2, 4.5);
+        ctx.lineTo?.(0, 2.2);
+        ctx.lineTo?.(-4.2, 4.5);
+        ctx.closePath?.();
+        ctx.fillStyle = m.color || '#86fae8';
+        ctx.strokeStyle = '#0e1d1b';
+        ctx.lineWidth = 1.4;
+        ctx.fill?.();
+        ctx.stroke?.();
       } else if (m.kind === 'settlement') {
         ctx.fillStyle = m.color || '#f2c879';
         ctx.strokeStyle = '#0e1d1b';

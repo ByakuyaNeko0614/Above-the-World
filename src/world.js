@@ -349,4 +349,111 @@ export class World {
       for (let dx = -r; dx <= r; dx++) out.push({ cx: cx + dx, cz: cz + dz, d: dx * dx + dz * dz });
     return out.sort((a, b) => a.d - b.d);
   }
+
+  getInDim(dim, x, y, z, missing = 0) {
+    const d = typeof dim === 'string' && dim ? dim : this.activeDim;
+    if (y < 0) return (d === 'aetheris' || d === 'astral_rift') ? B.Air : B.Bedrock;
+    if (y >= HEIGHT) return B.Air;
+    const bucket = this.dimensions.get(d);
+    if (!bucket) return missing;
+    const cx = chunkCoord(x), cz = chunkCoord(z), k = key(cx, cz);
+    const lx = x - cx * SIZE, lz = z - cz * SIZE, i = index(lx, y, lz);
+    const c = bucket.chunks.get(k);
+    if (c) return c.blocks[i];
+    const edited = bucket.edits.get(k)?.get(i);
+    return edited !== undefined ? edited : missing;
+  }
+
+  getMetaInDim(dim, x, y, z) {
+    const d = typeof dim === 'string' && dim ? dim : this.activeDim;
+    if (y < 0 || y >= HEIGHT) return 0;
+    const bucket = this.dimensions.get(d);
+    if (!bucket) return 0;
+    const cx = chunkCoord(x), cz = chunkCoord(z), k = key(cx, cz);
+    const lx = x - cx * SIZE, lz = z - cz * SIZE, i = index(lx, y, lz);
+    const c = bucket.chunks.get(k);
+    if (c) return c.meta ? c.meta[i] : 0;
+    const edited = bucket.metaEdits.get(k)?.get(i);
+    return edited !== undefined ? edited : 0;
+  }
+
+  setInDim(dim, x, y, z, b) {
+    const d = typeof dim === 'string' && dim ? dim : this.activeDim;
+    if (d === this.activeDim) return this.setOrRecord(x, y, z, b);
+    if (y <= 0 || y >= HEIGHT || b < 0 || b >= BLOCKS.length) return false;
+    const bucket = this.getDimensionBucket(d);
+    const cx = chunkCoord(x), cz = chunkCoord(z), k = key(cx, cz);
+    const lx = x - cx * SIZE, lz = z - cz * SIZE, i = index(lx, y, lz);
+    const c = bucket.chunks.get(k);
+    if (c && c.blocks[i] === b) return false;
+    let e = bucket.edits.get(k);
+    if (!e?.has(i) && this.editCount >= this.editLimit) return false;
+    if (!e) {
+      e = new Map();
+      bucket.edits.set(k, e);
+    }
+    if (!e.has(i)) this.editCount++;
+    e.set(i, b);
+    if (c) {
+      c.blocks[i] = b;
+      bucket.dirty.add(k);
+      for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {
+        const n = key(cx + dx, cz + dz);
+        if (yes && bucket.chunks.has(n)) bucket.dirty.add(n);
+      }
+      if (c.meta && c.meta[i] !== 0) c.meta[i] = 0;
+    }
+    bucket.metaEdits.get(k)?.delete(i);
+    this.changes++;
+    this.blockChanges++;
+    return true;
+  }
+
+  setMetaInDim(dim, x, y, z, val) {
+    const d = typeof dim === 'string' && dim ? dim : this.activeDim;
+    if (d === this.activeDim) return this.setMetaOrRecord(x, y, z, val);
+    if (y <= 0 || y >= HEIGHT) return false;
+    const bucket = this.getDimensionBucket(d);
+    const cx = chunkCoord(x), cz = chunkCoord(z), k = key(cx, cz);
+    const lx = x - cx * SIZE, lz = z - cz * SIZE, i = index(lx, y, lz);
+    const v = val & 0xff;
+    const c = bucket.chunks.get(k);
+    if (c) {
+      if (!c.meta) {
+        if (v === 0) return false;
+        c.meta = new Uint8Array(SIZE * SIZE * HEIGHT);
+      }
+      c.meta[i] = v;
+      bucket.dirty.add(k);
+      for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {
+        const n = key(cx + dx, cz + dz);
+        if (yes && bucket.chunks.has(n)) bucket.dirty.add(n);
+      }
+    }
+    let m = bucket.metaEdits.get(k);
+    if (!m) {
+      if (v === 0) return false;
+      m = new Map();
+      bucket.metaEdits.set(k, m);
+    }
+    if (m.get(i) === v) return false;
+    if (v === 0) m.delete(i);
+    else m.set(i, v);
+    this.changes++;
+    this.blockChanges++;
+    return true;
+  }
+
+  getChunkEditsInDim(dim, cx, cz) {
+    const d = typeof dim === 'string' && dim ? dim : this.activeDim;
+    const bucket = this.dimensions.get(d);
+    if (!bucket) return { edits: [], meta: [] };
+    const k = key(cx, cz);
+    const e = bucket.edits.get(k);
+    const m = bucket.metaEdits.get(k);
+    return {
+      edits: e ? [...e.entries()] : [],
+      meta: m ? [...m.entries()] : [],
+    };
+  }
 }

@@ -93,6 +93,7 @@ export function createGameState(settings, seedText = '', initialMode = 'creative
     cmdHistory: [],
     stepDist: 0,
     wasInWater: false,
+    localSwingTimer: 0,
     wantScreenshot: false,
     lastDialogFocus: null,
     worldGenId: 0,

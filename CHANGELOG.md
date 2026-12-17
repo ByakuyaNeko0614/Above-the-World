@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.0.0 (Phase 21) — WebRTC P2P 多人連線、獨立角色皮膚、玩家碰撞與雙層影子
+- **獨立玩家皮膚與造型工作坊（`skins.js`、`models.js`、`menu.js`、`settings.js`）**：
+  - 內建 8 套原創風格預設造型（青嵐旅人、星象學者、熾核工匠、櫻林遊俠、深海潛行者、雲穹翼手、琥珀德魯伊、黑曜騎士）、6 種立體髮型頭飾與 5 種披風背飾（圍巾、披風、背包、摺疊滑翔翼）、8 項色票自訂與即時預覽畫布；多人連線時透過網路即時同步每位玩家專屬外觀。
+- **玩家對玩家實體碰撞（`physics.js`、`actions.js`）**：
+  - 實作掃掠軸向玩家 AABB 碰撞箱（水平阻擋、踩頭站立、蹲伏縮減高度、旁觀者無視碰撞）、重疊防卡牆推離機制（`resolvePlayerOverlap`），並由本地與房主端同步禁止將實心方塊放置在任何玩家身上。
+- **玩家 3D 太陽陰影與全等級接地接觸陰影（`shaders.js`、`renderer.js`、`net.js`）**：
+  - `High`／`Ultra` 模式將本地與遠端玩家的實際骨骼皮膚幾何寫入 `2048×2048` 太陽陰影深度貼圖並讓遠端玩家接收環境陰影；全 4 階光影與室內皆新增 `mode == 9` 接地柔和接觸圓盤陰影（隨地面碰撞盒與跳躍高度自動衰減）。
+- **GitHub Pages 雙軌 WebRTC P2P 多人連線（`protocol.js`、`net.js`、`world.js`、`server/signaling-worker.js`）**：
+  - 實作 44-byte 二進位 `PLAYER_STATE` 20Hz 移動同步、100ms 快照插值緩衝、節省 >98% 頻寬的 Chunk Delta 差異同步、房主權威驗證與客端自動回滾、AOI 與跨維度並行探索隔離、Track A 零伺服器邀請碼（`ATW1:`）＋可選 Track B 6 碼邊緣信令（`<100` 行獨立 Worker，不打包進 `index.html`）、聊天／地標分享／頭頂名牌／小地圖彩色隊友箭頭、房主治理指令（`/kick`、`/perm`、`/mute`、`/tp <player>`）與客端離線世界副本匯出。
+
 ## v2.2.1 — 擬真海洋光學與 2048px 硬體 PCF 柔影升級
 - **硬體 PCF 柔和陰影與樹冠光影（`renderer.js`、`shaders.js`、`textures.js`）**：
   - 將太陽陰影貼圖解析度升級至 `2048×2048`（緊湊 `half=44` 視錐與 texel snapping），改採 WebGL 2 `sampler2DShadow` + `LINEAR` + `COMPARE_REF_TO_TEXTURE` 搭配法線偏移世界投影及 IGN 旋轉 16-tap Poisson 圓盤取樣，消除鋸齒與方格陰影邊緣；並新增專用 `1×1` `dummyShadowTex` 確保 `sampler2DShadow` 綁定安全。

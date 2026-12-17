@@ -96,7 +96,31 @@ export function overlaps(p, x, y, z, blockId = 0, meta = 0, bodyH = BODY) {
   return false;
 }
 
-export function collidesAt(w, x, y, z, bodyH = BODY) {
+export function playerAABB(pos, crouching = false) {
+  const x = Number(pos?.x) || 0;
+  const y = Number(pos?.y) || 0;
+  const z = Number(pos?.z) || 0;
+  const h = crouching ? CROUCH_BODY : BODY;
+  return [x - WIDTH, y, z - WIDTH, x + WIDTH, y + h, z + WIDTH];
+}
+
+export function collectPlayerBoxes(peers, activeDim = 'overworld', excludeId = null) {
+  if (!peers) return [];
+  const list = typeof peers.values === 'function' && !Array.isArray(peers) ? peers.values() : peers;
+  const boxes = [];
+  for (const p of list) {
+    if (!p || p.dead || p.mode === 'spectator') continue;
+    if (excludeId && p.id === excludeId) continue;
+    const pDim = p.dim || 'overworld';
+    if (activeDim && pDim !== activeDim) continue;
+    const pos = p.pos || p;
+    if (!Number.isFinite(pos?.x) || !Number.isFinite(pos?.y) || !Number.isFinite(pos?.z)) continue;
+    boxes.push(playerAABB(pos, Boolean(p.crouching)));
+  }
+  return boxes;
+}
+
+export function collidesAt(w, x, y, z, bodyH = BODY, extraBoxes = null) {
   const e = 1e-5;
   const xMin = x - WIDTH + e, xMax = x + WIDTH - e;
   const yMin = y + e, yMax = y + bodyH - e;
@@ -107,11 +131,18 @@ export function collidesAt(w, x, y, z, bodyH = BODY) {
       return true;
     }
   }
+  if (Array.isArray(extraBoxes)) {
+    for (const b of extraBoxes) {
+      if (xMax > b[0] && xMin < b[3] && yMax > b[1] && yMin < b[4] && zMax > b[2] && zMin < b[5]) {
+        return true;
+      }
+    }
+  }
   return false;
 }
 
-export function collides(w, p, bodyH = BODY) {
-  return collidesAt(w, p.x, p.y, p.z, bodyH);
+export function collides(w, p, bodyH = BODY, extraBoxes = null) {
+  return collidesAt(w, p.x, p.y, p.z, bodyH, extraBoxes);
 }
 
 export function hasGroundSupport(w, x, y, z) {
@@ -164,6 +195,9 @@ export class Player {
       l = Math.hypot(forward, right) || 1;
 
     const noclip = Boolean(envOpts?.noclip);
+    const extraBoxes = !noclip && Array.isArray(envOpts?.solidBoxes) && envOpts.solidBoxes.length > 0
+      ? envOpts.solidBoxes
+      : null;
     if (noclip) {
       this.flying = true;
       this.gliding = false;
@@ -184,9 +218,9 @@ export class Player {
         this.pos.z += dz;
         this.pos.y += this.vy * dt;
       } else {
-        this.move(w, 'x', dx, false, BODY, false);
-        this.move(w, 'z', dz, false, BODY, false);
-        this.move(w, 'y', this.vy * dt, false, BODY, false);
+        this.move(w, 'x', dx, false, BODY, false, false, extraBoxes);
+        this.move(w, 'z', dz, false, BODY, false, false, extraBoxes);
+        this.move(w, 'y', this.vy * dt, false, BODY, false, false, extraBoxes);
       }
       this.grounded = false;
       this.fallStartY = null;
@@ -205,7 +239,7 @@ export class Player {
     } else if (crouchPressed) {
       this.crouching = true;
     } else if (this.crouching) {
-      this.crouching = collidesAt(w, this.pos.x, this.pos.y, this.pos.z, BODY);
+      this.crouching = collidesAt(w, this.pos.x, this.pos.y, this.pos.z, BODY, extraBoxes);
     }
     const bodyH = this.crouching ? CROUCH_BODY : BODY;
 
@@ -292,21 +326,21 @@ export class Player {
     const startY = this.pos.y;
     const startX = this.pos.x;
     const startZ = this.pos.z;
-    const okX = this.move(w, 'x', dx, canStep, bodyH, ledgeSafe);
+    const okX = this.move(w, 'x', dx, canStep, bodyH, ledgeSafe, false, extraBoxes);
     const steppedX = this.pos.y > startY;
-    const okZ = this.move(w, 'z', dz, canStep && !steppedX, bodyH, ledgeSafe);
+    const okZ = this.move(w, 'z', dz, canStep && !steppedX, bodyH, ledgeSafe, false, extraBoxes);
     // Corner-safe sliding: retry residual blocked axis after perpendicular slide
     if (!okX && Math.abs(this.pos.z - startZ) > 1e-6) {
       const remX = dx - (this.pos.x - startX);
-      if (Math.abs(remX) > 1e-6) this.move(w, 'x', remX, canStep && this.pos.y === startY, bodyH, ledgeSafe);
+      if (Math.abs(remX) > 1e-6) this.move(w, 'x', remX, canStep && this.pos.y === startY, bodyH, ledgeSafe, false, extraBoxes);
     } else if (!okZ && Math.abs(this.pos.x - startX) > 1e-6) {
       const remZ = dz - (this.pos.z - startZ);
-      if (Math.abs(remZ) > 1e-6) this.move(w, 'z', remZ, canStep && this.pos.y === startY, bodyH, ledgeSafe);
+      if (Math.abs(remZ) > 1e-6) this.move(w, 'z', remZ, canStep && this.pos.y === startY, bodyH, ledgeSafe, false, extraBoxes);
     }
 
     const dy = this.vy * dt;
     this.grounded = false;
-    if (!this.move(w, 'y', dy, false, bodyH, false)) {
+    if (!this.move(w, 'y', dy, false, bodyH, false, false, extraBoxes)) {
       if (dy < 0) {
         this.grounded = true;
         if (!water && this.fallStartY !== null) {
@@ -320,7 +354,7 @@ export class Player {
     }
   }
 
-  resolveAxis(w, axis, d, bodyH = BODY) {
+  resolveAxis(w, axis, d, bodyH = BODY, extraBoxes = null) {
     const old = this.pos[axis];
     if (!d) return { pos: old, hit: false };
     const e = 1e-5;
@@ -335,6 +369,9 @@ export class Player {
       if (d > 0) zMax += d; else zMin += d;
     }
     const boxes = collectWorldBoxes(w, xMin, yMin, zMin, xMax, yMax, zMax);
+    if (Array.isArray(extraBoxes) && extraBoxes.length > 0) {
+      for (const eb of extraBoxes) boxes.push(eb);
+    }
     let target = old + d;
     let hit = false;
     for (const b of boxes) {
@@ -368,14 +405,14 @@ export class Player {
     return { pos: target, hit };
   }
 
-  move(w, axis, d, allowAutoStep = false, bodyH = BODY, ledgeSafe = false, noclip = false) {
+  move(w, axis, d, allowAutoStep = false, bodyH = BODY, ledgeSafe = false, noclip = false, extraBoxes = null) {
     if (!d) return true;
     if (noclip) {
       this.pos[axis] += d;
       return true;
     }
     const old = this.pos[axis];
-    const { pos: resolved, hit } = this.resolveAxis(w, axis, d, bodyH);
+    const { pos: resolved, hit } = this.resolveAxis(w, axis, d, bodyH, extraBoxes);
 
     if (hit && allowAutoStep && (axis === 'x' || axis === 'z')) {
       const oldY = this.pos.y;
@@ -386,6 +423,9 @@ export class Player {
       const by0 = oldY + e, by1 = oldY + bodyH - e;
       const bz0 = nz - WIDTH + e, bz1 = nz + WIDTH - e;
       const boxes = collectWorldBoxes(w, bx0, by0, bz0, bx1, by1, bz1);
+      if (Array.isArray(extraBoxes) && extraBoxes.length > 0) {
+        for (const eb of extraBoxes) boxes.push(eb);
+      }
       let maxBoxTop = -Infinity;
       for (const b of boxes) {
         if (bx1 > b[0] && bx0 < b[3] && by1 > b[1] && by0 < b[4] && bz1 > b[2] && bz0 < b[5]) {
@@ -395,7 +435,7 @@ export class Player {
       const stepH = maxBoxTop - oldY;
       if (stepH > 0 && stepH <= 0.55) {
         const liftY = maxBoxTop + 1e-4;
-        if (!collidesAt(w, nx, liftY, nz, bodyH)) {
+        if (!collidesAt(w, nx, liftY, nz, bodyH, extraBoxes)) {
           this.pos.y = liftY;
           this.pos[axis] = old + d;
           return true;
@@ -426,6 +466,52 @@ export class Player {
     this.pos[axis] = nextVal;
     return !hit;
   }
+}
+
+export function resolvePlayerOverlap(world, player, peers, activeDim = 'overworld', dt = 1 / 60, noclip = false) {
+  if (noclip || !player?.pos || !peers) return false;
+  const bodyH = player.crouching ? CROUCH_BODY : BODY;
+  const list = typeof peers.values === 'function' && !Array.isArray(peers) ? peers.values() : peers;
+  let separated = false;
+  const stepCap = Math.max(0.015, Math.min(0.25, 4.5 * Math.max(0.001, dt)));
+
+  for (const peer of list) {
+    if (!peer || peer.dead || peer.mode === 'spectator') continue;
+    const pDim = peer.dim || 'overworld';
+    if (activeDim && pDim !== activeDim) continue;
+    const pPos = peer.pos || peer;
+    if (!Number.isFinite(pPos?.x) || !Number.isFinite(pPos?.y) || !Number.isFinite(pPos?.z)) continue;
+    const pH = peer.crouching ? CROUCH_BODY : BODY;
+    if (player.pos.y + bodyH <= pPos.y + 0.02 || player.pos.y >= pPos.y + pH - 0.02) continue;
+
+    const dx = player.pos.x - pPos.x;
+    const dz = player.pos.z - pPos.z;
+    const minSep = WIDTH * 2;
+    const dist = Math.hypot(dx, dz);
+    if (dist >= minSep - 1e-4) continue;
+
+    let nx, nz;
+    if (dist < 1e-4) {
+      nx = 1;
+      nz = 0;
+    } else {
+      nx = dx / dist;
+      nz = dz / dist;
+    }
+    const overlap = minSep - dist;
+    const push = Math.min(overlap * 0.5 + 0.01, stepCap);
+    const tryX = player.pos.x + nx * push;
+    const tryZ = player.pos.z + nz * push;
+    if (!collidesAt(world, tryX, player.pos.y, player.pos.z, bodyH)) {
+      player.pos.x = tryX;
+      separated = true;
+    }
+    if (!collidesAt(world, player.pos.x, player.pos.y, tryZ, bodyH)) {
+      player.pos.z = tryZ;
+      separated = true;
+    }
+  }
+  return separated;
 }
 
 export function stepPhysiology(state, dt, biome = 'plains', daylight = 1, nearHeat = false, activeDim = 'overworld') {

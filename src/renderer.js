@@ -389,6 +389,8 @@ export class Renderer {
   extraVao;
   extraPosBuf;
   extraColBuf;
+  shadowCasterVao;
+  shadowCasterBuf;
   dropVao;
   dropPosBuf;
   dropUvBuf;
@@ -603,6 +605,13 @@ export class Renderer {
     g.bindBuffer(g.ARRAY_BUFFER, this.extraColBuf);
     g.enableVertexAttribArray(2);
     g.vertexAttribPointer(2, 3, g.FLOAT, false, 0, 0);
+
+    this.shadowCasterVao = g.createVertexArray();
+    this.shadowCasterBuf = g.createBuffer();
+    g.bindVertexArray(this.shadowCasterVao);
+    g.bindBuffer(g.ARRAY_BUFFER, this.shadowCasterBuf);
+    g.enableVertexAttribArray(0);
+    g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0);
 
     this.dropVao = g.createVertexArray();
     this.dropPosBuf = g.createBuffer();
@@ -903,7 +912,7 @@ export class Renderer {
     g.activeTexture(g.TEXTURE4); g.bindTexture(g.TEXTURE_2D, this.dummyTex);
     g.activeTexture(g.TEXTURE5); g.bindTexture(g.TEXTURE_2D, this.dummyTex);
 
-    // 0. High/Ultra：1024×1024 太陽單級聯深度陰影貼圖 Pass（位移／地形／日角變動才重繪）
+    // 0. High/Ultra：2048×2048 太陽單級聯深度陰影貼圖 Pass（位移／地形／日角／玩家動態變動才重繪）
     const canShadow = hasSun && tier >= 2 && sunDir.y > 0.04 && (playerSky > 1 || eye.y > 24) && this.ensureShadowResources();
     const shadowFade = canShadow ? Math.min(1, (sunDir.y - 0.04) / 0.14) : 0;
     const shadowActive = shadowFade > 0.01;
@@ -911,11 +920,13 @@ export class Renderer {
     if (shadowActive) {
       const ss = this._shadowMeta;
       const chg = env?.worldChanges ?? -1;
+      const dynShadowKey = env?.shadowCastersKey ?? '';
+      const shadowCasters = extraGeom?.shadowCasters;
       const sunDot = ss ? (sunDir.x * ss.sx + sunDir.y * ss.sy + sunDir.z * ss.sz) : 0;
       const moved = ss ? Math.hypot(eye.x - ss.ex, eye.y - ss.ey, eye.z - ss.ez) : 999;
-      if (this._shadowDirty || !ss || moved > 0.25 || sunDot < 0.999992 || chg !== ss.chg) {
+      if (this._shadowDirty || !ss || moved > 0.25 || sunDot < 0.999992 || chg !== ss.chg || dynShadowKey !== ss.dynShadowKey) {
         lightVP = shadowMatrix(eye, sunDir, this._lightVp);
-        this._shadowMeta = { ex: eye.x, ey: eye.y, ez: eye.z, sx: sunDir.x, sy: sunDir.y, sz: sunDir.z, chg };
+        this._shadowMeta = { ex: eye.x, ey: eye.y, ez: eye.z, sx: sunDir.x, sy: sunDir.y, sz: sunDir.z, chg, dynShadowKey };
         this._shadowDirty = false;
         g.bindFramebuffer(g.FRAMEBUFFER, this.shadowFbo);
         g.viewport(0, 0, SHADOW_RES, SHADOW_RES);
@@ -937,6 +948,22 @@ export class Renderer {
           g.bindVertexArray(c.opaque.vao);
           g.drawElements(g.TRIANGLES, c.opaque.count, c.opaque.indexType, 0);
           calls++;
+        }
+        if (shadowCasters && shadowCasters.length >= 9) {
+          const scPos = shadowCasters instanceof Float32Array ? shadowCasters : new Float32Array(shadowCasters);
+          const scVerts = Math.floor(scPos.length / 9) * 3;
+          if (scVerts > 0) {
+            g.uniform3f(this.shLoc.origin, 0, 0, 0);
+            g.uniform1f(this.shLoc.posScale, 1.0);
+            g.uniform1i(this.shLoc.packUV, 0);
+            g.disable(g.CULL_FACE);
+            g.bindVertexArray(this.shadowCasterVao);
+            g.bindBuffer(g.ARRAY_BUFFER, this.shadowCasterBuf);
+            g.bufferData(g.ARRAY_BUFFER, scPos, g.DYNAMIC_DRAW);
+            g.drawArrays(g.TRIANGLES, 0, scVerts);
+            g.enable(g.CULL_FACE);
+            calls++;
+          }
         }
         g.disable(g.POLYGON_OFFSET_FILL);
         g.bindFramebuffer(g.FRAMEBUFFER, null);
@@ -1134,6 +1161,38 @@ export class Renderer {
       triangles += tdIdx.length / 3;
     }
 
+    // 1d. 玩家接地柔和接觸陰影（mode == 9，適用於全光影分級與室內洞窟）
+    const sd = extraGeom?.shadowDecals;
+    if (sd && sd.positions && sd.colors && sd.positions.length >= 9) {
+      const sdPos = sd.positions instanceof Float32Array ? sd.positions : new Float32Array(sd.positions);
+      const sdCol = sd.colors instanceof Float32Array ? sd.colors : new Float32Array(sd.colors);
+      const sdVerts = Math.floor(Math.min(sdPos.length, sdCol.length) / 9) * 3;
+      if (sdVerts > 0) {
+        g.uniform3f(this.loc.origin, 0, 0, 0);
+        g.uniform1f(this.loc.posScale, 1);
+        g.uniform1i(this.loc.packUV, 0);
+        g.uniform1i(this.loc.mode, 9);
+        g.enable(g.BLEND);
+        g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
+        g.depthMask(false);
+        g.disable(g.CULL_FACE);
+        g.enable(g.POLYGON_OFFSET_FILL);
+        g.polygonOffset(-2.0, -2.0);
+        g.bindVertexArray(this.extraVao);
+        g.bindBuffer(g.ARRAY_BUFFER, this.extraPosBuf);
+        g.bufferData(g.ARRAY_BUFFER, sdPos, g.DYNAMIC_DRAW);
+        g.bindBuffer(g.ARRAY_BUFFER, this.extraColBuf);
+        g.bufferData(g.ARRAY_BUFFER, sdCol, g.DYNAMIC_DRAW);
+        g.drawArrays(g.TRIANGLES, 0, sdVerts);
+        g.disable(g.POLYGON_OFFSET_FILL);
+        g.enable(g.CULL_FACE);
+        g.depthMask(true);
+        g.disable(g.BLEND);
+        calls++;
+        triangles += sdVerts / 3;
+      }
+    }
+
     // 2. 高空雲層（雲穹浮界位於下方雲海 y=18；封閉地底與星淵裂境關閉雲層）
     g.enable(g.BLEND);
     g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
@@ -1255,12 +1314,18 @@ export class Renderer {
     return { calls, triangles, bytes };
   }
 
+  getViewProj() {
+    return this._vp;
+  }
+
   dispose() {
     for (const k of this.chunks.keys()) this.remove(k);
     const g = this.g;
     this.freeShadowResources();
     this.freePostResources();
     if (this.emptyVao) g.deleteVertexArray(this.emptyVao);
+    if (this.shadowCasterBuf) g.deleteBuffer(this.shadowCasterBuf);
+    if (this.shadowCasterVao) g.deleteVertexArray(this.shadowCasterVao);
     g.deleteBuffer(this.extraPosBuf);
     g.deleteBuffer(this.extraColBuf);
     g.deleteVertexArray(this.extraVao);

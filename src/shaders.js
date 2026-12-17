@@ -231,7 +231,24 @@ void main(){
   }
   if (mode == 5) {
     vec3 c = vColor * (clamp(daylight + uLightning * 0.7, 0.18, 1.35) + dynLight);
+    ${hasHigh ? `
+    vec3 mN = cross(dFdx(vWorldPos), dFdy(vWorldPos));
+    float mLen = length(mN);
+    vec3 sN = mLen > 1e-5 ? mN / mLen : vec3(0.0, 1.0, 0.0);
+    if (!gl_FrontFacing) sN = -sN;
+    vec3 sL = normalize(uSunDir);
+    if (sL.y > 0.04) {
+      float mSh = sampleShadow(vWorldPos, sN, dist, max(0.0, dot(sN, sL)));
+      c *= mix(0.64, 1.0, mSh);
+    }
+    ` : ''}
     outColor = vec4(mix(c, sky, smoothstep(fog.x, fog.y, dist)), 1.0);
+    return;
+  }
+  if (mode == 9) {
+    float sFog = smoothstep(fog.x, fog.y, dist);
+    float sa = clamp(vColor.r * (1.0 - sFog), 0.0, 0.72);
+    outColor = vec4(0.03, 0.05, 0.07, sa);
     return;
   }
 
@@ -512,9 +529,11 @@ in vec2 vUV;
 flat in float vTile;
 uniform sampler2D tex;
 void main() {
-  float a = texture(tex, vUV).a;
-  bool isLeaf = abs(vTile - 7.0) < 0.5 || abs(vTile - 25.0) < 0.5 || abs(vTile - 33.0) < 0.5 || abs(vTile - 36.0) < 0.5 || abs(vTile - 39.0) < 0.5 || abs(vTile - 87.0) < 0.5;
-  if (a < (isLeaf ? 0.12 : 0.5)) discard;
+  if (vTile >= -0.5) {
+    float a = texture(tex, vUV).a;
+    bool isLeaf = abs(vTile - 7.0) < 0.5 || abs(vTile - 25.0) < 0.5 || abs(vTile - 33.0) < 0.5 || abs(vTile - 36.0) < 0.5 || abs(vTile - 39.0) < 0.5 || abs(vTile - 87.0) < 0.5;
+    if (a < (isLeaf ? 0.12 : 0.5)) discard;
+  }
 }`;
   return { vs, fs };
 }

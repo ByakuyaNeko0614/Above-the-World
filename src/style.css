@@ -305,3 +305,39 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 .stance-btn.active{background:rgba(110,134,91,0.48);border-color:var(--atw-primary);color:#fff;font-weight:600}
 .comp-equip-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .comp-bag-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-bottom:10px}
+.mp-badge{font-size:11px;padding:3px 9px;border-color:rgba(134,250,232,0.45);color:var(--atw-crystal);background:rgba(16,44,42,0.82)}
+#nameplates{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.nameplate{position:fixed;transform:translate(-50%,-100%);padding:3px 8px;border-radius:999px;background:rgba(10,22,21,0.78);border:1px solid rgba(186,218,196,0.34);font-size:11px;font-weight:600;white-space:nowrap;color:var(--atw-text);text-shadow:0 1px 2px #000;display:flex;align-items:center;gap:5px}
+.nameplate-dot{width:7px;height:7px;border-radius:50%;flex:none}
+.chat-feed{position:fixed;left:20px;bottom:144px;width:min(380px,calc(100vw - 40px));display:flex;flex-direction:column;gap:4px;pointer-events:none;z-index:4}
+.chat-msg{background:rgba(10,22,21,0.76);border:1px solid rgba(186,218,196,0.2);border-radius:7px;padding:5px 9px;font-size:12px;line-height:1.4;color:var(--atw-text);pointer-events:auto;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chat-msg strong{font-weight:600}
+.cmd-input-row{display:flex;gap:8px;align-items:center}
+.mp-dialog{width:min(820px,calc(100% - 24px))}
+.mp-layout{display:grid;grid-template-columns:280px 1fr;gap:16px}
+@media(max-width:740px){.mp-layout{grid-template-columns:1fr}}
+.mp-skin-panel,.mp-room-panel{background:rgba(11,24,22,0.72);border:1px solid rgba(186,218,196,0.18);border-radius:10px;padding:12px}
+.mp-preview-row{display:flex;gap:10px;align-items:flex-start}
+#mpSkinCanvas{width:112px;height:140px;flex:none;border-radius:8px;background:radial-gradient(circle at 50% 35%,rgba(134,250,232,0.14),rgba(7,16,15,0.9));border:1px solid rgba(186,218,196,0.2)}
+.mp-nick-col{flex:1;min-width:0}
+.mp-nick-col label{margin-top:4px}
+.mp-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}
+.mp-preset-btn{font-size:11px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:7px}
+.mp-preset-btn.active{border-color:var(--atw-crystal);background:rgba(134,250,232,0.14)}
+.mp-preset-sw{width:16px;height:16px;border-radius:4px;border:1px solid rgba(255,255,255,0.3)}
+.mp-colors-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.mp-colors-grid label{flex-direction:column;align-items:flex-start;gap:3px;margin:0;font-size:11px;color:var(--atw-muted)}
+.mp-colors-grid input[type=color]{width:100%;height:26px;padding:1px;border-radius:6px;background:#0b1816;border:1px solid rgba(186,218,196,0.24);cursor:pointer}
+.mp-tabs{margin-bottom:10px}
+.mp-status{font-size:12px;padding:7px 10px;border-radius:7px;background:rgba(18,41,35,0.8);border:1px solid rgba(186,218,196,0.2);color:var(--atw-crystal);margin-bottom:10px}
+.mp-form-row{display:grid;grid-template-columns:1fr 92px;gap:8px}
+.mp-btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mini-prim{margin-top:0;padding:8px 12px;font-size:13px;width:auto}
+.mp-code-box,.mp-invite-box{margin-top:10px;padding:9px;border-radius:8px;background:rgba(15,31,29,0.75);border:1px solid rgba(134,250,232,0.25)}
+.mp-code-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:ui-monospace,monospace;font-size:18px;letter-spacing:3px;color:var(--atw-crystal)}
+.mp-peer-list{display:grid;gap:6px;max-height:150px;overflow:auto;margin-top:6px}
+.mp-peer-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:7px;background:rgba(15,31,29,0.75);border:1px solid rgba(186,218,196,0.16);font-size:12px}
+.mp-peer-acts{display:flex;gap:4px}
+.mp-danger{border-color:rgba(255,130,115,0.45);color:#ffb3a2;margin-top:8px}
+.mp-textarea{font-family:ui-monospace,monospace;font-size:12px;resize:vertical}
+.mp-net-note{font-size:12px;line-height:1.5;margin-top:10px}

@@ -1738,7 +1738,7 @@ export function createHud(state, settings, callbacks) {
       box.innerHTML = '';
       return;
     }
-    const list = getCommandSuggestions(val, {});
+    const list = getCommandSuggestions(val, { peerNames: callbacks.getPeerNames?.() || [] });
     box.innerHTML = '';
     if (!list.length) {
       box.hidden = true;
@@ -1788,6 +1788,101 @@ export function createHud(state, settings, callbacks) {
     log.scrollTop = log.scrollHeight;
   }
 
+  function appendChatMessage(pkt) {
+    if (!pkt) return;
+    const feed = $('chatFeed');
+    const nameStr = pkt.name || 'System';
+    const textStr = pkt.wp
+      ? tr('mpSharedWpChat', {
+          name: pkt.wp.name,
+          x: Math.round(pkt.wp.x),
+          y: Math.round(pkt.wp.y),
+          z: Math.round(pkt.wp.z),
+        })
+      : (pkt.text || '');
+    appendCmdLog(pkt.system ? textStr : `${nameStr}: ${textStr}`, true);
+    if (!feed) return;
+    const row = document.createElement('div');
+    row.className = 'chat-msg';
+    const body = document.createElement('span');
+    if (pkt.system) {
+      body.textContent = textStr;
+    } else {
+      const strong = document.createElement('strong');
+      strong.textContent = `${nameStr}: `;
+      if (pkt.color) strong.style.color = pkt.color;
+      const msgTxt = document.createTextNode(textStr);
+      body.append(strong, msgTxt);
+    }
+    row.append(body);
+    if (pkt.wp && Number.isFinite(pkt.wp.x) && Number.isFinite(pkt.wp.z)) {
+      const pinBtn = document.createElement('button');
+      pinBtn.type = 'button';
+      pinBtn.className = 'mini';
+      pinBtn.textContent = tr('mpPinSharedWp');
+      pinBtn.onclick = () => {
+        state.waypoints = addWaypoint(state.waypoints, {
+          name: pkt.wp.name,
+          x: pkt.wp.x,
+          y: pkt.wp.y,
+          z: pkt.wp.z,
+          color: pkt.wp.color || '#86fae8',
+          dim: pkt.wp.dim || state.world.activeDim,
+        });
+        callbacks.resetMinimap?.();
+        show(tr('mpPinnedSharedWp', { name: pkt.wp.name }));
+      };
+      row.append(pinBtn);
+    }
+    feed.append(row);
+    while (feed.children.length > 6) feed.firstChild.remove();
+    setTimeout(() => {
+      if (row.parentElement === feed) row.remove();
+    }, 9000);
+  }
+
+  function updateNameplates(projected = []) {
+    const layer = $('nameplates');
+    if (!layer) return;
+    const list = state.playing && Array.isArray(projected) ? projected : [];
+    const seen = new Set();
+    for (const np of list) {
+      seen.add(np.id);
+      let el = layer.querySelector(`[data-peer-id="${CSS.escape ? CSS.escape(np.id) : np.id}"]`);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'nameplate';
+        el.dataset.peerId = np.id;
+        const dot = document.createElement('span');
+        dot.className = 'nameplate-dot';
+        const txt = document.createElement('span');
+        txt.className = 'nameplate-txt';
+        el.append(dot, txt);
+        layer.append(el);
+      }
+      el.firstChild.style.backgroundColor = np.color || '#86fae8';
+      el.lastChild.textContent = np.role === 'visitor' ? `${np.name} (V)` : np.name;
+      el.style.left = `${np.x.toFixed(1)}px`;
+      el.style.top = `${np.y.toFixed(1)}px`;
+    }
+    for (const child of Array.from(layer.children)) {
+      if (!seen.has(child.dataset.peerId)) child.remove();
+    }
+  }
+
+  function updateMpBadge(mpInfo = null) {
+    const badge = $('mpHudBadge');
+    if (!badge) return;
+    if (!mpInfo || !mpInfo.online) {
+      badge.hidden = true;
+      return;
+    }
+    badge.hidden = false;
+    badge.textContent = mpInfo.role === 'host'
+      ? tr('mpHudHost', { n: (mpInfo.peers || 0) + 1 })
+      : tr('mpHudClient', { ping: mpInfo.ping || 0 });
+  }
+
   function openCommandPanel(prefill = '') {
     if (!state.playing || state.dead) return;
     const ov = $('cmdOverlay');
@@ -1800,6 +1895,8 @@ export function createHud(state, settings, callbacks) {
     resetMining();
     if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
     ov.hidden = false;
+    const shareBtn = $('cmdShareWp');
+    if (shareBtn) shareBtn.hidden = !callbacks.isMultiplayerOnline?.();
     inp.placeholder = tr('cmdPlaceholder');
     inp.value = prefill;
     cmdHistIdx = state.cmdHistory.length;
@@ -1828,7 +1925,7 @@ export function createHud(state, settings, callbacks) {
         closeCommandPanel(true);
       } else if (e.key === 'Tab') {
         e.preventDefault();
-        const suggs = getCommandSuggestions(cmdInp.value, {});
+        const suggs = getCommandSuggestions(cmdInp.value, { peerNames: callbacks.getPeerNames?.() || [] });
         if (suggs.length > 0) applyCommandSuggestion(suggs[0]);
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
@@ -1859,6 +1956,14 @@ export function createHud(state, settings, callbacks) {
         if (state.cmdHistory.at(-1) !== raw) {
           state.cmdHistory.push(raw);
           if (state.cmdHistory.length > 30) state.cmdHistory.shift();
+        }
+        if (!raw.startsWith('/') && callbacks.isMultiplayerOnline?.()) {
+          callbacks.sendChat?.(raw);
+          cmdInp.value = '';
+          cmdDraft = '';
+          cmdHistIdx = state.cmdHistory.length;
+          renderCommandSuggestions();
+          return;
         }
         const res = callbacks.executeCommand?.(raw);
         if (res) {
@@ -1959,7 +2064,18 @@ export function createHud(state, settings, callbacks) {
         show(tr('wpRemoved', { name: wp.name }));
       };
 
-      btns.append(tp, del);
+      if (callbacks.isMultiplayerOnline?.()) {
+        const share = document.createElement('button');
+        share.type = 'button';
+        share.textContent = tr('mpShareWpBtn');
+        share.onclick = () => {
+          callbacks.shareWaypoint?.(wp);
+          show(tr('mpSharedWpChat', { name: wp.name, x: Math.round(wp.x), y: Math.round(wp.y), z: Math.round(wp.z) }));
+        };
+        btns.append(tp, share, del);
+      } else {
+        btns.append(tp, del);
+      }
       row.append(dot, meta, btns);
       list.append(row);
     }
@@ -2023,11 +2139,31 @@ export function createHud(state, settings, callbacks) {
     return localizedBiomeName(biomeAt(Math.floor(x), Math.floor(z), state.world.seed), settings.language);
   }
 
-  function updateStats(rendererName, workerCount) {
+  const cmdShareBtn = $('cmdShareWp');
+  if (cmdShareBtn) {
+    cmdShareBtn.onclick = () => {
+      if (!callbacks.isMultiplayerOnline?.()) return;
+      const wp = {
+        id: `share_${Date.now()}`,
+        name: state.currentWorldName ? `${settings.playerName || 'Player'} @ ${state.currentWorldName}` : (settings.playerName || 'Player'),
+        x: Math.round(state.player.pos.x * 10) / 10,
+        y: Math.round(state.player.pos.y * 10) / 10,
+        z: Math.round(state.player.pos.z * 10) / 10,
+        color: settings.playerSkin?.accentColor || '#86fae8',
+        dim: state.world.activeDim || 'overworld',
+      };
+      callbacks.shareWaypoint?.(wp);
+      closeCommandPanel(true);
+    };
+  }
+
+  function updateStats(rendererName, workerCount, mpInfo = null) {
     const pos = state.player.pos;
     const statPlace = activePlaceLabel(pos.x, pos.z);
     const wTag = workerCount > 0 ? ` (W:${state.inFlight.size}/${workerCount})` : '';
-    const rLabel = `${rendererName} · ${tr('rendererLocalStatus')}`;
+    const rLabel = mpInfo?.online
+      ? `${rendererName} · P2P (${mpInfo.role === 'host' ? `${(mpInfo.peers || 0) + 1}p` : `${mpInfo.ping || 0}ms`})`
+      : `${rendererName} · ${tr('rendererLocalStatus')}`;
     $('stats').textContent = `${state.fps.toFixed(0)} FPS  ·  ${state.frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)} · ${statPlace}\n${tr('statsChunks')}  ${state.world.chunks.size}/${state.targets.length}  ·  ${tr('statsDirty')} ${state.world.dirty.size}${wTag}\nDraw  ${state.metrics.calls}  ·  Tri ${state.metrics.triangles.toLocaleString()}\nMesh  ${(state.metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${state.lastJob.toFixed(1)} / peak ${state.maxJob.toFixed(1)} ms\n${rLabel}`;
   }
 
@@ -2853,5 +2989,8 @@ export function createHud(state, settings, callbacks) {
     closeCompanionModal,
     openCommandPanel,
     closeCommandPanel,
+    appendChatMessage,
+    updateNameplates,
+    updateMpBadge,
   };
 }

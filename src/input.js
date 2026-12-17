@@ -102,6 +102,7 @@ export function createInput(canvas, state, settings, callbacks) {
       if ($('questDialog')?.open) $('questDialog').close();
       if ($('npcDialog')?.open) $('npcDialog').close();
       if ($('companionDialog')?.open) $('companionDialog').close();
+      if ($('mpDialog')?.open) $('mpDialog').close();
       if (!state.dead) $('deathOverlay').hidden = true;
       state.modalMode = null;
       state.playing = true;
@@ -124,6 +125,7 @@ export function createInput(canvas, state, settings, callbacks) {
         if ($('questDialog')?.open) $('questDialog').close();
         if ($('npcDialog')?.open) $('npcDialog').close();
         if ($('companionDialog')?.open) $('companionDialog').close();
+        if ($('mpDialog')?.open) $('mpDialog').close();
         if (!state.dead) $('deathOverlay').hidden = true;
         state.modalMode = null;
         state.playing = true;
@@ -207,6 +209,13 @@ export function createInput(canvas, state, settings, callbacks) {
         if (e.code === 'Escape' && !typing) {
           e.preventDefault();
           callbacks.closeCompanionModal?.(true);
+        }
+        return;
+      }
+      if ($('mpDialog')?.open) {
+        if (e.code === 'Escape' && !typing) {
+          e.preventDefault();
+          $('mpDialog').close();
         }
         return;
       }

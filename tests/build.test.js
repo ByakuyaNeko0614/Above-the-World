@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { bundle, buildHtml } from '../tools/build.mjs';
 import { BLOCKS } from '../src/blocks.js';
 import { ATLAS_ROWS } from '../src/mesh.js';
@@ -8,7 +11,7 @@ import { serialize, deserialize } from '../src/save.js';
 test('bundle 拓撲順序正確且語法有效', () => {
   const { js, order } = bundle();
   assert.equal(order.at(-1), 'main.js');
-  for (const mod of ['constants.js', 'pack.js', 'items.js', 'crafting.js', 'stations.js', 'icons.js', 'falling.js', 'fluid.js', 'entities.js', 'glider.js', 'resonance.js', 'loot.js', 'structures.js', 'dimensions.js', 'music.js', 'lighting.js', 'weather.js', 'shaders.js', 'blockEntities.js', 'world.js', 'state.js', 'npc.js', 'quests.js', 'hud.js', 'menu.js', 'input.js', 'storage.js', 'workerPool.js', 'actions.js', 'models.js', 'ai.js', 'combat.js', 'bosses.js', 'game.js']) {
+  for (const mod of ['constants.js', 'pack.js', 'items.js', 'crafting.js', 'stations.js', 'icons.js', 'falling.js', 'fluid.js', 'entities.js', 'glider.js', 'resonance.js', 'loot.js', 'structures.js', 'dimensions.js', 'music.js', 'lighting.js', 'weather.js', 'shaders.js', 'blockEntities.js', 'world.js', 'state.js', 'npc.js', 'quests.js', 'hud.js', 'menu.js', 'input.js', 'storage.js', 'workerPool.js', 'actions.js', 'models.js', 'ai.js', 'combat.js', 'bosses.js', 'skins.js', 'protocol.js', 'net.js', 'game.js']) {
     assert.ok(order.includes(mod), `缺少模組 ${mod}`);
   }
   assert.ok(order.indexOf('constants.js') < order.indexOf('world.js'));
@@ -36,7 +39,11 @@ test('buildHtml 產出完整單檔且不含 type="module"', () => {
   assert.ok(html.includes('<title>Above the World'));
   assert.ok(!html.includes('href="style.css"') && !html.includes('src="main.js"'));
   assert.ok(!html.includes('type="module"'));
-  assert.ok(html.includes('v2.2'));
+  assert.ok(html.includes('v3.0'));
+  assert.ok(!html.includes('purgeExpired'), 'server/signaling-worker.js 不得被打包進 index.html');
+  const sigPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'server', 'signaling-worker.js');
+  const sigLines = readFileSync(sigPath, 'utf8').trimEnd().split(/\r?\n/).length;
+  assert.ok(sigLines < 100, `signaling-worker.js 應小於 100 行，實際 ${sigLines}`);
   assert.ok(!html.includes('https://fonts.googleapis') && !html.includes('https://fonts.gstatic'));
   assert.ok(!/https?:\/\/cdn\./i.test(html), '離線單檔不得包含外部 CDN 連結');
   assert.ok(BLOCKS.length >= 90, '應包含 Phase 19 新增方塊 ID 85..89');

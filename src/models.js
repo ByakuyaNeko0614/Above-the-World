@@ -624,6 +624,14 @@ export function sampleAnimationPose(rigId, animState = 'idle', phase = 0, aimYaw
     pose.armR = [0, 0, 1.25];
     pose.body = [0.08, 0, c * 0.06];
     pose.tail = [-0.14, 0, 0];
+  } else if (animState === 'crouch') {
+    pose.torso = [0.32, 0, 0];
+    pose.body = [0.16, 0, 0];
+    pose.head = [pitch - 0.18, yaw, 0];
+    pose.armL = [-0.28, 0, -0.10];
+    pose.armR = [-0.28, 0, 0.10];
+    pose.legL = [-0.36, 0, 0];
+    pose.legR = [0.22, 0, 0];
   } else {
     // idle 呼吸微動
     pose.torso = [s * 0.03, 0, 0];
@@ -785,7 +793,18 @@ function pushHeldAttachment(posArr, colArr, m, heldItem, tintRgb, tintBlend) {
   if (!heldItem) return;
   const kind = heldItem.kind || (heldItem.isLantern ? 'lantern' : 'weapon');
   const mainCol = applyTint(Array.isArray(heldItem.color) ? heldItem.color : [0.84, 0.88, 0.94], tintRgb, tintBlend);
-  if (kind === 'lantern') {
+  if (kind === 'block') {
+    pushTransformedBox(posArr, colArr, m, [0, -0.56, -0.20], [0.24, 0.24, 0.24], mainCol);
+  } else if (kind === 'tool') {
+    const shaftCol = applyTint([0.46, 0.32, 0.20], tintRgb, tintBlend);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.22], [0.055, 0.055, 0.42], shaftCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.44], [0.22, 0.08, 0.09], mainCol);
+  } else if (kind === 'bow') {
+    const woodCol = applyTint([0.56, 0.38, 0.22], tintRgb, tintBlend);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.22], [0.05, 0.34, 0.06], woodCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.36, -0.17], [0.04, 0.14, 0.06], mainCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.72, -0.17], [0.04, 0.14, 0.06], mainCol);
+  } else if (kind === 'lantern') {
     const frameCol = applyTint([0.24, 0.26, 0.30], tintRgb, tintBlend);
     const glowCol = applyTint(Array.isArray(heldItem.glowColor) ? heldItem.glowColor : [1.0, 0.86, 0.42], tintRgb, tintBlend);
     pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.14], [0.05, 0.05, 0.24], frameCol);
@@ -813,10 +832,12 @@ export function appendRigGeometry(posArr, colArr, rig, pose, rootPos, rootYaw = 
   const species = typeof opts === 'string' ? opts : (opts?.species || opts?.mobType || null);
   const speciesOverlays = species ? (RIG_FEATURE_OVERLAYS[species] ?? null) : null;
 
+  const customOverlays = opts?.customOverlays ?? null;
+
   for (const bone of rigObj.bones) {
     const m = mats[bone.id];
     if (!m) continue;
-    const base = palette?.[bone.colorKey] ?? palette?.body ?? [0.76, 0.80, 0.84];
+    const base = palette?.[bone.id] ?? palette?.[bone.colorKey] ?? palette?.body ?? [0.76, 0.80, 0.84];
     const rgb = applyTint(base, tintRgb, tintBlend);
     pushTransformedBox(posArr, colArr, m, bone.offset, bone.size, rgb);
 
@@ -831,6 +852,15 @@ export function appendRigGeometry(posArr, colArr, rig, pose, rootPos, rootYaw = 
     if (Array.isArray(extraDetails)) {
       for (const detail of extraDetails) {
         const dCol = applyTint(resolveDetailBase(palette, detail), tintRgb, tintBlend);
+        pushTransformedBox(posArr, colArr, m, detail.offset, detail.size, dCol);
+      }
+    }
+
+    const customDetails = customOverlays?.[bone.id];
+    if (Array.isArray(customDetails)) {
+      for (const detail of customDetails) {
+        const baseDCol = Array.isArray(detail.color) ? detail.color : resolveDetailBase(palette, detail);
+        const dCol = applyTint(baseDCol, tintRgb, tintBlend);
         pushTransformedBox(posArr, colArr, m, detail.offset, detail.size, dCol);
       }
     }

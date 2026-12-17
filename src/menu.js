@@ -3,6 +3,7 @@ import { DEFAULT_HOTBAR } from './blocks.js';
 import { isValidEntryId } from './items.js';
 import { seedOf, generateRandomSeed } from './noise.js';
 import { GAME_MODES } from './state.js';
+import { HAIR_STYLES, CLOAK_STYLES, PLAYER_SKIN_PRESETS, normalizePlayerSkin, skinFromId } from './skins.js';
 import { saveSettings } from './settings.js';
 import { serialize, deserialize, summaryOf } from './save.js';
 import { createInventory, normalizeInventory, normalizeSlot } from './inventory.js';
@@ -327,6 +328,7 @@ export function createMenu(state, settings, storage, callbacks) {
     renderWorlds();
     state.lastCompassText = '';
     if ($('wpDialog').open) callbacks.renderWpModal();
+    if (typeof syncMpUI === 'function') syncMpUI();
   }
 
   function bindMenuUI() {
@@ -461,12 +463,481 @@ export function createMenu(state, settings, storage, callbacks) {
     for (const [b, d] of [['settings', 'settingsDialog'], ['help', 'helpDialog']]) {
       $(b).onclick = () => openDialog($(d));
     }
+    const mpBtn = $('multiplayerBtn');
+    const mpDlg = $('mpDialog');
+    if (mpBtn && mpDlg) {
+      mpBtn.onclick = () => {
+        syncMpUI();
+        openDialog(mpDlg);
+      };
+    }
+    const mpClose = $('mpClose');
+    if (mpClose && mpDlg) mpClose.onclick = () => mpDlg.close();
     document.querySelectorAll('dialog .close').forEach(b => b.onclick = () => b.closest('dialog').close());
-    for (const d of [$('settingsDialog'), $('helpDialog')]) {
+    for (const d of [$('settingsDialog'), $('helpDialog'), mpDlg].filter(Boolean)) {
       d.addEventListener('close', () => {
         if (!menu.hidden && state.lastDialogFocus?.isConnected) state.lastDialogFocus.focus();
       });
     }
+    bindMpLobbyUI();
+  }
+
+  function renderSkinPreviewCanvas(skin) {
+    const c = $('mpSkinCanvas');
+    if (!c || typeof c.getContext !== 'function') return;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    const s = normalizePlayerSkin(skin);
+    ctx.clearRect(0, 0, c.width, c.height);
+
+    // 地面橢圓影子
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath();
+    ctx.ellipse(56, 126, 26, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 披風／背飾（位於身體後方）
+    if (s.cloakStyle === 'cape') {
+      ctx.fillStyle = s.cloakColor;
+      ctx.fillRect(36, 52, 40, 50);
+    } else if (s.cloakStyle === 'wings') {
+      ctx.fillStyle = s.cloakColor;
+      ctx.fillRect(14, 48, 22, 34);
+      ctx.fillRect(76, 48, 22, 34);
+    } else if (s.cloakStyle === 'backpack') {
+      ctx.fillStyle = s.cloakColor;
+      ctx.fillRect(32, 54, 48, 30);
+    }
+
+    // 腿與靴子
+    ctx.fillStyle = s.pantsColor;
+    ctx.fillRect(42, 86, 13, 28);
+    ctx.fillRect(57, 86, 13, 28);
+    ctx.fillStyle = s.bootsColor;
+    ctx.fillRect(41, 109, 14, 14);
+    ctx.fillRect(57, 109, 14, 14);
+
+    // 軀幹與腰帶
+    ctx.fillStyle = s.shirtColor;
+    ctx.fillRect(38, 50, 36, 37);
+    ctx.fillStyle = s.accentColor;
+    ctx.fillRect(44, 52, 24, 10);
+    ctx.fillStyle = s.bootsColor;
+    ctx.fillRect(38, 76, 36, 6);
+
+    // 手臂與手掌
+    ctx.fillStyle = s.shirtColor;
+    ctx.fillRect(26, 51, 11, 26);
+    ctx.fillRect(75, 51, 11, 26);
+    ctx.fillStyle = s.accentColor;
+    ctx.fillRect(26, 73, 11, 4);
+    ctx.fillRect(75, 73, 11, 4);
+    ctx.fillStyle = s.skinTone;
+    ctx.fillRect(26, 77, 11, 9);
+    ctx.fillRect(75, 77, 11, 9);
+
+    if (s.cloakStyle === 'scarf') {
+      ctx.fillStyle = s.cloakColor;
+      ctx.fillRect(37, 48, 38, 9);
+      ctx.fillRect(60, 56, 11, 20);
+    }
+
+    // 頭部與臉部五官
+    ctx.fillStyle = s.skinTone;
+    ctx.fillRect(40, 18, 32, 32);
+    ctx.fillStyle = '#f5f8fa';
+    ctx.fillRect(44, 30, 8, 6);
+    ctx.fillRect(60, 30, 8, 6);
+    ctx.fillStyle = s.eyeColor;
+    ctx.fillRect(46, 31, 5, 5);
+    ctx.fillRect(61, 31, 5, 5);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillRect(51, 42, 10, 3);
+
+    // 髮型與頭飾
+    ctx.fillStyle = s.hairColor;
+    ctx.fillRect(39, 15, 34, 9);
+    ctx.fillRect(39, 22, 5, 11);
+    ctx.fillRect(68, 22, 5, 11);
+    if (s.hairStyle === 'long') {
+      ctx.fillRect(37, 23, 6, 32);
+      ctx.fillRect(69, 23, 6, 32);
+    } else if (s.hairStyle === 'ponytail') {
+      ctx.fillStyle = s.accentColor;
+      ctx.fillRect(51, 12, 10, 5);
+    } else if (s.hairStyle === 'hood') {
+      ctx.fillStyle = s.cloakColor;
+      ctx.fillRect(36, 13, 40, 8);
+      ctx.fillRect(36, 20, 5, 30);
+      ctx.fillRect(71, 20, 5, 30);
+      ctx.fillStyle = s.accentColor;
+      ctx.fillRect(38, 19, 36, 4);
+    } else if (s.hairStyle === 'crown') {
+      ctx.fillStyle = s.accentColor;
+      ctx.fillRect(38, 11, 36, 6);
+      ctx.fillRect(52, 6, 8, 6);
+      ctx.fillStyle = '#86fae8';
+      ctx.fillRect(54, 8, 4, 4);
+    } else if (s.hairStyle === 'hat') {
+      ctx.fillStyle = s.cloakColor;
+      ctx.fillRect(28, 16, 56, 5);
+      ctx.fillRect(38, 4, 36, 13);
+      ctx.fillStyle = s.accentColor;
+      ctx.fillRect(38, 13, 36, 3);
+    }
+  }
+
+  let mpActiveTab = 'host';
+  let lastInviteId = '';
+
+  function syncMpUI() {
+    if (!$('mpDialog')) return;
+    const net = callbacks.getNet?.();
+    const skin = normalizePlayerSkin(settings.playerSkin);
+    settings.playerSkin = skin;
+    if ($('mpNick')) $('mpNick').value = settings.playerName || '';
+
+    const hSel = $('mpHairStyle');
+    if (hSel) {
+      hSel.innerHTML = '';
+      for (const hs of HAIR_STYLES) {
+        const opt = document.createElement('option');
+        opt.value = hs;
+        opt.textContent = tr(`mpHair_${hs}`);
+        hSel.append(opt);
+      }
+      hSel.value = skin.hairStyle;
+    }
+
+    const cSel = $('mpCloakStyle');
+    if (cSel) {
+      cSel.innerHTML = '';
+      for (const cs of CLOAK_STYLES) {
+        const opt = document.createElement('option');
+        opt.value = cs;
+        opt.textContent = tr(`mpCloak_${cs}`);
+        cSel.append(opt);
+      }
+      cSel.value = skin.cloakStyle;
+    }
+
+    const colPairs = [
+      ['mpColSkin', 'skinTone'],
+      ['mpColHair', 'hairColor'],
+      ['mpColEye', 'eyeColor'],
+      ['mpColShirt', 'shirtColor'],
+      ['mpColAccent', 'accentColor'],
+      ['mpColPants', 'pantsColor'],
+      ['mpColBoots', 'bootsColor'],
+      ['mpColCloak', 'cloakColor'],
+    ];
+    for (const [elId, prop] of colPairs) {
+      const el = $(elId);
+      if (el) el.value = skin[prop];
+    }
+
+    const presetsBox = $('mpSkinPresets');
+    if (presetsBox) {
+      presetsBox.innerHTML = '';
+      for (const pr of PLAYER_SKIN_PRESETS) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'mp-preset-btn' + (skin.preset === pr.id ? ' active' : '');
+        const sw = document.createElement('span');
+        sw.className = 'mp-preset-sw';
+        sw.style.background = `linear-gradient(135deg, ${pr.shirtColor} 55%, ${pr.accentColor} 55%)`;
+        const lbl = document.createElement('span');
+        lbl.textContent = settings.language === 'en' ? pr.enName.split(' ')[0] : pr.name;
+        b.append(sw, lbl);
+        b.onclick = () => {
+          settings.playerSkin = normalizePlayerSkin({ ...pr, preset: pr.id });
+          saveSettings(settings);
+          callbacks.onProfileChange?.(settings.playerName, settings.playerSkin);
+          syncMpUI();
+        };
+        presetsBox.append(b);
+      }
+    }
+
+    renderSkinPreviewCanvas(skin);
+
+    if ($('mpSignalingUrl')) $('mpSignalingUrl').value = settings.signalingUrl || '';
+    if ($('mpIceServers')) $('mpIceServers').value = settings.iceServers || '';
+
+    const banner = $('mpStatusBanner');
+    if (banner) {
+      if (!net || !net.isOnline) {
+        banner.textContent = tr('mpStatusOffline');
+      } else if (net.role === 'host') {
+        banner.textContent = tr('mpStatusHosting', { room: net.roomName, count: net.peerCount });
+      } else {
+        banner.textContent = tr('mpStatusClient', { room: net.roomName, ping: net.pingMs || 0 });
+      }
+    }
+
+    if ($('mpCloseRoomBtn')) $('mpCloseRoomBtn').hidden = !(net && net.role === 'host');
+    if ($('mpDisconnectBtn')) $('mpDisconnectBtn').hidden = !(net && net.role === 'client');
+    if ($('mpSaveCopyBtn')) $('mpSaveCopyBtn').hidden = !(net && net.role === 'client');
+
+    const trackBBox = $('mpTrackBShare');
+    if (trackBBox) {
+      trackBBox.hidden = !(net && net.role === 'host' && net.roomCode);
+      if (net?.roomCode && $('mpRoomCodeOut')) $('mpRoomCodeOut').textContent = net.roomCode;
+    }
+
+    const peerList = $('mpPeerList');
+    if (peerList) {
+      peerList.innerHTML = '';
+      if (!net || net.peers.size === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'world-empty';
+        empty.textContent = tr('mpNoPeers');
+        peerList.append(empty);
+      } else {
+        for (const p of net.peers.values()) {
+          const row = document.createElement('div');
+          row.className = 'mp-peer-row';
+          const info = document.createElement('span');
+          info.textContent = `${p.name} · ${p.dim} · ${p.role === 'visitor' ? 'Visitor' : 'Builder'} (${p.ping || 0}ms)`;
+          const acts = document.createElement('div');
+          acts.className = 'mp-peer-acts';
+          if (net.role === 'host') {
+            const permBtn = document.createElement('button');
+            permBtn.type = 'button';
+            permBtn.className = 'mini';
+            permBtn.textContent = p.role === 'visitor' ? 'Builder' : 'Visitor';
+            permBtn.onclick = () => {
+              net.setPeerPermission(p.id, p.role === 'visitor' ? 'builder' : 'visitor');
+              syncMpUI();
+            };
+            const muteBtn = document.createElement('button');
+            muteBtn.type = 'button';
+            muteBtn.className = 'mini';
+            muteBtn.textContent = p.muted ? 'Unmute' : 'Mute';
+            muteBtn.onclick = () => {
+              net.setPeerMuted(p.id, !p.muted);
+              syncMpUI();
+            };
+            const kickBtn = document.createElement('button');
+            kickBtn.type = 'button';
+            kickBtn.className = 'mini';
+            kickBtn.textContent = 'Kick';
+            kickBtn.onclick = () => {
+              net.kickPeer(p.id, tr('mpKickedDefault'));
+              syncMpUI();
+            };
+            acts.append(permBtn, muteBtn, kickBtn);
+          }
+          row.append(info, acts);
+          peerList.append(row);
+        }
+      }
+    }
+  }
+
+  function bindMpLobbyUI() {
+    if (!$('mpDialog')) return;
+    const setTab = (tab) => {
+      mpActiveTab = tab;
+      $('mpTabHost')?.classList.toggle('active', tab === 'host');
+      $('mpTabJoin')?.classList.toggle('active', tab === 'join');
+      $('mpTabNet')?.classList.toggle('active', tab === 'net');
+      if ($('mpPaneHost')) $('mpPaneHost').hidden = tab !== 'host';
+      if ($('mpPaneJoin')) $('mpPaneJoin').hidden = tab !== 'join';
+      if ($('mpPaneNet')) $('mpPaneNet').hidden = tab !== 'net';
+    };
+    $('mpTabHost').onclick = () => setTab('host');
+    $('mpTabJoin').onclick = () => setTab('join');
+    $('mpTabNet').onclick = () => setTab('net');
+
+    const updateSkinField = (patch) => {
+      settings.playerSkin = normalizePlayerSkin({ ...settings.playerSkin, ...patch });
+      saveSettings(settings);
+      renderSkinPreviewCanvas(settings.playerSkin);
+      callbacks.onProfileChange?.(settings.playerName, settings.playerSkin);
+    };
+
+    $('mpNick').oninput = () => {
+      settings.playerName = $('mpNick').value.trim().slice(0, 20);
+      saveSettings(settings);
+      callbacks.onProfileChange?.(settings.playerName, settings.playerSkin);
+    };
+    $('mpHairStyle').onchange = () => updateSkinField({ hairStyle: $('mpHairStyle').value });
+    $('mpCloakStyle').onchange = () => updateSkinField({ cloakStyle: $('mpCloakStyle').value });
+    $('mpSkinRandom').onclick = () => {
+      const randSkin = skinFromId(`rnd_${Date.now()}_${Math.random()}`);
+      settings.playerSkin = randSkin;
+      saveSettings(settings);
+      callbacks.onProfileChange?.(settings.playerName, settings.playerSkin);
+      syncMpUI();
+    };
+    for (const [elId, prop] of [
+      ['mpColSkin', 'skinTone'], ['mpColHair', 'hairColor'], ['mpColEye', 'eyeColor'],
+      ['mpColShirt', 'shirtColor'], ['mpColAccent', 'accentColor'], ['mpColPants', 'pantsColor'],
+      ['mpColBoots', 'bootsColor'], ['mpColCloak', 'cloakColor'],
+    ]) {
+      const el = $(elId);
+      if (el) el.oninput = () => updateSkinField({ [prop]: el.value });
+    }
+
+    $('mpSignalingUrl').onchange = () => {
+      settings.signalingUrl = $('mpSignalingUrl').value.trim().replace(/\/+$/, '');
+      saveSettings(settings);
+      syncMpUI();
+    };
+    $('mpIceServers').onchange = () => {
+      settings.iceServers = $('mpIceServers').value.trim();
+      saveSettings(settings);
+    };
+
+    const ensureHostWorld = () => {
+      if (!state.started) {
+        play.click();
+      }
+    };
+
+    $('mpHostTrackA').onclick = async () => {
+      const net = callbacks.getNet?.();
+      if (!net) return;
+      try {
+        ensureHostWorld();
+        net.startHosting({
+          roomName: $('mpRoomName').value,
+          maxPlayers: Number($('mpMaxPlayers').value) || 8,
+          defaultPerm: $('mpDefaultPerm').value,
+          name: settings.playerName || 'Host',
+          skin: settings.playerSkin,
+          world: state.world,
+          seedText: state.currentSeedText,
+          iceServers: settings.iceServers,
+        });
+        const { inviteId, offerCode } = await net.createManualInvite();
+        lastInviteId = inviteId;
+        $('mpHostOfferOut').value = offerCode;
+        $('mpHostInviteBox').hidden = false;
+        syncMpUI();
+      } catch (err) {
+        callbacks.show(String(err?.message || err));
+      }
+    };
+
+    $('mpCopyOfferBtn').onclick = () => {
+      navigator.clipboard?.writeText?.($('mpHostOfferOut').value).catch(() => {});
+      callbacks.show(tr('mpCopiedNotice'));
+    };
+
+    $('mpAcceptAnswerBtn').onclick = async () => {
+      const net = callbacks.getNet?.();
+      const ans = $('mpHostAnswerIn').value.trim();
+      if (!net || !lastInviteId || !ans) return;
+      try {
+        await net.completeManualInvite(lastInviteId, ans);
+        $('mpHostAnswerIn').value = '';
+        syncMpUI();
+      } catch (err) {
+        callbacks.show(String(err?.message || err));
+      }
+    };
+
+    $('mpHostTrackB').onclick = async () => {
+      const net = callbacks.getNet?.();
+      if (!net) return;
+      const sigUrl = settings.signalingUrl || $('mpSignalingUrl').value.trim();
+      if (!sigUrl) {
+        callbacks.show(tr('mpTrackBNeedUrl'));
+        setTab('net');
+        return;
+      }
+      try {
+        ensureHostWorld();
+        await net.startTrackBRoom(sigUrl, {
+          roomName: $('mpRoomName').value,
+          maxPlayers: Number($('mpMaxPlayers').value) || 8,
+          defaultPerm: $('mpDefaultPerm').value,
+          name: settings.playerName || 'Host',
+          skin: settings.playerSkin,
+          world: state.world,
+          seedText: state.currentSeedText,
+          iceServers: settings.iceServers,
+        });
+        syncMpUI();
+      } catch (err) {
+        callbacks.show(`${tr('mpTrackBNeedUrl')} (${err?.message || err})`);
+      }
+    };
+
+    $('mpCopyLinkBtn').onclick = () => {
+      const code = $('mpRoomCodeOut').textContent;
+      const link = `${location.origin}${location.pathname}?room=${encodeURIComponent(code)}`;
+      navigator.clipboard?.writeText?.(link).catch(() => {});
+      callbacks.show(tr('mpCopiedNotice'));
+    };
+
+    $('mpJoinTrackA').onclick = async () => {
+      const net = callbacks.getNet?.();
+      const offer = $('mpJoinOfferIn').value.trim();
+      if (!net || !offer) return;
+      try {
+        const { answerCode } = await net.joinManualInvite(offer, {
+          name: settings.playerName || 'Explorer',
+          skin: settings.playerSkin,
+          iceServers: settings.iceServers,
+        });
+        $('mpJoinAnswerOut').value = answerCode;
+        $('mpJoinAnswerBox').hidden = false;
+        syncMpUI();
+      } catch (err) {
+        callbacks.show(String(err?.message || err));
+      }
+    };
+
+    $('mpCopyAnswerBtn').onclick = () => {
+      navigator.clipboard?.writeText?.($('mpJoinAnswerOut').value).catch(() => {});
+      callbacks.show(tr('mpCopiedNotice'));
+    };
+
+    $('mpJoinTrackB').onclick = async () => {
+      const net = callbacks.getNet?.();
+      const code = $('mpJoinCode').value.trim().toUpperCase();
+      const sigUrl = settings.signalingUrl || $('mpSignalingUrl').value.trim();
+      if (!net || !code) return;
+      if (!sigUrl) {
+        callbacks.show(tr('mpTrackBNeedUrl'));
+        setTab('net');
+        return;
+      }
+      try {
+        await net.joinByRoomCode(code, sigUrl, {
+          name: settings.playerName || 'Explorer',
+          skin: settings.playerSkin,
+          iceServers: settings.iceServers,
+        });
+        syncMpUI();
+      } catch (err) {
+        callbacks.show(String(err?.message || err));
+      }
+    };
+
+    $('mpCloseRoomBtn').onclick = () => {
+      callbacks.getNet?.()?.closeRoom?.();
+      syncMpUI();
+    };
+    $('mpDisconnectBtn').onclick = () => {
+      callbacks.getNet?.()?.disconnect?.();
+      syncMpUI();
+    };
+    $('mpSaveCopyBtn').onclick = () => {
+      const json = callbacks.getNet?.()?.exportJoinedWorldSave?.(state);
+      if (!json) return;
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${(state.currentWorldName || 'multiplayer').replace(/[\\/:*?"<>|]/g, '_')}-copy.atw.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      callbacks.show(tr('mpSavedCopyNotice'));
+    };
   }
 
   function syncSettingsInputs() {
@@ -653,5 +1124,6 @@ export function createMenu(state, settings, storage, callbacks) {
     bindMenuUI,
     bindSettingsUI,
     syncSettingsInputs,
+    syncMpUI,
   };
 }

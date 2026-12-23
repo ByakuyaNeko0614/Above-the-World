@@ -273,6 +273,13 @@ export function createHud(state, settings, callbacks) {
     return v?.cargo || null;
   }
 
+  function activeStationCartCargo() {
+    const st = state.activeStation;
+    if (st?.kind !== 'minecart_cargo') return null;
+    const c = callbacks.getCartById?.(st.cartId);
+    return c?.cargo || null;
+  }
+
   function getSlotRef(group, idx) {
     if (group === 'inv') return state.inventory[Number(idx)] ?? null;
     if (group === 'craft') return state.craftGrid[Number(idx)] ?? null;
@@ -282,6 +289,7 @@ export function createHud(state, settings, callbacks) {
     if (group === 'anvilBase') return state.anvilBase ?? null;
     if (group === 'anvilSac') return state.anvilSacrifice ?? null;
     if (group === 'vehicleCargo') return activeStationVehicleCargo()?.[Number(idx)] ?? null;
+    if (group === 'cartCargo') return activeStationCartCargo()?.[Number(idx)] ?? null;
     if (group === 'creativeStore') {
       if (!Array.isArray(state.creativeStorage) || state.creativeStorage.length !== 27) state.creativeStorage = Array(27).fill(null);
       return state.creativeStorage[Number(idx)] ?? null;
@@ -312,6 +320,9 @@ export function createHud(state, settings, callbacks) {
     else if (group === 'vehicleCargo') {
       const vc = activeStationVehicleCargo();
       if (vc) vc[Number(idx)] = val;
+    } else if (group === 'cartCargo') {
+      const cc = activeStationCartCargo();
+      if (cc) cc[Number(idx)] = val;
     }
     else if (group === 'creativeStore') {
       if (!Array.isArray(state.creativeStorage) || state.creativeStorage.length !== 27) state.creativeStorage = Array(27).fill(null);
@@ -339,7 +350,7 @@ export function createHud(state, settings, callbacks) {
 
   function canAcceptSlot(group, idx, item) {
     if (!item) return false;
-    if (group === 'inv' || group === 'craft' || group === 'chest' || group === 'saddlebag' || group === 'vehicleCargo' || group === 'creativeStore' || group === 'creativeHotbar') return true;
+    if (group === 'inv' || group === 'craft' || group === 'chest' || group === 'saddlebag' || group === 'vehicleCargo' || group === 'cartCargo' || group === 'creativeStore' || group === 'creativeHotbar') return true;
     if (group === 'enchant' || group === 'anvilBase' || group === 'anvilSac') {
       const it = itemOf(item.id);
       return Boolean(it && (it.cat === 'tool' || it.cat === 'weapon' || it.cat === 'armor' || it.key === 'EnchantedBook'));
@@ -793,7 +804,8 @@ export function createHud(state, settings, callbacks) {
     } else if (st.kind === 'enchant_table') {
       const shelves = countNearbyBookshelves(state.world, st.x, st.y, st.z);
       const fest = callbacks.getActiveFestival?.() || null;
-      const discount = fest?.enchantDiscount || 0;
+      const evDiscount = callbacks.getEventEnchantDiscount?.() || 0;
+      const discount = Math.min(0.5, (fest?.enchantDiscount || 0) + evDiscount);
       const lapisCount = countItem(state.inventory, 1136) + Math.floor(countItem(state.inventory, 1006) / 2);
 
       const h = document.createElement('div');
@@ -906,6 +918,48 @@ export function createHud(state, settings, callbacks) {
           grid.append(sb);
         }
         box.append(h, grid);
+      }
+    } else if (st.kind === 'minecart_cargo') {
+      const cc = activeStationCartCargo();
+      if (cc) {
+        const head = document.createElement('div');
+        head.className = 'inv-head';
+        const h = document.createElement('div');
+        h.className = 'inv-sep';
+        h.textContent = tr('cartCargoTitle');
+        const packBtn = document.createElement('button');
+        packBtn.type = 'button';
+        packBtn.className = 'mini';
+        packBtn.textContent = tr('packCartBtn');
+        packBtn.onclick = () => {
+          const packed = callbacks.packCartById?.(st.cartId);
+          if (packed) {
+            if (state.mode === 'survival') {
+              const rem = addItem(state.inventory, packed.itemId, 1);
+              if (rem > 0) callbacks.onOverflowDrop?.({ id: packed.itemId, count: rem });
+              for (const cs of packed.cargo) {
+                const r2 = addItem(state.inventory, cs.id, cs.count || 1, cs);
+                if (r2 > 0) callbacks.onOverflowDrop?.({ ...cs, count: r2 });
+              }
+            }
+            renderHotbar();
+            closeInventory(true);
+            show(tr('cartPackedNotice'));
+          }
+        };
+        head.append(h, packBtn);
+        const grid = document.createElement('div');
+        grid.className = 'saddlebag-grid';
+        for (let i = 0; i < cc.length; i++) {
+          const sb = document.createElement('button');
+          sb.className = 'inv-slot';
+          sb.dataset.slotGroup = 'cartCargo';
+          sb.dataset.slotIdx = String(i);
+          slotEls.set(`cartCargo:${i}`, sb);
+          if (cc[i]) decorateSlot(sb, cc[i], 24);
+          grid.append(sb);
+        }
+        box.append(head, grid);
       }
     }
     body.append(box);
@@ -3518,6 +3572,33 @@ export function createHud(state, settings, callbacks) {
     el.textContent = `★ ${settings.language === 'en' ? fest.enName : fest.name}`;
   }
 
+  function updateEventBanner(evInfo) {
+    const el = $('eventBanner');
+    if (!el) return;
+    if (!evInfo || !state.playing) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.style.borderColor = `${evInfo.color || '#ffd26b'}88`;
+    const mins = Math.floor(evInfo.remaining / 60);
+    const secs = String(evInfo.remaining % 60).padStart(2, '0');
+    const nm = settings.language === 'en' ? evInfo.enName : evInfo.name;
+    const ds = settings.language === 'en' ? evInfo.enDesc : evInfo.desc;
+    el.innerHTML = '';
+    const dot = document.createElement('span');
+    dot.className = 'event-banner-dot';
+    dot.style.background = evInfo.color || '#ffd26b';
+    const title = document.createElement('strong');
+    title.textContent = nm;
+    const desc = document.createElement('span');
+    desc.textContent = ds;
+    const tm = document.createElement('span');
+    tm.className = 'event-banner-time';
+    tm.textContent = `${mins}:${secs}`;
+    el.append(dot, title, desc, tm);
+  }
+
   function showAchievementToast(ach) {
     if (!ach) return;
     const nm = settings.language === 'en' ? ach.enName : ach.name;
@@ -3566,6 +3647,7 @@ export function createHud(state, settings, callbacks) {
     updateXpAndBuffs,
     updateRelicHud,
     updateFestivalBadge,
+    updateEventBanner,
     showAchievementToast,
     openCommandPanel,
     closeCommandPanel,

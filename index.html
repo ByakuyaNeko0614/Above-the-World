@@ -387,11 +387,19 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 .mp-danger{border-color:rgba(255,130,115,0.45);color:#ffb3a2;margin-top:8px}
 .mp-textarea{font-family:ui-monospace,monospace;font-size:12px;resize:vertical}
 .mp-net-note{font-size:12px;line-height:1.5;margin-top:10px}
+.event-banner{position:fixed;top:66px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:999px;font-size:12px;display:flex;align-items:center;gap:10px;z-index:5;pointer-events:none;border:1px solid rgba(255,210,107,0.52);background:rgba(15,28,28,0.88);color:var(--atw-text);white-space:nowrap}
+.event-banner-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.event-banner-time{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--atw-crystal);font-weight:700}
+.wiki-link-btn{text-decoration:none;color:var(--atw-crystal);border:1px solid rgba(134,250,232,0.34);background:rgba(134,250,232,0.08);border-radius:9px;padding:9px 10px;font-size:13px;transition:background .16s ease,border-color .16s ease}
+.wiki-link-btn:hover{background:rgba(134,250,232,0.18);border-color:rgba(134,250,232,0.62)}
+.help-footer-row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.help-footer-row .primary{margin-top:0;flex:1}
+.help-footer-row .wiki-link-btn{flex:none;padding:11px 14px}
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div><div id="portalFlash" hidden></div>
-<div id="hud" hidden><div id="nameplates" aria-hidden="true"></div><div class="top"><div class="brand"><svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke-opacity="0.45"/><path d="M4 20l6.5-9 3.5 5 3.5-7 6.5 11"/><path d="M14 2v4M2 14h3M23 14h3" stroke-opacity="0.7"/></svg><span>ABOVE THE WORLD<small id="hudMode">穹頂之上 · 自由創造</small></span><span id="mpHudBadge" class="tag mp-badge" hidden></span><span id="festivalBadge" class="tag fest-badge" hidden></span></div><button id="pause" class="glass icon-btn" aria-label="暫停遊戲"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span class="btn-label" data-i18n="pauseBtn">暫停</span></button></div><div id="bossBar" class="boss-bar glass" hidden><div class="boss-head"><span id="bossName"></span><span id="bossHpText" class="boss-hp-text"></span><span id="bossPhase" class="boss-phase"></span></div><div class="boss-track"><div id="bossHpFill" class="boss-fill"></div></div><div id="bossStatus" class="boss-status" hidden></div></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass" role="button" tabindex="0" aria-label="放大地圖"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 放大 · Z 切換 · B 地標</div></div><div id="buffBar" class="buff-bar" hidden></div><div id="relicSkillHud" class="glass relic-hud" hidden></div><div id="chatFeed" class="chat-feed" aria-live="polite"></div><aside id="questTracker" class="glass quest-tracker" hidden><div class="qt-head"><span data-i18n="questTrackerTitle">委託追蹤 (J)</span><button type="button" id="qtToggle" class="mini qt-toggle" aria-label="折疊任務追蹤">▾</button></div><div id="qtBody" class="qt-body"></div></aside><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="attackCharge" hidden><div id="attackChargeFill"></div></div><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="xpBar" class="xp-bar" hidden><span id="xpLevelText" class="xp-lv">0</span><div class="xp-track"><div id="xpFill" class="xp-fill"></div></div></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 Q 丟棄　 C 蹲伏　 R 閃避　 X 遺物技　 K 圖鑑成就　 H 光柱　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 Z 縮放小地圖　 B 地標</div></div></div>
+<div id="hud" hidden><div id="nameplates" aria-hidden="true"></div><div id="eventBanner" class="glass event-banner" hidden></div><div class="top"><div class="brand"><svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke-opacity="0.45"/><path d="M4 20l6.5-9 3.5 5 3.5-7 6.5 11"/><path d="M14 2v4M2 14h3M23 14h3" stroke-opacity="0.7"/></svg><span>ABOVE THE WORLD<small id="hudMode">穹頂之上 · 自由創造</small></span><span id="mpHudBadge" class="tag mp-badge" hidden></span><span id="festivalBadge" class="tag fest-badge" hidden></span></div><button id="pause" class="glass icon-btn" aria-label="暫停遊戲"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span class="btn-label" data-i18n="pauseBtn">暫停</span></button></div><div id="bossBar" class="boss-bar glass" hidden><div class="boss-head"><span id="bossName"></span><span id="bossHpText" class="boss-hp-text"></span><span id="bossPhase" class="boss-phase"></span></div><div class="boss-track"><div id="bossHpFill" class="boss-fill"></div></div><div id="bossStatus" class="boss-status" hidden></div></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass" role="button" tabindex="0" aria-label="放大地圖"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 放大 · Z 切換 · B 地標</div></div><div id="buffBar" class="buff-bar" hidden></div><div id="relicSkillHud" class="glass relic-hud" hidden></div><div id="chatFeed" class="chat-feed" aria-live="polite"></div><aside id="questTracker" class="glass quest-tracker" hidden><div class="qt-head"><span data-i18n="questTrackerTitle">委託追蹤 (J)</span><button type="button" id="qtToggle" class="mini qt-toggle" aria-label="折疊任務追蹤">▾</button></div><div id="qtBody" class="qt-body"></div></aside><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="attackCharge" hidden><div id="attackChargeFill"></div></div><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="xpBar" class="xp-bar" hidden><span id="xpLevelText" class="xp-lv">0</span><div class="xp-track"><div id="xpFill" class="xp-fill"></div></div></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 Q 丟棄　 C 蹲伏　 R 閃避　 X 遺物技　 K 圖鑑成就　 H 光柱　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 Z 縮放小地圖　 B 地標</div></div></div>
 <main id="menu" class="overlay">
   <div class="menu-shell">
     <div class="menu-col-main">
@@ -449,10 +457,11 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
           <button id="multiplayerBtn" class="icon-btn"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span data-i18n="mpBtn">多人聯機</span></button>
           <button id="settings" class="icon-btn"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span data-i18n="settingsBtn">設定</span></button>
           <button id="help" class="icon-btn"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span data-i18n="helpBtn">操作指南</span></button>
+          <a id="wikiLink" class="icon-btn wiki-link-btn" href="wiki.html" target="_blank" rel="noopener"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span data-i18n="wikiBtn">教學百科</span></a>
         </div>
         <div id="error" role="alert"></div>
       </section>
-      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.1.0</span></footer>
+      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.2.0</span></footer>
     </div>
     <section id="worldsWrap" class="panel worlds-panel">
       <div class="panel-title">
@@ -489,7 +498,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     <span><kbd>ESC</kbd> <span data-i18n="helpCtrlEsc">暫停 / 解鎖游標</span></span>
   </div>
   <p data-i18n="helpDesc">可選擇自由創造或生存探索模式；世界修改、地標、物品欄與玩家狀態會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層基岩不可破壞。M 切換小地圖、B 管理地標、F1 隱藏 HUD、F2 截圖、F3 切換效能面板。</p>
-  <button class="primary close" data-i18n="understandBtn">了解</button>
+  <div class="help-footer-row"><button class="primary close" data-i18n="understandBtn">了解</button><a class="icon-btn wiki-link-btn" href="wiki.html" target="_blank" rel="noopener" data-i18n="wikiOpenBtn">開啟完整教學 Wiki</a></div>
 </dialog>
 <dialog id="modalPrompt" class="prompt-dialog">
   <h3 id="promptTitle"></h3>
@@ -628,7 +637,7 @@ function __atwShared() {
 const __s0 = (() => {
 
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-const VERSION = '3.1.0';
+const VERSION = '3.2.0';
 const SIZE = 16;
 const HEIGHT = 192;
 const SEA = 64;
@@ -734,6 +743,13 @@ const B = Object.freeze({
   CropSnowLotus: 94,
   EnchantTable: 95,
   WaypointBeacon: 96,
+  Rail: 97,
+  PoweredRail: 98,
+  HopperChute: 99,
+  PressurePlate: 100,
+  TimerRelay: 101,
+  SoundSensor: 102,
+  PistonDoor: 103,
 });
 
 const key = (x, z) => `${x},${z}`;
@@ -848,6 +864,13 @@ const BLOCKS = Object.freeze([
   Object.freeze({ id: 94, key: 'CropSnowLotus',      name: '寒霜雪蓮', tiles: { top: 109, side: 109, bottom: 109 }, solid: false, render: 'cutout',   hardness: 0.15, drop: 1123,                 breakable: true, placeable: false, tool: 'any',    minTier: 0, shape: 'crop', emit: [7, 10, 13] }),
   Object.freeze({ id: 95, key: 'EnchantTable',       name: '星紋附魔台', tiles: { top: 110, side: 103, bottom: 103 }, solid: true, render: 'opaque', hardness: 3.5, drop: B.EnchantTable,       breakable: true, placeable: true, tool: 'pickaxe', minTier: 2, shape: 'enchant_table', emit: [6, 5, 13], station: 'enchant_table' }),
   Object.freeze({ id: 96, key: 'WaypointBeacon',     name: '星光信標柱', tiles: { top: 111, side: 111, bottom: 101 }, solid: true, render: 'opaque', hardness: 2.0, drop: B.WaypointBeacon,     breakable: true, placeable: true, tool: 'pickaxe', minTier: 1, shape: 'beacon', emit: [12, 14, 15], station: 'beacon' }),
+  Object.freeze({ id: 97,  key: 'Rail',           name: '鐵軌',           tiles: { top: 112, side: 112, bottom: 112 }, solid: false, render: 'cutout', hardness: 0.7, drop: B.Rail,           breakable: true, placeable: true, tool: 'pickaxe', minTier: 0, shape: 'rail' }),
+  Object.freeze({ id: 98,  key: 'PoweredRail',    name: '共鳴動力軌',     tiles: { top: 113, side: 113, bottom: 113 }, solid: false, render: 'cutout', hardness: 0.8, drop: B.PoweredRail,    breakable: true, placeable: true, tool: 'pickaxe', minTier: 1, shape: 'rail', emit: [12, 9, 3] }),
+  Object.freeze({ id: 99,  key: 'HopperChute',    name: '漏斗搬運槽',     tiles: { top: 114, side: 114, bottom: 114 }, solid: true,  render: 'cutout', hardness: 1.8, drop: B.HopperChute,    breakable: true, placeable: true, tool: 'pickaxe', minTier: 1, shape: 'hopper' }),
+  Object.freeze({ id: 100, key: 'PressurePlate',  name: '壓力感應板',     tiles: { top: 115, side: 115, bottom: 115 }, solid: false, render: 'cutout', hardness: 0.6, drop: B.PressurePlate,  breakable: true, placeable: true, tool: 'pickaxe', minTier: 0, shape: 'plate' }),
+  Object.freeze({ id: 101, key: 'TimerRelay',     name: '計時延遲中繼器', tiles: { top: 116, side: 116, bottom: 26  }, solid: true,  render: 'cutout', hardness: 1.2, drop: B.TimerRelay,     breakable: true, placeable: true, tool: 'pickaxe', minTier: 1, shape: 'slab', emit: [5, 11, 12], station: 'timer_relay' }),
+  Object.freeze({ id: 102, key: 'SoundSensor',    name: '聲波感測晶體',   tiles: { top: 117, side: 117, bottom: 26  }, solid: true,  render: 'cutout', hardness: 1.4, drop: B.SoundSensor,    breakable: true, placeable: true, tool: 'pickaxe', minTier: 1, shape: 'lantern', emit: [6, 13, 15] }),
+  Object.freeze({ id: 103, key: 'PistonDoor',     name: '活塞重型閘門',   tiles: { top: 118, side: 118, bottom: 118 }, solid: true,  render: 'cutout', hardness: 2.8, drop: B.PistonDoor,     breakable: true, placeable: true, tool: 'pickaxe', minTier: 2, shape: 'door' }),
 ]);
 
 const DEFAULT_HOTBAR = [B.Grass, B.Dirt, B.Stone, B.Cobblestone, B.Planks, B.Log, B.Glass, B.Sand, B.Bricks];
@@ -4046,7 +4069,7 @@ const { unpackSky, unpackR, unpackG, unpackB, blockEmission } = __s9;
 
 const TILE = 16;
 const ATLAS_COLS = 8;
-const ATLAS_ROWS = 14;
+const ATLAS_ROWS = 15;
 
 const AO_CURVE = [0.48, 0.66, 0.83, 1.0];
 
@@ -4299,6 +4322,19 @@ function meshChunk(w, c) {
           } else if (shape === 'sign') {
             pushSubBox(bucket, x, y, z, 0.44, 0, 0.44, 0.56, 0.52, 0.56, b, shadeSeed, cellLt, selfEm);
             pushSubBox(bucket, x, y, z, 0.08, 0.46, 0.43, 0.92, 0.94, 0.57, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'rail') {
+            const isRailN = (nb) => nb === B.Rail || nb === B.PoweredRail;
+            const alongX = isRailN(at(x + 1, y, z)) || isRailN(at(x - 1, y, z)) || isRailN(at(x + 1, y + 1, z)) || isRailN(at(x - 1, y + 1, z)) || isRailN(at(x + 1, y - 1, z)) || isRailN(at(x - 1, y - 1, z));
+            const alongZ = isRailN(at(x, y, z + 1)) || isRailN(at(x, y, z - 1)) || isRailN(at(x, y + 1, z + 1)) || isRailN(at(x, y + 1, z - 1)) || isRailN(at(x, y - 1, z + 1)) || isRailN(at(x, y - 1, z - 1));
+            const xAxis = alongX && !alongZ ? true : alongZ && !alongX ? false : ((meta & 1) !== 0);
+            if (xAxis) pushSubBox(bucket, x, y, z, 0, 0, 0.08, 1, 0.10, 0.92, b, shadeSeed, cellLt, selfEm);
+            else pushSubBox(bucket, x, y, z, 0.08, 0, 0, 0.92, 0.10, 1, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'hopper') {
+            pushSubBox(bucket, x, y, z, 0.06, 0.56, 0.06, 0.94, 1.0, 0.94, b, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.24, 0.24, 0.24, 0.76, 0.56, 0.76, b, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.36, 0.0, 0.36, 0.64, 0.24, 0.64, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'plate') {
+            pushSubBox(bucket, x, y, z, 0.12, 0, 0.12, 0.88, 0.09, 0.88, b, shadeSeed, cellLt, selfEm);
           }
           continue;
         }
@@ -4621,6 +4657,8 @@ const ITEMS = Object.freeze({
   1139: Object.freeze({ id: 1139, key: 'EnchantedBook',     name: '附魔星典',         enName: 'Enchanted Tome',       cat: 'scroll',  maxStack: 1, color: '#a56eff', desc: '可在星紋附魔台鐵砧區與裝備融合附魔。', enDesc: 'Combine with gear at the Enchanting Table anvil.' }),
   1140: Object.freeze({ id: 1140, key: 'FeedTroughMix',     name: '牧草精華飼料',     enName: 'Pasture Feed Mix',     cat: 'food',    maxStack: 32, color: '#c4b85e', desc: '對馴服動物右鍵餵食，立即產出畜牧素材！', enDesc: 'Feed to tamed animals (RMB) for ranching produce!' }),
   1141: Object.freeze({ id: 1141, key: 'FestivalLantern',   name: '慶典天燈',         enName: 'Festival Sky Lantern', cat: 'mat',     maxStack: 16, color: '#ffcf6b', desc: '季節慶典紀念天燈，記錄一段星夜祝福。', enDesc: 'Keepsake lantern from seasonal world festivals.' }),
+  1142: Object.freeze({ id: 1142, key: 'Minecart',          name: '鐵軌礦車',         enName: 'Minecart',             cat: 'tool', maxStack: 1, cartKind: 'passenger', color: '#b8c4ce', desc: '右鍵放置於鐵軌上，按 F 搭乘並沿軌道轉彎與爬坡。', enDesc: 'Place on rails (RMB); press F to ride across turns and slopes.' }),
+  1143: Object.freeze({ id: 1143, key: 'CargoMinecart',     name: '貨運礦車',         enName: 'Cargo Minecart',       cat: 'tool', maxStack: 1, cartKind: 'cargo',     color: '#d4a65e', desc: '附 18 格貨艙；經過漏斗搬運槽時可自動裝卸礦石與燃料！', enDesc: '18-slot freight cart; auto-loads/unloads via Hopper Chutes.' }),
 });
 
 const ITEM_LIST = Object.freeze(Object.values(ITEMS));
@@ -4775,6 +4813,13 @@ const BLOCK_SPECIAL_DESC = Object.freeze({
   AstralStone: ['星淵裂境失重碎島的星晶基底岩，深沉靜謐泛著藍紫波光。', 'Starlit bedrock stone of the Astral Rift floating shards.'],
   AstraliteOre: ['終局維度最珍稀星礦（四階星鋼鎬以上），用於提煉星核晶。', 'Apex crystal ore in Astral Rift (Tier 4+ Pickaxe).'],
   DimensionPortal: ['異界星門：放置並右鍵觸碰即可切換穿梭四大維度，或以星門鑰匙直接導向指定界別！', 'Dimension Gate: right-click after placing to travel across Overworld, Aetheris, Pyroclasm & Astral Rift.'],
+  Rail: ['地下鐵軌：可鋪設直線、轉角與斜坡，讓礦車與貨運礦車快速通行。', 'Minecart track supporting straights, corners, and slopes.'],
+  PoweredRail: ['共鳴動力軌：接入共鳴能量時強力加速礦車；斷電時充當車站煞車。', 'Boosts minecarts when powered by resonance; brakes them when unpowered.'],
+  HopperChute: ['漏斗搬運槽：自動在儲物箱、熔煉窯與貨運礦車之間上下搬運物資。', 'Automatically transfers items between chests, kilns, and Cargo Minecarts.'],
+  PressurePlate: ['壓力感應板：玩家、生物或礦車踏上時，立即發出無線共鳴訊號。', 'Emits a resonance signal when stepped on by players, mobs, or carts.'],
+  TimerRelay: ['計時延遲中繼器：右鍵切換 1s / 2s / 4s / 8s 延遲後輸出脈衝訊號。', 'Right-click to cycle 1s / 2s / 4s / 8s delayed pulse relay.'],
+  SoundSensor: ['聲波感測晶體：偵測 8.5 格內的腳步、挖掘、放置或礦車行駛聲並輸出訊號。', 'Detects footsteps, mining, building, or carts within 8.5m and emits a pulse.'],
+  PistonDoor: ['活塞重型閘門：接入共鳴能量時自動開啟，斷電時緊閉防護。', 'Heavy blast bulkhead that opens automatically while powered.'],
 });
 
 function describeEntry(entryId, slot = null, lang = 'zh-Hant', displayName = '') {
@@ -4840,7 +4885,7 @@ function describeEntry(entryId, slot = null, lang = 'zh-Hant', displayName = '')
     stats.push(isEn ? `Form: ${blk.shape}` : `造型構件：${blk.shape}`);
   }
   let category = labels.block;
-  if (blk.id >= 59 && blk.id <= 65) category = labels.resonance;
+  if ((blk.id >= 59 && blk.id <= 65) || (blk.id >= 97 && blk.id <= 103)) category = labels.resonance;
   else if (blk.station === 'portal') category = labels.portal;
   else if (blk.station) category = labels.station;
 
@@ -7870,6 +7915,13 @@ const DEFAULT_TILES_RGB = Object.freeze([
   [204, 236, 250], // 109 寒霜雪蓮
   [98, 56, 156],   // 110 星紋附魔台
   [138, 246, 238], // 111 星光信標柱
+  [126, 134, 142], // 112 鐵軌
+  [214, 168, 72],  // 113 共鳴動力軌
+  [84, 92, 102],   // 114 漏斗搬運槽
+  [104, 118, 128], // 115 壓力感應板
+  [76, 98, 116],   // 116 計時延遲中繼器
+  [72, 168, 194],  // 117 聲波感測晶體
+  [64, 72, 84],    // 118 活塞重型閘門
 ]);
 
 const BUILTIN_PACKS = Object.freeze({
@@ -8011,6 +8063,13 @@ const BUILTIN_PACKS = Object.freeze({
       [214, 242, 255], // 109 寒霜雪蓮
       [108, 66, 186],  // 110 星紋附魔台
       [148, 250, 252], // 111 星光信標柱
+      [112, 122, 144], // 112 鐵軌
+      [232, 182, 86],  // 113 共鳴動力軌
+      [70, 80, 102],   // 114 漏斗搬運槽
+      [94, 108, 134],  // 115 壓力感應板
+      [68, 92, 128],   // 116 計時延遲中繼器
+      [88, 188, 224],  // 117 聲波感測晶體
+      [54, 62, 84],    // 118 活塞重型閘門
     ]),
     accents: Object.freeze({
       coal: [28, 32, 46],
@@ -8146,6 +8205,13 @@ const BUILTIN_PACKS = Object.freeze({
       [220, 240, 250], // 109 寒霜雪蓮
       [112, 66, 162],  // 110 星紋附魔台
       [156, 244, 234], // 111 星光信標柱
+      [138, 128, 116], // 112 鐵軌
+      [226, 174, 78],  // 113 共鳴動力軌
+      [96, 92, 88],    // 114 漏斗搬運槽
+      [122, 118, 112], // 115 壓力感應板
+      [92, 104, 112],  // 116 計時延遲中繼器
+      [86, 178, 186],  // 117 聲波感測晶體
+      [76, 74, 78],    // 118 活塞重型閘門
     ]),
     accents: Object.freeze({
       coal: [48, 46, 48],
@@ -9105,6 +9171,79 @@ function paintTilePixel(t, u, v, pack, resolution) {
     height = 215;
   }
 
+  // v3.2 鐵軌、動力軌、漏斗搬運槽、壓力板、延遲中繼器、聲波感測器、活塞重門 (112..118)
+  if (t === 112) {
+    const railBar = Math.abs(u - 0.24) < 0.085 || Math.abs(u - 0.76) < 0.085;
+    const tie = ((v * 4) % 1) > 0.25 && ((v * 4) % 1) < 0.62 && u > 0.10 && u < 0.90;
+    if (railBar) {
+      r = 184; g = 196; b = 206; delta = (nFine - 0.5) * 14;
+      rough = 72; spec = 210; height = 210;
+    } else if (tie) {
+      r = 122; g = 88; b = 56; delta = (nLow - 0.5) * 18;
+      rough = 215; height = 140;
+    } else {
+      r = 66; g = 72; b = 78; delta = (nMid - 0.5) * 12;
+      height = 96;
+    }
+  }
+  if (t === 113) {
+    const railBar = Math.abs(u - 0.24) < 0.085 || Math.abs(u - 0.76) < 0.085;
+    const coil = Math.abs(u - 0.5) < 0.11;
+    const tie = ((v * 4) % 1) > 0.25 && ((v * 4) % 1) < 0.62 && u > 0.10 && u < 0.90;
+    if (railBar) {
+      r = 240; g = 196; b = 78; rough = 52; spec = 230; height = 215;
+      er = 92 * emStrength; eg = 62 * emStrength; eb = 18 * emStrength;
+    } else if (coil) {
+      r = 112; g = 242; b = 238; er = 148 * emStrength; eg = 216 * emStrength; eb = 220 * emStrength;
+      rough = 48; spec = 235; height = 190;
+    } else if (tie) {
+      r = 116; g = 82; b = 56; delta = (nLow - 0.5) * 16;
+    } else {
+      r = 56; g = 60; b = 68;
+    }
+  }
+  if (t === 114) {
+    const rim = u < 0.15 || u > 0.85 || v < 0.15 || v > 0.85;
+    const pit = u > 0.28 && u < 0.72 && v > 0.28 && v < 0.72;
+    const rivet = (Math.abs(u - 0.09) < 0.035 || Math.abs(u - 0.91) < 0.035) && (Math.abs(v - 0.14) < 0.04 || Math.abs(v - 0.86) < 0.04);
+    if (rivet) { r = 178; g = 192; b = 204; height = 220; }
+    else if (pit) { r = 34; g = 38; b = 44; delta = (nLow - 0.5) * 10; height = 40; }
+    else if (rim) { r = 116; g = 126; b = 136; delta = (nFine - 0.5) * 16; rough = 92; spec = 175; height = 196; }
+    else { r = 74; g = 82; b = 92; delta = (nMid - 0.5) * 12; rough = 110; spec = 145; height = 128; }
+  }
+  if (t === 115) {
+    const trim = u < 0.12 || u > 0.88 || v < 0.12 || v > 0.88;
+    const groove = Math.abs(u - 0.5) < 0.16 && Math.abs(v - 0.5) < 0.16;
+    if (trim) { r = 82; g = 212; b = 214; er = 54 * emStrength; eg = 136 * emStrength; eb = 148 * emStrength; }
+    else if (groove) { r = 148; g = 166; b = 178; delta = -10; height = 120; }
+    else { delta = (nFine - 0.5) * 14; rough = 96; spec = 160; height = 168; }
+  }
+  if (t === 116) {
+    const border = u < 0.10 || u > 0.90 || v < 0.10 || v > 0.90;
+    const pip = Math.abs(v - 0.5) < 0.12 && (Math.abs(u - 0.28) < 0.06 || Math.abs(u - 0.44) < 0.06 || Math.abs(u - 0.60) < 0.06 || Math.abs(u - 0.76) < 0.06);
+    if (pip) { r = 112; g = 246; b = 232; er = 142 * emStrength; eg = 224 * emStrength; eb = 214 * emStrength; height = 220; }
+    else if (border) { r = 46; g = 58; b = 74; delta = -8; }
+    else { delta = (nLow - 0.5) * 18; rough = 104; spec = 145; }
+  }
+  if (t === 117) {
+    const rad = Math.hypot(u - 0.5, v - 0.5);
+    const ring1 = Math.abs(rad - 0.19) < 0.045;
+    const ring2 = Math.abs(rad - 0.35) < 0.045;
+    if (ring1 || ring2 || rad < 0.09) {
+      r = 118; g = 236; b = 252; er = 132 * emStrength; eg = 212 * emStrength; eb = 236 * emStrength;
+      rough = 36; spec = 235;
+    } else {
+      r = 42; g = 62; b = 88; delta = (nMid - 0.5) * 14;
+    }
+  }
+  if (t === 118) {
+    const bar = Math.abs(v - 0.5) < 0.10 || Math.abs(v - 0.22) < 0.05 || Math.abs(v - 0.78) < 0.05;
+    const lock = Math.abs(u - 0.5) < 0.10 && Math.abs(v - 0.5) < 0.16;
+    if (lock) { r = 242; g = 186; b = 72; er = 112 * emStrength; eg = 78 * emStrength; eb = 22 * emStrength; height = 225; }
+    else if (bar) { r = 98; g = 110; b = 124; rough = 68; spec = 210; height = 200; }
+    else { r = 52; g = 60; b = 72; delta = (nFine - 0.5) * 16; rough = 88; spec = 175; }
+  }
+
   return {
     r: clamp(r + delta),
     g: clamp(g + delta),
@@ -9241,6 +9380,7 @@ function blockCollisionBox(b, meta = 0) {
   if (shape === 'farmland') return [0, 0, 0, 1, 0.94, 1];
   if (shape === 'enchant_table') return [0, 0, 0, 1, 0.75, 1];
   if (shape === 'beacon') return [0.1, 0, 0.1, 0.9, 1, 0.9];
+  if (shape === 'hopper') return [0.06, 0, 0.06, 0.94, 1, 0.94];
   return [0, 0, 0, 1, 1, 1];
 }
 
@@ -10460,10 +10600,13 @@ function createGameState(settings, seedText = '', initialMode = 'creative') {
     bobPhase: 0,
     prismAegisUntil: 0,
     pilotedVehicleId: null,
+    riddenCartId: null,
     buffs: { hasteUntil: 0, swiftUntil: 0, strengthUntil: 0, regenUntil: 0, lotusUntil: 0 },
     codex: null,
     relics: null,
     vehicles: null,
+    rails: null,
+    worldEvents: null,
     attackCooldown: 0,
     attackCooldownMax: 0.4,
     quests: null,
@@ -13485,8 +13628,729 @@ class BossManager {
 return { BOSS_DEFS, BOSS_ENGAGE_RADIUS, BOSS_DISENGAGE_RADIUS, BOSS_ATTACK_CATALOG, BossManager };
 })();
 
-// ---- i18n.js ----
+// ---- enchanting.js ----
 const __m17 = (() => {
+const { B } = __s0;
+const { itemOf } = __m0;
+const { consumeItems, countItem } = __m1;
+// Minecraft 式多層級附魔系統（12 種附魔、書櫃共鳴加成、經驗等級、修補與鐵砧合併；純邏輯，不碰 DOM）。
+
+
+
+
+const ENCHANTMENTS = Object.freeze({
+  sharpness:       Object.freeze({ id: 'sharpness',       name: '鋒利',   enName: 'Sharpness',       maxLevel: 5, targets: Object.freeze(['weapon', 'axe']),   conflicts: Object.freeze([]) }),
+  fire_aspect:     Object.freeze({ id: 'fire_aspect',     name: '火焰附加', enName: 'Fire Aspect',   maxLevel: 2, targets: Object.freeze(['weapon']),          conflicts: Object.freeze([]) }),
+  looting:         Object.freeze({ id: 'looting',         name: '掠奪',   enName: 'Looting',         maxLevel: 3, targets: Object.freeze(['weapon']),          conflicts: Object.freeze([]) }),
+  power:           Object.freeze({ id: 'power',           name: '力量',   enName: 'Power',           maxLevel: 5, targets: Object.freeze(['bow']),             conflicts: Object.freeze([]) }),
+  efficiency:      Object.freeze({ id: 'efficiency',      name: '效率',   enName: 'Efficiency',      maxLevel: 5, targets: Object.freeze(['tool']),            conflicts: Object.freeze([]) }),
+  fortune:         Object.freeze({ id: 'fortune',         name: '時運',   enName: 'Fortune',         maxLevel: 3, targets: Object.freeze(['tool']),            conflicts: Object.freeze([]) }),
+  unbreaking:      Object.freeze({ id: 'unbreaking',      name: '耐久',   enName: 'Unbreaking',      maxLevel: 3, targets: Object.freeze(['any']),             conflicts: Object.freeze([]) }),
+  mending:         Object.freeze({ id: 'mending',         name: '經驗修補', enName: 'Mending',       maxLevel: 1, targets: Object.freeze(['any']),             conflicts: Object.freeze([]) }),
+  protection:      Object.freeze({ id: 'protection',      name: '保護',   enName: 'Protection',      maxLevel: 4, targets: Object.freeze(['armor']),           conflicts: Object.freeze([]) }),
+  feather_falling: Object.freeze({ id: 'feather_falling', name: '摔落緩衝', enName: 'Feather Falling', maxLevel: 4, targets: Object.freeze(['boots']),         conflicts: Object.freeze([]) }),
+  depth_strider:   Object.freeze({ id: 'depth_strider',   name: '深海探索者', enName: 'Depth Strider', maxLevel: 3, targets: Object.freeze(['boots']),         conflicts: Object.freeze([]) }),
+  thorns:          Object.freeze({ id: 'thorns',          name: '荊棘',   enName: 'Thorns',          maxLevel: 3, targets: Object.freeze(['armor']),           conflicts: Object.freeze([]) }),
+});
+
+const BOOKSHELF_BLOCKS = new Set([B.Planks, B.AmberBlock, B.StarMonument, B.AstralCrystalBlock]);
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+
+function toRoman(n) {
+  const k = Math.max(0, Math.floor(Number(n) || 0));
+  return ROMAN[k] || String(k);
+}
+
+function xpForNextLevel(level = 0) {
+  const lv = Math.max(0, Math.floor(Number(level) || 0));
+  return 7 + lv * 4;
+}
+
+function getEnchantLevel(slot, enchantId) {
+  if (!slot?.enchants || typeof slot.enchants !== 'object') return 0;
+  return Math.max(0, Math.floor(Number(slot.enchants[enchantId]) || 0));
+}
+
+function formatEnchants(slot, lang = 'zh-Hant') {
+  if (!slot?.enchants || typeof slot.enchants !== 'object') return [];
+  const isEn = lang === 'en';
+  const out = [];
+  for (const [id, lvl] of Object.entries(slot.enchants)) {
+    const def = ENCHANTMENTS[id];
+    if (!def || lvl <= 0) continue;
+    out.push(`${isEn ? def.enName : def.name} ${toRoman(lvl)}`);
+  }
+  return out;
+}
+
+function grantXp(state, amount = 0) {
+  const raw = Math.max(0, Math.floor(Number(amount) || 0));
+  if (!state || raw <= 0) return { gained: 0, leveledUp: false, repaired: 0 };
+
+  let rem = raw;
+  let repaired = 0;
+  const candidates = [];
+  if (state.equipment) {
+    for (const k of ['head', 'chest', 'legs', 'feet']) {
+      if (state.equipment[k]) candidates.push(state.equipment[k]);
+    }
+  }
+  const selSlot = state.inventory?.[Math.max(0, (state.selected || 1) - 1)];
+  if (selSlot && !candidates.includes(selSlot)) candidates.push(selSlot);
+
+  for (const s of candidates) {
+    if (rem <= 0) break;
+    if (getEnchantLevel(s, 'mending') <= 0) continue;
+    const it = itemOf(s.id);
+    const maxDur = s.maxDur || it?.maxDurability || 0;
+    const curDur = typeof s.dur === 'number' ? s.dur : maxDur;
+    if (maxDur > 0 && curDur < maxDur) {
+      const needXp = Math.ceil((maxDur - curDur) / 2);
+      const spend = Math.min(rem, needXp);
+      s.dur = Math.min(maxDur, curDur + spend * 2);
+      s.maxDur = maxDur;
+      rem -= spend;
+      repaired += spend * 2;
+    }
+  }
+
+  state.xp = Math.max(0, Math.floor(Number(state.xp) || 0)) + rem;
+  state.xpLevel = Math.max(0, Math.floor(Number(state.xpLevel) || 0));
+  let leveledUp = false;
+  while (state.xp >= xpForNextLevel(state.xpLevel)) {
+    state.xp -= xpForNextLevel(state.xpLevel);
+    state.xpLevel += 1;
+    leveledUp = true;
+  }
+  return { gained: raw, leveledUp, repaired };
+}
+
+function countNearbyBookshelves(world, x, y, z) {
+  if (!world || typeof world.get !== 'function') return 0;
+  let count = 0;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (Math.abs(dx) < 2 && Math.abs(dz) < 2) continue;
+        if (BOOKSHELF_BLOCKS.has(world.get(x + dx, y + dy, z + dz))) {
+          count++;
+          if (count >= 15) return 15;
+        }
+      }
+    }
+  }
+  return count;
+}
+
+function getCompatibleEnchants(slot) {
+  if (!slot || !slot.id) return [];
+  const it = itemOf(slot.id);
+  if (!it) return [];
+  const isBook = it.key === 'EnchantedBook';
+  const isWeapon = it.cat === 'weapon' && it.key !== 'RecurveBow';
+  const isBow = it.key === 'RecurveBow';
+  const isAxe = it.toolType === 'axe';
+  const isTool = it.cat === 'tool' && Boolean(it.toolType);
+  const isArmor = it.cat === 'armor';
+  const isBoots = it.armorSlot === 'feet';
+  if (!isBook && !isWeapon && !isBow && !isTool && !isArmor) return [];
+
+  return Object.values(ENCHANTMENTS).filter((def) => {
+    if (isBook) return true;
+    for (const t of def.targets) {
+      if (t === 'any') return true;
+      if (t === 'weapon' && isWeapon) return true;
+      if (t === 'axe' && isAxe) return true;
+      if (t === 'bow' && isBow) return true;
+      if (t === 'tool' && isTool) return true;
+      if (t === 'armor' && isArmor) return true;
+      if (t === 'boots' && isBoots) return true;
+    }
+    return false;
+  });
+}
+
+function seededRand(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function generateEnchantOffers(slot, shelfCount = 0, tableSeed = 1337) {
+  const pool = getCompatibleEnchants(slot);
+  if (!pool.length) return [];
+  const shelves = Math.max(0, Math.min(15, Math.floor(Number(shelfCount) || 0)));
+  const rng = seededRand(((slot.id * 73856093) ^ ((tableSeed >>> 0) * 19349663) ^ (shelves * 83492791)) >>> 0);
+  const tiers = [1, 2, 3];
+  const offers = [];
+
+  for (const tier of tiers) {
+    const minLevel = tier === 1
+      ? Math.max(1, Math.round(1 + shelves * 0.35))
+      : tier === 2
+        ? Math.max(4, Math.round(4 + shelves * 0.70))
+        : Math.max(8, Math.round(8 + shelves * 1.45));
+    const powerRatio = Math.min(1, (minLevel + rng() * 4) / 30);
+    const primary = pool[Math.floor(rng() * pool.length)];
+    const pLvl = Math.max(1, Math.min(primary.maxLevel, Math.ceil(primary.maxLevel * Math.max(0.28, powerRatio))));
+    const enchants = { [primary.id]: pLvl };
+
+    if ((tier >= 2 && rng() < 0.45 + shelves * 0.02) || (tier === 3 && rng() < 0.85)) {
+      const sec = pool[Math.floor(rng() * pool.length)];
+      if (sec.id !== primary.id && !primary.conflicts.includes(sec.id)) {
+        enchants[sec.id] = Math.max(1, Math.min(sec.maxLevel, Math.ceil(sec.maxLevel * Math.max(0.30, powerRatio * 0.85))));
+      }
+    }
+    if (tier === 3 && shelves >= 10 && rng() < 0.35 && !enchants.mending && pool.some(p => p.id === 'mending')) {
+      enchants.mending = 1;
+    }
+
+    offers.push({
+      tier,
+      minLevel,
+      levelCost: tier,
+      lapisCost: tier,
+      previewId: primary.id,
+      previewLevel: pLvl,
+      enchants,
+    });
+  }
+  return offers;
+}
+
+function applyEnchantOffer(slot, offer, inv, state, discount = 0) {
+  if (!slot || !offer || !state) return { ok: false, reason: 'invalid' };
+  const isCreative = state.mode === 'creative';
+  const reqLevel = Math.max(1, Math.floor(offer.minLevel * (1 - Math.max(0, Math.min(0.5, discount)))));
+  const lvlCost = Math.max(1, offer.levelCost - (discount >= 0.25 ? 1 : 0));
+
+  if (!isCreative) {
+    if ((state.xpLevel || 0) < reqLevel) return { ok: false, reason: 'low_level', required: reqLevel };
+    const lapisHave = countItem(inv, 1136);
+    const shardHave = countItem(inv, 1006);
+    if (lapisHave >= offer.lapisCost) {
+      consumeItems(inv, [[1136, offer.lapisCost]]);
+    } else if (shardHave >= offer.lapisCost * 2) {
+      consumeItems(inv, [[1006, offer.lapisCost * 2]]);
+    } else {
+      return { ok: false, reason: 'need_lapis', required: offer.lapisCost };
+    }
+    state.xpLevel = Math.max(0, (state.xpLevel || 0) - lvlCost);
+  }
+
+  const nextEnch = { ...(slot.enchants || {}) };
+  for (const [eid, lvl] of Object.entries(offer.enchants || {})) {
+    const def = ENCHANTMENTS[eid];
+    if (!def) continue;
+    nextEnch[eid] = Math.min(def.maxLevel, Math.max(nextEnch[eid] || 0, lvl));
+  }
+  slot.enchants = nextEnch;
+  state.enchantSeed = ((state.enchantSeed || 1337) * 1103515245 + 12345) >>> 0;
+  return { ok: true, slot, enchants: nextEnch };
+}
+
+function combineEnchantedItems(baseSlot, sacrificeSlot) {
+  if (!baseSlot || !sacrificeSlot) return { ok: false, reason: 'missing' };
+  const bIt = itemOf(baseSlot.id);
+  const sIt = itemOf(sacrificeSlot.id);
+  if (!bIt || !sIt) return { ok: false, reason: 'invalid' };
+  const isBook = sIt.key === 'EnchantedBook';
+  if (!isBook && baseSlot.id !== sacrificeSlot.id) return { ok: false, reason: 'mismatch' };
+
+  const compat = new Set(getCompatibleEnchants(baseSlot).map(e => e.id));
+  const merged = { ...(baseSlot.enchants || {}) };
+  let cost = 0;
+
+  for (const [eid, sLvl] of Object.entries(sacrificeSlot.enchants || {})) {
+    const def = ENCHANTMENTS[eid];
+    if (!def || !compat.has(eid) || sLvl <= 0) continue;
+    const bLvl = merged[eid] || 0;
+    const nextLvl = bLvl === sLvl ? Math.min(def.maxLevel, bLvl + 1) : Math.max(bLvl, sLvl);
+    if (nextLvl > bLvl) {
+      merged[eid] = nextLvl;
+      cost += Math.max(1, nextLvl - (bLvl ? 1 : 0));
+    }
+  }
+
+  const out = {
+    ...baseSlot,
+    ...(Object.keys(merged).length > 0 ? { enchants: merged } : {}),
+  };
+  if (Array.isArray(baseSlot.affixes)) out.affixes = [...baseSlot.affixes];
+  if (!isBook && bIt.maxDurability) {
+    const maxD = bIt.maxDurability;
+    const dA = typeof baseSlot.dur === 'number' ? baseSlot.dur : maxD;
+    const dB = typeof sacrificeSlot.dur === 'number' ? sacrificeSlot.dur : maxD;
+    out.dur = Math.min(maxD, Math.round(dA + dB * 0.45 + maxD * 0.12));
+    out.maxDur = maxD;
+    cost = Math.max(1, cost);
+  }
+  if (cost <= 0) return { ok: false, reason: 'no_effect' };
+  return { ok: true, result: out, levelCost: Math.min(12, Math.max(1, cost)) };
+}
+
+return { ENCHANTMENTS, toRoman, xpForNextLevel, getEnchantLevel, formatEnchants, grantXp, countNearbyBookshelves, getCompatibleEnchants, generateEnchantOffers, applyEnchantOffer, combineEnchantedItems };
+})();
+
+// ---- events.js ----
+const __m18 = (() => {
+
+// 限時奇遇天氣事件系統：星墜流星雨、極光星潮、綠洲黑市商隊（純邏輯，不碰 DOM）。
+
+const WORLD_EVENT_DEFS = Object.freeze({
+  meteor_shower: Object.freeze({
+    id: 'meteor_shower',
+    name: '星墜流星雨',
+    enName: 'Meteor Shower',
+    duration: 95,
+    color: '#ffd26b',
+    desc: '流星墜落帶來星塵與青金晶礦掉落',
+    enDesc: 'Falling meteors drop Starlight Dust & Lapis gems',
+  }),
+  aurora_surge: Object.freeze({
+    id: 'aurora_surge',
+    name: '極光星潮',
+    enName: 'Aurora Surge',
+    duration: 110,
+    color: '#7cf6e8',
+    desc: '經驗 +50% · 附魔門檻 -25% · 遺物冷卻加快',
+    enDesc: '+50% XP · -25% Enchant cost · Faster Relic CD',
+  }),
+  mirage_caravan: Object.freeze({
+    id: 'mirage_caravan',
+    name: '綠洲黑市商隊',
+    enName: 'Oasis Mirage Caravan',
+    duration: 120,
+    color: '#e8a8ff',
+    desc: '附近出現發光商隊寶箱補給空投',
+    enDesc: 'Rare mirage supply cache spawned nearby',
+  }),
+});
+
+const WORLD_EVENT_IDS = Object.freeze(Object.keys(WORLD_EVENT_DEFS));
+
+const METEOR_LOOT = Object.freeze([1013, 1136, 1006, 1005]);
+
+function hexToRgb(hex) {
+  const clean = typeof hex === 'string' && hex.length >= 7 ? hex : '#ffd26b';
+  return [
+    parseInt(clean.slice(1, 3), 16) / 255,
+    parseInt(clean.slice(3, 5), 16) / 255,
+    parseInt(clean.slice(5, 7), 16) / 255,
+  ];
+}
+
+function pushQuadBox(pos, col, cx, cy, cz, hx, hy, hz, rgb) {
+  const faces = [
+    [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],
+    [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
+    [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
+    [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
+    [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
+    [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
+  ];
+  for (const fc of faces) {
+    const q = fc.map(c => [cx + c[0] * hx, cy + c[1] * hy, cz + c[2] * hz]);
+    pos.push(
+      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
+      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
+    );
+    for (let v = 0; v < 6; v++) col.push(rgb[0], rgb[1], rgb[2]);
+  }
+}
+
+class WorldEventSystem {
+  active = null;
+  cooldown = 280;
+  clock = 0;
+
+  clear() {
+    this.active = null;
+    this.cooldown = 280;
+  }
+
+  getActive() {
+    return this.active;
+  }
+
+  getHudInfo() {
+    if (!this.active) return null;
+    const def = WORLD_EVENT_DEFS[this.active.id];
+    if (!def) return null;
+    return {
+      ...def,
+      remaining: Math.max(0, Math.ceil(this.active.remaining)),
+      cachePos: this.active.cachePos ? { ...this.active.cachePos } : null,
+    };
+  }
+
+  getModifiers() {
+    if (!this.active || this.active.id !== 'aurora_surge') {
+      return { xpMult: 1.0, enchantDiscount: 0, relicCdMult: 1.0, auroraBoost: 0 };
+    }
+    return { xpMult: 1.5, enchantDiscount: 0.25, relicCdMult: 1.35, auroraBoost: 0.85 };
+  }
+
+  trigger(eventId, playerPos = null, dim = 'overworld', opts = null) {
+    const def = WORLD_EVENT_DEFS[eventId];
+    if (!def) return null;
+    const px = Number(playerPos?.x) || 0;
+    const py = Number(playerPos?.y) || 68;
+    const pz = Number(playerPos?.z) || 0;
+    this.active = {
+      id: def.id,
+      dim: dim || 'overworld',
+      remaining: def.duration,
+      dropTimer: 6,
+      cacheSpawned: false,
+      cachePos: def.id === 'mirage_caravan'
+        ? { x: px + 11.5, y: py + 1.2, z: pz + 7.5 }
+        : null,
+      meteors: [],
+    };
+    this.cooldown = 300;
+    if (opts?.onStart) opts.onStart(def);
+    return def;
+  }
+
+  stop() {
+    const prev = this.active ? WORLD_EVENT_DEFS[this.active.id] : null;
+    this.active = null;
+    this.cooldown = 280;
+    return prev;
+  }
+
+  step(dt, ctx = null) {
+    const safeDt = Math.min(0.05, Math.max(0, Number(dt) || 0));
+    if (safeDt <= 0) return;
+    this.clock += safeDt;
+
+    const activeDim = ctx?.dim || 'overworld';
+    const playerPos = ctx?.playerPos || null;
+    const bossActive = Boolean(ctx?.bossActive);
+    const rng = typeof ctx?.rng === 'function' ? ctx.rng : Math.random;
+
+    if (!this.active) {
+      if (!bossActive && (activeDim === 'overworld' || activeDim === 'aetheris')) {
+        this.cooldown -= safeDt;
+        if (this.cooldown <= 0) {
+          const pick = WORLD_EVENT_IDS[Math.floor(rng() * WORLD_EVENT_IDS.length) % WORLD_EVENT_IDS.length];
+          const def = this.trigger(pick, playerPos, activeDim);
+          if (def) ctx?.onEventStart?.(def);
+        }
+      }
+      return;
+    }
+
+    const ev = this.active;
+    ev.remaining -= safeDt;
+
+    for (let i = ev.meteors.length - 1; i >= 0; i--) {
+      ev.meteors[i].age += safeDt;
+      if (ev.meteors[i].age >= 2.2) ev.meteors.splice(i, 1);
+    }
+
+    if (ev.id === 'meteor_shower' && playerPos && activeDim === ev.dim) {
+      ev.dropTimer -= safeDt;
+      if (ev.dropTimer <= 0) {
+        ev.dropTimer = 12;
+        const ang = rng() * Math.PI * 2;
+        const dist = 8 + rng() * 8;
+        const mx = playerPos.x + Math.cos(ang) * dist;
+        const mz = playerPos.z + Math.sin(ang) * dist;
+        const my = playerPos.y + 1.4;
+        ev.meteors.push({ x: mx, y: my, z: mz, age: 0 });
+        const dropId = METEOR_LOOT[Math.floor(rng() * METEOR_LOOT.length) % METEOR_LOOT.length];
+        ctx?.onSpawnDrop?.(dropId, dropId === 1006 ? 2 : 1, mx, my, mz, null);
+      }
+    }
+
+    if (ev.id === 'mirage_caravan' && !ev.cacheSpawned && playerPos && activeDim === ev.dim) {
+      ev.cacheSpawned = true;
+      const cp = ev.cachePos || { x: playerPos.x + 11.5, y: playerPos.y + 1.2, z: playerPos.z + 7.5 };
+      ev.cachePos = cp;
+      ctx?.onSpawnDrop?.(1112, 6, cp.x, cp.y, cp.z, null);
+      ctx?.onSpawnDrop?.(1136, 3, cp.x + 0.5, cp.y, cp.z, null);
+      ctx?.onSpawnDrop?.(1139, 1, cp.x - 0.4, cp.y, cp.z + 0.4, { id: 1139, count: 1, enchants: { sharpness: 3, unbreaking: 2 } });
+      ctx?.onSpawnDrop?.(1116, 1, cp.x, cp.y, cp.z - 0.5, null);
+    }
+
+    if (ev.remaining <= 0) {
+      const def = WORLD_EVENT_DEFS[ev.id];
+      this.active = null;
+      this.cooldown = 280;
+      if (def) ctx?.onEventEnd?.(def);
+    }
+  }
+
+  buildGeometry(playerPos, activeDim = 'overworld', clock = this.clock) {
+    if (!this.active || this.active.dim !== activeDim || !playerPos) {
+      return { positions: new Float32Array(0), colors: new Float32Array(0) };
+    }
+    const pos = [];
+    const col = [];
+    const def = WORLD_EVENT_DEFS[this.active.id];
+    const rgb = hexToRgb(def?.color);
+
+    if (this.active.id === 'meteor_shower') {
+      for (const m of this.active.meteors) {
+        const t = Math.max(0, Math.min(1, m.age / 2.2));
+        const h = (1 - t) * 34;
+        const ox = m.x + (1 - t) * 14;
+        const oz = m.z - (1 - t) * 8;
+        pushQuadBox(pos, col, ox, m.y + h, oz, 0.35, 1.35, 0.35, [1.0, 0.84, 0.42]);
+        pushQuadBox(pos, col, ox + 1.1, m.y + h + 2.4, oz - 0.6, 0.16, 0.9, 0.16, [1.0, 0.64, 0.24]);
+      }
+      // 常駐高空斜掠流星
+      for (let i = 0; i < 4; i++) {
+        const ph = (clock * 0.42 + i * 0.25) % 1;
+        const sx = playerPos.x + (i - 1.5) * 16 + (1 - ph) * 24;
+        const sy = playerPos.y + 42 - ph * 18;
+        const sz = playerPos.z - 22 + (i % 2) * 44;
+        pushQuadBox(pos, col, sx, sy, sz, 0.22, 0.85, 0.22, rgb);
+      }
+    } else if (this.active.id === 'aurora_surge') {
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + clock * 0.06;
+        const r = 24 + (i % 3) * 8;
+        const x = playerPos.x + Math.cos(a) * r;
+        const z = playerPos.z + Math.sin(a) * r;
+        const y = playerPos.y + 26 + Math.sin(clock * 1.4 + i) * 3.5;
+        const c = i % 2 === 0 ? [0.36, 0.98, 0.88] : [0.68, 0.56, 1.0];
+        pushQuadBox(pos, col, x, y, z, 2.2, 4.8, 0.18, c);
+      }
+    } else if (this.active.id === 'mirage_caravan' && this.active.cachePos) {
+      const cp = this.active.cachePos;
+      const pulse = 0.72 + 0.28 * Math.sin(clock * 4.5);
+      pushQuadBox(pos, col, cp.x, cp.y + 12, cp.z, 0.22 * pulse + 0.1, 12.0, 0.22 * pulse + 0.1, [0.95, 0.72, 1.0]);
+      pushQuadBox(pos, col, cp.x, cp.y + 0.6, cp.z, 0.55, 0.55, 0.55, [1.0, 0.84, 0.42]);
+    }
+    return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+  }
+}
+
+return { WORLD_EVENT_DEFS, WORLD_EVENT_IDS, WorldEventSystem };
+})();
+
+// ---- codex.js ----
+const __m19 = (() => {
+const { BLOCKS } = __s1;
+const { BOSS_DEFS } = __m16;
+// 探索圖鑑、16 項成就里程碑與 4 大季節慶典系統（純邏輯，不碰 DOM）。
+
+
+
+const ACHIEVEMENT_DEFS = Object.freeze([
+  Object.freeze({ id: 'first_harvest',  name: '初嘗豐收',   enName: 'First Harvest',     desc: '收穫第一株成熟農作物',     enDesc: 'Harvest your first mature crop',          xpReward: 10 }),
+  Object.freeze({ id: 'farm_master',    name: '四季農師',   enName: 'Seasonal Farmer',   desc: '累計收穫 12 株作物',       enDesc: 'Harvest 12 mature crops',                 xpReward: 25 }),
+  Object.freeze({ id: 'first_cook',     name: '星夜主廚',   enName: 'Campfire Chef',     desc: '烹調或釀造 1 道進階料理',  enDesc: 'Cook or brew an advanced dish/elixir',    xpReward: 12 }),
+  Object.freeze({ id: 'first_enchant',  name: '符文初啟',   enName: 'Arcane Initiate',   desc: '於星紋附魔台完成首次附魔', enDesc: 'Enchant an item at an Enchanting Table',  xpReward: 18 }),
+  Object.freeze({ id: 'enchant_master', name: '附魔宗師',   enName: 'Master Enchanter',  desc: '累計完成 5 次附魔',        enDesc: 'Complete 5 enchantments',                 xpReward: 35 }),
+  Object.freeze({ id: 'relic_awakened', name: '遺物覺醒',   enName: 'Relic Awakened',    desc: '施放一次 Boss 遺物主動技', enDesc: 'Trigger a Boss Relic active skill',       xpReward: 20 }),
+  Object.freeze({ id: 'set_sail',       name: '乘風破浪',   enName: 'Maiden Voyage',     desc: '建造並部署一艘載具',       enDesc: 'Craft and deploy a Sailboat or Skyship',  xpReward: 20 }),
+  Object.freeze({ id: 'biome_5',        name: '山海旅人',   enName: 'Wanderer (5)',      desc: '探索 5 種不同生態系',      enDesc: 'Discover 5 distinct biomes',              xpReward: 15 }),
+  Object.freeze({ id: 'biome_12',       name: '穹頂測繪師', enName: 'Cartographer (12)', desc: '探索 12 種不同生態系',     enDesc: 'Discover 12 distinct biomes',             xpReward: 30 }),
+  Object.freeze({ id: 'block_20',       name: '博物採集者', enName: 'Collector (20)',    desc: '記錄 20 種不同方塊',       enDesc: 'Catalog 20 distinct blocks',              xpReward: 15 }),
+  Object.freeze({ id: 'block_50',       name: '萬物圖鑑',   enName: 'Archivist (50)',    desc: '記錄 50 種不同方塊',       enDesc: 'Catalog 50 distinct blocks',              xpReward: 35 }),
+  Object.freeze({ id: 'miner_100',      name: '地心掘進者', enName: 'Deep Excavator',    desc: '累計開採 100 個方塊',      enDesc: 'Break 100 blocks',                        xpReward: 20 }),
+  Object.freeze({ id: 'first_boss',     name: '首領討伐者', enName: 'Boss Slayer',       desc: '擊敗任意 1 位世界首領',    enDesc: 'Defeat any World Boss',                   xpReward: 40 }),
+  Object.freeze({ id: 'boss_3',         name: '傳奇獵手',   enName: 'Mythic Hunter',     desc: '累計擊敗 3 位不同首領',    enDesc: 'Defeat 3 distinct World Bosses',          xpReward: 65 }),
+  Object.freeze({ id: 'festival_guest', name: '慶典旅者',   enName: 'Festival Guest',    desc: '參與一次世界季節慶典',     enDesc: 'Witness a seasonal world festival',       xpReward: 15 }),
+  Object.freeze({ id: 'mob_5',          name: '生態學者',   enName: 'Naturalist',        desc: '記錄 5 種以上生物',        enDesc: 'Encounter 5 distinct creatures',          xpReward: 18 }),
+]);
+
+const SEASONAL_FESTIVALS = Object.freeze([
+  Object.freeze({ id: 'blossom_starlight', dayMod: 2,  season: 'spring', name: '春櫻星燈祭', enName: 'Blossom Lantern Fest', color: '#ffb8d4', desc: '春季作物生長 +50% · 天燈升空',         enDesc: '+50% crop growth · floating lanterns',  cropMult: 1.5, vehicleMult: 1.0, harvestDouble: false, enchantDiscount: 0,    xpMult: 1.25 }),
+  Object.freeze({ id: 'azure_regatta',     dayMod: 5,  season: 'summer', name: '蔚海揚帆節', enName: 'Azure Regatta',        color: '#6ce8ff', desc: '載具航速 +25% · 經驗 +25%',           enDesc: '+25% vehicle speed · +25% XP',          cropMult: 1.0, vehicleMult: 1.25, harvestDouble: false, enchantDiscount: 0,   xpMult: 1.25 }),
+  Object.freeze({ id: 'golden_harvest',    dayMod: 8,  season: 'autumn', name: '金穗豐收祭', enName: 'Golden Harvest Fest',  color: '#ffd26b', desc: '成熟農作物收穫雙倍產量！',             enDesc: 'Double mature crop harvest yields!',    cropMult: 1.25, vehicleMult: 1.0, harvestDouble: true, enchantDiscount: 0,    xpMult: 1.25 }),
+  Object.freeze({ id: 'aurora_solstice',   dayMod: 11, season: 'winter', name: '極光冬至典', enName: 'Aurora Solstice',      color: '#a896ff', desc: '附魔台等級門檻 -25% · 經驗 +50%',     enDesc: '-25% enchant level req · +50% XP',      cropMult: 1.0, vehicleMult: 1.0, harvestDouble: false, enchantDiscount: 0.25, xpMult: 1.5 }),
+]);
+
+function getActiveFestival(dayCount = 0, seasonId = null) {
+  const mod = ((Math.floor(Number(dayCount) || 0) % 12) + 12) % 12;
+  for (const f of SEASONAL_FESTIVALS) {
+    if (mod === f.dayMod || (seasonId && mod % 3 === 2 && f.season === seasonId)) return f;
+  }
+  return null;
+}
+
+function buildFestivalGeometry(playerPos, festival, clock = 0) {
+  if (!playerPos || !festival) return { positions: new Float32Array(0), colors: new Float32Array(0) };
+  const hex = festival.color || '#ffd26b';
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const pos = [];
+  const col = [];
+  const count = 14;
+  for (let i = 0; i < count; i++) {
+    const ang = (i / count) * Math.PI * 2 + clock * 0.08;
+    const rad = 14 + (i % 4) * 7;
+    const rise = ((clock * 0.9 + i * 2.7) % 18);
+    const lx = playerPos.x + Math.cos(ang) * rad;
+    const ly = playerPos.y + 4 + rise;
+    const lz = playerPos.z + Math.sin(ang) * rad;
+    const s = 0.22;
+    pos.push(
+      lx - s, ly - s, lz, lx + s, ly - s, lz, lx, ly + s * 1.4, lz,
+      lx, ly - s, lz - s, lx, ly - s, lz + s, lx, ly + s * 1.4, lz,
+    );
+    for (let v = 0; v < 6; v++) col.push(r, g, b);
+  }
+  return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+}
+
+class CodexSystem {
+  biomes = new Set();
+  blocks = new Set();
+  mobs = new Set();
+  bosses = new Set();
+  crops = new Set();
+  unlocked = new Set();
+  counters = {
+    blocksBroken: 0,
+    cropsHarvested: 0,
+    enchantsDone: 0,
+    relicUses: 0,
+    vehiclesBuilt: 0,
+    dishesCooked: 0,
+    festivalsJoined: 0,
+  };
+
+  _unlock(id, newly) {
+    if (this.unlocked.has(id)) return;
+    const def = ACHIEVEMENT_DEFS.find(a => a.id === id);
+    if (!def) return;
+    this.unlocked.add(id);
+    newly.push(def);
+  }
+
+  _checkAll() {
+    const newly = [];
+    if (this.counters.cropsHarvested >= 1) this._unlock('first_harvest', newly);
+    if (this.counters.cropsHarvested >= 12) this._unlock('farm_master', newly);
+    if (this.counters.dishesCooked >= 1) this._unlock('first_cook', newly);
+    if (this.counters.enchantsDone >= 1) this._unlock('first_enchant', newly);
+    if (this.counters.enchantsDone >= 5) this._unlock('enchant_master', newly);
+    if (this.counters.relicUses >= 1) this._unlock('relic_awakened', newly);
+    if (this.counters.vehiclesBuilt >= 1) this._unlock('set_sail', newly);
+    if (this.biomes.size >= 5) this._unlock('biome_5', newly);
+    if (this.biomes.size >= 12) this._unlock('biome_12', newly);
+    if (this.blocks.size >= 20) this._unlock('block_20', newly);
+    if (this.blocks.size >= 50) this._unlock('block_50', newly);
+    if (this.counters.blocksBroken >= 100) this._unlock('miner_100', newly);
+    if (this.bosses.size >= 1) this._unlock('first_boss', newly);
+    if (this.bosses.size >= 3) this._unlock('boss_3', newly);
+    if (this.counters.festivalsJoined >= 1) this._unlock('festival_guest', newly);
+    if (this.mobs.size >= 5) this._unlock('mob_5', newly);
+    return newly;
+  }
+
+  recordBiome(biomeId) {
+    if (!biomeId) return [];
+    this.biomes.add(String(biomeId));
+    return this._checkAll();
+  }
+
+  recordBlock(blockId, broken = false) {
+    if (Number.isInteger(blockId) && blockId > 0) this.blocks.add(blockId);
+    if (broken) this.counters.blocksBroken += 1;
+    return this._checkAll();
+  }
+
+  recordMob(mobType) {
+    if (mobType) this.mobs.add(String(mobType));
+    return this._checkAll();
+  }
+
+  recordBoss(bossId) {
+    if (bossId) this.bosses.add(String(bossId));
+    return this._checkAll();
+  }
+
+  recordCrop(cropId) {
+    if (cropId) this.crops.add(cropId);
+    this.counters.cropsHarvested += 1;
+    return this._checkAll();
+  }
+
+  recordEnchant() {
+    this.counters.enchantsDone += 1;
+    return this._checkAll();
+  }
+
+  recordRelicUse() {
+    this.counters.relicUses += 1;
+    return this._checkAll();
+  }
+
+  recordVehicle() {
+    this.counters.vehiclesBuilt += 1;
+    return this._checkAll();
+  }
+
+  recordCook() {
+    this.counters.dishesCooked += 1;
+    return this._checkAll();
+  }
+
+  recordFestival(festId) {
+    if (!festId) return [];
+    this.counters.festivalsJoined = Math.max(1, this.counters.festivalsJoined);
+    return this._checkAll();
+  }
+
+  getSummary() {
+    return {
+      biomes: this.biomes.size,
+      biomesTotal: 21,
+      blocks: this.blocks.size,
+      blocksTotal: BLOCKS.length - 1,
+      mobs: this.mobs.size,
+      mobsTotal: 23,
+      bosses: this.bosses.size,
+      bossesTotal: Object.keys(BOSS_DEFS).length,
+      achievements: this.unlocked.size,
+      achievementsTotal: ACHIEVEMENT_DEFS.length,
+    };
+  }
+
+  toJSON() {
+    return {
+      biomes: [...this.biomes],
+      blocks: [...this.blocks],
+      mobs: [...this.mobs],
+      bosses: [...this.bosses],
+      crops: [...this.crops],
+      unlocked: [...this.unlocked],
+      counters: { ...this.counters },
+    };
+  }
+
+  fromJSON(raw) {
+    if (!raw || typeof raw !== 'object') return;
+    this.biomes = new Set(Array.isArray(raw.biomes) ? raw.biomes : []);
+    this.blocks = new Set(Array.isArray(raw.blocks) ? raw.blocks : []);
+    this.mobs = new Set(Array.isArray(raw.mobs) ? raw.mobs : []);
+    this.bosses = new Set(Array.isArray(raw.bosses) ? raw.bosses : []);
+    this.crops = new Set(Array.isArray(raw.crops) ? raw.crops : []);
+    this.unlocked = new Set(Array.isArray(raw.unlocked) ? raw.unlocked : []);
+    if (raw.counters && typeof raw.counters === 'object') {
+      for (const k of Object.keys(this.counters)) {
+        const v = Number(raw.counters[k]);
+        if (Number.isFinite(v) && v >= 0) this.counters[k] = Math.floor(v);
+      }
+    }
+  }
+}
+
+return { ACHIEVEMENT_DEFS, SEASONAL_FESTIVALS, getActiveFestival, buildFestivalGeometry, CodexSystem };
+})();
+
+// ---- i18n.js ----
+const __m20 = (() => {
 const { blockOf } = __s1;
 const { itemOf } = __m0;
 // 多語系字串表與翻譯工具（純邏輯，不碰 DOM）。
@@ -13591,6 +14455,13 @@ const EN_BLOCKS = {
   CropSnowLotus: 'Snow Lotus',
   EnchantTable: 'Enchanting Table',
   WaypointBeacon: 'Waypoint Beacon',
+  Rail: 'Minecart Rail',
+  PoweredRail: 'Powered Resonance Rail',
+  HopperChute: 'Hopper Chute',
+  PressurePlate: 'Pressure Plate',
+  TimerRelay: 'Timer Relay',
+  SoundSensor: 'Sound Sensor',
+  PistonDoor: 'Piston Bulkhead Door',
 };
 
 const EN_RECIPES = {
@@ -14227,6 +15098,33 @@ const STRINGS = Object.freeze({
     cmdUnmutedPeer: '已解除 {player} 的禁言',
     mpHudHost: '房主 · {n}人',
     mpHudClient: '連線 · {ping}ms',
+    wikiBtn: '教學百科',
+    wikiOpenBtn: '開啟完整教學 Wiki',
+    cartDeployed: '已放置 {name}（按 F 搭乘，蹲下右鍵開啟貨艙）',
+    cartBoarded: '已搭乘 {name}（W/S 推進 · F 下車）',
+    cartDismounted: '已離開礦車',
+    cartCargoTitle: '貨運礦車貨艙（18 格）',
+    packCartBtn: '收回礦車',
+    cartPackedNotice: '已收回礦車並轉移貨艙物資',
+    timerDelaySet: '計時延遲已切換為 {s} 秒',
+    eventStartedNotice: '奇遇事件開始：{name}',
+    eventEndedNotice: '奇遇事件結束：{name}',
+    cmdEnchantNoItem: '請先在快捷欄手持一件裝備或工具',
+    cmdEnchantOk: '已注入附魔：{ench} Lv.{lvl}',
+    cmdXpOk: '目前經驗：Lv.{lv}（{xp} XP）',
+    cmdEffectCleared: '已清除所有藥水與狀態效果',
+    cmdEffectOk: '已賦予效果 {eff}（{sec} 秒）',
+    cmdFillLimit: '範圍過大（{count} 格），單次上限 4096 格',
+    cmdFillOk: '已填充 {count} 格「{block}」',
+    cmdClearOk: '已清除 {count} 個物品',
+    cmdEventNone: '目前沒有進行中的奇遇事件',
+    cmdEventStatus: '進行中事件：{name}（剩餘 {sec} 秒）',
+    cmdEventStopped: '已停止當前奇遇事件',
+    cmdEventStarted: '已觸發奇遇事件：{name}',
+    cmdSpawnVehicleOk: '已在身邊召喚：{kind}',
+    cmdHomeOk: '已返回個人重生點',
+    cmdCodexUnlocked: '已解鎖全部圖鑑與 {n} 項成就',
+    cmdCodexStatus: '圖鑑進度：方塊 {b}/{bt} · 生態 {bio}/{biot} · 成就 {a}/{at}',
   },
   en: {
     subtitle: 'ABOVE THE WORLD',
@@ -14764,6 +15662,33 @@ const STRINGS = Object.freeze({
     cmdUnmutedPeer: 'Unmuted {player}',
     mpHudHost: 'Host · {n}',
     mpHudClient: 'P2P · {ping}ms',
+    wikiBtn: 'Wiki Guide',
+    wikiOpenBtn: 'Open Full Wiki Guide',
+    cartDeployed: 'Deployed {name} (F to ride, Crouch+RMB for cargo)',
+    cartBoarded: 'Riding {name} (W/S push · F dismount)',
+    cartDismounted: 'Dismounted minecart',
+    cartCargoTitle: 'Cargo Minecart Hold (18 Slots)',
+    packCartBtn: 'Pack Cart',
+    cartPackedNotice: 'Packed minecart and returned cargo',
+    timerDelaySet: 'Timer relay delay set to {s}s',
+    eventStartedNotice: 'World event started: {name}',
+    eventEndedNotice: 'World event ended: {name}',
+    cmdEnchantNoItem: 'Hold a gear item or tool in your active slot first',
+    cmdEnchantOk: 'Applied enchantment: {ench} Lv.{lvl}',
+    cmdXpOk: 'XP updated: Lv.{lv} ({xp} XP)',
+    cmdEffectCleared: 'Cleared all active buff effects',
+    cmdEffectOk: 'Applied effect {eff} ({sec}s)',
+    cmdFillLimit: 'Volume too large ({count} blocks); max is 4096',
+    cmdFillOk: 'Filled {count} blocks with {block}',
+    cmdClearOk: 'Cleared {count} item(s)',
+    cmdEventNone: 'No active timed world event right now',
+    cmdEventStatus: 'Active event: {name} ({sec}s left)',
+    cmdEventStopped: 'Stopped active world event',
+    cmdEventStarted: 'Triggered world event: {name}',
+    cmdSpawnVehicleOk: 'Spawned nearby: {kind}',
+    cmdHomeOk: 'Teleported to personal spawn point',
+    cmdCodexUnlocked: 'Unlocked full codex & {n} achievements',
+    cmdCodexStatus: 'Codex: Blocks {b}/{bt} · Biomes {bio}/{biot} · Achievements {a}/{at}',
   },
 });
 
@@ -14800,7 +15725,7 @@ return { BIOMES, COMPASS, STRINGS, t, localizedBlockName, localizedRecipeName, l
 })();
 
 // ---- commands.js ----
-const __m18 = (() => {
+const __m21 = (() => {
 const { chunkCoord } = __s0;
 const { BLOCKS } = __s1;
 const { ITEM_LIST, isValidEntryId } = __m0;
@@ -14812,8 +15737,14 @@ const { sampleColumn } = __s5;
 const { GAME_MODES } = __m12;
 const { ANIMAL_TYPES, HOSTILE_TYPES } = __m15;
 const { BOSS_DEFS } = __m16;
-const { t, localizedBlockName } = __m17;
+const { ENCHANTMENTS, grantXp } = __m17;
+const { WORLD_EVENT_IDS } = __m18;
+const { ACHIEVEMENT_DEFS } = __m19;
+const { t, localizedBlockName } = __m20;
 // 遊戲內指令解析器、自動補全與純邏輯執行引擎（不碰 DOM，由注入 ctx 運作）。
+
+
+
 
 
 
@@ -14882,6 +15813,16 @@ const COMMAND_DEFS = Object.freeze([
   Object.freeze({ name: 'kick', aliases: [], usage: '/kick <player> [reason]', desc: '（房主）將連線玩家移出房間', enDesc: '(Host) Kick a connected player' }),
   Object.freeze({ name: 'perm', aliases: [], usage: '/perm <player> <builder|visitor>', desc: '（房主）調整連線玩家建造權限', enDesc: '(Host) Set player permission (builder/visitor)' }),
   Object.freeze({ name: 'mute', aliases: [], usage: '/mute <player>', desc: '（房主）切換玩家聊天禁言', enDesc: '(Host) Toggle chat mute for a player' }),
+  Object.freeze({ name: 'enchant', aliases: [], usage: '/enchant <enchantId> [level=1]', desc: '為手持裝備注入指定附魔', enDesc: 'Enchant the currently held item' }),
+  Object.freeze({ name: 'xp', aliases: [], usage: '/xp <add|set> <amount> [levels|points]', desc: '增加或設定經驗值與等級', enDesc: 'Add or set XP points or levels' }),
+  Object.freeze({ name: 'effect', aliases: [], usage: '/effect <haste|swift|strength|regen|lotus|nightvision|feather|clear> [sec]', desc: '賦予或清除藥水狀態效果', enDesc: 'Apply or clear timed buff effects' }),
+  Object.freeze({ name: 'fill', aliases: [], usage: '/fill <x1> <y1> <z1> <x2> <y2> <z2> <block>', desc: '批次填充區域方塊（上限 4096 格）', enDesc: 'Fill a volume with blocks (max 4096)' }),
+  Object.freeze({ name: 'clear', aliases: [], usage: '/clear [item]', desc: '清空背包或移除指定物品', enDesc: 'Clear inventory or a specific item' }),
+  Object.freeze({ name: 'event', aliases: [], usage: '/event <meteor_shower|aurora_surge|mirage_caravan|stop|status>', desc: '觸發、停止或查詢限時奇遇事件', enDesc: 'Trigger, stop, or check timed world events' }),
+  Object.freeze({ name: 'spawnvehicle', aliases: [], usage: '/spawnvehicle <sailboat|skyship|minecart|cargocart>', desc: '在身邊召喚載具或礦車', enDesc: 'Spawn a vehicle or minecart nearby' }),
+  Object.freeze({ name: 'fly', aliases: [], usage: '/fly', desc: '切換飛行模式開關', enDesc: 'Toggle flight mode' }),
+  Object.freeze({ name: 'home', aliases: [], usage: '/home', desc: '傳送返回個人重生點', enDesc: 'Teleport to your personal spawn point' }),
+  Object.freeze({ name: 'codex', aliases: [], usage: '/codex <status|unlock_all>', desc: '查詢或解鎖圖鑑與成就進度', enDesc: 'Inspect or unlock codex & achievements' }),
 ]);
 
 const DEF_MAP = new Map(COMMAND_DEFS.map(d => [d.name, d]));
@@ -14987,6 +15928,23 @@ function getCommandSuggestions(prefix, context = null) {
     pool = Array.isArray(context?.summonTypes)
       ? context.summonTypes
       : [...ANIMAL_TYPES, ...HOSTILE_TYPES, ...Object.keys(BOSS_DEFS)];
+  } else if (cmd === 'enchant' && argIdx === 0) {
+    pool = Object.keys(ENCHANTMENTS);
+  } else if (cmd === 'xp') {
+    if (argIdx === 0) pool = ['add', 'set'];
+    else if (argIdx === 2) pool = ['levels', 'points'];
+  } else if (cmd === 'effect' && argIdx === 0) {
+    pool = ['haste', 'swift', 'strength', 'regen', 'lotus', 'nightvision', 'feather', 'clear'];
+  } else if (cmd === 'fill' && argIdx === 6) {
+    pool = BLOCKS.filter(b => b.id > 0 && b.placeable).map(b => b.key);
+  } else if (cmd === 'clear' && argIdx === 0) {
+    pool = [...BLOCKS.filter(b => b.id > 0 && b.placeable).map(b => b.key), ...ITEM_LIST.map(it => it.key)];
+  } else if (cmd === 'event' && argIdx === 0) {
+    pool = [...WORLD_EVENT_IDS, 'stop', 'status'];
+  } else if (cmd === 'spawnvehicle' && argIdx === 0) {
+    pool = ['sailboat', 'skyship', 'minecart', 'cargocart'];
+  } else if (cmd === 'codex' && argIdx === 0) {
+    pool = ['status', 'unlock_all'];
   }
 
   return pool.filter(item => !curArg || String(item).toLowerCase().startsWith(curArg)).slice(0, 24);
@@ -15331,6 +16289,210 @@ function executeCommand(raw, ctx = {}) {
     return ok(tr(nextMuted ? 'cmdMutedPeer' : 'cmdUnmutedPeer', { player: peer.name }));
   }
 
+  if (cmd === 'enchant') {
+    if (!state) return fail(tr('cmdNoWorld'));
+    const enchId = String(args[0] ?? '').toLowerCase();
+    const def = ENCHANTMENTS[enchId];
+    if (!def) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('enchant').usage }));
+    const slotIdx = Math.max(0, (state.selected || 1) - 1);
+    const slot = state.inventory?.[slotIdx];
+    if (!slot || !slot.id) return fail(tr('cmdEnchantNoItem'));
+    const reqLvl = args[1] !== undefined ? Math.floor(Number(args[1])) : 1;
+    const lvl = Math.max(1, Math.min(def.maxLevel, Number.isFinite(reqLvl) ? reqLvl : 1));
+    slot.enchants = { ...(slot.enchants || {}), [enchId]: lvl };
+    ctx.renderHotbar?.();
+    const nm = lang === 'en' ? def.enName : def.name;
+    return ok(tr('cmdEnchantOk', { ench: nm, lvl }));
+  }
+
+  if (cmd === 'xp') {
+    if (!state) return fail(tr('cmdNoWorld'));
+    const sub = String(args[0] ?? '').toLowerCase();
+    const amt = Math.floor(Number(args[1]));
+    const unit = String(args[2] ?? 'points').toLowerCase();
+    if ((sub !== 'add' && sub !== 'set') || !Number.isFinite(amt) || amt < 0) {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('xp').usage }));
+    }
+    if (sub === 'set') {
+      if (unit.startsWith('l')) { state.xpLevel = amt; state.xp = 0; }
+      else { state.xp = amt; }
+    } else {
+      if (unit.startsWith('l')) state.xpLevel = Math.max(0, (state.xpLevel || 0) + amt);
+      else grantXp(state, amt);
+    }
+    ctx.hud?.updateXpAndBuffs?.();
+    return ok(tr('cmdXpOk', { lv: state.xpLevel || 0, xp: state.xp || 0 }));
+  }
+
+  if (cmd === 'effect') {
+    if (!state) return fail(tr('cmdNoWorld'));
+    const eff = String(args[0] ?? '').toLowerCase();
+    const secRaw = args[1] !== undefined ? Number(args[1]) : 120;
+    const sec = Math.max(1, Math.min(3600, Number.isFinite(secRaw) ? secRaw : 120));
+    const nowSec = (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now()) / 1000;
+    if (!state.buffs) state.buffs = { hasteUntil: 0, swiftUntil: 0, strengthUntil: 0, regenUntil: 0, lotusUntil: 0 };
+    if (eff === 'clear') {
+      state.buffs.hasteUntil = 0;
+      state.buffs.swiftUntil = 0;
+      state.buffs.strengthUntil = 0;
+      state.buffs.regenUntil = 0;
+      state.buffs.lotusUntil = 0;
+      state.nightVisionUntil = 0;
+      state.featherFallUntil = 0;
+      ctx.hud?.updateXpAndBuffs?.();
+      return ok(tr('cmdEffectCleared'));
+    }
+    if (eff === 'nightvision') state.nightVisionUntil = nowSec + sec;
+    else if (eff === 'feather') state.featherFallUntil = nowSec + sec;
+    else if (eff === 'haste' || eff === 'swift' || eff === 'strength' || eff === 'regen' || eff === 'lotus') {
+      state.buffs[`${eff}Until`] = nowSec + sec;
+    } else {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('effect').usage }));
+    }
+    ctx.hud?.updateXpAndBuffs?.();
+    return ok(tr('cmdEffectOk', { eff, sec }));
+  }
+
+  if (cmd === 'fill') {
+    if (!state?.player || !world) return fail(tr('cmdNoWorld'));
+    if (args.length < 7) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('fill').usage }));
+    const px = Math.floor(state.player.pos.x), py = Math.floor(state.player.pos.y), pz = Math.floor(state.player.pos.z);
+    const x1 = Math.floor(resolveCoord(args[0], px));
+    const y1 = Math.floor(resolveCoord(args[1], py));
+    const z1 = Math.floor(resolveCoord(args[2], pz));
+    const x2 = Math.floor(resolveCoord(args[3], px));
+    const y2 = Math.floor(resolveCoord(args[4], py));
+    const z2 = Math.floor(resolveCoord(args[5], pz));
+    const rawBlk = String(args[6] ?? '');
+    const blkId = rawBlk.toLowerCase() === 'air' || rawBlk === '0' ? 0 : resolveEntryId(rawBlk);
+    if (![x1, y1, z1, x2, y2, z2].every(Number.isFinite) || (rawBlk.toLowerCase() !== 'air' && rawBlk !== '0' && (!blkId || blkId >= 1000))) {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('fill').usage }));
+    }
+    const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+    const minY = Math.max(1, Math.min(y1, y2)), maxY = Math.min(190, Math.max(y1, y2));
+    const minZ = Math.min(z1, z2), maxZ = Math.max(z1, z2);
+    const vol = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+    if (vol <= 0 || vol > 4096) return fail(tr('cmdFillLimit', { count: vol }));
+    let changed = 0;
+    for (let y = minY; y <= maxY; y++) {
+      for (let z = minZ; z <= maxZ; z++) {
+        for (let x = minX; x <= maxX; x++) {
+          if (world.set(x, y, z, blkId)) {
+            ctx.onWorldBlockChanged?.(x, y, z, blkId);
+            changed++;
+          }
+        }
+      }
+    }
+    state.ready = false;
+    ctx.resetMinimap?.();
+    return ok(tr('cmdFillOk', { count: changed, block: localizedBlockName(blkId, lang) }));
+  }
+
+  if (cmd === 'clear') {
+    if (!state?.inventory) return fail(tr('cmdNoWorld'));
+    let targetId = 0;
+    if (args[0]) {
+      targetId = resolveEntryId(args[0]);
+      if (!targetId) return fail(tr('cmdUnknownItem', { item: args[0] }));
+    }
+    let removed = 0;
+    for (let i = 0; i < state.inventory.length; i++) {
+      const s = state.inventory[i];
+      if (!s) continue;
+      if (!targetId || s.id === targetId) {
+        removed += s.count || 1;
+        state.inventory[i] = null;
+      }
+    }
+    ctx.renderHotbar?.();
+    return ok(tr('cmdClearOk', { count: removed }));
+  }
+
+  if (cmd === 'event') {
+    const evSys = ctx.worldEvents;
+    if (!evSys) return fail(tr('cmdNoWorld'));
+    const sub = String(args[0] ?? 'status').toLowerCase();
+    if (sub === 'status') {
+      const info = evSys.getHudInfo?.();
+      if (!info) return ok(tr('cmdEventNone'));
+      const nm = lang === 'en' ? info.enName : info.name;
+      return ok(tr('cmdEventStatus', { name: nm, sec: info.remaining }));
+    }
+    if (sub === 'stop') {
+      evSys.stop();
+      ctx.hud?.updateEventBanner?.(null);
+      return ok(tr('cmdEventStopped'));
+    }
+    if (!WORLD_EVENT_IDS.includes(sub)) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('event').usage }));
+    const def = evSys.trigger(sub, state?.player?.pos, world?.activeDim || 'overworld');
+    ctx.hud?.updateEventBanner?.(evSys.getHudInfo?.());
+    const nm = lang === 'en' ? def.enName : def.name;
+    return ok(tr('cmdEventStarted', { name: nm }));
+  }
+
+  if (cmd === 'spawnvehicle') {
+    if (!state?.player) return fail(tr('cmdNoWorld'));
+    const kind = String(args[0] ?? '').toLowerCase();
+    const pos = {
+      x: state.player.pos.x - Math.sin(state.player.yaw || 0) * 2.5,
+      y: state.player.pos.y + 0.6,
+      z: state.player.pos.z - Math.cos(state.player.yaw || 0) * 2.5,
+    };
+    const dim = world?.activeDim || 'overworld';
+    if (kind === 'sailboat' || kind === 'skyship') {
+      if (!ctx.vehicles?.spawnVehicle) return fail(tr('cmdNoWorld'));
+      ctx.vehicles.spawnVehicle(kind, pos, dim, state.player.yaw || 0);
+      return ok(tr('cmdSpawnVehicleOk', { kind }));
+    }
+    if (kind === 'minecart' || kind === 'cargocart') {
+      if (!ctx.rails?.spawnCart) return fail(tr('cmdNoWorld'));
+      ctx.rails.spawnCart(kind === 'cargocart' ? 'cargo' : 'passenger', pos, dim, 1, 0);
+      return ok(tr('cmdSpawnVehicleOk', { kind }));
+    }
+    return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('spawnvehicle').usage }));
+  }
+
+  if (cmd === 'fly') {
+    if (!state?.player) return fail(tr('cmdNoWorld'));
+    state.player.flying = !state.player.flying;
+    state.player.vy = 0;
+    return ok(tr(state.player.flying ? 'flyOn' : 'flyOff'));
+  }
+
+  if (cmd === 'home') {
+    if (!state?.player || !state.spawn) return fail(tr('cmdNoWorld'));
+    const sDim = state.spawn.dim || 'overworld';
+    if (world && sDim !== world.activeDim && typeof ctx.travelToDimension === 'function') {
+      ctx.travelToDimension(sDim, state.spawn.x, state.spawn.z, null, false, state.spawn.y);
+    } else {
+      world?.load?.(chunkCoord(state.spawn.x), chunkCoord(state.spawn.z));
+      state.player.pos = { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z };
+      state.player.vy = 0;
+      state.player.fallStartY = null;
+      ctx.updateTargets?.();
+      ctx.resetMinimap?.();
+    }
+    return ok(tr('cmdHomeOk'));
+  }
+
+  if (cmd === 'codex') {
+    const cx = state?.codex;
+    if (!cx) return fail(tr('cmdNoWorld'));
+    const sub = String(args[0] ?? 'status').toLowerCase();
+    if (sub === 'unlock_all') {
+      for (const a of ACHIEVEMENT_DEFS) cx.unlocked.add(a.id);
+      for (const b of BLOCKS) if (b.id > 0) cx.blocks.add(b.id);
+      return ok(tr('cmdCodexUnlocked', { n: cx.unlocked.size }));
+    }
+    const sum = cx.getSummary();
+    return ok(tr('cmdCodexStatus', {
+      b: sum.blocks, bt: sum.blocksTotal,
+      bio: sum.biomes, biot: sum.biomesTotal,
+      a: sum.achievements, at: sum.achievementsTotal,
+    }));
+  }
+
   return fail(tr('cmdUnknown', { cmd: parsed.rawName }));
 }
 
@@ -15338,7 +16500,7 @@ return { COMMAND_DEFS, parseCommand, getCommandSuggestions, executeCommand };
 })();
 
 // ---- save.js ----
-const __m19 = (() => {
+const __m22 = (() => {
 const { DEFAULT_DIM } = __s0;
 const { BlockEntityStore } = __s7;
 const { normalizeWaypoints } = __m11;
@@ -15570,6 +16732,7 @@ function serialize(state) {
     xpLevel: Math.max(0, Math.floor(finite(state.xpLevel, 0))),
     codex: state.codex?.toJSON ? state.codex.toJSON() : (state.codex && typeof state.codex === 'object' ? state.codex : null),
     vehicles: state.vehicles?.toJSON ? state.vehicles.toJSON() : (Array.isArray(state.vehicles) ? state.vehicles : []),
+    minecarts: state.rails?.toJSON ? state.rails.toJSON() : (Array.isArray(state.minecarts) ? state.minecarts : []),
   });
 }
 
@@ -15725,6 +16888,7 @@ function deserialize(json) {
       xpLevel: Math.max(0, Math.floor(finite(data.xpLevel, 0))),
       codex: data.codex && typeof data.codex === 'object' && !Array.isArray(data.codex) ? data.codex : null,
       vehicles: Array.isArray(data.vehicles) ? data.vehicles.slice(0, 24) : [],
+      minecarts: Array.isArray(data.minecarts) ? data.minecarts.slice(0, 32) : [],
     },
   };
 }
@@ -15743,8 +16907,8 @@ return { SAVE_FORMAT, LEGACY_SAVE_FORMAT, SAVE_VERSION, WORLDS_KEY, worldKey, LE
 })();
 
 // ---- storage.js ----
-const __m20 = (() => {
-const { WORLDS_KEY, worldKey, LEGACY_WORLDS_KEY, legacyWorldKey } = __m19;
+const __m23 = (() => {
+const { WORLDS_KEY, worldKey, LEGACY_WORLDS_KEY, legacyWorldKey } = __m22;
 // 世界儲存封裝：主用 localStorage（支援同步 beforeunload），大型存檔或配額不足時備援鏡像至 IndexedDB。
 
 
@@ -16119,7 +17283,7 @@ return { createWorldStorage };
 })();
 
 // ---- crafting.js ----
-const __m21 = (() => {
+const __m24 = (() => {
 const { B } = __s0;
 const { isValidEntryId, entryName } = __m0;
 const { addItem, consumeItems, countItem } = __m1;
@@ -16177,6 +17341,7 @@ const I = {
   GoldenBread: 1129, StarfruitCake: 1130, GlowTeaBrew: 1131, LotusElixir: 1132,
   SwiftTonic: 1133, StrengthBrew: 1134, RegenNectar: 1135, LapisCrystal: 1136,
   Sailboat: 1137, Skyship: 1138, FeedMix: 1140,
+  Minecart: 1142, CargoMinecart: 1143,
 };
 
 function compileRecipe(spec) {
@@ -16381,6 +17546,16 @@ const RAW_RECIPES = [
   { id: 'waypoint_beacon_craft',  category: 'building',    pattern: ['GGG', 'GCG', 'SSS'], key: { G: B.Glass, C: B.GlowCrystal, S: B.Stone }, out: [B.WaypointBeacon, 1] },
   { id: 'wooden_sailboat_craft',  category: 'tools',       pattern: [' F ', 'PFP', 'PPP'], key: { F: I.Fiber, P: B.Planks }, out: [I.Sailboat, 1] },
   { id: 'resonance_skyship_craft',category: 'tools',       pattern: ['FFF', 'ISI', 'PGP'], key: { F: I.Fiber, I: I.IronIngot, S: I.StarSteel, P: B.Planks, G: B.GlowCrystal }, out: [I.Skyship, 1] },
+  // ---- v3.2 地下礦車軌道與進階共鳴邏輯 ----
+  { id: 'iron_rail',              category: 'building',    pattern: ['I I', 'ISI', 'I I'], key: { I: I.IronIngot, S: I.Stick }, out: [B.Rail, 8] },
+  { id: 'powered_rail',           category: 'resonance',   pattern: ['G G', 'GCG', 'G G'], key: { G: I.GoldIngot, C: I.CrystalShard }, out: [B.PoweredRail, 4] },
+  { id: 'hopper_chute',           category: 'resonance',   pattern: ['I I', 'ICI', ' I '], key: { I: I.IronIngot, C: B.Chest }, out: [B.HopperChute, 1] },
+  { id: 'pressure_plate',         category: 'resonance',   ingredients: [[B.Stone, 2], [I.CrystalShard, 1]], out: [B.PressurePlate, 2] },
+  { id: 'timer_relay',            category: 'resonance',   ingredients: [[B.Stone, 2], [I.GoldIngot, 1], [I.CrystalShard, 2]], out: [B.TimerRelay, 1] },
+  { id: 'sound_sensor',           category: 'resonance',   ingredients: [[B.GlowCrystal, 1], [I.CrystalShard, 2], [B.DeepSlate, 2]], out: [B.SoundSensor, 1] },
+  { id: 'piston_door',            category: 'resonance',   pattern: ['ISI', 'ICI', 'ISI'], key: { I: I.IronIngot, S: B.Stone, C: I.CrystalShard }, out: [B.PistonDoor, 1] },
+  { id: 'minecart_craft',         category: 'tools',       pattern: ['I I', 'III'], key: { I: I.IronIngot }, out: [I.Minecart, 1] },
+  { id: 'cargo_minecart_craft',   category: 'tools',       ingredients: [[I.Minecart, 1], [B.Chest, 1]], out: [I.CargoMinecart, 1] },
 ];
 
 const CRAFTING_RECIPES = Object.freeze(RAW_RECIPES.map(compileRecipe));
@@ -16614,11 +17789,11 @@ return { RECIPE_CATEGORIES, LOG_GROUP, LEAF_GROUP, CRAFTING_RECIPES, ingredientG
 })();
 
 // ---- stations.js ----
-const __m22 = (() => {
+const __m25 = (() => {
 const { B } = __s0;
 const { addItem, consumeItems, normalizeSlot } = __m1;
 const { AFFIXES, applyAffix, entryMaxStack } = __m0;
-const { CRAFTING_RECIPES, canCraftRecipe } = __m21;
+const { CRAFTING_RECIPES, canCraftRecipe } = __m24;
 const { findNearestStructure } = __s4;
 const { sampleColumn } = __s5;
 // 五大工藝工作站、儲物箱、告示牌與營火/床鋪純邏輯系統（搭配 BlockEntityStore 持久化；不碰 DOM）。
@@ -16824,7 +17999,7 @@ return { CHEST_SIZE, SMELT_MAP, FUEL_BURN, ensureKilnEntity, stepKilns, infuseTo
 })();
 
 // ---- falling.js ----
-const __m23 = (() => {
+const __m26 = (() => {
 const { B } = __s0;
 const { isSolid, blockOf, blockShape } = __s1;
 // 重力方塊實體與鬆動洞頂坍塌模擬系統（沙、紅沙、礫石、雪；純邏輯，不碰 DOM）。
@@ -16988,7 +18163,7 @@ return { GRAVITY_BLOCKS, FallingBlockSystem };
 })();
 
 // ---- fluid.js ----
-const __m24 = (() => {
+const __m27 = (() => {
 const { B, HEIGHT } = __s0;
 const { isSolid } = __s1;
 // 元胞自動機流體模擬引擎（水流／熔岩流／無限水源／水岩化合黑曜石與溫泉水；純邏輯，不碰 DOM）。
@@ -17191,7 +18366,7 @@ return { MAX_FLUID_UPDATES, FluidSystem };
 })();
 
 // ---- glider.js ----
-const __m25 = (() => {
+const __m28 = (() => {
 const { B } = __s0;
 const { isSolid } = __s1;
 const { ray } = __m8;
@@ -17325,7 +18500,7 @@ return { GliderGrappleController };
 })();
 
 // ---- resonance.js ----
-const __m26 = (() => {
+const __m29 = (() => {
 const { B, HEIGHT, SIZE } = __s0;
 const { isSolid } = __s1;
 // 原創共鳴晶能無線光束網路：風車/太陽/地熱採能、16 格點對點無線光束、邏輯稜鏡（OR/AND/NOT/PULSE）防迴圈求解與執行機械（純邏輯，不碰 DOM）。
@@ -17340,18 +18515,41 @@ const NODE_BLOCKS = new Set([
   B.LevitationPad,
   B.BeamGate,
   B.WarpPad,
+  B.PoweredRail,
+  B.PressurePlate,
+  B.TimerRelay,
+  B.SoundSensor,
+  B.PistonDoor,
 ]);
 
+const TIMER_DELAYS = [1, 2, 4, 8];
 const nKey = (x, y, z) => `${x},${y},${z}`;
 
 class ResonanceNetwork {
   nodes = new Map();
   edges = [];
   warpCooldown = 0;
+  soundPulses = [];
+  timerStates = new Map();
 
   clear() {
     this.nodes.clear();
     this.edges.length = 0;
+    this.soundPulses.length = 0;
+    this.timerStates.clear();
+  }
+
+  emitSound(x, y, z, timeSec = 0, duration = 1.6) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    const until = timeSec + duration;
+    for (const p of this.soundPulses) {
+      if (Math.hypot(p.x - x, p.y - y, p.z - z) < 1.2) {
+        p.until = Math.max(p.until, until);
+        return;
+      }
+    }
+    this.soundPulses.push({ x, y, z, until });
+    if (this.soundPulses.length > 24) this.soundPulses.shift();
   }
 
   hasClearLine(world, a, b) {
@@ -17371,11 +18569,21 @@ class ResonanceNetwork {
   }
 
   scanAndSolve(world, centerPos, env = null) {
-    this.clear();
+    this.nodes.clear();
+    this.edges.length = 0;
     if (!world || !centerPos) return;
     const daylight = env?.daylight ?? 1;
     const weather = env?.weather ?? 'clear';
-    const pulseOn = Math.floor((env?.timeSec ?? 0) * 2) % 2 === 0;
+    const timeSec = Number.isFinite(env?.timeSec) ? env.timeSec : 0;
+    const pulseOn = Math.floor(timeSec * 2) % 2 === 0;
+    const playerPos = env?.playerPos || null;
+    const mobs = Array.isArray(env?.mobs) ? env.mobs : [];
+    const carts = Array.isArray(env?.carts) ? env.carts : [];
+
+    // 清除過期聲波事件
+    for (let i = this.soundPulses.length - 1; i >= 0; i--) {
+      if (this.soundPulses[i].until < timeSec) this.soundPulses.splice(i, 1);
+    }
 
     // 1. 掃描已載入區塊中的共鳴節點（距玩家 64 格以內；依 world.blockChanges ?? world.changes 快取跳過空區塊）
     const cx0 = Math.floor(centerPos.x), cy0 = Math.floor(centerPos.y), cz0 = Math.floor(centerPos.z);
@@ -17390,8 +18598,7 @@ class ResonanceNetwork {
       if (!found || !hasStamp || c._resStamp !== stamp) {
         found = [];
         for (let i = 0; i < blocks.length; i++) {
-          const b = blocks[i];
-          if (b >= 59 && b <= 65) found.push(i);
+          if (NODE_BLOCKS.has(blocks[i])) found.push(i);
         }
         c._resNodes = found;
         c._resStamp = stamp;
@@ -17415,6 +18622,26 @@ class ResonanceNetwork {
           for (const [dx, dy, dz] of [[1,0,0],[-1,0,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
             if (world.get(wx + dx, ly + dy, wz + dz) === B.Lava) { source = true; break; }
           }
+        } else if (b === B.PressurePlate) {
+          const px = wx + 0.5, pz = wz + 0.5;
+          if (playerPos && Math.hypot(playerPos.x - px, playerPos.z - pz) <= 0.85 && Math.abs(playerPos.y - ly) <= 1.2) {
+            source = true;
+          }
+          if (!source) {
+            for (const m of mobs) {
+              if (m && !m.dead && Math.hypot(m.x - px, m.z - pz) <= 0.85 && Math.abs(m.y - ly) <= 1.2) { source = true; break; }
+            }
+          }
+          if (!source) {
+            for (const ct of carts) {
+              if (ct && Math.hypot(ct.x - px, ct.z - pz) <= 0.95 && Math.abs(ct.y - ly) <= 1.2) { source = true; break; }
+            }
+          }
+        } else if (b === B.SoundSensor) {
+          const px = wx + 0.5, py = ly + 0.5, pz = wz + 0.5;
+          for (const sp of this.soundPulses) {
+            if (Math.hypot(sp.x - px, sp.y - py, sp.z - pz) <= 8.5) { source = true; break; }
+          }
         }
         this.nodes.set(nKey(wx, ly, wz), {
           x: wx, y: ly, z: wz, b, meta, source, powered: source, inputs: [],
@@ -17422,17 +18649,24 @@ class ResonanceNetwork {
       }
     }
 
-    // 2. 建立最大 16 格且視線不被實心方塊遮斷的有向光束連線
+    // 2. 建立最大 16 格且視線不被實心方塊遮斷的有向光束連線（動力軌僅相鄰串連）
     const arr = [...this.nodes.values()];
     for (let i = 0; i < arr.length; i++) {
       const a = arr[i];
-      const aIsGen = a.b === B.Windmill || a.b === B.SolarCrystal || a.source;
-      const aIsRelay = a.b === B.ResonancePillar || a.b === B.ResonancePrism;
+      const aIsGen = a.b === B.Windmill || a.b === B.SolarCrystal || a.b === B.PressurePlate || a.b === B.SoundSensor || a.source;
+      const aIsRelay = a.b === B.ResonancePillar || a.b === B.ResonancePrism || a.b === B.TimerRelay || a.b === B.PoweredRail;
       if (!aIsGen && !aIsRelay) continue;
       for (let j = 0; j < arr.length; j++) {
         if (i === j) continue;
         const b = arr[j];
-        if (b.b === B.Windmill || b.b === B.SolarCrystal) continue;
+        if (b.b === B.Windmill || b.b === B.SolarCrystal || b.b === B.PressurePlate || b.b === B.SoundSensor) continue;
+        if (a.b === B.PoweredRail) {
+          if (b.b !== B.PoweredRail) continue;
+          if (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > 2.1) continue;
+          b.inputs.push(a);
+          this.edges.push([a, b]);
+          continue;
+        }
         if (this.hasClearLine(world, a, b)) {
           b.inputs.push(a);
           this.edges.push([a, b]);
@@ -17453,6 +18687,21 @@ class ResonanceNetwork {
           else if (mode === 1) next = inCount >= 2 ? onCount === inCount : onCount > 0;
           else if (mode === 2) next = onCount === 0;
           else next = onCount > 0 && pulseOn;
+        } else if (node.b === B.TimerRelay) {
+          const delay = TIMER_DELAYS[node.meta & 3] ?? 1;
+          const tk = nKey(node.x, node.y, node.z);
+          const inOn = node.inputs.some(n => n.powered);
+          let st = this.timerStates.get(tk);
+          if (!st) {
+            st = { wasIn: false, fireAt: Infinity, holdUntil: -Infinity };
+            this.timerStates.set(tk, st);
+          }
+          if (inOn && !st.wasIn) {
+            st.fireAt = timeSec + delay;
+            st.holdUntil = st.fireAt + 1.2;
+          }
+          st.wasIn = inOn;
+          next = (timeSec >= st.fireAt && timeSec <= st.holdUntil);
         } else if (!node.source) {
           next = node.inputs.some(n => n.powered);
         }
@@ -17473,11 +18722,13 @@ class ResonanceNetwork {
     if (this.warpCooldown > 0) this.warpCooldown = Math.max(0, this.warpCooldown - dt);
     const px = Math.floor(player.pos.x), py = Math.floor(player.pos.y), pz = Math.floor(player.pos.z);
 
-    // 同步光束門禁閘門開關狀態
+    // 同步光束門禁閘門與活塞重型閘門開關狀態
     for (const node of this.nodes.values()) {
-      if (node.b === B.BeamGate) {
-        const wantMeta = node.powered ? 4 : 0;
-        if ((world.getMeta(node.x, node.y, node.z) & 4) !== wantMeta) {
+      if (node.b === B.BeamGate || node.b === B.PistonDoor) {
+        const curMeta = world.getMeta(node.x, node.y, node.z);
+        const baseDir = curMeta & 3;
+        const wantMeta = baseDir | (node.powered ? 4 : 0);
+        if (curMeta !== wantMeta) {
           world.setMeta(node.x, node.y, node.z, wantMeta);
           onMetaChanged?.(node.x, node.y, node.z, wantMeta);
         }
@@ -17542,7 +18793,7 @@ return { ResonanceNetwork };
 })();
 
 // ---- audio.js ----
-const __m27 = (() => {
+const __m30 = (() => {
 const { B } = __s0;
 // WebAudio 程序化音效與環境音合成（不需外部音檔；無 AudioContext 時安全降級）。
 
@@ -17593,7 +18844,15 @@ function materialOf(blockId) {
     case B.AstralCrystalBlock:
     case B.EnchantTable:
     case B.WaypointBeacon:
+    case B.TimerRelay:
+    case B.SoundSensor:
       return 'glass';
+    case B.Rail:
+    case B.PoweredRail:
+    case B.HopperChute:
+    case B.PressurePlate:
+    case B.PistonDoor:
+      return 'stone';
     case B.Farmland:
     case B.AetherGrass:
       return 'dirt';
@@ -17989,7 +19248,7 @@ return { materialOf, AudioEngine };
 })();
 
 // ---- music.js ----
-const __m28 = (() => {
+const __m31 = (() => {
 
 // 程序化適應配樂引擎（純 WebAudio 五聲音階古箏/鋼琴＋Pad＋洞窟迴音，無外部音檔；Node 環境安全空轉）。
 const PENTA_HZ = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
@@ -18167,7 +19426,7 @@ return { MusicEngine };
 })();
 
 // ---- shaders.js ----
-const __m29 = (() => {
+const __m32 = (() => {
 const { ATLAS_COLS, ATLAS_ROWS } = __s10;
 // WebGL 2 分級原創著色器建構器（Low / Medium / High / Ultra＋Sky Dome＋Shadow Map＋Bloom/God Rays Post；純字串模組，不碰 DOM）。
 
@@ -18785,10 +20044,10 @@ return { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, 
 })();
 
 // ---- renderer.js ----
-const __m30 = (() => {
+const __m33 = (() => {
 const { SIZE, HEIGHT, SEA } = __s0;
 const { buildAtlases } = __m7;
-const { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } = __m29;
+const { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } = __m32;
 // WebGL 2 分級原創光影渲染器：Low/Medium/High/Ultra、大氣 Sky Dome＋雙月極光、風格化水體、1024×1024 PCF 陰影、Bloom＋God Rays＋ACES。
 
 
@@ -20178,7 +21437,7 @@ return { SKY, highlight, skyState, Renderer };
 })();
 
 // ---- minimap.js ----
-const __m31 = (() => {
+const __m34 = (() => {
 const { SIZE, HEIGHT, SEA, B, chunkCoord, key, index } = __s0;
 const { BLOCKS, blockTile } = __s1;
 const { DEFAULT_TILES_RGB } = __m6;
@@ -20680,7 +21939,7 @@ return { MAP_ZOOM_SPANS, CORNER_MAP_MODES, blockMapColor, Minimap };
 })();
 
 // ---- wildlife.js ----
-const __m32 = (() => {
+const __m35 = (() => {
 const { B, SEA, HEIGHT } = __s0;
 const { blockOf, blockTile } = __s1;
 const { DEFAULT_TILES_RGB } = __m6;
@@ -21494,7 +22753,7 @@ return { BIRD_MIN_Y, BIRD_MAX_Y, blockParticleColor, ParticleSystem, WildlifeMan
 })();
 
 // ---- icons.js ----
-const __m33 = (() => {
+const __m36 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockOf, blockTile, blockShape } = __s1;
 const { itemOf, describeEntry } = __m0;
@@ -21728,6 +22987,61 @@ function drawBlockGlyph(ctx, atlasCanvas, entryId) {
     drawAtlasSlice(ctx, atlasCanvas, blockTile(entryId, 0), 10, 3, 12, 26, 0.08);
     ctx.strokeStyle = 'rgba(10, 18, 22, 0.72)';
     ctx.strokeRect(10.5, 3.5, 11, 25);
+    return;
+  }
+  if (blk.key === 'Rail' || blk.key === 'PoweredRail') {
+    ctx.fillStyle = '#6c4d32';
+    for (const ty of [7, 13, 19, 25]) ctx.fillRect(5, ty, 22, 3);
+    ctx.fillStyle = blk.key === 'PoweredRail' ? '#f0c44e' : '#c0ccd6';
+    ctx.fillRect(8, 3, 3.5, 26);
+    ctx.fillRect(20.5, 3, 3.5, 26);
+    if (blk.key === 'PoweredRail') {
+      ctx.fillStyle = '#7cf6e8';
+      ctx.fillRect(14.5, 3, 3, 26);
+    }
+    return;
+  }
+  if (blk.key === 'HopperChute') {
+    strokeOutlinedPoly(ctx, [[4, 6], [28, 6], [22, 17], [10, 17]], '#5c6670', '#162028');
+    strokeOutlinedPoly(ctx, [[11, 17], [21, 17], [19, 27], [13, 27]], '#4a525c', '#162028');
+    ctx.fillStyle = '#20262e';
+    ctx.fillRect(8, 7, 16, 4);
+    return;
+  }
+  if (blk.key === 'PressurePlate') {
+    strokeOutlinedPoly(ctx, [[4, 20], [10, 15], [28, 15], [22, 20]], '#7f929e', '#142028');
+    ctx.fillStyle = '#60d6dc';
+    ctx.fillRect(9, 17, 14, 2);
+    ctx.fillStyle = '#4e5d68';
+    ctx.fillRect(4, 20, 18, 4);
+    return;
+  }
+  if (blk.key === 'TimerRelay') {
+    strokeOutlinedPoly(ctx, [[3, 17], [29, 17], [25, 25], [7, 25]], '#4d6074', '#142028');
+    ctx.fillStyle = '#78f2e0';
+    for (const px of [9, 14, 19, 23]) ctx.fillRect(px, 14, 2.5, 4);
+    return;
+  }
+  if (blk.key === 'SoundSensor') {
+    ctx.fillStyle = '#2a3d56';
+    ctx.fillRect(6, 17, 20, 9);
+    ctx.strokeStyle = '#7cf2ff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(16, 14, 8, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    ctx.beginPath(); ctx.arc(16, 14, 4.5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    ctx.fillStyle = '#a8f8ff';
+    ctx.beginPath(); ctx.arc(16, 15, 2.5, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  if (blk.key === 'PistonDoor') {
+    ctx.fillStyle = '#38414e';
+    ctx.fillRect(6, 3, 20, 26);
+    ctx.strokeStyle = '#181f28'; ctx.lineWidth = 1.6;
+    ctx.strokeRect(6.5, 3.5, 19, 25);
+    ctx.fillStyle = '#6d7b8c';
+    ctx.fillRect(6, 7, 20, 3);
+    ctx.fillRect(6, 22, 20, 3);
+    ctx.fillStyle = '#f0ba48';
+    ctx.fillRect(13, 13, 6, 6);
     return;
   }
 
@@ -22099,6 +23413,18 @@ function drawItemGlyph(ctx, it) {
     strokeOutlinedPoly(ctx, [[17, 8], [26, 14], [17, 17]], '#f5f0e2', dark);
     return;
   }
+  if (it.key === 'Minecart' || it.key === 'CargoMinecart') {
+    if (it.key === 'CargoMinecart') {
+      strokeOutlinedPoly(ctx, [[8, 6], [24, 6], [24, 15], [8, 15]], '#b88346', dark);
+      ctx.fillStyle = '#e0be6e'; ctx.fillRect(14, 10, 4, 3);
+    }
+    strokeOutlinedPoly(ctx, [[4, 13], [28, 13], [25, 23], [7, 23]], '#8f9ba6', dark);
+    ctx.fillStyle = '#5c6670'; ctx.fillRect(7, 15, 18, 3);
+    ctx.fillStyle = '#252c34';
+    ctx.beginPath(); ctx.arc(10, 25, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(22, 25, 3.5, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
   if (it.key === 'ResonanceSkyship') {
     strokeOutlinedPoly(ctx, [[7, 6], [25, 6], [27, 12], [25, 17], [7, 17], [5, 12]], '#e0eaf0', dark);
     strokeOutlinedPoly(ctx, [[10, 20], [22, 20], [20, 26], [12, 26]], wood, dark);
@@ -22260,274 +23586,8 @@ function createTooltipController() {
 return { createIconFactory, createTooltipController };
 })();
 
-// ---- enchanting.js ----
-const __m34 = (() => {
-const { B } = __s0;
-const { itemOf } = __m0;
-const { consumeItems, countItem } = __m1;
-// Minecraft 式多層級附魔系統（12 種附魔、書櫃共鳴加成、經驗等級、修補與鐵砧合併；純邏輯，不碰 DOM）。
-
-
-
-
-const ENCHANTMENTS = Object.freeze({
-  sharpness:       Object.freeze({ id: 'sharpness',       name: '鋒利',   enName: 'Sharpness',       maxLevel: 5, targets: Object.freeze(['weapon', 'axe']),   conflicts: Object.freeze([]) }),
-  fire_aspect:     Object.freeze({ id: 'fire_aspect',     name: '火焰附加', enName: 'Fire Aspect',   maxLevel: 2, targets: Object.freeze(['weapon']),          conflicts: Object.freeze([]) }),
-  looting:         Object.freeze({ id: 'looting',         name: '掠奪',   enName: 'Looting',         maxLevel: 3, targets: Object.freeze(['weapon']),          conflicts: Object.freeze([]) }),
-  power:           Object.freeze({ id: 'power',           name: '力量',   enName: 'Power',           maxLevel: 5, targets: Object.freeze(['bow']),             conflicts: Object.freeze([]) }),
-  efficiency:      Object.freeze({ id: 'efficiency',      name: '效率',   enName: 'Efficiency',      maxLevel: 5, targets: Object.freeze(['tool']),            conflicts: Object.freeze([]) }),
-  fortune:         Object.freeze({ id: 'fortune',         name: '時運',   enName: 'Fortune',         maxLevel: 3, targets: Object.freeze(['tool']),            conflicts: Object.freeze([]) }),
-  unbreaking:      Object.freeze({ id: 'unbreaking',      name: '耐久',   enName: 'Unbreaking',      maxLevel: 3, targets: Object.freeze(['any']),             conflicts: Object.freeze([]) }),
-  mending:         Object.freeze({ id: 'mending',         name: '經驗修補', enName: 'Mending',       maxLevel: 1, targets: Object.freeze(['any']),             conflicts: Object.freeze([]) }),
-  protection:      Object.freeze({ id: 'protection',      name: '保護',   enName: 'Protection',      maxLevel: 4, targets: Object.freeze(['armor']),           conflicts: Object.freeze([]) }),
-  feather_falling: Object.freeze({ id: 'feather_falling', name: '摔落緩衝', enName: 'Feather Falling', maxLevel: 4, targets: Object.freeze(['boots']),         conflicts: Object.freeze([]) }),
-  depth_strider:   Object.freeze({ id: 'depth_strider',   name: '深海探索者', enName: 'Depth Strider', maxLevel: 3, targets: Object.freeze(['boots']),         conflicts: Object.freeze([]) }),
-  thorns:          Object.freeze({ id: 'thorns',          name: '荊棘',   enName: 'Thorns',          maxLevel: 3, targets: Object.freeze(['armor']),           conflicts: Object.freeze([]) }),
-});
-
-const BOOKSHELF_BLOCKS = new Set([B.Planks, B.AmberBlock, B.StarMonument, B.AstralCrystalBlock]);
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
-
-function toRoman(n) {
-  const k = Math.max(0, Math.floor(Number(n) || 0));
-  return ROMAN[k] || String(k);
-}
-
-function xpForNextLevel(level = 0) {
-  const lv = Math.max(0, Math.floor(Number(level) || 0));
-  return 7 + lv * 4;
-}
-
-function getEnchantLevel(slot, enchantId) {
-  if (!slot?.enchants || typeof slot.enchants !== 'object') return 0;
-  return Math.max(0, Math.floor(Number(slot.enchants[enchantId]) || 0));
-}
-
-function formatEnchants(slot, lang = 'zh-Hant') {
-  if (!slot?.enchants || typeof slot.enchants !== 'object') return [];
-  const isEn = lang === 'en';
-  const out = [];
-  for (const [id, lvl] of Object.entries(slot.enchants)) {
-    const def = ENCHANTMENTS[id];
-    if (!def || lvl <= 0) continue;
-    out.push(`${isEn ? def.enName : def.name} ${toRoman(lvl)}`);
-  }
-  return out;
-}
-
-function grantXp(state, amount = 0) {
-  const raw = Math.max(0, Math.floor(Number(amount) || 0));
-  if (!state || raw <= 0) return { gained: 0, leveledUp: false, repaired: 0 };
-
-  let rem = raw;
-  let repaired = 0;
-  const candidates = [];
-  if (state.equipment) {
-    for (const k of ['head', 'chest', 'legs', 'feet']) {
-      if (state.equipment[k]) candidates.push(state.equipment[k]);
-    }
-  }
-  const selSlot = state.inventory?.[Math.max(0, (state.selected || 1) - 1)];
-  if (selSlot && !candidates.includes(selSlot)) candidates.push(selSlot);
-
-  for (const s of candidates) {
-    if (rem <= 0) break;
-    if (getEnchantLevel(s, 'mending') <= 0) continue;
-    const it = itemOf(s.id);
-    const maxDur = s.maxDur || it?.maxDurability || 0;
-    const curDur = typeof s.dur === 'number' ? s.dur : maxDur;
-    if (maxDur > 0 && curDur < maxDur) {
-      const needXp = Math.ceil((maxDur - curDur) / 2);
-      const spend = Math.min(rem, needXp);
-      s.dur = Math.min(maxDur, curDur + spend * 2);
-      s.maxDur = maxDur;
-      rem -= spend;
-      repaired += spend * 2;
-    }
-  }
-
-  state.xp = Math.max(0, Math.floor(Number(state.xp) || 0)) + rem;
-  state.xpLevel = Math.max(0, Math.floor(Number(state.xpLevel) || 0));
-  let leveledUp = false;
-  while (state.xp >= xpForNextLevel(state.xpLevel)) {
-    state.xp -= xpForNextLevel(state.xpLevel);
-    state.xpLevel += 1;
-    leveledUp = true;
-  }
-  return { gained: raw, leveledUp, repaired };
-}
-
-function countNearbyBookshelves(world, x, y, z) {
-  if (!world || typeof world.get !== 'function') return 0;
-  let count = 0;
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dz = -2; dz <= 2; dz++) {
-      for (let dx = -2; dx <= 2; dx++) {
-        if (Math.abs(dx) < 2 && Math.abs(dz) < 2) continue;
-        if (BOOKSHELF_BLOCKS.has(world.get(x + dx, y + dy, z + dz))) {
-          count++;
-          if (count >= 15) return 15;
-        }
-      }
-    }
-  }
-  return count;
-}
-
-function getCompatibleEnchants(slot) {
-  if (!slot || !slot.id) return [];
-  const it = itemOf(slot.id);
-  if (!it) return [];
-  const isBook = it.key === 'EnchantedBook';
-  const isWeapon = it.cat === 'weapon' && it.key !== 'RecurveBow';
-  const isBow = it.key === 'RecurveBow';
-  const isAxe = it.toolType === 'axe';
-  const isTool = it.cat === 'tool' && Boolean(it.toolType);
-  const isArmor = it.cat === 'armor';
-  const isBoots = it.armorSlot === 'feet';
-  if (!isBook && !isWeapon && !isBow && !isTool && !isArmor) return [];
-
-  return Object.values(ENCHANTMENTS).filter((def) => {
-    if (isBook) return true;
-    for (const t of def.targets) {
-      if (t === 'any') return true;
-      if (t === 'weapon' && isWeapon) return true;
-      if (t === 'axe' && isAxe) return true;
-      if (t === 'bow' && isBow) return true;
-      if (t === 'tool' && isTool) return true;
-      if (t === 'armor' && isArmor) return true;
-      if (t === 'boots' && isBoots) return true;
-    }
-    return false;
-  });
-}
-
-function seededRand(seed) {
-  let s = (seed >>> 0) || 1;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
-
-function generateEnchantOffers(slot, shelfCount = 0, tableSeed = 1337) {
-  const pool = getCompatibleEnchants(slot);
-  if (!pool.length) return [];
-  const shelves = Math.max(0, Math.min(15, Math.floor(Number(shelfCount) || 0)));
-  const rng = seededRand(((slot.id * 73856093) ^ ((tableSeed >>> 0) * 19349663) ^ (shelves * 83492791)) >>> 0);
-  const tiers = [1, 2, 3];
-  const offers = [];
-
-  for (const tier of tiers) {
-    const minLevel = tier === 1
-      ? Math.max(1, Math.round(1 + shelves * 0.35))
-      : tier === 2
-        ? Math.max(4, Math.round(4 + shelves * 0.70))
-        : Math.max(8, Math.round(8 + shelves * 1.45));
-    const powerRatio = Math.min(1, (minLevel + rng() * 4) / 30);
-    const primary = pool[Math.floor(rng() * pool.length)];
-    const pLvl = Math.max(1, Math.min(primary.maxLevel, Math.ceil(primary.maxLevel * Math.max(0.28, powerRatio))));
-    const enchants = { [primary.id]: pLvl };
-
-    if ((tier >= 2 && rng() < 0.45 + shelves * 0.02) || (tier === 3 && rng() < 0.85)) {
-      const sec = pool[Math.floor(rng() * pool.length)];
-      if (sec.id !== primary.id && !primary.conflicts.includes(sec.id)) {
-        enchants[sec.id] = Math.max(1, Math.min(sec.maxLevel, Math.ceil(sec.maxLevel * Math.max(0.30, powerRatio * 0.85))));
-      }
-    }
-    if (tier === 3 && shelves >= 10 && rng() < 0.35 && !enchants.mending && pool.some(p => p.id === 'mending')) {
-      enchants.mending = 1;
-    }
-
-    offers.push({
-      tier,
-      minLevel,
-      levelCost: tier,
-      lapisCost: tier,
-      previewId: primary.id,
-      previewLevel: pLvl,
-      enchants,
-    });
-  }
-  return offers;
-}
-
-function applyEnchantOffer(slot, offer, inv, state, discount = 0) {
-  if (!slot || !offer || !state) return { ok: false, reason: 'invalid' };
-  const isCreative = state.mode === 'creative';
-  const reqLevel = Math.max(1, Math.floor(offer.minLevel * (1 - Math.max(0, Math.min(0.5, discount)))));
-  const lvlCost = Math.max(1, offer.levelCost - (discount >= 0.25 ? 1 : 0));
-
-  if (!isCreative) {
-    if ((state.xpLevel || 0) < reqLevel) return { ok: false, reason: 'low_level', required: reqLevel };
-    const lapisHave = countItem(inv, 1136);
-    const shardHave = countItem(inv, 1006);
-    if (lapisHave >= offer.lapisCost) {
-      consumeItems(inv, [[1136, offer.lapisCost]]);
-    } else if (shardHave >= offer.lapisCost * 2) {
-      consumeItems(inv, [[1006, offer.lapisCost * 2]]);
-    } else {
-      return { ok: false, reason: 'need_lapis', required: offer.lapisCost };
-    }
-    state.xpLevel = Math.max(0, (state.xpLevel || 0) - lvlCost);
-  }
-
-  const nextEnch = { ...(slot.enchants || {}) };
-  for (const [eid, lvl] of Object.entries(offer.enchants || {})) {
-    const def = ENCHANTMENTS[eid];
-    if (!def) continue;
-    nextEnch[eid] = Math.min(def.maxLevel, Math.max(nextEnch[eid] || 0, lvl));
-  }
-  slot.enchants = nextEnch;
-  state.enchantSeed = ((state.enchantSeed || 1337) * 1103515245 + 12345) >>> 0;
-  return { ok: true, slot, enchants: nextEnch };
-}
-
-function combineEnchantedItems(baseSlot, sacrificeSlot) {
-  if (!baseSlot || !sacrificeSlot) return { ok: false, reason: 'missing' };
-  const bIt = itemOf(baseSlot.id);
-  const sIt = itemOf(sacrificeSlot.id);
-  if (!bIt || !sIt) return { ok: false, reason: 'invalid' };
-  const isBook = sIt.key === 'EnchantedBook';
-  if (!isBook && baseSlot.id !== sacrificeSlot.id) return { ok: false, reason: 'mismatch' };
-
-  const compat = new Set(getCompatibleEnchants(baseSlot).map(e => e.id));
-  const merged = { ...(baseSlot.enchants || {}) };
-  let cost = 0;
-
-  for (const [eid, sLvl] of Object.entries(sacrificeSlot.enchants || {})) {
-    const def = ENCHANTMENTS[eid];
-    if (!def || !compat.has(eid) || sLvl <= 0) continue;
-    const bLvl = merged[eid] || 0;
-    const nextLvl = bLvl === sLvl ? Math.min(def.maxLevel, bLvl + 1) : Math.max(bLvl, sLvl);
-    if (nextLvl > bLvl) {
-      merged[eid] = nextLvl;
-      cost += Math.max(1, nextLvl - (bLvl ? 1 : 0));
-    }
-  }
-
-  const out = {
-    ...baseSlot,
-    ...(Object.keys(merged).length > 0 ? { enchants: merged } : {}),
-  };
-  if (Array.isArray(baseSlot.affixes)) out.affixes = [...baseSlot.affixes];
-  if (!isBook && bIt.maxDurability) {
-    const maxD = bIt.maxDurability;
-    const dA = typeof baseSlot.dur === 'number' ? baseSlot.dur : maxD;
-    const dB = typeof sacrificeSlot.dur === 'number' ? sacrificeSlot.dur : maxD;
-    out.dur = Math.min(maxD, Math.round(dA + dB * 0.45 + maxD * 0.12));
-    out.maxDur = maxD;
-    cost = Math.max(1, cost);
-  }
-  if (cost <= 0) return { ok: false, reason: 'no_effect' };
-  return { ok: true, result: out, levelCost: Math.min(12, Math.max(1, cost)) };
-}
-
-return { ENCHANTMENTS, toRoman, xpForNextLevel, getEnchantLevel, formatEnchants, grantXp, countNearbyBookshelves, getCompatibleEnchants, generateEnchantOffers, applyEnchantOffer, combineEnchantedItems };
-})();
-
 // ---- relics.js ----
-const __m35 = (() => {
+const __m37 = (() => {
 const { isSolid } = __s1;
 // 七大 Boss 傳奇遺物主動技能系統（按 X 施放、獨立冷卻與 3D 特效；純邏輯，不碰 DOM）。
 
@@ -22729,242 +23789,27 @@ class RelicSystem {
 return { RELIC_SKILLS, findEquippedRelic, RelicSystem };
 })();
 
-// ---- codex.js ----
-const __m36 = (() => {
-const { BLOCKS } = __s1;
-const { BOSS_DEFS } = __m16;
-// 探索圖鑑、16 項成就里程碑與 4 大季節慶典系統（純邏輯，不碰 DOM）。
-
-
-
-const ACHIEVEMENT_DEFS = Object.freeze([
-  Object.freeze({ id: 'first_harvest',  name: '初嘗豐收',   enName: 'First Harvest',     desc: '收穫第一株成熟農作物',     enDesc: 'Harvest your first mature crop',          xpReward: 10 }),
-  Object.freeze({ id: 'farm_master',    name: '四季農師',   enName: 'Seasonal Farmer',   desc: '累計收穫 12 株作物',       enDesc: 'Harvest 12 mature crops',                 xpReward: 25 }),
-  Object.freeze({ id: 'first_cook',     name: '星夜主廚',   enName: 'Campfire Chef',     desc: '烹調或釀造 1 道進階料理',  enDesc: 'Cook or brew an advanced dish/elixir',    xpReward: 12 }),
-  Object.freeze({ id: 'first_enchant',  name: '符文初啟',   enName: 'Arcane Initiate',   desc: '於星紋附魔台完成首次附魔', enDesc: 'Enchant an item at an Enchanting Table',  xpReward: 18 }),
-  Object.freeze({ id: 'enchant_master', name: '附魔宗師',   enName: 'Master Enchanter',  desc: '累計完成 5 次附魔',        enDesc: 'Complete 5 enchantments',                 xpReward: 35 }),
-  Object.freeze({ id: 'relic_awakened', name: '遺物覺醒',   enName: 'Relic Awakened',    desc: '施放一次 Boss 遺物主動技', enDesc: 'Trigger a Boss Relic active skill',       xpReward: 20 }),
-  Object.freeze({ id: 'set_sail',       name: '乘風破浪',   enName: 'Maiden Voyage',     desc: '建造並部署一艘載具',       enDesc: 'Craft and deploy a Sailboat or Skyship',  xpReward: 20 }),
-  Object.freeze({ id: 'biome_5',        name: '山海旅人',   enName: 'Wanderer (5)',      desc: '探索 5 種不同生態系',      enDesc: 'Discover 5 distinct biomes',              xpReward: 15 }),
-  Object.freeze({ id: 'biome_12',       name: '穹頂測繪師', enName: 'Cartographer (12)', desc: '探索 12 種不同生態系',     enDesc: 'Discover 12 distinct biomes',             xpReward: 30 }),
-  Object.freeze({ id: 'block_20',       name: '博物採集者', enName: 'Collector (20)',    desc: '記錄 20 種不同方塊',       enDesc: 'Catalog 20 distinct blocks',              xpReward: 15 }),
-  Object.freeze({ id: 'block_50',       name: '萬物圖鑑',   enName: 'Archivist (50)',    desc: '記錄 50 種不同方塊',       enDesc: 'Catalog 50 distinct blocks',              xpReward: 35 }),
-  Object.freeze({ id: 'miner_100',      name: '地心掘進者', enName: 'Deep Excavator',    desc: '累計開採 100 個方塊',      enDesc: 'Break 100 blocks',                        xpReward: 20 }),
-  Object.freeze({ id: 'first_boss',     name: '首領討伐者', enName: 'Boss Slayer',       desc: '擊敗任意 1 位世界首領',    enDesc: 'Defeat any World Boss',                   xpReward: 40 }),
-  Object.freeze({ id: 'boss_3',         name: '傳奇獵手',   enName: 'Mythic Hunter',     desc: '累計擊敗 3 位不同首領',    enDesc: 'Defeat 3 distinct World Bosses',          xpReward: 65 }),
-  Object.freeze({ id: 'festival_guest', name: '慶典旅者',   enName: 'Festival Guest',    desc: '參與一次世界季節慶典',     enDesc: 'Witness a seasonal world festival',       xpReward: 15 }),
-  Object.freeze({ id: 'mob_5',          name: '生態學者',   enName: 'Naturalist',        desc: '記錄 5 種以上生物',        enDesc: 'Encounter 5 distinct creatures',          xpReward: 18 }),
-]);
-
-const SEASONAL_FESTIVALS = Object.freeze([
-  Object.freeze({ id: 'blossom_starlight', dayMod: 2,  season: 'spring', name: '春櫻星燈祭', enName: 'Blossom Lantern Fest', color: '#ffb8d4', desc: '春季作物生長 +50% · 天燈升空',         enDesc: '+50% crop growth · floating lanterns',  cropMult: 1.5, vehicleMult: 1.0, harvestDouble: false, enchantDiscount: 0,    xpMult: 1.25 }),
-  Object.freeze({ id: 'azure_regatta',     dayMod: 5,  season: 'summer', name: '蔚海揚帆節', enName: 'Azure Regatta',        color: '#6ce8ff', desc: '載具航速 +25% · 經驗 +25%',           enDesc: '+25% vehicle speed · +25% XP',          cropMult: 1.0, vehicleMult: 1.25, harvestDouble: false, enchantDiscount: 0,   xpMult: 1.25 }),
-  Object.freeze({ id: 'golden_harvest',    dayMod: 8,  season: 'autumn', name: '金穗豐收祭', enName: 'Golden Harvest Fest',  color: '#ffd26b', desc: '成熟農作物收穫雙倍產量！',             enDesc: 'Double mature crop harvest yields!',    cropMult: 1.25, vehicleMult: 1.0, harvestDouble: true, enchantDiscount: 0,    xpMult: 1.25 }),
-  Object.freeze({ id: 'aurora_solstice',   dayMod: 11, season: 'winter', name: '極光冬至典', enName: 'Aurora Solstice',      color: '#a896ff', desc: '附魔台等級門檻 -25% · 經驗 +50%',     enDesc: '-25% enchant level req · +50% XP',      cropMult: 1.0, vehicleMult: 1.0, harvestDouble: false, enchantDiscount: 0.25, xpMult: 1.5 }),
-]);
-
-function getActiveFestival(dayCount = 0, seasonId = null) {
-  const mod = ((Math.floor(Number(dayCount) || 0) % 12) + 12) % 12;
-  for (const f of SEASONAL_FESTIVALS) {
-    if (mod === f.dayMod || (seasonId && mod % 3 === 2 && f.season === seasonId)) return f;
-  }
-  return null;
-}
-
-function buildFestivalGeometry(playerPos, festival, clock = 0) {
-  if (!playerPos || !festival) return { positions: new Float32Array(0), colors: new Float32Array(0) };
-  const hex = festival.color || '#ffd26b';
-  const r = parseInt(hex.slice(1, 3), 16) / 255;
-  const g = parseInt(hex.slice(3, 5), 16) / 255;
-  const b = parseInt(hex.slice(5, 7), 16) / 255;
-  const pos = [];
-  const col = [];
-  const count = 14;
-  for (let i = 0; i < count; i++) {
-    const ang = (i / count) * Math.PI * 2 + clock * 0.08;
-    const rad = 14 + (i % 4) * 7;
-    const rise = ((clock * 0.9 + i * 2.7) % 18);
-    const lx = playerPos.x + Math.cos(ang) * rad;
-    const ly = playerPos.y + 4 + rise;
-    const lz = playerPos.z + Math.sin(ang) * rad;
-    const s = 0.22;
-    pos.push(
-      lx - s, ly - s, lz, lx + s, ly - s, lz, lx, ly + s * 1.4, lz,
-      lx, ly - s, lz - s, lx, ly - s, lz + s, lx, ly + s * 1.4, lz,
-    );
-    for (let v = 0; v < 6; v++) col.push(r, g, b);
-  }
-  return { positions: new Float32Array(pos), colors: new Float32Array(col) };
-}
-
-class CodexSystem {
-  biomes = new Set();
-  blocks = new Set();
-  mobs = new Set();
-  bosses = new Set();
-  crops = new Set();
-  unlocked = new Set();
-  counters = {
-    blocksBroken: 0,
-    cropsHarvested: 0,
-    enchantsDone: 0,
-    relicUses: 0,
-    vehiclesBuilt: 0,
-    dishesCooked: 0,
-    festivalsJoined: 0,
-  };
-
-  _unlock(id, newly) {
-    if (this.unlocked.has(id)) return;
-    const def = ACHIEVEMENT_DEFS.find(a => a.id === id);
-    if (!def) return;
-    this.unlocked.add(id);
-    newly.push(def);
-  }
-
-  _checkAll() {
-    const newly = [];
-    if (this.counters.cropsHarvested >= 1) this._unlock('first_harvest', newly);
-    if (this.counters.cropsHarvested >= 12) this._unlock('farm_master', newly);
-    if (this.counters.dishesCooked >= 1) this._unlock('first_cook', newly);
-    if (this.counters.enchantsDone >= 1) this._unlock('first_enchant', newly);
-    if (this.counters.enchantsDone >= 5) this._unlock('enchant_master', newly);
-    if (this.counters.relicUses >= 1) this._unlock('relic_awakened', newly);
-    if (this.counters.vehiclesBuilt >= 1) this._unlock('set_sail', newly);
-    if (this.biomes.size >= 5) this._unlock('biome_5', newly);
-    if (this.biomes.size >= 12) this._unlock('biome_12', newly);
-    if (this.blocks.size >= 20) this._unlock('block_20', newly);
-    if (this.blocks.size >= 50) this._unlock('block_50', newly);
-    if (this.counters.blocksBroken >= 100) this._unlock('miner_100', newly);
-    if (this.bosses.size >= 1) this._unlock('first_boss', newly);
-    if (this.bosses.size >= 3) this._unlock('boss_3', newly);
-    if (this.counters.festivalsJoined >= 1) this._unlock('festival_guest', newly);
-    if (this.mobs.size >= 5) this._unlock('mob_5', newly);
-    return newly;
-  }
-
-  recordBiome(biomeId) {
-    if (!biomeId) return [];
-    this.biomes.add(String(biomeId));
-    return this._checkAll();
-  }
-
-  recordBlock(blockId, broken = false) {
-    if (Number.isInteger(blockId) && blockId > 0) this.blocks.add(blockId);
-    if (broken) this.counters.blocksBroken += 1;
-    return this._checkAll();
-  }
-
-  recordMob(mobType) {
-    if (mobType) this.mobs.add(String(mobType));
-    return this._checkAll();
-  }
-
-  recordBoss(bossId) {
-    if (bossId) this.bosses.add(String(bossId));
-    return this._checkAll();
-  }
-
-  recordCrop(cropId) {
-    if (cropId) this.crops.add(cropId);
-    this.counters.cropsHarvested += 1;
-    return this._checkAll();
-  }
-
-  recordEnchant() {
-    this.counters.enchantsDone += 1;
-    return this._checkAll();
-  }
-
-  recordRelicUse() {
-    this.counters.relicUses += 1;
-    return this._checkAll();
-  }
-
-  recordVehicle() {
-    this.counters.vehiclesBuilt += 1;
-    return this._checkAll();
-  }
-
-  recordCook() {
-    this.counters.dishesCooked += 1;
-    return this._checkAll();
-  }
-
-  recordFestival(festId) {
-    if (!festId) return [];
-    this.counters.festivalsJoined = Math.max(1, this.counters.festivalsJoined);
-    return this._checkAll();
-  }
-
-  getSummary() {
-    return {
-      biomes: this.biomes.size,
-      biomesTotal: 21,
-      blocks: this.blocks.size,
-      blocksTotal: BLOCKS.length - 1,
-      mobs: this.mobs.size,
-      mobsTotal: 23,
-      bosses: this.bosses.size,
-      bossesTotal: Object.keys(BOSS_DEFS).length,
-      achievements: this.unlocked.size,
-      achievementsTotal: ACHIEVEMENT_DEFS.length,
-    };
-  }
-
-  toJSON() {
-    return {
-      biomes: [...this.biomes],
-      blocks: [...this.blocks],
-      mobs: [...this.mobs],
-      bosses: [...this.bosses],
-      crops: [...this.crops],
-      unlocked: [...this.unlocked],
-      counters: { ...this.counters },
-    };
-  }
-
-  fromJSON(raw) {
-    if (!raw || typeof raw !== 'object') return;
-    this.biomes = new Set(Array.isArray(raw.biomes) ? raw.biomes : []);
-    this.blocks = new Set(Array.isArray(raw.blocks) ? raw.blocks : []);
-    this.mobs = new Set(Array.isArray(raw.mobs) ? raw.mobs : []);
-    this.bosses = new Set(Array.isArray(raw.bosses) ? raw.bosses : []);
-    this.crops = new Set(Array.isArray(raw.crops) ? raw.crops : []);
-    this.unlocked = new Set(Array.isArray(raw.unlocked) ? raw.unlocked : []);
-    if (raw.counters && typeof raw.counters === 'object') {
-      for (const k of Object.keys(this.counters)) {
-        const v = Number(raw.counters[k]);
-        if (Number.isFinite(v) && v >= 0) this.counters[k] = Math.floor(v);
-      }
-    }
-  }
-}
-
-return { ACHIEVEMENT_DEFS, SEASONAL_FESTIVALS, getActiveFestival, buildFestivalGeometry, CodexSystem };
-})();
-
 // ---- hud.js ----
-const __m37 = (() => {
+const __m38 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockOf, blockTile } = __s1;
 const { biomeAt, sampleColumn } = __s5;
 const { DIMENSION_IDS, getDimension } = __s6;
-const { createIconFactory, createTooltipController } = __m33;
+const { createIconFactory, createTooltipController } = __m36;
 const { ITEM_LIST, AFFIXES, itemOf, entryMaxStack } = __m0;
 const { addItem, removeItem, MAX_STACK, canStackMerge, applyDragDistribute, normalizeSlot } = __m1;
-const { getCommandSuggestions } = __m18;
-const { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } = __m21;
-const { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } = __m22;
+const { getCommandSuggestions } = __m21;
+const { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } = __m24;
+const { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } = __m25;
 const { SETTLEMENT_CULTURES } = __s4;
 const { COMPANION_STANCES, TRADES_BY_ROLE, executeTrade, repairGear } = __m3;
 const { DIALOGUE_TREES, QUEST_DEFS, QUEST_MAP, QUEST_STATUS, MAX_ACTIVE_QUESTS } = __m4;
-const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m17;
+const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m20;
 const { MAX_WAYPOINTS, WAYPOINT_COLORS, addWaypoint, removeWaypoint, waypointBearing } = __m11;
-const { MAP_ZOOM_SPANS, CORNER_MAP_MODES } = __m31;
-const { ENCHANTMENTS, toRoman, xpForNextLevel, countNearbyBookshelves, generateEnchantOffers, applyEnchantOffer, combineEnchantedItems } = __m34;
-const { findEquippedRelic } = __m35;
-const { ACHIEVEMENT_DEFS, SEASONAL_FESTIVALS } = __m36;
+const { MAP_ZOOM_SPANS, CORNER_MAP_MODES } = __m34;
+const { ENCHANTMENTS, toRoman, xpForNextLevel, countNearbyBookshelves, generateEnchantOffers, applyEnchantOffer, combineEnchantedItems } = __m17;
+const { findEquippedRelic } = __m37;
+const { ACHIEVEMENT_DEFS, SEASONAL_FESTIVALS } = __m19;
 const { countItem } = __m1;
 // HUD、熱鍵列、背包、3×3 自由合成與配方書、五大工藝站視窗、生理條與地標管理（DOM 層）。
 
@@ -23241,6 +24086,13 @@ function createHud(state, settings, callbacks) {
     return v?.cargo || null;
   }
 
+  function activeStationCartCargo() {
+    const st = state.activeStation;
+    if (st?.kind !== 'minecart_cargo') return null;
+    const c = callbacks.getCartById?.(st.cartId);
+    return c?.cargo || null;
+  }
+
   function getSlotRef(group, idx) {
     if (group === 'inv') return state.inventory[Number(idx)] ?? null;
     if (group === 'craft') return state.craftGrid[Number(idx)] ?? null;
@@ -23250,6 +24102,7 @@ function createHud(state, settings, callbacks) {
     if (group === 'anvilBase') return state.anvilBase ?? null;
     if (group === 'anvilSac') return state.anvilSacrifice ?? null;
     if (group === 'vehicleCargo') return activeStationVehicleCargo()?.[Number(idx)] ?? null;
+    if (group === 'cartCargo') return activeStationCartCargo()?.[Number(idx)] ?? null;
     if (group === 'creativeStore') {
       if (!Array.isArray(state.creativeStorage) || state.creativeStorage.length !== 27) state.creativeStorage = Array(27).fill(null);
       return state.creativeStorage[Number(idx)] ?? null;
@@ -23280,6 +24133,9 @@ function createHud(state, settings, callbacks) {
     else if (group === 'vehicleCargo') {
       const vc = activeStationVehicleCargo();
       if (vc) vc[Number(idx)] = val;
+    } else if (group === 'cartCargo') {
+      const cc = activeStationCartCargo();
+      if (cc) cc[Number(idx)] = val;
     }
     else if (group === 'creativeStore') {
       if (!Array.isArray(state.creativeStorage) || state.creativeStorage.length !== 27) state.creativeStorage = Array(27).fill(null);
@@ -23307,7 +24163,7 @@ function createHud(state, settings, callbacks) {
 
   function canAcceptSlot(group, idx, item) {
     if (!item) return false;
-    if (group === 'inv' || group === 'craft' || group === 'chest' || group === 'saddlebag' || group === 'vehicleCargo' || group === 'creativeStore' || group === 'creativeHotbar') return true;
+    if (group === 'inv' || group === 'craft' || group === 'chest' || group === 'saddlebag' || group === 'vehicleCargo' || group === 'cartCargo' || group === 'creativeStore' || group === 'creativeHotbar') return true;
     if (group === 'enchant' || group === 'anvilBase' || group === 'anvilSac') {
       const it = itemOf(item.id);
       return Boolean(it && (it.cat === 'tool' || it.cat === 'weapon' || it.cat === 'armor' || it.key === 'EnchantedBook'));
@@ -23761,7 +24617,8 @@ function createHud(state, settings, callbacks) {
     } else if (st.kind === 'enchant_table') {
       const shelves = countNearbyBookshelves(state.world, st.x, st.y, st.z);
       const fest = callbacks.getActiveFestival?.() || null;
-      const discount = fest?.enchantDiscount || 0;
+      const evDiscount = callbacks.getEventEnchantDiscount?.() || 0;
+      const discount = Math.min(0.5, (fest?.enchantDiscount || 0) + evDiscount);
       const lapisCount = countItem(state.inventory, 1136) + Math.floor(countItem(state.inventory, 1006) / 2);
 
       const h = document.createElement('div');
@@ -23874,6 +24731,48 @@ function createHud(state, settings, callbacks) {
           grid.append(sb);
         }
         box.append(h, grid);
+      }
+    } else if (st.kind === 'minecart_cargo') {
+      const cc = activeStationCartCargo();
+      if (cc) {
+        const head = document.createElement('div');
+        head.className = 'inv-head';
+        const h = document.createElement('div');
+        h.className = 'inv-sep';
+        h.textContent = tr('cartCargoTitle');
+        const packBtn = document.createElement('button');
+        packBtn.type = 'button';
+        packBtn.className = 'mini';
+        packBtn.textContent = tr('packCartBtn');
+        packBtn.onclick = () => {
+          const packed = callbacks.packCartById?.(st.cartId);
+          if (packed) {
+            if (state.mode === 'survival') {
+              const rem = addItem(state.inventory, packed.itemId, 1);
+              if (rem > 0) callbacks.onOverflowDrop?.({ id: packed.itemId, count: rem });
+              for (const cs of packed.cargo) {
+                const r2 = addItem(state.inventory, cs.id, cs.count || 1, cs);
+                if (r2 > 0) callbacks.onOverflowDrop?.({ ...cs, count: r2 });
+              }
+            }
+            renderHotbar();
+            closeInventory(true);
+            show(tr('cartPackedNotice'));
+          }
+        };
+        head.append(h, packBtn);
+        const grid = document.createElement('div');
+        grid.className = 'saddlebag-grid';
+        for (let i = 0; i < cc.length; i++) {
+          const sb = document.createElement('button');
+          sb.className = 'inv-slot';
+          sb.dataset.slotGroup = 'cartCargo';
+          sb.dataset.slotIdx = String(i);
+          slotEls.set(`cartCargo:${i}`, sb);
+          if (cc[i]) decorateSlot(sb, cc[i], 24);
+          grid.append(sb);
+        }
+        box.append(head, grid);
       }
     }
     body.append(box);
@@ -26486,6 +27385,33 @@ function createHud(state, settings, callbacks) {
     el.textContent = `★ ${settings.language === 'en' ? fest.enName : fest.name}`;
   }
 
+  function updateEventBanner(evInfo) {
+    const el = $('eventBanner');
+    if (!el) return;
+    if (!evInfo || !state.playing) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.style.borderColor = `${evInfo.color || '#ffd26b'}88`;
+    const mins = Math.floor(evInfo.remaining / 60);
+    const secs = String(evInfo.remaining % 60).padStart(2, '0');
+    const nm = settings.language === 'en' ? evInfo.enName : evInfo.name;
+    const ds = settings.language === 'en' ? evInfo.enDesc : evInfo.desc;
+    el.innerHTML = '';
+    const dot = document.createElement('span');
+    dot.className = 'event-banner-dot';
+    dot.style.background = evInfo.color || '#ffd26b';
+    const title = document.createElement('strong');
+    title.textContent = nm;
+    const desc = document.createElement('span');
+    desc.textContent = ds;
+    const tm = document.createElement('span');
+    tm.className = 'event-banner-time';
+    tm.textContent = `${mins}:${secs}`;
+    el.append(dot, title, desc, tm);
+  }
+
   function showAchievementToast(ach) {
     if (!ach) return;
     const nm = settings.language === 'en' ? ach.enName : ach.name;
@@ -26534,6 +27460,7 @@ function createHud(state, settings, callbacks) {
     updateXpAndBuffs,
     updateRelicHud,
     updateFestivalBadge,
+    updateEventBanner,
     showAchievementToast,
     openCommandPanel,
     closeCommandPanel,
@@ -26547,16 +27474,16 @@ return { createHud };
 })();
 
 // ---- menu.js ----
-const __m38 = (() => {
+const __m39 = (() => {
 const { DEFAULT_HOTBAR } = __s1;
 const { isValidEntryId } = __m0;
 const { seedOf, generateRandomSeed } = __s2;
 const { GAME_MODES } = __m12;
 const { HAIR_STYLES, CLOAK_STYLES, PLAYER_SKIN_PRESETS, normalizePlayerSkin, skinFromId } = __m9;
 const { saveSettings } = __m10;
-const { serialize, deserialize, summaryOf } = __m19;
+const { serialize, deserialize, summaryOf } = __m22;
 const { createInventory, normalizeInventory, normalizeSlot } = __m1;
-const { t } = __m17;
+const { t } = __m20;
 const { normalizeWaypoints } = __m11;
 // 主選單、世界清單存讀（經 storage.js）、匯入匯出與設定 UI 綁定。
 
@@ -26684,6 +27611,11 @@ function createMenu(state, settings, storage, callbacks) {
       reputation: questJson?.reputation ?? null,
       companion: npcSer?.companion ?? null,
       npcStates: npcSer?.npcStates ?? null,
+      xp: state.xp ?? 0,
+      xpLevel: state.xpLevel ?? 0,
+      codex: state.codex,
+      vehicles: state.vehicles,
+      rails: state.rails,
     };
     const json = serialize(data);
     const saved = storage.putWorld(state.currentWorldId, json);
@@ -27706,7 +28638,7 @@ return { createMenu };
 })();
 
 // ---- touch.js ----
-const __m39 = (() => {
+const __m40 = (() => {
 
 // 觸控虛擬搖桿、觸控視角與行動裝置按鈕（需要 DOM）。
 function initTouch(handlers) {
@@ -27821,12 +28753,12 @@ return { initTouch };
 })();
 
 // ---- input.js ----
-const __m40 = (() => {
+const __m41 = (() => {
 const { blockOf } = __s1;
 const { ray } = __m8;
 const { saveSettings } = __m10;
-const { t, localizedBlockName } = __m17;
-const { initTouch } = __m39;
+const { t, localizedBlockName } = __m20;
+const { initTouch } = __m40;
 // 輸入系統：鍵盤、滑鼠、指標鎖定、觸控橋接與視窗焦點事件。
 
 
@@ -28264,7 +29196,7 @@ return { createInput };
 })();
 
 // ---- workerPool.js ----
-const __m41 = (() => {
+const __m42 = (() => {
 const { key, chunkCoord } = __s0;
 const { computeChunkLight } = __s9;
 const { meshChunk } = __s10;
@@ -28566,7 +29498,7 @@ return { createWorkerPool };
 })();
 
 // ---- farming.js ----
-const __m42 = (() => {
+const __m43 = (() => {
 const { B, HEIGHT } = __s0;
 // 農耕畜牧系統：開墾耕地、灌溉濕潤度、四季作物生長、收穫時運與馴服動物採集（純邏輯，不碰 DOM）。
 
@@ -28744,7 +29676,7 @@ return { CROP_DEFS, SEED_TO_CROP, isFarmCrop, tillGround, hasNearbyWater, waterF
 })();
 
 // ---- actions.js ----
-const __m43 = (() => {
+const __m44 = (() => {
 const { HEIGHT, B, chunkCoord } = __s0;
 const { blockOf, blockShape } = __s1;
 const { elevation, findSpawn, sampleColumn } = __s5;
@@ -28759,13 +29691,13 @@ const { GAME_MODES } = __m12;
 const { itemOf, isBlockId, canHarvest, damageTool, computeArmorStats: getArmorStats, entryMaxStack } = __m0;
 const { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } = __m14;
 const { addItem, removeItem, consumeItems } = __m1;
-const { unlockRecipesForItem } = __m21;
-const { computeAstrolabeClue } = __m22;
+const { unlockRecipesForItem } = __m24;
+const { computeAstrolabeClue } = __m25;
 const { WAYPOINT_COLORS, addWaypoint, normalizeWaypoints } = __m11;
-const { tillGround, waterFarmlandArea, plantCrop, harvestCrop, isFarmCrop, ranchInteract } = __m42;
-const { grantXp, getEnchantLevel } = __m34;
-const { getActiveFestival } = __m36;
-const { t, localizedBlockName } = __m17;
+const { tillGround, waterFarmlandArea, plantCrop, harvestCrop, isFarmCrop, ranchInteract } = __m43;
+const { grantXp, getEnchantLevel } = __m17;
+const { getActiveFestival } = __m19;
+const { t, localizedBlockName } = __m20;
 // 玩家互動動作、世界重置、多維度切換、存檔套用與重生控制（從 game.js 抽出）。
 
 
@@ -28792,7 +29724,7 @@ const { t, localizedBlockName } = __m17;
 const $ = (id) => document.getElementById(id);
 
 function createActions(state, settings, systems, callbacks) {
-  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, npcSystem, bossManager, glider, resonance, hud, workerPool, relics, vehicles, codex } = systems;
+  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, npcSystem, bossManager, glider, resonance, hud, workerPool, relics, vehicles, codex, rails, worldEvents } = systems;
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -29223,7 +30155,7 @@ function createActions(state, settings, systems, callbacks) {
           dropsToGive.push([drop, qty]);
           if (tb.b === B.WildFlower && Math.random() < 0.45) dropsToGive.push([1120, 1]);
           else if ((tb.b === B.Leaves || tb.b === B.CherryLeaves) && Math.random() < 0.08) dropsToGive.push([1122, 1]);
-          if (isOre) grantXp(state, Math.round(2 * (activeFest?.xpMult || 1)));
+          if (isOre) grantXp(state, Math.round(2 * (activeFest?.xpMult || 1) * (worldEvents?.getModifiers?.().xpMult || 1)));
         }
         for (const [dId, dQty] of dropsToGive) {
           if (settings.directPickup) {
@@ -29241,6 +30173,7 @@ function createActions(state, settings, systems, callbacks) {
       if (codex) grantCodexAchievements(codex.recordBlock(tb.b, true));
     }
     if (!anyBroke) return false;
+    resonance?.emitSound?.(h.x + 0.5, h.y + 0.5, h.z + 0.5, performance.now() / 1000);
     audio.playBreak(h.block);
     particles.spawnBreak(h.x, h.y, h.z, h.block);
     minimap.reset();
@@ -29482,6 +30415,39 @@ function createActions(state, settings, systems, callbacks) {
       return true;
     }
 
+    if (heldItem && heldItem.cartKind && rails) {
+      const hitRail = ray(state.world, state.player.eye(), state.player.direction());
+      const spawnPos = hitRail && (hitRail.block === B.Rail || hitRail.block === B.PoweredRail)
+        ? { x: hitRail.x + 0.5, y: hitRail.y + 0.08, z: hitRail.z + 0.5 }
+        : hitRail
+          ? { x: hitRail.prev.x + 0.5, y: hitRail.prev.y + 0.08, z: hitRail.prev.z + 0.5 }
+          : { x: state.player.pos.x - Math.sin(state.player.yaw) * 2.0, y: state.player.pos.y + 0.08, z: state.player.pos.z - Math.cos(state.player.yaw) * 2.0 };
+      const c = rails.spawnCart(heldItem.cartKind, spawnPos, state.world.activeDim, -Math.sin(state.player.yaw), -Math.cos(state.player.yaw));
+      if (c) {
+        if (state.mode === 'survival') {
+          removeItem(state.inventory, state.selected - 1, 1);
+          hud.renderHotbar();
+        }
+        audio.playPlace(B.Rail);
+        hud.show(tr('cartDeployed', { name: bName(heldId) }));
+        return true;
+      }
+    }
+
+    if (rails) {
+      const nearCart = rails.findNearest(state.player.pos, state.world.activeDim, 3.6);
+      if (nearCart && !rails.getRidden()) {
+        if (state.player.crouching && nearCart.kind === 'cargo') {
+          hud.openInventory({ kind: 'minecart_cargo', cartId: nearCart.id });
+          return true;
+        }
+        rails.board(nearCart.id);
+        state.riddenCartId = nearCart.id;
+        hud.show(tr('cartBoarded', { name: settings.language === 'en' ? (nearCart.kind === 'cargo' ? 'Cargo Minecart' : 'Minecart') : (nearCart.kind === 'cargo' ? '貨運礦車' : '鐵軌礦車') }));
+        return true;
+      }
+    }
+
     if (heldItem && heldItem.vehicleKind && vehicles) {
       const hitVeh = ray(state.world, state.player.eye(), state.player.direction());
       const spawnPos = hitVeh
@@ -29651,6 +30617,16 @@ function createActions(state, settings, systems, callbacks) {
       hud.show(tr('beaconPinnedNotice'));
       return true;
     }
+    if (hitInfo.station === 'timer_relay') {
+      if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
+      const nextDelayIdx = ((state.world.getMeta(state.hit.x, state.hit.y, state.hit.z) & 3) + 1) & 3;
+      state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, nextDelayIdx);
+      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: nextDelayIdx });
+      systems.net?.sendLocalBlockOp?.(state.world.activeDim, state.hit.x, state.hit.y, state.hit.z, state.hit.block, nextDelayIdx);
+      hud.show(tr('timerDelaySet', { s: [1, 2, 4, 8][nextDelayIdx] }));
+      audio.playPlace(B.GlowCrystal);
+      return true;
+    }
     if (hitInfo.station === 'prism') {
       if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
       const nextMode = ((state.world.getMeta(state.hit.x, state.hit.y, state.hit.z) & 3) + 1) & 3;
@@ -29774,6 +30750,7 @@ function createActions(state, settings, systems, callbacks) {
       workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: blkMeta });
     }
     onWorldBlockChanged(p.x, p.y, p.z, blkId);
+    resonance?.emitSound?.(p.x + 0.5, p.y + 0.5, p.z + 0.5, performance.now() / 1000);
     falling.checkSupport(state.world, p.x, p.y, p.z, onWorldBlockChanged);
     fluid.scheduleAround(p.x, p.y, p.z);
     audio.playPlace(blkId);
@@ -29863,6 +30840,8 @@ function createActions(state, settings, systems, callbacks) {
     bossManager?.clear?.();
     glider.reset();
     resonance.clear();
+    rails?.clear?.();
+    worldEvents?.clear?.();
     weather.reset(state.world.seed, state.worldTime, 0);
     minimap.reset();
     hud.resetMining();
@@ -29924,6 +30903,8 @@ function createActions(state, settings, systems, callbacks) {
     state.xpLevel = Math.max(0, Math.floor(Number(data.xpLevel) || 0));
     codex?.fromJSON?.(data.codex);
     vehicles?.fromJSON?.(data.vehicles);
+    rails?.fromJSON?.(data.minecarts);
+    worldEvents?.clear?.();
     particles.clear();
     wildlife.reset();
     falling.clear();
@@ -30088,7 +31069,7 @@ return { createActions };
 })();
 
 // ---- protocol.js ----
-const __m44 = (() => {
+const __m45 = (() => {
 const { SIZE, HEIGHT, B, key, chunkCoord, index } = __s0;
 const { BLOCKS, blockOf, isSolid } = __s1;
 const { DIMENSION_IDS } = __s6;
@@ -30499,7 +31480,7 @@ return { PROTOCOL_VERSION, MAX_REACH_DIST, DEFAULT_AOI_RADIUS, MAGIC_PLAYER_STAT
 })();
 
 // ---- net.js ----
-const __m45 = (() => {
+const __m46 = (() => {
 const { B, SIZE, HEIGHT, chunkCoord, key } = __s0;
 const { blockTile } = __s1;
 const { itemOf } = __m0;
@@ -30507,9 +31488,9 @@ const { DEFAULT_TILES_RGB } = __m6;
 const { sampleAnimationPose, appendRigGeometry } = __m2;
 const { collides, blockCollisionBox, collectPlayerBoxes, BODY, CROUCH_BODY } = __m8;
 const { DEFAULT_PLAYER_SKIN, normalizePlayerSkin, skinFromId, skinToRigPalette, skinToOverlayBoxes, skinSwatchColor, hexToRgb01 } = __m9;
-const { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } = __m44;
+const { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } = __m45;
 const { normalizeWaypoints } = __m11;
-const { serialize } = __m19;
+const { serialize } = __m22;
 // WebRTC P2P 雙軌連線層（Track A 零伺服器邀請碼 / Track B 邊緣 6 碼房間）、100ms 插值、AOI、遠端玩家與雙層影子建置（純邏輯，不碰 DOM）。
 
 
@@ -32213,7 +33194,7 @@ return { INTERP_DELAY_MS, DEFAULT_STUN_URLS, MockLoopbackTransport, createMockNe
 })();
 
 // ---- vehicles.js ----
-const __m46 = (() => {
+const __m47 = (() => {
 const { B, SEA, HEIGHT } = __s0;
 const { isSolid } = __s1;
 // 可建造載具系統：木質遠航帆船（9 格貨艙／水上浮航）與共鳴浮空飛艇（18 格貨艙／3D 自由飛行；純邏輯，不碰 DOM）。
@@ -32525,7 +33506,7 @@ return { VEHICLE_DEFS, VehicleSystem };
 })();
 
 // ---- viewmodel.js ----
-const __m47 = (() => {
+const __m48 = (() => {
 const { B, HEIGHT } = __s0;
 const { blockTile } = __s1;
 const { itemOf } = __m0;
@@ -32721,8 +33702,549 @@ function buildWaypointBeaconsGeometry(waypoints, activeDim = 'overworld', player
 return { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry };
 })();
 
+// ---- rails.js ----
+const __m49 = (() => {
+const { B, HEIGHT } = __s0;
+const { isSolid } = __s1;
+const { addItem, MAX_STACK } = __m1;
+const { SMELT_MAP, FUEL_BURN, ensureChestEntity, ensureKilnEntity } = __m25;
+// 地下礦車軌道與自動化漏斗搬運系統（直線／轉角／斜坡／共鳴動力軌／貨運礦車 18 格；純邏輯，不碰 DOM）。
+
+
+
+
+
+const CART_DEFS = Object.freeze({
+  passenger: Object.freeze({
+    kind: 'passenger',
+    itemId: 1142,
+    name: '鐵軌礦車',
+    enName: 'Minecart',
+    cargoSize: 0,
+    maxSpeed: 13.5,
+  }),
+  cargo: Object.freeze({
+    kind: 'cargo',
+    itemId: 1143,
+    name: '貨運礦車',
+    enName: 'Cargo Minecart',
+    cargoSize: 18,
+    maxSpeed: 11.5,
+  }),
+});
+
+function isRailBlock(b) {
+  return b === B.Rail || b === B.PoweredRail;
+}
+
+const SHADES = [0.85, 0.72, 1.0, 0.58, 0.90, 0.78];
+const FACES = [
+  [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],
+  [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
+  [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
+  [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
+  [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
+  [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
+];
+
+function pushRotBox(pos, col, wx, wy, wz, yaw, lx, ly, lz, hx, hy, hz, rgb) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  for (let f = 0; f < 6; f++) {
+    const sh = SHADES[f];
+    const r = rgb[0] * sh, g = rgb[1] * sh, b = rgb[2] * sh;
+    const q = FACES[f].map(c => {
+      const px = lx + c[0] * hx;
+      const py = ly + c[1] * hy;
+      const pz = lz + c[2] * hz;
+      return [wx + px * cy - pz * sy, wy + py, wz + px * sy + pz * cy];
+    });
+    pos.push(
+      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
+      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
+    );
+    for (let v = 0; v < 6; v++) col.push(r, g, b);
+  }
+}
+
+function findRailAt(world, bx, by, bz) {
+  if (!world || typeof world.get !== 'function') return null;
+  for (const dy of [0, -1, 1]) {
+    const yy = by + dy;
+    if (yy < 0 || yy >= HEIGHT) continue;
+    const b = world.get(bx, yy, bz);
+    if (isRailBlock(b)) return { x: bx, y: yy, z: bz, b };
+  }
+  return null;
+}
+
+function transferOneIntoKiln(kiln, slot) {
+  if (!slot || !slot.id || slot.count <= 0) return false;
+  if (SMELT_MAP[slot.id]) {
+    if (!kiln.input) {
+      kiln.input = { id: slot.id, count: 1 };
+      return true;
+    }
+    if (kiln.input.id === slot.id && kiln.input.count < MAX_STACK) {
+      kiln.input.count += 1;
+      return true;
+    }
+  }
+  if (FUEL_BURN[slot.id]) {
+    if (!kiln.fuel) {
+      kiln.fuel = { id: slot.id, count: 1 };
+      return true;
+    }
+    if (kiln.fuel.id === slot.id && kiln.fuel.count < MAX_STACK) {
+      kiln.fuel.count += 1;
+      return true;
+    }
+  }
+  return false;
+}
+
+function pullOneFromContainer(world, dim, x, y, z) {
+  const b = world.get(x, y, z);
+  if (b === B.Chest) {
+    const chest = ensureChestEntity(world.blockEntities, dim, x, y, z);
+    for (let i = 0; i < chest.slots.length; i++) {
+      const s = chest.slots[i];
+      if (s && s.id && s.count > 0) {
+        const item = { ...s, count: 1, ...(Array.isArray(s.affixes) ? { affixes: [...s.affixes] } : {}) };
+        s.count -= 1;
+        if (s.count <= 0) chest.slots[i] = null;
+        world.blockEntities.set(dim, x, y, z, chest);
+        return item;
+      }
+    }
+  } else if (b === B.Kiln) {
+    const kiln = ensureKilnEntity(world.blockEntities, dim, x, y, z);
+    if (kiln.output && kiln.output.id && kiln.output.count > 0) {
+      const item = { id: kiln.output.id, count: 1 };
+      kiln.output.count -= 1;
+      if (kiln.output.count <= 0) kiln.output = null;
+      world.blockEntities.set(dim, x, y, z, kiln);
+      return item;
+    }
+  }
+  return null;
+}
+
+function canPushIntoContainer(world, dim, x, y, z, item) {
+  if (!item || !item.id) return false;
+  const b = world.get(x, y, z);
+  if (b === B.Chest) {
+    const chest = ensureChestEntity(world.blockEntities, dim, x, y, z);
+    const sim = chest.slots.map(s => (s ? { ...s } : null));
+    return addItem(sim, item.id, 1, item) === 0;
+  }
+  if (b === B.Kiln) {
+    const kiln = ensureKilnEntity(world.blockEntities, dim, x, y, z);
+    const simKiln = {
+      input: kiln.input ? { ...kiln.input } : null,
+      fuel: kiln.fuel ? { ...kiln.fuel } : null,
+    };
+    return transferOneIntoKiln(simKiln, item);
+  }
+  return false;
+}
+
+function pushOneIntoContainer(world, dim, x, y, z, item) {
+  if (!item || !item.id) return false;
+  const b = world.get(x, y, z);
+  if (b === B.Chest) {
+    const chest = ensureChestEntity(world.blockEntities, dim, x, y, z);
+    if (addItem(chest.slots, item.id, 1, item) === 0) {
+      world.blockEntities.set(dim, x, y, z, chest);
+      return true;
+    }
+  } else if (b === B.Kiln) {
+    const kiln = ensureKilnEntity(world.blockEntities, dim, x, y, z);
+    if (transferOneIntoKiln(kiln, item)) {
+      world.blockEntities.set(dim, x, y, z, kiln);
+      return true;
+    }
+  }
+  return false;
+}
+
+function pushOneIntoArray(arr, item) {
+  if (!Array.isArray(arr) || !item?.id) return false;
+  return addItem(arr, item.id, 1, item) === 0;
+}
+
+function pullOneFromArray(arr, predicate = null) {
+  if (!Array.isArray(arr)) return null;
+  for (let i = 0; i < arr.length; i++) {
+    const s = arr[i];
+    if (!s || !s.id || s.count <= 0) continue;
+    if (predicate && !predicate(s)) continue;
+    const item = { ...s, count: 1, ...(Array.isArray(s.affixes) ? { affixes: [...s.affixes] } : {}) };
+    s.count -= 1;
+    if (s.count <= 0) arr[i] = null;
+    return item;
+  }
+  return null;
+}
+
+class RailSystem {
+  carts = [];
+  riddenId = null;
+  hopperAcc = 0;
+
+  clear() {
+    this.carts.length = 0;
+    this.riddenId = null;
+    this.hopperAcc = 0;
+  }
+
+  spawnCart(kind, pos, dim = 'overworld', dirX = 1, dirZ = 0) {
+    const def = CART_DEFS[kind];
+    if (!def || !pos) return null;
+    if (this.carts.length >= 32) this.carts.shift();
+    const len = Math.hypot(dirX, dirZ) || 1;
+    const dx = Math.abs(dirX) >= Math.abs(dirZ) ? Math.sign(dirX || 1) : 0;
+    const dz = dx === 0 ? Math.sign(dirZ || (dirZ / len)) : 0;
+    const cart = {
+      id: `cart_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      kind: def.kind,
+      dim: dim || 'overworld',
+      x: Math.floor(Number(pos.x) || 0) + 0.5,
+      y: Math.floor(Number(pos.y) || 64) + 0.08,
+      z: Math.floor(Number(pos.z) || 0) + 0.5,
+      dirX: dx,
+      dirZ: dz,
+      speed: 0,
+      yaw: Math.atan2(-dx, -dz),
+      cargo: def.cargoSize > 0 ? Array(def.cargoSize).fill(null) : [],
+    };
+    this.carts.push(cart);
+    return cart;
+  }
+
+  getById(id) {
+    return this.carts.find(c => c.id === id) || null;
+  }
+
+  getRidden() {
+    if (!this.riddenId) return null;
+    const c = this.getById(this.riddenId);
+    if (!c) this.riddenId = null;
+    return c;
+  }
+
+  findNearest(pos, dim = 'overworld', maxDist = 3.6) {
+    if (!pos) return null;
+    let best = null, bestD = maxDist;
+    for (const c of this.carts) {
+      if (c.dim !== dim) continue;
+      const d = Math.hypot(c.x - pos.x, c.y - pos.y, c.z - pos.z);
+      if (d <= bestD) { best = c; bestD = d; }
+    }
+    return best;
+  }
+
+  board(cartId) {
+    const c = this.getById(cartId);
+    if (!c) return null;
+    this.riddenId = c.id;
+    return c;
+  }
+
+  dismount(player = null) {
+    const c = this.getRidden();
+    this.riddenId = null;
+    if (c && player?.pos) {
+      player.pos.y = c.y + 0.45;
+      player.vy = 0;
+      player.fallStartY = player.pos.y;
+    }
+    return Boolean(c);
+  }
+
+  packCart(cartId) {
+    const idx = this.carts.findIndex(c => c.id === cartId);
+    if (idx < 0) return null;
+    const c = this.carts[idx];
+    if (this.riddenId === c.id) this.riddenId = null;
+    this.carts.splice(idx, 1);
+    const def = CART_DEFS[c.kind];
+    return { itemId: def?.itemId || 1142, cargo: c.cargo.filter(Boolean), x: c.x, y: c.y, z: c.z };
+  }
+
+  step(world, dt, activeDim = 'overworld', player = null, keys = null, resonance = null, onSoundEvent = null) {
+    const safeDt = Math.min(0.05, Math.max(0, Number(dt) || 0));
+    if (safeDt <= 0 || !world) return;
+
+    for (const cart of this.carts) {
+      if (cart.dim !== activeDim) continue;
+      const def = CART_DEFS[cart.kind];
+      const isRidden = cart.id === this.riddenId && Boolean(player);
+
+      const bx = Math.floor(cart.x), by = Math.floor(cart.y), bz = Math.floor(cart.z);
+      const rail = findRailAt(world, bx, by, bz);
+
+      if (rail) {
+        if (rail.b === B.PoweredRail) {
+          const powered = Boolean(resonance?.isPowered?.(rail.x, rail.y, rail.z));
+          if (powered) {
+            if (Math.abs(cart.speed) < 0.8) cart.speed = 3.2;
+            cart.speed = Math.min(def.maxSpeed, cart.speed + 18 * safeDt);
+          } else {
+            cart.speed *= Math.max(0, 1 - 6.0 * safeDt);
+            if (Math.abs(cart.speed) < 0.12) cart.speed = 0;
+          }
+        } else {
+          cart.speed *= Math.max(0, 1 - 0.35 * safeDt);
+          if (isRidden && keys) {
+            const push = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
+            if (push !== 0) {
+              cart.speed = Math.max(-6.8, Math.min(6.8, cart.speed + push * 9.5 * safeDt));
+            }
+          }
+        }
+
+        if (cart.speed < 0) {
+          cart.dirX = -cart.dirX;
+          cart.dirZ = -cart.dirZ;
+          cart.speed = -cart.speed;
+        }
+
+        const aheadX = rail.x + cart.dirX;
+        const aheadZ = rail.z + cart.dirZ;
+        const aheadRail = findRailAt(world, aheadX, rail.y, aheadZ);
+        const solidAhead = isSolid(world.get(aheadX, rail.y, aheadZ)) && !aheadRail;
+
+        const moveDist = cart.speed * safeDt;
+        const cx = rail.x + 0.5;
+        const cz = rail.z + 0.5;
+        const prog = (cart.x - cx) * cart.dirX + (cart.z - cz) * cart.dirZ;
+
+        if (!aheadRail && (solidAhead || prog >= 0.05)) {
+          // 優先轉彎至垂直相鄰軌道，否則反彈折返
+          const perpDirs = cart.dirX !== 0 ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];
+          let turned = false;
+          for (const [pdx, pdz] of perpDirs) {
+            if (findRailAt(world, rail.x + pdx, rail.y, rail.z + pdz)) {
+              cart.dirX = pdx;
+              cart.dirZ = pdz;
+              cart.x = cx;
+              cart.z = cz;
+              turned = true;
+              break;
+            }
+          }
+          if (!turned) {
+            const backRail = findRailAt(world, rail.x - cart.dirX, rail.y, rail.z - cart.dirZ);
+            if (backRail) {
+              cart.dirX = -cart.dirX;
+              cart.dirZ = -cart.dirZ;
+              cart.x = cx;
+              cart.z = cz;
+            } else {
+              cart.x = cx;
+              cart.z = cz;
+              cart.speed = 0;
+            }
+          }
+        }
+
+        cart.x += cart.dirX * moveDist;
+        cart.z += cart.dirZ * moveDist;
+        // 橫向自動對齊軌道中心
+        if (cart.dirX !== 0) cart.z += (cz - cart.z) * Math.min(1, safeDt * 14);
+        else cart.x += (cx - cart.x) * Math.min(1, safeDt * 14);
+
+        const nextRail = findRailAt(world, Math.floor(cart.x), rail.y, Math.floor(cart.z));
+        if (nextRail) {
+          cart.y += (nextRail.y + 0.08 - cart.y) * Math.min(1, safeDt * 16);
+        } else {
+          cart.y += (rail.y + 0.08 - cart.y) * Math.min(1, safeDt * 16);
+        }
+        cart.yaw = Math.atan2(-cart.dirX, -cart.dirZ);
+      } else {
+        cart.speed *= Math.max(0, 1 - 5.0 * safeDt);
+        if (!isSolid(world.get(bx, Math.floor(cart.y - 0.12), bz))) {
+          cart.y = Math.max(1, cart.y - 8 * safeDt);
+        }
+      }
+
+      if (cart.speed > 1.0) onSoundEvent?.(cart.x, cart.y, cart.z);
+
+      if (isRidden) {
+        player.pos.x = cart.x;
+        player.pos.y = cart.y + 0.38;
+        player.pos.z = cart.z;
+        player.vx = cart.dirX * cart.speed;
+        player.vy = 0;
+        player.vz = cart.dirZ * cart.speed;
+        player.fallStartY = player.pos.y;
+        player.grounded = true;
+      }
+    }
+
+    this.hopperAcc += safeDt;
+    if (this.hopperAcc >= 0.45) {
+      this.hopperAcc -= 0.45;
+      this.stepHoppers(world, activeDim, player?.pos || null);
+    }
+  }
+
+  stepHoppers(world, activeDim = 'overworld', centerPos = null) {
+    if (!world?.blockEntities) return 0;
+    let transfers = 0;
+    const seen = new Set();
+    const visitHopper = (hx, hy, hz) => {
+      const k = `${hx},${hy},${hz}`;
+      if (seen.has(k)) return;
+      seen.add(k);
+      if (world.get(hx, hy, hz) !== B.HopperChute) return;
+
+      // 1. 貨運礦車經過漏斗下方 → 漏斗裝載物資進礦車
+      const cartBelow = this.carts.find(c => c.dim === activeDim && c.kind === 'cargo' && Math.hypot(c.x - (hx + 0.5), c.z - (hz + 0.5)) <= 1.2 && c.y <= hy && c.y >= hy - 1.75);
+      if (cartBelow) {
+        for (const [dx, dy, dz] of [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) {
+          const item = pullOneFromContainer(world, activeDim, hx + dx, hy + dy, hz + dz);
+          if (item) {
+            if (pushOneIntoArray(cartBelow.cargo, item)) {
+              transfers++;
+              return;
+            }
+            pushOneIntoContainer(world, activeDim, hx + dx, hy + dy, hz + dz, item);
+          }
+        }
+      }
+
+      // 2. 貨運礦車位於漏斗上方 → 漏斗自動卸載進下方／側邊容器
+      const cartAbove = this.carts.find(c => c.dim === activeDim && c.kind === 'cargo' && Math.hypot(c.x - (hx + 0.5), c.z - (hz + 0.5)) <= 1.2 && c.y >= hy + 0.65 && c.y <= hy + 2.1);
+      if (cartAbove) {
+        for (const [dx, dy, dz] of [[0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) {
+          const item = pullOneFromArray(cartAbove.cargo, (s) => canPushIntoContainer(world, activeDim, hx + dx, hy + dy, hz + dz, s));
+          if (item && pushOneIntoContainer(world, activeDim, hx + dx, hy + dy, hz + dz, item)) {
+            transfers++;
+            return;
+          }
+        }
+      }
+
+      // 3. 獨立漏斗：上方儲物箱/熔窯 → 下方儲物箱/熔窯
+      const upB = world.get(hx, hy + 1, hz);
+      const dnB = world.get(hx, hy - 1, hz);
+      if ((upB === B.Chest || upB === B.Kiln) && (dnB === B.Chest || dnB === B.Kiln)) {
+        const item = pullOneFromContainer(world, activeDim, hx, hy + 1, hz);
+        if (item) {
+          if (pushOneIntoContainer(world, activeDim, hx, hy - 1, hz, item)) {
+            transfers++;
+          } else {
+            pushOneIntoContainer(world, activeDim, hx, hy + 1, hz, item);
+          }
+        }
+      }
+    };
+
+    // 掃描所有貨運礦車附近與玩家周圍的漏斗
+    for (const c of this.carts) {
+      if (c.dim !== activeDim) continue;
+      const cx = Math.floor(c.x), cy = Math.floor(c.y), cz = Math.floor(c.z);
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dz = -2; dz <= 2; dz++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            visitHopper(cx + dx, cy + dy, cz + dz);
+          }
+        }
+      }
+    }
+    if (centerPos) {
+      const px = Math.floor(centerPos.x), py = Math.floor(centerPos.y), pz = Math.floor(centerPos.z);
+      for (let dy = -4; dy <= 4; dy++) {
+        for (let dz = -8; dz <= 8; dz++) {
+          for (let dx = -8; dx <= 8; dx++) {
+            if (world.get(px + dx, py + dy, pz + dz) === B.HopperChute) {
+              visitHopper(px + dx, py + dy, pz + dz);
+            }
+          }
+        }
+      }
+    }
+    return transfers;
+  }
+
+  buildGeometry(activeDim = 'overworld', clock = 0) {
+    const pos = [];
+    const col = [];
+    const iron = [0.54, 0.59, 0.64];
+    const rim = [0.72, 0.78, 0.84];
+    const wheel = [0.18, 0.20, 0.24];
+    const crate = [0.72, 0.50, 0.26];
+    const lamp = [0.98, 0.84, 0.42];
+    for (const c of this.carts) {
+      if (c.dim !== activeDim) continue;
+      const bob = c.speed > 0.5 ? Math.sin(clock * 16 + c.x) * 0.015 : 0;
+      const y = c.y + bob;
+      // 車體底盤與四壁
+      pushRotBox(pos, col, c.x, y + 0.16, c.z, c.yaw, 0, 0, 0, 0.42, 0.08, 0.52, iron);
+      pushRotBox(pos, col, c.x, y + 0.38, c.z, c.yaw, -0.37, 0, 0, 0.06, 0.22, 0.52, rim);
+      pushRotBox(pos, col, c.x, y + 0.38, c.z, c.yaw, 0.37, 0, 0, 0.06, 0.22, 0.52, rim);
+      pushRotBox(pos, col, c.x, y + 0.38, c.z, c.yaw, 0, 0, -0.47, 0.38, 0.22, 0.06, rim);
+      pushRotBox(pos, col, c.x, y + 0.38, c.z, c.yaw, 0, 0, 0.47, 0.38, 0.22, 0.06, rim);
+      // 四個鐵輪與車頭燈
+      for (const [wx, wz] of [[-0.44, -0.30], [0.44, -0.30], [-0.44, 0.30], [0.44, 0.30]]) {
+        pushRotBox(pos, col, c.x, y + 0.08, c.z, c.yaw, wx, 0, wz, 0.06, 0.09, 0.09, wheel);
+      }
+      pushRotBox(pos, col, c.x, y + 0.38, c.z, c.yaw, 0, 0, -0.54, 0.09, 0.07, 0.04, lamp);
+      if (c.kind === 'cargo') {
+        pushRotBox(pos, col, c.x, y + 0.52, c.z, c.yaw, 0, 0, 0, 0.28, 0.26, 0.28, crate);
+      }
+    }
+    return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+  }
+
+  toJSON() {
+    return this.carts.map(c => ({
+      id: c.id,
+      kind: c.kind,
+      dim: c.dim,
+      x: c.x,
+      y: c.y,
+      z: c.z,
+      dirX: c.dirX,
+      dirZ: c.dirZ,
+      yaw: c.yaw,
+      cargo: Array.isArray(c.cargo) ? c.cargo.slice(0, CART_DEFS[c.kind]?.cargoSize || 0) : [],
+    }));
+  }
+
+  fromJSON(arr) {
+    this.clear();
+    if (!Array.isArray(arr)) return;
+    for (const raw of arr.slice(0, 32)) {
+      const def = raw && CART_DEFS[raw.kind];
+      if (!def || !Number.isFinite(raw.x) || !Number.isFinite(raw.z)) continue;
+      const cargo = def.cargoSize > 0 ? Array(def.cargoSize).fill(null) : [];
+      if (def.cargoSize > 0 && Array.isArray(raw.cargo)) {
+        for (let i = 0; i < def.cargoSize && i < raw.cargo.length; i++) cargo[i] = raw.cargo[i] || null;
+      }
+      this.carts.push({
+        id: String(raw.id || `cart_${this.carts.length}`),
+        kind: def.kind,
+        dim: typeof raw.dim === 'string' && raw.dim ? raw.dim : 'overworld',
+        x: Number(raw.x),
+        y: Number.isFinite(raw.y) ? Number(raw.y) : 64.08,
+        z: Number(raw.z),
+        dirX: Number.isFinite(raw.dirX) ? Math.sign(raw.dirX) : 1,
+        dirZ: Number.isFinite(raw.dirZ) ? Math.sign(raw.dirZ) : 0,
+        speed: 0,
+        yaw: Number.isFinite(raw.yaw) ? Number(raw.yaw) : 0,
+        cargo,
+      });
+    }
+  }
+}
+
+return { CART_DEFS, isRailBlock, RailSystem };
+})();
+
 // ---- game.js ----
-const __m48 = (() => {
+const __m50 = (() => {
 const { HEIGHT, SEA, B, key, chunkCoord } = __s0;
 const { blockOf } = __s1;
 const { biomeAt, sampleColumn } = __s5;
@@ -32738,37 +34260,41 @@ const { ray, fallDamage, stepPhysiology, blockCollisionBox, resolvePlayerOverlap
 const { World } = __s8;
 const { generateRandomSeed } = __s2;
 const { loadSettings, saveSettings } = __m10;
-const { executeCommand } = __m18;
-const { createWorldStorage } = __m20;
+const { executeCommand } = __m21;
+const { createWorldStorage } = __m23;
 const { miningSpeed, computeArmorStats } = __m0;
-const { CRAFTING_RECIPES } = __m21;
-const { stepKilns } = __m22;
-const { FallingBlockSystem } = __m23;
-const { FluidSystem } = __m24;
+const { CRAFTING_RECIPES } = __m24;
+const { stepKilns } = __m25;
+const { FallingBlockSystem } = __m26;
+const { FluidSystem } = __m27;
 const { EntitySystem, MobSystem } = __m15;
 const { BossManager, BOSS_DEFS } = __m16;
 const { stepDodge, computeWeaponHit } = __m14;
-const { GliderGrappleController } = __m25;
-const { ResonanceNetwork } = __m26;
-const { AudioEngine } = __m27;
-const { MusicEngine } = __m28;
-const { skyState } = __m30;
-const { t } = __m17;
-const { Minimap } = __m31;
-const { ParticleSystem, WildlifeManager } = __m32;
+const { GliderGrappleController } = __m28;
+const { ResonanceNetwork } = __m29;
+const { AudioEngine } = __m30;
+const { MusicEngine } = __m31;
+const { skyState } = __m33;
+const { t } = __m20;
+const { Minimap } = __m34;
+const { ParticleSystem, WildlifeManager } = __m35;
 const { createGameState } = __m12;
-const { createHud } = __m37;
-const { createMenu } = __m38;
-const { createInput } = __m40;
-const { createWorkerPool } = __m41;
-const { createActions } = __m43;
-const { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } = __m45;
-const { RelicSystem } = __m35;
-const { VehicleSystem } = __m46;
-const { CodexSystem, getActiveFestival, buildFestivalGeometry } = __m36;
-const { stepFarming } = __m42;
-const { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } = __m47;
+const { createHud } = __m38;
+const { createMenu } = __m39;
+const { createInput } = __m41;
+const { createWorkerPool } = __m42;
+const { createActions } = __m44;
+const { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } = __m46;
+const { RelicSystem } = __m37;
+const { VehicleSystem } = __m47;
+const { CodexSystem, getActiveFestival, buildFestivalGeometry } = __m19;
+const { stepFarming } = __m43;
+const { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } = __m48;
+const { RailSystem } = __m49;
+const { WorldEventSystem } = __m18;
 // 遊戲主迴圈與各模組協調器（串接 state / hud / menu / input / workerPool / actions / renderer）。
+
+
 
 
 
@@ -32854,11 +34380,15 @@ function start(factory) {
   const relics = new RelicSystem();
   const vehicles = new VehicleSystem();
   const codex = new CodexSystem();
+  const rails = new RailSystem();
+  const worldEvents = new WorldEventSystem();
   state.npcs = npcSystem;
   state.quests = new QuestSystem();
   state.relics = relics;
   state.vehicles = vehicles;
   state.codex = codex;
+  state.rails = rails;
+  state.worldEvents = worldEvents;
   let lastFestId = '';
   let regenBuffAcc = 0;
   const glider = new GliderGrappleController();
@@ -32938,6 +34468,15 @@ function start(factory) {
     getVehicleById(id) {
       return vehicles.getById(id);
     },
+    getCartById(id) {
+      return rails.getById(id);
+    },
+    packCartById(id) {
+      return rails.packCart(id);
+    },
+    getEventEnchantDiscount() {
+      return worldEvents.getModifiers().enchantDiscount || 0;
+    },
     getActiveFestival() {
       return getActiveFestival(state.dayCount || 0, weather.getSeason()?.id);
     },
@@ -32999,7 +34538,11 @@ function start(factory) {
         mobSystem,
         npcSystem,
         bossManager,
+        vehicles,
+        rails,
+        worldEvents,
         net,
+        onWorldBlockChanged: actions.onWorldBlockChanged,
         onWorldSync: () => net.broadcastWorldSync(),
         setGameMode: actions.setGameMode,
         travelToDimension: actions.travelToDimension,
@@ -33043,6 +34586,8 @@ function start(factory) {
     relics,
     vehicles,
     codex,
+    rails,
+    worldEvents,
   }, {
     canvas,
     autosave: (n) => menu?.autosave(n) ?? false,
@@ -33251,6 +34796,19 @@ function start(factory) {
       hud.show(tr(settings.showBeacons ? 'beaconsOnNotice' : 'beaconsOffNotice'));
     },
     toggleVehiclePilot() {
+      if (rails.getRidden()) {
+        rails.dismount(state.player);
+        state.riddenCartId = null;
+        hud.show(tr('cartDismounted'));
+        return true;
+      }
+      const nearCart = rails.findNearest(state.player.pos, state.world.activeDim, 3.6);
+      if (nearCart) {
+        rails.board(nearCart.id);
+        state.riddenCartId = nearCart.id;
+        hud.show(tr('cartBoarded', { name: settings.language === 'en' ? (nearCart.kind === 'cargo' ? 'Cargo Minecart' : 'Minecart') : (nearCart.kind === 'cargo' ? '貨運礦車' : '鐵軌礦車') }));
+        return true;
+      }
       if (vehicles.getPiloted()) {
         vehicles.dismount(state.player);
         state.pilotedVehicleId = null;
@@ -33434,11 +34992,13 @@ function start(factory) {
     const remotePlayersPre = net.isOnline ? net.getRemotePlayers(nowMs) : [];
     const remoteCollisionBoxes = net.isOnline ? getRemotePlayerCollisionBoxes(remotePlayersPre, state.world.activeDim) : null;
     if (state.playing && !state.dead) {
+      const nowSec = now / 1000;
       state.worldTime = (state.worldTime + dt / 1200) % 1;
       state.attackCooldown = Math.max(0, (state.attackCooldown || 0) - dt);
       state.localSwingTimer = Math.max(0, (state.localSwingTimer || 0) - dt);
       state.equipDip = Math.max(0, (state.equipDip || 0) - dt * 4.5);
-      relics.step(dt);
+      const evMods = worldEvents.getModifiers();
+      relics.step(dt * (evMods.relicCdMult || 1));
       const activeFest = getActiveFestival(state.dayCount || 0, weather.getSeason()?.id);
       if (activeFest && activeFest.id !== lastFestId) {
         lastFestId = activeFest.id;
@@ -33446,6 +35006,15 @@ function start(factory) {
         hud.show(tr('festivalStarted', { name: settings.language === 'en' ? activeFest.enName : activeFest.name }));
       }
       hud.updateFestivalBadge?.(activeFest);
+      worldEvents.step(dt, {
+        dim: state.world.activeDim,
+        playerPos: state.player.pos,
+        bossActive: Boolean(bossManager.getActiveBoss()),
+        onSpawnDrop: (id, qty, x, y, z, meta) => entities.spawnDrop(id, qty, x, y, z, meta),
+        onEventStart: (def) => hud.show(tr('eventStartedNotice', { name: settings.language === 'en' ? def.enName : def.name })),
+        onEventEnd: (def) => hud.show(tr('eventEndedNotice', { name: settings.language === 'en' ? def.enName : def.name })),
+      });
+      hud.updateEventBanner?.(worldEvents.getHudInfo());
       if ((state.buffs?.regenUntil || 0) > nowSec && state.mode === 'survival') {
         regenBuffAcc += dt;
         if (regenBuffAcc >= 2.5) {
@@ -33467,7 +35036,6 @@ function start(factory) {
         state.ready = false;
       }
       hud.updateAttackCharge?.();
-      const nowSec = now / 1000;
       const mobDimKey = `${state.world.seed}:${state.world.activeDim}`;
       if (mobDimKey !== restoredMobDimKey) {
         restoredMobDimKey = mobDimKey;
@@ -33539,7 +35107,13 @@ function start(factory) {
       } else {
         state.acc += dt;
         const vehPiloted = vehicles.getPiloted();
-        if (vehPiloted) {
+        const cartRidden = rails.getRidden();
+        rails.step(state.world, dt, state.world.activeDim, cartRidden ? state.player : null, cartRidden ? state.keys : null, resonance, (cx, cy, cz) => {
+          resonance.emitSound(cx, cy, cz, nowSec);
+        });
+        if (cartRidden) {
+          state.acc = 0;
+        } else if (vehPiloted) {
           vehicles.step(state.world, dt, state.world.activeDim, state.player, state.keys, activeFest?.vehicleMult || 1.0);
           state.acc = 0;
         } else {
@@ -33829,6 +35403,9 @@ function start(factory) {
           daylight: skyState(state.worldTime).daylight,
           weather: resWeather,
           timeSec: nowSec,
+          playerPos: state.player.pos,
+          mobs: mobSystem.mobs,
+          carts: rails.carts,
         });
       }
       resonance.applyActuators(
@@ -33853,7 +35430,10 @@ function start(factory) {
         if (state.stepDist >= 1.8) {
           state.stepDist %= 1.8;
           const groundBlk = state.world.get(Math.floor(state.player.pos.x), Math.floor(state.player.pos.y - 0.1), Math.floor(state.player.pos.z));
-          if (groundBlk) audio.playStep(groundBlk);
+          if (groundBlk) {
+            audio.playStep(groundBlk);
+            if (!state.player.crouching) resonance.emitSound(state.player.pos.x, state.player.pos.y, state.player.pos.z, nowSec);
+          }
         }
       } else {
         state.stepDist = 0;
@@ -33999,6 +35579,8 @@ function start(factory) {
     const gGeom = glider.buildGeometry(state.player.pos);
     const rGeom = resonance.buildGeometry(now / 1000);
     const vGeom = vehicles.buildGeometry(state.world.activeDim, now / 1000);
+    const railCartGeom = rails.buildGeometry(state.world.activeDim, now / 1000);
+    const evGeom = worldEvents.buildGeometry(state.player.pos, state.world.activeDim, now / 1000);
     const relGeom = relics.buildGeometry(state.world.activeDim);
     const festNow = getActiveFestival(state.dayCount || 0, weather.getSeason()?.id);
     const festGeom = festNow ? buildFestivalGeometry(state.player.pos, festNow, now / 1000) : null;
@@ -34023,7 +35605,7 @@ function start(factory) {
     const remotePlayers = net.isOnline ? net.getRemotePlayers(nowMs) : [];
     const remoteGeom = remotePlayers.length > 0 ? buildRemotePlayersGeometry(remotePlayers, state.world.activeDim, now / 1000) : null;
 
-    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, relGeom, festGeom, beaconGeom].filter(g => g && g.positions.length > 0);
+    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, railCartGeom, evGeom, relGeom, festGeom, beaconGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);
@@ -34131,7 +35713,7 @@ function start(factory) {
       season: weather.getSeason(),
       lightning: weather.getLightningFlash(),
       rainMist: weather.intensity,
-      aurora: dimInfo.aurora,
+      aurora: Math.min(1.5, (dimInfo.aurora || 0) + (worldEvents.getModifiers().auroraBoost || 0)),
       worldChanges: state.world.changes,
       dim: dimInfo,
       playerSkyLight,
@@ -34225,9 +35807,9 @@ return { start };
 })();
 
 // ---- main.js ----
-const __m49 = (() => {
-const { start } = __m48;
-const { Renderer } = __m30;
+const __m51 = (() => {
+const { start } = __m50;
+const { Renderer } = __m33;
 
 
 

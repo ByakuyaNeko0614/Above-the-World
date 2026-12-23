@@ -229,6 +229,61 @@ function drawBlockGlyph(ctx, atlasCanvas, entryId) {
     ctx.strokeRect(10.5, 3.5, 11, 25);
     return;
   }
+  if (blk.key === 'Rail' || blk.key === 'PoweredRail') {
+    ctx.fillStyle = '#6c4d32';
+    for (const ty of [7, 13, 19, 25]) ctx.fillRect(5, ty, 22, 3);
+    ctx.fillStyle = blk.key === 'PoweredRail' ? '#f0c44e' : '#c0ccd6';
+    ctx.fillRect(8, 3, 3.5, 26);
+    ctx.fillRect(20.5, 3, 3.5, 26);
+    if (blk.key === 'PoweredRail') {
+      ctx.fillStyle = '#7cf6e8';
+      ctx.fillRect(14.5, 3, 3, 26);
+    }
+    return;
+  }
+  if (blk.key === 'HopperChute') {
+    strokeOutlinedPoly(ctx, [[4, 6], [28, 6], [22, 17], [10, 17]], '#5c6670', '#162028');
+    strokeOutlinedPoly(ctx, [[11, 17], [21, 17], [19, 27], [13, 27]], '#4a525c', '#162028');
+    ctx.fillStyle = '#20262e';
+    ctx.fillRect(8, 7, 16, 4);
+    return;
+  }
+  if (blk.key === 'PressurePlate') {
+    strokeOutlinedPoly(ctx, [[4, 20], [10, 15], [28, 15], [22, 20]], '#7f929e', '#142028');
+    ctx.fillStyle = '#60d6dc';
+    ctx.fillRect(9, 17, 14, 2);
+    ctx.fillStyle = '#4e5d68';
+    ctx.fillRect(4, 20, 18, 4);
+    return;
+  }
+  if (blk.key === 'TimerRelay') {
+    strokeOutlinedPoly(ctx, [[3, 17], [29, 17], [25, 25], [7, 25]], '#4d6074', '#142028');
+    ctx.fillStyle = '#78f2e0';
+    for (const px of [9, 14, 19, 23]) ctx.fillRect(px, 14, 2.5, 4);
+    return;
+  }
+  if (blk.key === 'SoundSensor') {
+    ctx.fillStyle = '#2a3d56';
+    ctx.fillRect(6, 17, 20, 9);
+    ctx.strokeStyle = '#7cf2ff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(16, 14, 8, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    ctx.beginPath(); ctx.arc(16, 14, 4.5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    ctx.fillStyle = '#a8f8ff';
+    ctx.beginPath(); ctx.arc(16, 15, 2.5, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  if (blk.key === 'PistonDoor') {
+    ctx.fillStyle = '#38414e';
+    ctx.fillRect(6, 3, 20, 26);
+    ctx.strokeStyle = '#181f28'; ctx.lineWidth = 1.6;
+    ctx.strokeRect(6.5, 3.5, 19, 25);
+    ctx.fillStyle = '#6d7b8c';
+    ctx.fillRect(6, 7, 20, 3);
+    ctx.fillRect(6, 22, 20, 3);
+    ctx.fillStyle = '#f0ba48';
+    ctx.fillRect(13, 13, 6, 6);
+    return;
+  }
 
   if (drawIsoPrism(ctx, atlasCanvas, entryId, 3.5, 13)) return;
   ctx.fillStyle = '#7da39b';
@@ -596,6 +651,18 @@ function drawItemGlyph(ctx, it) {
     strokeOutlinedPoly(ctx, [[4, 19], [28, 19], [24, 26], [8, 26]], wood, dark);
     ctx.fillStyle = wood; ctx.fillRect(15, 7, 2.5, 12);
     strokeOutlinedPoly(ctx, [[17, 8], [26, 14], [17, 17]], '#f5f0e2', dark);
+    return;
+  }
+  if (it.key === 'Minecart' || it.key === 'CargoMinecart') {
+    if (it.key === 'CargoMinecart') {
+      strokeOutlinedPoly(ctx, [[8, 6], [24, 6], [24, 15], [8, 15]], '#b88346', dark);
+      ctx.fillStyle = '#e0be6e'; ctx.fillRect(14, 10, 4, 3);
+    }
+    strokeOutlinedPoly(ctx, [[4, 13], [28, 13], [25, 23], [7, 23]], '#8f9ba6', dark);
+    ctx.fillStyle = '#5c6670'; ctx.fillRect(7, 15, 18, 3);
+    ctx.fillStyle = '#252c34';
+    ctx.beginPath(); ctx.arc(10, 25, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(22, 25, 3.5, 0, Math.PI * 2); ctx.fill();
     return;
   }
   if (it.key === 'ResonanceSkyship') {

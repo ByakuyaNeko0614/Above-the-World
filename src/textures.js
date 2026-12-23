@@ -813,6 +813,79 @@ function paintTilePixel(t, u, v, pack, resolution) {
     height = 215;
   }
 
+  // v3.2 鐵軌、動力軌、漏斗搬運槽、壓力板、延遲中繼器、聲波感測器、活塞重門 (112..118)
+  if (t === 112) {
+    const railBar = Math.abs(u - 0.24) < 0.085 || Math.abs(u - 0.76) < 0.085;
+    const tie = ((v * 4) % 1) > 0.25 && ((v * 4) % 1) < 0.62 && u > 0.10 && u < 0.90;
+    if (railBar) {
+      r = 184; g = 196; b = 206; delta = (nFine - 0.5) * 14;
+      rough = 72; spec = 210; height = 210;
+    } else if (tie) {
+      r = 122; g = 88; b = 56; delta = (nLow - 0.5) * 18;
+      rough = 215; height = 140;
+    } else {
+      r = 66; g = 72; b = 78; delta = (nMid - 0.5) * 12;
+      height = 96;
+    }
+  }
+  if (t === 113) {
+    const railBar = Math.abs(u - 0.24) < 0.085 || Math.abs(u - 0.76) < 0.085;
+    const coil = Math.abs(u - 0.5) < 0.11;
+    const tie = ((v * 4) % 1) > 0.25 && ((v * 4) % 1) < 0.62 && u > 0.10 && u < 0.90;
+    if (railBar) {
+      r = 240; g = 196; b = 78; rough = 52; spec = 230; height = 215;
+      er = 92 * emStrength; eg = 62 * emStrength; eb = 18 * emStrength;
+    } else if (coil) {
+      r = 112; g = 242; b = 238; er = 148 * emStrength; eg = 216 * emStrength; eb = 220 * emStrength;
+      rough = 48; spec = 235; height = 190;
+    } else if (tie) {
+      r = 116; g = 82; b = 56; delta = (nLow - 0.5) * 16;
+    } else {
+      r = 56; g = 60; b = 68;
+    }
+  }
+  if (t === 114) {
+    const rim = u < 0.15 || u > 0.85 || v < 0.15 || v > 0.85;
+    const pit = u > 0.28 && u < 0.72 && v > 0.28 && v < 0.72;
+    const rivet = (Math.abs(u - 0.09) < 0.035 || Math.abs(u - 0.91) < 0.035) && (Math.abs(v - 0.14) < 0.04 || Math.abs(v - 0.86) < 0.04);
+    if (rivet) { r = 178; g = 192; b = 204; height = 220; }
+    else if (pit) { r = 34; g = 38; b = 44; delta = (nLow - 0.5) * 10; height = 40; }
+    else if (rim) { r = 116; g = 126; b = 136; delta = (nFine - 0.5) * 16; rough = 92; spec = 175; height = 196; }
+    else { r = 74; g = 82; b = 92; delta = (nMid - 0.5) * 12; rough = 110; spec = 145; height = 128; }
+  }
+  if (t === 115) {
+    const trim = u < 0.12 || u > 0.88 || v < 0.12 || v > 0.88;
+    const groove = Math.abs(u - 0.5) < 0.16 && Math.abs(v - 0.5) < 0.16;
+    if (trim) { r = 82; g = 212; b = 214; er = 54 * emStrength; eg = 136 * emStrength; eb = 148 * emStrength; }
+    else if (groove) { r = 148; g = 166; b = 178; delta = -10; height = 120; }
+    else { delta = (nFine - 0.5) * 14; rough = 96; spec = 160; height = 168; }
+  }
+  if (t === 116) {
+    const border = u < 0.10 || u > 0.90 || v < 0.10 || v > 0.90;
+    const pip = Math.abs(v - 0.5) < 0.12 && (Math.abs(u - 0.28) < 0.06 || Math.abs(u - 0.44) < 0.06 || Math.abs(u - 0.60) < 0.06 || Math.abs(u - 0.76) < 0.06);
+    if (pip) { r = 112; g = 246; b = 232; er = 142 * emStrength; eg = 224 * emStrength; eb = 214 * emStrength; height = 220; }
+    else if (border) { r = 46; g = 58; b = 74; delta = -8; }
+    else { delta = (nLow - 0.5) * 18; rough = 104; spec = 145; }
+  }
+  if (t === 117) {
+    const rad = Math.hypot(u - 0.5, v - 0.5);
+    const ring1 = Math.abs(rad - 0.19) < 0.045;
+    const ring2 = Math.abs(rad - 0.35) < 0.045;
+    if (ring1 || ring2 || rad < 0.09) {
+      r = 118; g = 236; b = 252; er = 132 * emStrength; eg = 212 * emStrength; eb = 236 * emStrength;
+      rough = 36; spec = 235;
+    } else {
+      r = 42; g = 62; b = 88; delta = (nMid - 0.5) * 14;
+    }
+  }
+  if (t === 118) {
+    const bar = Math.abs(v - 0.5) < 0.10 || Math.abs(v - 0.22) < 0.05 || Math.abs(v - 0.78) < 0.05;
+    const lock = Math.abs(u - 0.5) < 0.10 && Math.abs(v - 0.5) < 0.16;
+    if (lock) { r = 242; g = 186; b = 72; er = 112 * emStrength; eg = 78 * emStrength; eb = 22 * emStrength; height = 225; }
+    else if (bar) { r = 98; g = 110; b = 124; rough = 68; spec = 210; height = 200; }
+    else { r = 52; g = 60; b = 72; delta = (nFine - 0.5) * 16; rough = 88; spec = 175; }
+  }
+
   return {
     r: clamp(r + delta),
     g: clamp(g + delta),

@@ -226,6 +226,7 @@ export function serialize(state) {
     xpLevel: Math.max(0, Math.floor(finite(state.xpLevel, 0))),
     codex: state.codex?.toJSON ? state.codex.toJSON() : (state.codex && typeof state.codex === 'object' ? state.codex : null),
     vehicles: state.vehicles?.toJSON ? state.vehicles.toJSON() : (Array.isArray(state.vehicles) ? state.vehicles : []),
+    minecarts: state.rails?.toJSON ? state.rails.toJSON() : (Array.isArray(state.minecarts) ? state.minecarts : []),
   });
 }
 
@@ -381,6 +382,7 @@ export function deserialize(json) {
       xpLevel: Math.max(0, Math.floor(finite(data.xpLevel, 0))),
       codex: data.codex && typeof data.codex === 'object' && !Array.isArray(data.codex) ? data.codex : null,
       vehicles: Array.isArray(data.vehicles) ? data.vehicles.slice(0, 24) : [],
+      minecarts: Array.isArray(data.minecarts) ? data.minecarts.slice(0, 32) : [],
     },
   };
 }

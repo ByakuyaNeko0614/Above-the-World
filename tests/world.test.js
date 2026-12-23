@@ -20,7 +20,7 @@ test('set / get', () => {
   assert.equal(w.editCount, 1);
   assert.equal(w.set(3, 0, 3, B.Air), false, '最底層不可修改');
   assert.equal(w.set(3, HEIGHT, 3, B.Stone), false, '超過高度');
-  assert.equal(w.set(3, y, 3, 99), false, '未知方塊');
+  assert.equal(w.set(3, y, 3, 999), false, '未知方塊');
   assert.equal(w.set(500, y, 3, B.Stone), false, '未載入區塊');
 });
 

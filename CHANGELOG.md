@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.2.0 — 地下礦車自動化、進階共鳴邏輯、限時奇遇事件、指令擴充與分頁式教學百科（wiki.html）
+- **地下礦車軌道與自動化搬運系統（`rails.js`、`blocks.js`、`items.js`、`mesh.js`、`hud.js`）**：新增 `B.Rail`、`B.PoweredRail`、`B.HopperChute` 與 `Minecart`／`CargoMinecart`（18 格貨艙）。支援直線、轉角、斜坡、動力加速／斷電煞車、按 `F` 搭乘及漏斗自動在儲物箱／熔煉窯／貨運礦車之間裝卸物資（併修復存檔寫入）。
+- **紅石／共鳴邏輯進階元件（`resonance.js`、`actions.js`）**：新增 `B.PressurePlate`（玩家/生物/礦車觸發）、`B.TimerRelay`（右鍵切換 `1s / 2s / 4s / 8s` 延遲）、`B.SoundSensor`（8.5 格內腳步/挖掘/放置/礦車觸發）與 `B.PistonDoor`（通電自動開啟之重型閘門）；修正 `resonance.js` 區塊快取掃描改用 `NODE_BLOCKS.has(b)` 完整支援所有新元件。
+- **限時奇遇天氣事件（`events.js`、`hud.js`、`game.js`）**：新增「星墜流星雨（每 12 秒掉落星塵/青金/鑽石）」、「極光星潮（+50% XP、-25% 附魔門檻、遺物冷卻加速）」與「綠洲黑市商隊（空投高階附魔書、星晶幣與樣式捲軸）」，搭配 `#eventBanner` 倒數橫幅與 3D 天空視覺特效。
+- **指令擴充至 27 條（`commands.js`）**：新增 `/enchant`、`/xp`、`/effect`、`/fill`（支援 `~` 與上限 4096 安全保護）、`/clear`、`/event`、`/spawnvehicle`、`/fly`、`/home` 與 `/codex`（皆含 Tab 自動補全與雙語說明）。
+- **獨立分頁式遊戲教學百科（`wiki.html`）**：離線單檔、零外部 CDN、支援繁中／英文即時切換與搜尋；採側邊欄 8 大獨立章節（新手六階段可勾選目標路線圖、操作與模式、工藝附魔、農耕釀造、共鳴礦車 schematics、四大維度與奇遇、七大首領與遺物攻略、多人聯機與一鍵複製指令大全），並於主選單與操作指南加入快速連結。
+- **順手修復兩處潛在問題**：修復 `src/game.js` `nowSec` 宣告順序導致的 TDZ `ReferenceError`，以及 `src/menu.js` `writeCurrentWorld()` 補寫 `xp`、`xpLevel`、`codex`、`vehicles` 與 `rails` 存檔欄位。
+
 ## v3.1.0 — Boss 血條範圍修正與六大玩法系統大擴充
 - **修正 Boss 血條距離隱藏（`bosses.js`、`game.js`）**：離開 Boss 超過 `40` 格後自動隱藏頂部血條（遲滯區間 `28–40` 格防邊界閃爍），重新接近 `28` 格內再次顯示。
 - **農耕畜牧與進階烹飪釀造（`farming.js`、`blocks.js`、`items.js`、`crafting.js`、`stations.js`）**：新增耕地與 4 種季節作物（金穗麥田、星光果藤、螢光茶叢、寒霜雪蓮）、木/鐵鋤頭、灌溉水壺、飼料與動物擠乳採集，以及金穗軟麵包、星光鮮乳蛋糕、急掘螢光茶、雪蓮恆溫靈露、疾風/力量/再生藥水。

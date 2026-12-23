@@ -170,6 +170,8 @@ export const ITEMS = Object.freeze({
   1139: Object.freeze({ id: 1139, key: 'EnchantedBook',     name: '附魔星典',         enName: 'Enchanted Tome',       cat: 'scroll',  maxStack: 1, color: '#a56eff', desc: '可在星紋附魔台鐵砧區與裝備融合附魔。', enDesc: 'Combine with gear at the Enchanting Table anvil.' }),
   1140: Object.freeze({ id: 1140, key: 'FeedTroughMix',     name: '牧草精華飼料',     enName: 'Pasture Feed Mix',     cat: 'food',    maxStack: 32, color: '#c4b85e', desc: '對馴服動物右鍵餵食，立即產出畜牧素材！', enDesc: 'Feed to tamed animals (RMB) for ranching produce!' }),
   1141: Object.freeze({ id: 1141, key: 'FestivalLantern',   name: '慶典天燈',         enName: 'Festival Sky Lantern', cat: 'mat',     maxStack: 16, color: '#ffcf6b', desc: '季節慶典紀念天燈，記錄一段星夜祝福。', enDesc: 'Keepsake lantern from seasonal world festivals.' }),
+  1142: Object.freeze({ id: 1142, key: 'Minecart',          name: '鐵軌礦車',         enName: 'Minecart',             cat: 'tool', maxStack: 1, cartKind: 'passenger', color: '#b8c4ce', desc: '右鍵放置於鐵軌上，按 F 搭乘並沿軌道轉彎與爬坡。', enDesc: 'Place on rails (RMB); press F to ride across turns and slopes.' }),
+  1143: Object.freeze({ id: 1143, key: 'CargoMinecart',     name: '貨運礦車',         enName: 'Cargo Minecart',       cat: 'tool', maxStack: 1, cartKind: 'cargo',     color: '#d4a65e', desc: '附 18 格貨艙；經過漏斗搬運槽時可自動裝卸礦石與燃料！', enDesc: '18-slot freight cart; auto-loads/unloads via Hopper Chutes.' }),
 });
 
 export const ITEM_LIST = Object.freeze(Object.values(ITEMS));
@@ -324,6 +326,13 @@ const BLOCK_SPECIAL_DESC = Object.freeze({
   AstralStone: ['星淵裂境失重碎島的星晶基底岩，深沉靜謐泛著藍紫波光。', 'Starlit bedrock stone of the Astral Rift floating shards.'],
   AstraliteOre: ['終局維度最珍稀星礦（四階星鋼鎬以上），用於提煉星核晶。', 'Apex crystal ore in Astral Rift (Tier 4+ Pickaxe).'],
   DimensionPortal: ['異界星門：放置並右鍵觸碰即可切換穿梭四大維度，或以星門鑰匙直接導向指定界別！', 'Dimension Gate: right-click after placing to travel across Overworld, Aetheris, Pyroclasm & Astral Rift.'],
+  Rail: ['地下鐵軌：可鋪設直線、轉角與斜坡，讓礦車與貨運礦車快速通行。', 'Minecart track supporting straights, corners, and slopes.'],
+  PoweredRail: ['共鳴動力軌：接入共鳴能量時強力加速礦車；斷電時充當車站煞車。', 'Boosts minecarts when powered by resonance; brakes them when unpowered.'],
+  HopperChute: ['漏斗搬運槽：自動在儲物箱、熔煉窯與貨運礦車之間上下搬運物資。', 'Automatically transfers items between chests, kilns, and Cargo Minecarts.'],
+  PressurePlate: ['壓力感應板：玩家、生物或礦車踏上時，立即發出無線共鳴訊號。', 'Emits a resonance signal when stepped on by players, mobs, or carts.'],
+  TimerRelay: ['計時延遲中繼器：右鍵切換 1s / 2s / 4s / 8s 延遲後輸出脈衝訊號。', 'Right-click to cycle 1s / 2s / 4s / 8s delayed pulse relay.'],
+  SoundSensor: ['聲波感測晶體：偵測 8.5 格內的腳步、挖掘、放置或礦車行駛聲並輸出訊號。', 'Detects footsteps, mining, building, or carts within 8.5m and emits a pulse.'],
+  PistonDoor: ['活塞重型閘門：接入共鳴能量時自動開啟，斷電時緊閉防護。', 'Heavy blast bulkhead that opens automatically while powered.'],
 });
 
 export function describeEntry(entryId, slot = null, lang = 'zh-Hant', displayName = '') {
@@ -389,7 +398,7 @@ export function describeEntry(entryId, slot = null, lang = 'zh-Hant', displayNam
     stats.push(isEn ? `Form: ${blk.shape}` : `造型構件：${blk.shape}`);
   }
   let category = labels.block;
-  if (blk.id >= 59 && blk.id <= 65) category = labels.resonance;
+  if ((blk.id >= 59 && blk.id <= 65) || (blk.id >= 97 && blk.id <= 103)) category = labels.resonance;
   else if (blk.station === 'portal') category = labels.portal;
   else if (blk.station) category = labels.station;
 

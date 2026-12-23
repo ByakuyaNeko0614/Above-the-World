@@ -10,18 +10,41 @@ const NODE_BLOCKS = new Set([
   B.LevitationPad,
   B.BeamGate,
   B.WarpPad,
+  B.PoweredRail,
+  B.PressurePlate,
+  B.TimerRelay,
+  B.SoundSensor,
+  B.PistonDoor,
 ]);
 
+const TIMER_DELAYS = [1, 2, 4, 8];
 const nKey = (x, y, z) => `${x},${y},${z}`;
 
 export class ResonanceNetwork {
   nodes = new Map();
   edges = [];
   warpCooldown = 0;
+  soundPulses = [];
+  timerStates = new Map();
 
   clear() {
     this.nodes.clear();
     this.edges.length = 0;
+    this.soundPulses.length = 0;
+    this.timerStates.clear();
+  }
+
+  emitSound(x, y, z, timeSec = 0, duration = 1.6) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    const until = timeSec + duration;
+    for (const p of this.soundPulses) {
+      if (Math.hypot(p.x - x, p.y - y, p.z - z) < 1.2) {
+        p.until = Math.max(p.until, until);
+        return;
+      }
+    }
+    this.soundPulses.push({ x, y, z, until });
+    if (this.soundPulses.length > 24) this.soundPulses.shift();
   }
 
   hasClearLine(world, a, b) {
@@ -41,11 +64,21 @@ export class ResonanceNetwork {
   }
 
   scanAndSolve(world, centerPos, env = null) {
-    this.clear();
+    this.nodes.clear();
+    this.edges.length = 0;
     if (!world || !centerPos) return;
     const daylight = env?.daylight ?? 1;
     const weather = env?.weather ?? 'clear';
-    const pulseOn = Math.floor((env?.timeSec ?? 0) * 2) % 2 === 0;
+    const timeSec = Number.isFinite(env?.timeSec) ? env.timeSec : 0;
+    const pulseOn = Math.floor(timeSec * 2) % 2 === 0;
+    const playerPos = env?.playerPos || null;
+    const mobs = Array.isArray(env?.mobs) ? env.mobs : [];
+    const carts = Array.isArray(env?.carts) ? env.carts : [];
+
+    // 清除過期聲波事件
+    for (let i = this.soundPulses.length - 1; i >= 0; i--) {
+      if (this.soundPulses[i].until < timeSec) this.soundPulses.splice(i, 1);
+    }
 
     // 1. 掃描已載入區塊中的共鳴節點（距玩家 64 格以內；依 world.blockChanges ?? world.changes 快取跳過空區塊）
     const cx0 = Math.floor(centerPos.x), cy0 = Math.floor(centerPos.y), cz0 = Math.floor(centerPos.z);
@@ -60,8 +93,7 @@ export class ResonanceNetwork {
       if (!found || !hasStamp || c._resStamp !== stamp) {
         found = [];
         for (let i = 0; i < blocks.length; i++) {
-          const b = blocks[i];
-          if (b >= 59 && b <= 65) found.push(i);
+          if (NODE_BLOCKS.has(blocks[i])) found.push(i);
         }
         c._resNodes = found;
         c._resStamp = stamp;
@@ -85,6 +117,26 @@ export class ResonanceNetwork {
           for (const [dx, dy, dz] of [[1,0,0],[-1,0,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
             if (world.get(wx + dx, ly + dy, wz + dz) === B.Lava) { source = true; break; }
           }
+        } else if (b === B.PressurePlate) {
+          const px = wx + 0.5, pz = wz + 0.5;
+          if (playerPos && Math.hypot(playerPos.x - px, playerPos.z - pz) <= 0.85 && Math.abs(playerPos.y - ly) <= 1.2) {
+            source = true;
+          }
+          if (!source) {
+            for (const m of mobs) {
+              if (m && !m.dead && Math.hypot(m.x - px, m.z - pz) <= 0.85 && Math.abs(m.y - ly) <= 1.2) { source = true; break; }
+            }
+          }
+          if (!source) {
+            for (const ct of carts) {
+              if (ct && Math.hypot(ct.x - px, ct.z - pz) <= 0.95 && Math.abs(ct.y - ly) <= 1.2) { source = true; break; }
+            }
+          }
+        } else if (b === B.SoundSensor) {
+          const px = wx + 0.5, py = ly + 0.5, pz = wz + 0.5;
+          for (const sp of this.soundPulses) {
+            if (Math.hypot(sp.x - px, sp.y - py, sp.z - pz) <= 8.5) { source = true; break; }
+          }
         }
         this.nodes.set(nKey(wx, ly, wz), {
           x: wx, y: ly, z: wz, b, meta, source, powered: source, inputs: [],
@@ -92,17 +144,24 @@ export class ResonanceNetwork {
       }
     }
 
-    // 2. 建立最大 16 格且視線不被實心方塊遮斷的有向光束連線
+    // 2. 建立最大 16 格且視線不被實心方塊遮斷的有向光束連線（動力軌僅相鄰串連）
     const arr = [...this.nodes.values()];
     for (let i = 0; i < arr.length; i++) {
       const a = arr[i];
-      const aIsGen = a.b === B.Windmill || a.b === B.SolarCrystal || a.source;
-      const aIsRelay = a.b === B.ResonancePillar || a.b === B.ResonancePrism;
+      const aIsGen = a.b === B.Windmill || a.b === B.SolarCrystal || a.b === B.PressurePlate || a.b === B.SoundSensor || a.source;
+      const aIsRelay = a.b === B.ResonancePillar || a.b === B.ResonancePrism || a.b === B.TimerRelay || a.b === B.PoweredRail;
       if (!aIsGen && !aIsRelay) continue;
       for (let j = 0; j < arr.length; j++) {
         if (i === j) continue;
         const b = arr[j];
-        if (b.b === B.Windmill || b.b === B.SolarCrystal) continue;
+        if (b.b === B.Windmill || b.b === B.SolarCrystal || b.b === B.PressurePlate || b.b === B.SoundSensor) continue;
+        if (a.b === B.PoweredRail) {
+          if (b.b !== B.PoweredRail) continue;
+          if (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > 2.1) continue;
+          b.inputs.push(a);
+          this.edges.push([a, b]);
+          continue;
+        }
         if (this.hasClearLine(world, a, b)) {
           b.inputs.push(a);
           this.edges.push([a, b]);
@@ -123,6 +182,21 @@ export class ResonanceNetwork {
           else if (mode === 1) next = inCount >= 2 ? onCount === inCount : onCount > 0;
           else if (mode === 2) next = onCount === 0;
           else next = onCount > 0 && pulseOn;
+        } else if (node.b === B.TimerRelay) {
+          const delay = TIMER_DELAYS[node.meta & 3] ?? 1;
+          const tk = nKey(node.x, node.y, node.z);
+          const inOn = node.inputs.some(n => n.powered);
+          let st = this.timerStates.get(tk);
+          if (!st) {
+            st = { wasIn: false, fireAt: Infinity, holdUntil: -Infinity };
+            this.timerStates.set(tk, st);
+          }
+          if (inOn && !st.wasIn) {
+            st.fireAt = timeSec + delay;
+            st.holdUntil = st.fireAt + 1.2;
+          }
+          st.wasIn = inOn;
+          next = (timeSec >= st.fireAt && timeSec <= st.holdUntil);
         } else if (!node.source) {
           next = node.inputs.some(n => n.powered);
         }
@@ -143,11 +217,13 @@ export class ResonanceNetwork {
     if (this.warpCooldown > 0) this.warpCooldown = Math.max(0, this.warpCooldown - dt);
     const px = Math.floor(player.pos.x), py = Math.floor(player.pos.y), pz = Math.floor(player.pos.z);
 
-    // 同步光束門禁閘門開關狀態
+    // 同步光束門禁閘門與活塞重型閘門開關狀態
     for (const node of this.nodes.values()) {
-      if (node.b === B.BeamGate) {
-        const wantMeta = node.powered ? 4 : 0;
-        if ((world.getMeta(node.x, node.y, node.z) & 4) !== wantMeta) {
+      if (node.b === B.BeamGate || node.b === B.PistonDoor) {
+        const curMeta = world.getMeta(node.x, node.y, node.z);
+        const baseDir = curMeta & 3;
+        const wantMeta = baseDir | (node.powered ? 4 : 0);
+        if (curMeta !== wantMeta) {
           world.setMeta(node.x, node.y, node.z, wantMeta);
           onMetaChanged?.(node.x, node.y, node.z, wantMeta);
         }

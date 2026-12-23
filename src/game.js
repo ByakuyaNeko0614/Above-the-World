@@ -44,6 +44,8 @@ import { VehicleSystem } from './vehicles.js';
 import { CodexSystem, getActiveFestival, buildFestivalGeometry } from './codex.js';
 import { stepFarming } from './farming.js';
 import { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } from './viewmodel.js';
+import { RailSystem } from './rails.js';
+import { WorldEventSystem } from './events.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -84,11 +86,15 @@ export function start(factory) {
   const relics = new RelicSystem();
   const vehicles = new VehicleSystem();
   const codex = new CodexSystem();
+  const rails = new RailSystem();
+  const worldEvents = new WorldEventSystem();
   state.npcs = npcSystem;
   state.quests = new QuestSystem();
   state.relics = relics;
   state.vehicles = vehicles;
   state.codex = codex;
+  state.rails = rails;
+  state.worldEvents = worldEvents;
   let lastFestId = '';
   let regenBuffAcc = 0;
   const glider = new GliderGrappleController();
@@ -168,6 +174,15 @@ export function start(factory) {
     getVehicleById(id) {
       return vehicles.getById(id);
     },
+    getCartById(id) {
+      return rails.getById(id);
+    },
+    packCartById(id) {
+      return rails.packCart(id);
+    },
+    getEventEnchantDiscount() {
+      return worldEvents.getModifiers().enchantDiscount || 0;
+    },
     getActiveFestival() {
       return getActiveFestival(state.dayCount || 0, weather.getSeason()?.id);
     },
@@ -229,7 +244,11 @@ export function start(factory) {
         mobSystem,
         npcSystem,
         bossManager,
+        vehicles,
+        rails,
+        worldEvents,
         net,
+        onWorldBlockChanged: actions.onWorldBlockChanged,
         onWorldSync: () => net.broadcastWorldSync(),
         setGameMode: actions.setGameMode,
         travelToDimension: actions.travelToDimension,
@@ -273,6 +292,8 @@ export function start(factory) {
     relics,
     vehicles,
     codex,
+    rails,
+    worldEvents,
   }, {
     canvas,
     autosave: (n) => menu?.autosave(n) ?? false,
@@ -481,6 +502,19 @@ export function start(factory) {
       hud.show(tr(settings.showBeacons ? 'beaconsOnNotice' : 'beaconsOffNotice'));
     },
     toggleVehiclePilot() {
+      if (rails.getRidden()) {
+        rails.dismount(state.player);
+        state.riddenCartId = null;
+        hud.show(tr('cartDismounted'));
+        return true;
+      }
+      const nearCart = rails.findNearest(state.player.pos, state.world.activeDim, 3.6);
+      if (nearCart) {
+        rails.board(nearCart.id);
+        state.riddenCartId = nearCart.id;
+        hud.show(tr('cartBoarded', { name: settings.language === 'en' ? (nearCart.kind === 'cargo' ? 'Cargo Minecart' : 'Minecart') : (nearCart.kind === 'cargo' ? '貨運礦車' : '鐵軌礦車') }));
+        return true;
+      }
       if (vehicles.getPiloted()) {
         vehicles.dismount(state.player);
         state.pilotedVehicleId = null;
@@ -664,11 +698,13 @@ export function start(factory) {
     const remotePlayersPre = net.isOnline ? net.getRemotePlayers(nowMs) : [];
     const remoteCollisionBoxes = net.isOnline ? getRemotePlayerCollisionBoxes(remotePlayersPre, state.world.activeDim) : null;
     if (state.playing && !state.dead) {
+      const nowSec = now / 1000;
       state.worldTime = (state.worldTime + dt / 1200) % 1;
       state.attackCooldown = Math.max(0, (state.attackCooldown || 0) - dt);
       state.localSwingTimer = Math.max(0, (state.localSwingTimer || 0) - dt);
       state.equipDip = Math.max(0, (state.equipDip || 0) - dt * 4.5);
-      relics.step(dt);
+      const evMods = worldEvents.getModifiers();
+      relics.step(dt * (evMods.relicCdMult || 1));
       const activeFest = getActiveFestival(state.dayCount || 0, weather.getSeason()?.id);
       if (activeFest && activeFest.id !== lastFestId) {
         lastFestId = activeFest.id;
@@ -676,6 +712,15 @@ export function start(factory) {
         hud.show(tr('festivalStarted', { name: settings.language === 'en' ? activeFest.enName : activeFest.name }));
       }
       hud.updateFestivalBadge?.(activeFest);
+      worldEvents.step(dt, {
+        dim: state.world.activeDim,
+        playerPos: state.player.pos,
+        bossActive: Boolean(bossManager.getActiveBoss()),
+        onSpawnDrop: (id, qty, x, y, z, meta) => entities.spawnDrop(id, qty, x, y, z, meta),
+        onEventStart: (def) => hud.show(tr('eventStartedNotice', { name: settings.language === 'en' ? def.enName : def.name })),
+        onEventEnd: (def) => hud.show(tr('eventEndedNotice', { name: settings.language === 'en' ? def.enName : def.name })),
+      });
+      hud.updateEventBanner?.(worldEvents.getHudInfo());
       if ((state.buffs?.regenUntil || 0) > nowSec && state.mode === 'survival') {
         regenBuffAcc += dt;
         if (regenBuffAcc >= 2.5) {
@@ -697,7 +742,6 @@ export function start(factory) {
         state.ready = false;
       }
       hud.updateAttackCharge?.();
-      const nowSec = now / 1000;
       const mobDimKey = `${state.world.seed}:${state.world.activeDim}`;
       if (mobDimKey !== restoredMobDimKey) {
         restoredMobDimKey = mobDimKey;
@@ -769,7 +813,13 @@ export function start(factory) {
       } else {
         state.acc += dt;
         const vehPiloted = vehicles.getPiloted();
-        if (vehPiloted) {
+        const cartRidden = rails.getRidden();
+        rails.step(state.world, dt, state.world.activeDim, cartRidden ? state.player : null, cartRidden ? state.keys : null, resonance, (cx, cy, cz) => {
+          resonance.emitSound(cx, cy, cz, nowSec);
+        });
+        if (cartRidden) {
+          state.acc = 0;
+        } else if (vehPiloted) {
           vehicles.step(state.world, dt, state.world.activeDim, state.player, state.keys, activeFest?.vehicleMult || 1.0);
           state.acc = 0;
         } else {
@@ -1059,6 +1109,9 @@ export function start(factory) {
           daylight: skyState(state.worldTime).daylight,
           weather: resWeather,
           timeSec: nowSec,
+          playerPos: state.player.pos,
+          mobs: mobSystem.mobs,
+          carts: rails.carts,
         });
       }
       resonance.applyActuators(
@@ -1083,7 +1136,10 @@ export function start(factory) {
         if (state.stepDist >= 1.8) {
           state.stepDist %= 1.8;
           const groundBlk = state.world.get(Math.floor(state.player.pos.x), Math.floor(state.player.pos.y - 0.1), Math.floor(state.player.pos.z));
-          if (groundBlk) audio.playStep(groundBlk);
+          if (groundBlk) {
+            audio.playStep(groundBlk);
+            if (!state.player.crouching) resonance.emitSound(state.player.pos.x, state.player.pos.y, state.player.pos.z, nowSec);
+          }
         }
       } else {
         state.stepDist = 0;
@@ -1229,6 +1285,8 @@ export function start(factory) {
     const gGeom = glider.buildGeometry(state.player.pos);
     const rGeom = resonance.buildGeometry(now / 1000);
     const vGeom = vehicles.buildGeometry(state.world.activeDim, now / 1000);
+    const railCartGeom = rails.buildGeometry(state.world.activeDim, now / 1000);
+    const evGeom = worldEvents.buildGeometry(state.player.pos, state.world.activeDim, now / 1000);
     const relGeom = relics.buildGeometry(state.world.activeDim);
     const festNow = getActiveFestival(state.dayCount || 0, weather.getSeason()?.id);
     const festGeom = festNow ? buildFestivalGeometry(state.player.pos, festNow, now / 1000) : null;
@@ -1253,7 +1311,7 @@ export function start(factory) {
     const remotePlayers = net.isOnline ? net.getRemotePlayers(nowMs) : [];
     const remoteGeom = remotePlayers.length > 0 ? buildRemotePlayersGeometry(remotePlayers, state.world.activeDim, now / 1000) : null;
 
-    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, relGeom, festGeom, beaconGeom].filter(g => g && g.positions.length > 0);
+    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, railCartGeom, evGeom, relGeom, festGeom, beaconGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);
@@ -1361,7 +1419,7 @@ export function start(factory) {
       season: weather.getSeason(),
       lightning: weather.getLightningFlash(),
       rainMist: weather.intensity,
-      aurora: dimInfo.aurora,
+      aurora: Math.min(1.5, (dimInfo.aurora || 0) + (worldEvents.getModifiers().auroraBoost || 0)),
       worldChanges: state.world.changes,
       dim: dimInfo,
       playerSkyLight,

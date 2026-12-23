@@ -10,6 +10,9 @@ import { sampleColumn } from './worldgen.js';
 import { GAME_MODES } from './state.js';
 import { ANIMAL_TYPES, HOSTILE_TYPES } from './entities.js';
 import { BOSS_DEFS } from './bosses.js';
+import { ENCHANTMENTS, grantXp } from './enchanting.js';
+import { WORLD_EVENT_IDS } from './events.js';
+import { ACHIEVEMENT_DEFS } from './codex.js';
 import { t, localizedBlockName } from './i18n.js';
 
 const TIME_PRESETS = Object.freeze({
@@ -67,6 +70,16 @@ export const COMMAND_DEFS = Object.freeze([
   Object.freeze({ name: 'kick', aliases: [], usage: '/kick <player> [reason]', desc: '（房主）將連線玩家移出房間', enDesc: '(Host) Kick a connected player' }),
   Object.freeze({ name: 'perm', aliases: [], usage: '/perm <player> <builder|visitor>', desc: '（房主）調整連線玩家建造權限', enDesc: '(Host) Set player permission (builder/visitor)' }),
   Object.freeze({ name: 'mute', aliases: [], usage: '/mute <player>', desc: '（房主）切換玩家聊天禁言', enDesc: '(Host) Toggle chat mute for a player' }),
+  Object.freeze({ name: 'enchant', aliases: [], usage: '/enchant <enchantId> [level=1]', desc: '為手持裝備注入指定附魔', enDesc: 'Enchant the currently held item' }),
+  Object.freeze({ name: 'xp', aliases: [], usage: '/xp <add|set> <amount> [levels|points]', desc: '增加或設定經驗值與等級', enDesc: 'Add or set XP points or levels' }),
+  Object.freeze({ name: 'effect', aliases: [], usage: '/effect <haste|swift|strength|regen|lotus|nightvision|feather|clear> [sec]', desc: '賦予或清除藥水狀態效果', enDesc: 'Apply or clear timed buff effects' }),
+  Object.freeze({ name: 'fill', aliases: [], usage: '/fill <x1> <y1> <z1> <x2> <y2> <z2> <block>', desc: '批次填充區域方塊（上限 4096 格）', enDesc: 'Fill a volume with blocks (max 4096)' }),
+  Object.freeze({ name: 'clear', aliases: [], usage: '/clear [item]', desc: '清空背包或移除指定物品', enDesc: 'Clear inventory or a specific item' }),
+  Object.freeze({ name: 'event', aliases: [], usage: '/event <meteor_shower|aurora_surge|mirage_caravan|stop|status>', desc: '觸發、停止或查詢限時奇遇事件', enDesc: 'Trigger, stop, or check timed world events' }),
+  Object.freeze({ name: 'spawnvehicle', aliases: [], usage: '/spawnvehicle <sailboat|skyship|minecart|cargocart>', desc: '在身邊召喚載具或礦車', enDesc: 'Spawn a vehicle or minecart nearby' }),
+  Object.freeze({ name: 'fly', aliases: [], usage: '/fly', desc: '切換飛行模式開關', enDesc: 'Toggle flight mode' }),
+  Object.freeze({ name: 'home', aliases: [], usage: '/home', desc: '傳送返回個人重生點', enDesc: 'Teleport to your personal spawn point' }),
+  Object.freeze({ name: 'codex', aliases: [], usage: '/codex <status|unlock_all>', desc: '查詢或解鎖圖鑑與成就進度', enDesc: 'Inspect or unlock codex & achievements' }),
 ]);
 
 const DEF_MAP = new Map(COMMAND_DEFS.map(d => [d.name, d]));
@@ -172,6 +185,23 @@ export function getCommandSuggestions(prefix, context = null) {
     pool = Array.isArray(context?.summonTypes)
       ? context.summonTypes
       : [...ANIMAL_TYPES, ...HOSTILE_TYPES, ...Object.keys(BOSS_DEFS)];
+  } else if (cmd === 'enchant' && argIdx === 0) {
+    pool = Object.keys(ENCHANTMENTS);
+  } else if (cmd === 'xp') {
+    if (argIdx === 0) pool = ['add', 'set'];
+    else if (argIdx === 2) pool = ['levels', 'points'];
+  } else if (cmd === 'effect' && argIdx === 0) {
+    pool = ['haste', 'swift', 'strength', 'regen', 'lotus', 'nightvision', 'feather', 'clear'];
+  } else if (cmd === 'fill' && argIdx === 6) {
+    pool = BLOCKS.filter(b => b.id > 0 && b.placeable).map(b => b.key);
+  } else if (cmd === 'clear' && argIdx === 0) {
+    pool = [...BLOCKS.filter(b => b.id > 0 && b.placeable).map(b => b.key), ...ITEM_LIST.map(it => it.key)];
+  } else if (cmd === 'event' && argIdx === 0) {
+    pool = [...WORLD_EVENT_IDS, 'stop', 'status'];
+  } else if (cmd === 'spawnvehicle' && argIdx === 0) {
+    pool = ['sailboat', 'skyship', 'minecart', 'cargocart'];
+  } else if (cmd === 'codex' && argIdx === 0) {
+    pool = ['status', 'unlock_all'];
   }
 
   return pool.filter(item => !curArg || String(item).toLowerCase().startsWith(curArg)).slice(0, 24);
@@ -514,6 +544,210 @@ export function executeCommand(raw, ctx = {}) {
     const nextMuted = !peer.muted;
     net.setPeerMuted(peer.id, nextMuted);
     return ok(tr(nextMuted ? 'cmdMutedPeer' : 'cmdUnmutedPeer', { player: peer.name }));
+  }
+
+  if (cmd === 'enchant') {
+    if (!state) return fail(tr('cmdNoWorld'));
+    const enchId = String(args[0] ?? '').toLowerCase();
+    const def = ENCHANTMENTS[enchId];
+    if (!def) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('enchant').usage }));
+    const slotIdx = Math.max(0, (state.selected || 1) - 1);
+    const slot = state.inventory?.[slotIdx];
+    if (!slot || !slot.id) return fail(tr('cmdEnchantNoItem'));
+    const reqLvl = args[1] !== undefined ? Math.floor(Number(args[1])) : 1;
+    const lvl = Math.max(1, Math.min(def.maxLevel, Number.isFinite(reqLvl) ? reqLvl : 1));
+    slot.enchants = { ...(slot.enchants || {}), [enchId]: lvl };
+    ctx.renderHotbar?.();
+    const nm = lang === 'en' ? def.enName : def.name;
+    return ok(tr('cmdEnchantOk', { ench: nm, lvl }));
+  }
+
+  if (cmd === 'xp') {
+    if (!state) return fail(tr('cmdNoWorld'));
+    const sub = String(args[0] ?? '').toLowerCase();
+    const amt = Math.floor(Number(args[1]));
+    const unit = String(args[2] ?? 'points').toLowerCase();
+    if ((sub !== 'add' && sub !== 'set') || !Number.isFinite(amt) || amt < 0) {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('xp').usage }));
+    }
+    if (sub === 'set') {
+      if (unit.startsWith('l')) { state.xpLevel = amt; state.xp = 0; }
+      else { state.xp = amt; }
+    } else {
+      if (unit.startsWith('l')) state.xpLevel = Math.max(0, (state.xpLevel || 0) + amt);
+      else grantXp(state, amt);
+    }
+    ctx.hud?.updateXpAndBuffs?.();
+    return ok(tr('cmdXpOk', { lv: state.xpLevel || 0, xp: state.xp || 0 }));
+  }
+
+  if (cmd === 'effect') {
+    if (!state) return fail(tr('cmdNoWorld'));
+    const eff = String(args[0] ?? '').toLowerCase();
+    const secRaw = args[1] !== undefined ? Number(args[1]) : 120;
+    const sec = Math.max(1, Math.min(3600, Number.isFinite(secRaw) ? secRaw : 120));
+    const nowSec = (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now()) / 1000;
+    if (!state.buffs) state.buffs = { hasteUntil: 0, swiftUntil: 0, strengthUntil: 0, regenUntil: 0, lotusUntil: 0 };
+    if (eff === 'clear') {
+      state.buffs.hasteUntil = 0;
+      state.buffs.swiftUntil = 0;
+      state.buffs.strengthUntil = 0;
+      state.buffs.regenUntil = 0;
+      state.buffs.lotusUntil = 0;
+      state.nightVisionUntil = 0;
+      state.featherFallUntil = 0;
+      ctx.hud?.updateXpAndBuffs?.();
+      return ok(tr('cmdEffectCleared'));
+    }
+    if (eff === 'nightvision') state.nightVisionUntil = nowSec + sec;
+    else if (eff === 'feather') state.featherFallUntil = nowSec + sec;
+    else if (eff === 'haste' || eff === 'swift' || eff === 'strength' || eff === 'regen' || eff === 'lotus') {
+      state.buffs[`${eff}Until`] = nowSec + sec;
+    } else {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('effect').usage }));
+    }
+    ctx.hud?.updateXpAndBuffs?.();
+    return ok(tr('cmdEffectOk', { eff, sec }));
+  }
+
+  if (cmd === 'fill') {
+    if (!state?.player || !world) return fail(tr('cmdNoWorld'));
+    if (args.length < 7) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('fill').usage }));
+    const px = Math.floor(state.player.pos.x), py = Math.floor(state.player.pos.y), pz = Math.floor(state.player.pos.z);
+    const x1 = Math.floor(resolveCoord(args[0], px));
+    const y1 = Math.floor(resolveCoord(args[1], py));
+    const z1 = Math.floor(resolveCoord(args[2], pz));
+    const x2 = Math.floor(resolveCoord(args[3], px));
+    const y2 = Math.floor(resolveCoord(args[4], py));
+    const z2 = Math.floor(resolveCoord(args[5], pz));
+    const rawBlk = String(args[6] ?? '');
+    const blkId = rawBlk.toLowerCase() === 'air' || rawBlk === '0' ? 0 : resolveEntryId(rawBlk);
+    if (![x1, y1, z1, x2, y2, z2].every(Number.isFinite) || (rawBlk.toLowerCase() !== 'air' && rawBlk !== '0' && (!blkId || blkId >= 1000))) {
+      return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('fill').usage }));
+    }
+    const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+    const minY = Math.max(1, Math.min(y1, y2)), maxY = Math.min(190, Math.max(y1, y2));
+    const minZ = Math.min(z1, z2), maxZ = Math.max(z1, z2);
+    const vol = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+    if (vol <= 0 || vol > 4096) return fail(tr('cmdFillLimit', { count: vol }));
+    let changed = 0;
+    for (let y = minY; y <= maxY; y++) {
+      for (let z = minZ; z <= maxZ; z++) {
+        for (let x = minX; x <= maxX; x++) {
+          if (world.set(x, y, z, blkId)) {
+            ctx.onWorldBlockChanged?.(x, y, z, blkId);
+            changed++;
+          }
+        }
+      }
+    }
+    state.ready = false;
+    ctx.resetMinimap?.();
+    return ok(tr('cmdFillOk', { count: changed, block: localizedBlockName(blkId, lang) }));
+  }
+
+  if (cmd === 'clear') {
+    if (!state?.inventory) return fail(tr('cmdNoWorld'));
+    let targetId = 0;
+    if (args[0]) {
+      targetId = resolveEntryId(args[0]);
+      if (!targetId) return fail(tr('cmdUnknownItem', { item: args[0] }));
+    }
+    let removed = 0;
+    for (let i = 0; i < state.inventory.length; i++) {
+      const s = state.inventory[i];
+      if (!s) continue;
+      if (!targetId || s.id === targetId) {
+        removed += s.count || 1;
+        state.inventory[i] = null;
+      }
+    }
+    ctx.renderHotbar?.();
+    return ok(tr('cmdClearOk', { count: removed }));
+  }
+
+  if (cmd === 'event') {
+    const evSys = ctx.worldEvents;
+    if (!evSys) return fail(tr('cmdNoWorld'));
+    const sub = String(args[0] ?? 'status').toLowerCase();
+    if (sub === 'status') {
+      const info = evSys.getHudInfo?.();
+      if (!info) return ok(tr('cmdEventNone'));
+      const nm = lang === 'en' ? info.enName : info.name;
+      return ok(tr('cmdEventStatus', { name: nm, sec: info.remaining }));
+    }
+    if (sub === 'stop') {
+      evSys.stop();
+      ctx.hud?.updateEventBanner?.(null);
+      return ok(tr('cmdEventStopped'));
+    }
+    if (!WORLD_EVENT_IDS.includes(sub)) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('event').usage }));
+    const def = evSys.trigger(sub, state?.player?.pos, world?.activeDim || 'overworld');
+    ctx.hud?.updateEventBanner?.(evSys.getHudInfo?.());
+    const nm = lang === 'en' ? def.enName : def.name;
+    return ok(tr('cmdEventStarted', { name: nm }));
+  }
+
+  if (cmd === 'spawnvehicle') {
+    if (!state?.player) return fail(tr('cmdNoWorld'));
+    const kind = String(args[0] ?? '').toLowerCase();
+    const pos = {
+      x: state.player.pos.x - Math.sin(state.player.yaw || 0) * 2.5,
+      y: state.player.pos.y + 0.6,
+      z: state.player.pos.z - Math.cos(state.player.yaw || 0) * 2.5,
+    };
+    const dim = world?.activeDim || 'overworld';
+    if (kind === 'sailboat' || kind === 'skyship') {
+      if (!ctx.vehicles?.spawnVehicle) return fail(tr('cmdNoWorld'));
+      ctx.vehicles.spawnVehicle(kind, pos, dim, state.player.yaw || 0);
+      return ok(tr('cmdSpawnVehicleOk', { kind }));
+    }
+    if (kind === 'minecart' || kind === 'cargocart') {
+      if (!ctx.rails?.spawnCart) return fail(tr('cmdNoWorld'));
+      ctx.rails.spawnCart(kind === 'cargocart' ? 'cargo' : 'passenger', pos, dim, 1, 0);
+      return ok(tr('cmdSpawnVehicleOk', { kind }));
+    }
+    return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('spawnvehicle').usage }));
+  }
+
+  if (cmd === 'fly') {
+    if (!state?.player) return fail(tr('cmdNoWorld'));
+    state.player.flying = !state.player.flying;
+    state.player.vy = 0;
+    return ok(tr(state.player.flying ? 'flyOn' : 'flyOff'));
+  }
+
+  if (cmd === 'home') {
+    if (!state?.player || !state.spawn) return fail(tr('cmdNoWorld'));
+    const sDim = state.spawn.dim || 'overworld';
+    if (world && sDim !== world.activeDim && typeof ctx.travelToDimension === 'function') {
+      ctx.travelToDimension(sDim, state.spawn.x, state.spawn.z, null, false, state.spawn.y);
+    } else {
+      world?.load?.(chunkCoord(state.spawn.x), chunkCoord(state.spawn.z));
+      state.player.pos = { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z };
+      state.player.vy = 0;
+      state.player.fallStartY = null;
+      ctx.updateTargets?.();
+      ctx.resetMinimap?.();
+    }
+    return ok(tr('cmdHomeOk'));
+  }
+
+  if (cmd === 'codex') {
+    const cx = state?.codex;
+    if (!cx) return fail(tr('cmdNoWorld'));
+    const sub = String(args[0] ?? 'status').toLowerCase();
+    if (sub === 'unlock_all') {
+      for (const a of ACHIEVEMENT_DEFS) cx.unlocked.add(a.id);
+      for (const b of BLOCKS) if (b.id > 0) cx.blocks.add(b.id);
+      return ok(tr('cmdCodexUnlocked', { n: cx.unlocked.size }));
+    }
+    const sum = cx.getSummary();
+    return ok(tr('cmdCodexStatus', {
+      b: sum.blocks, bt: sum.blocksTotal,
+      bio: sum.biomes, biot: sum.biomesTotal,
+      a: sum.achievements, at: sum.achievementsTotal,
+    }));
   }
 
   return fail(tr('cmdUnknown', { cmd: parsed.rawName }));

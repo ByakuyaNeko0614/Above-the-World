@@ -52,6 +52,7 @@ const I = {
   GoldenBread: 1129, StarfruitCake: 1130, GlowTeaBrew: 1131, LotusElixir: 1132,
   SwiftTonic: 1133, StrengthBrew: 1134, RegenNectar: 1135, LapisCrystal: 1136,
   Sailboat: 1137, Skyship: 1138, FeedMix: 1140,
+  Minecart: 1142, CargoMinecart: 1143,
 };
 
 function compileRecipe(spec) {
@@ -256,6 +257,16 @@ const RAW_RECIPES = [
   { id: 'waypoint_beacon_craft',  category: 'building',    pattern: ['GGG', 'GCG', 'SSS'], key: { G: B.Glass, C: B.GlowCrystal, S: B.Stone }, out: [B.WaypointBeacon, 1] },
   { id: 'wooden_sailboat_craft',  category: 'tools',       pattern: [' F ', 'PFP', 'PPP'], key: { F: I.Fiber, P: B.Planks }, out: [I.Sailboat, 1] },
   { id: 'resonance_skyship_craft',category: 'tools',       pattern: ['FFF', 'ISI', 'PGP'], key: { F: I.Fiber, I: I.IronIngot, S: I.StarSteel, P: B.Planks, G: B.GlowCrystal }, out: [I.Skyship, 1] },
+  // ---- v3.2 地下礦車軌道與進階共鳴邏輯 ----
+  { id: 'iron_rail',              category: 'building',    pattern: ['I I', 'ISI', 'I I'], key: { I: I.IronIngot, S: I.Stick }, out: [B.Rail, 8] },
+  { id: 'powered_rail',           category: 'resonance',   pattern: ['G G', 'GCG', 'G G'], key: { G: I.GoldIngot, C: I.CrystalShard }, out: [B.PoweredRail, 4] },
+  { id: 'hopper_chute',           category: 'resonance',   pattern: ['I I', 'ICI', ' I '], key: { I: I.IronIngot, C: B.Chest }, out: [B.HopperChute, 1] },
+  { id: 'pressure_plate',         category: 'resonance',   ingredients: [[B.Stone, 2], [I.CrystalShard, 1]], out: [B.PressurePlate, 2] },
+  { id: 'timer_relay',            category: 'resonance',   ingredients: [[B.Stone, 2], [I.GoldIngot, 1], [I.CrystalShard, 2]], out: [B.TimerRelay, 1] },
+  { id: 'sound_sensor',           category: 'resonance',   ingredients: [[B.GlowCrystal, 1], [I.CrystalShard, 2], [B.DeepSlate, 2]], out: [B.SoundSensor, 1] },
+  { id: 'piston_door',            category: 'resonance',   pattern: ['ISI', 'ICI', 'ISI'], key: { I: I.IronIngot, S: B.Stone, C: I.CrystalShard }, out: [B.PistonDoor, 1] },
+  { id: 'minecart_craft',         category: 'tools',       pattern: ['I I', 'III'], key: { I: I.IronIngot }, out: [I.Minecart, 1] },
+  { id: 'cargo_minecart_craft',   category: 'tools',       ingredients: [[I.Minecart, 1], [B.Chest, 1]], out: [I.CargoMinecart, 1] },
 ];
 
 export const CRAFTING_RECIPES = Object.freeze(RAW_RECIPES.map(compileRecipe));

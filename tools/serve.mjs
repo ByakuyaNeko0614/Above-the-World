@@ -23,6 +23,7 @@ const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
     let path = decodeURIComponent(url.pathname);
+    if (path === '/src/wiki.html') path = '/wiki.html';
     let file = resolve(join(ROOT, path));
     if (file !== ROOT && !file.startsWith(ROOT + sep)) {
       res.writeHead(403, headers);

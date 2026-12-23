@@ -24,7 +24,7 @@ import { t, localizedBlockName } from './i18n.js';
 const $ = (id) => document.getElementById(id);
 
 export function createActions(state, settings, systems, callbacks) {
-  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, npcSystem, bossManager, glider, resonance, hud, workerPool, relics, vehicles, codex } = systems;
+  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, npcSystem, bossManager, glider, resonance, hud, workerPool, relics, vehicles, codex, rails, worldEvents } = systems;
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -455,7 +455,7 @@ export function createActions(state, settings, systems, callbacks) {
           dropsToGive.push([drop, qty]);
           if (tb.b === B.WildFlower && Math.random() < 0.45) dropsToGive.push([1120, 1]);
           else if ((tb.b === B.Leaves || tb.b === B.CherryLeaves) && Math.random() < 0.08) dropsToGive.push([1122, 1]);
-          if (isOre) grantXp(state, Math.round(2 * (activeFest?.xpMult || 1)));
+          if (isOre) grantXp(state, Math.round(2 * (activeFest?.xpMult || 1) * (worldEvents?.getModifiers?.().xpMult || 1)));
         }
         for (const [dId, dQty] of dropsToGive) {
           if (settings.directPickup) {
@@ -473,6 +473,7 @@ export function createActions(state, settings, systems, callbacks) {
       if (codex) grantCodexAchievements(codex.recordBlock(tb.b, true));
     }
     if (!anyBroke) return false;
+    resonance?.emitSound?.(h.x + 0.5, h.y + 0.5, h.z + 0.5, performance.now() / 1000);
     audio.playBreak(h.block);
     particles.spawnBreak(h.x, h.y, h.z, h.block);
     minimap.reset();
@@ -714,6 +715,39 @@ export function createActions(state, settings, systems, callbacks) {
       return true;
     }
 
+    if (heldItem && heldItem.cartKind && rails) {
+      const hitRail = ray(state.world, state.player.eye(), state.player.direction());
+      const spawnPos = hitRail && (hitRail.block === B.Rail || hitRail.block === B.PoweredRail)
+        ? { x: hitRail.x + 0.5, y: hitRail.y + 0.08, z: hitRail.z + 0.5 }
+        : hitRail
+          ? { x: hitRail.prev.x + 0.5, y: hitRail.prev.y + 0.08, z: hitRail.prev.z + 0.5 }
+          : { x: state.player.pos.x - Math.sin(state.player.yaw) * 2.0, y: state.player.pos.y + 0.08, z: state.player.pos.z - Math.cos(state.player.yaw) * 2.0 };
+      const c = rails.spawnCart(heldItem.cartKind, spawnPos, state.world.activeDim, -Math.sin(state.player.yaw), -Math.cos(state.player.yaw));
+      if (c) {
+        if (state.mode === 'survival') {
+          removeItem(state.inventory, state.selected - 1, 1);
+          hud.renderHotbar();
+        }
+        audio.playPlace(B.Rail);
+        hud.show(tr('cartDeployed', { name: bName(heldId) }));
+        return true;
+      }
+    }
+
+    if (rails) {
+      const nearCart = rails.findNearest(state.player.pos, state.world.activeDim, 3.6);
+      if (nearCart && !rails.getRidden()) {
+        if (state.player.crouching && nearCart.kind === 'cargo') {
+          hud.openInventory({ kind: 'minecart_cargo', cartId: nearCart.id });
+          return true;
+        }
+        rails.board(nearCart.id);
+        state.riddenCartId = nearCart.id;
+        hud.show(tr('cartBoarded', { name: settings.language === 'en' ? (nearCart.kind === 'cargo' ? 'Cargo Minecart' : 'Minecart') : (nearCart.kind === 'cargo' ? '貨運礦車' : '鐵軌礦車') }));
+        return true;
+      }
+    }
+
     if (heldItem && heldItem.vehicleKind && vehicles) {
       const hitVeh = ray(state.world, state.player.eye(), state.player.direction());
       const spawnPos = hitVeh
@@ -883,6 +917,16 @@ export function createActions(state, settings, systems, callbacks) {
       hud.show(tr('beaconPinnedNotice'));
       return true;
     }
+    if (hitInfo.station === 'timer_relay') {
+      if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
+      const nextDelayIdx = ((state.world.getMeta(state.hit.x, state.hit.y, state.hit.z) & 3) + 1) & 3;
+      state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, nextDelayIdx);
+      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: nextDelayIdx });
+      systems.net?.sendLocalBlockOp?.(state.world.activeDim, state.hit.x, state.hit.y, state.hit.z, state.hit.block, nextDelayIdx);
+      hud.show(tr('timerDelaySet', { s: [1, 2, 4, 8][nextDelayIdx] }));
+      audio.playPlace(B.GlowCrystal);
+      return true;
+    }
     if (hitInfo.station === 'prism') {
       if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
       const nextMode = ((state.world.getMeta(state.hit.x, state.hit.y, state.hit.z) & 3) + 1) & 3;
@@ -1006,6 +1050,7 @@ export function createActions(state, settings, systems, callbacks) {
       workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: blkMeta });
     }
     onWorldBlockChanged(p.x, p.y, p.z, blkId);
+    resonance?.emitSound?.(p.x + 0.5, p.y + 0.5, p.z + 0.5, performance.now() / 1000);
     falling.checkSupport(state.world, p.x, p.y, p.z, onWorldBlockChanged);
     fluid.scheduleAround(p.x, p.y, p.z);
     audio.playPlace(blkId);
@@ -1095,6 +1140,8 @@ export function createActions(state, settings, systems, callbacks) {
     bossManager?.clear?.();
     glider.reset();
     resonance.clear();
+    rails?.clear?.();
+    worldEvents?.clear?.();
     weather.reset(state.world.seed, state.worldTime, 0);
     minimap.reset();
     hud.resetMining();
@@ -1156,6 +1203,8 @@ export function createActions(state, settings, systems, callbacks) {
     state.xpLevel = Math.max(0, Math.floor(Number(data.xpLevel) || 0));
     codex?.fromJSON?.(data.codex);
     vehicles?.fromJSON?.(data.vehicles);
+    rails?.fromJSON?.(data.minecarts);
+    worldEvents?.clear?.();
     particles.clear();
     wildlife.reset();
     falling.clear();

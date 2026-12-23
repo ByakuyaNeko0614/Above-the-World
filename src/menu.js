@@ -124,6 +124,11 @@ export function createMenu(state, settings, storage, callbacks) {
       reputation: questJson?.reputation ?? null,
       companion: npcSer?.companion ?? null,
       npcStates: npcSer?.npcStates ?? null,
+      xp: state.xp ?? 0,
+      xpLevel: state.xpLevel ?? 0,
+      codex: state.codex,
+      vehicles: state.vehicles,
+      rails: state.rails,
     };
     const json = serialize(data);
     const saved = storage.putWorld(state.currentWorldId, json);

@@ -47,7 +47,15 @@ export function materialOf(blockId) {
     case B.AstralCrystalBlock:
     case B.EnchantTable:
     case B.WaypointBeacon:
+    case B.TimerRelay:
+    case B.SoundSensor:
       return 'glass';
+    case B.Rail:
+    case B.PoweredRail:
+    case B.HopperChute:
+    case B.PressurePlate:
+    case B.PistonDoor:
+      return 'stone';
     case B.Farmland:
     case B.AetherGrass:
       return 'dirt';

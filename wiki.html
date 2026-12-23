@@ -1,0 +1,1006 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b1615">
+<title>Above the World Wiki | 穹頂之上 冒險手冊</title>
+<style>
+:root{
+  --bg:#0b1615;
+  --sidebar:#0e1d1b;
+  --surface:#132523;
+  --surface-raised:#19312e;
+  --surface-code:#081211;
+  --border:rgba(186,218,196,0.20);
+  --border-strong:rgba(186,218,196,0.36);
+  --text:#f3f1e2;
+  --muted:#a6c2b8;
+  --primary:#d4e7b1;
+  --on-primary:#14261c;
+  --accent:#e6bd80;
+  --crystal:#86fae8;
+  --danger:#ff9b90;
+  --font-display:Georgia,"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --font-sans:system-ui,-apple-system,"Segoe UI","Microsoft JhengHei","PingFang TC",sans-serif;
+  --font-mono:ui-monospace,"Cascadia Code","SFMono-Regular",Consolas,monospace;
+  --sidebar-w:276px;
+  --topbar-h:64px;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--bg);color:var(--text);font-family:var(--font-sans);color-scheme:dark}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-size:15px;line-height:1.72;caret-color:var(--crystal);overflow-x:hidden}
+::selection{background:rgba(134,250,232,0.26);color:#fffef4}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:#091312}
+::-webkit-scrollbar-thumb{background:rgba(186,218,196,0.28);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:rgba(212,231,177,0.50)}
+a{color:var(--crystal);text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover{color:var(--primary)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* Top bar */
+.topbar{position:fixed;top:0;left:0;right:0;height:var(--topbar-h);background:rgba(11,22,21,0.92);border-bottom:1px solid var(--border);backdrop-filter:blur(10px);display:flex;align-items:center;gap:14px;padding:0 18px;z-index:40}
+.menu-toggle{display:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:var(--surface);cursor:pointer;flex:none}
+.menu-toggle:hover{border-color:var(--border-strong);background:var(--surface-raised)}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--text);flex:none}
+.brand-name{font-family:var(--font-display);font-size:18px;font-weight:400;letter-spacing:-0.015em;line-height:1.15}
+.brand-ver{display:inline-block;margin-left:7px;font-family:var(--font-mono);font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums}
+.search-wrap{position:relative;flex:1;max-width:440px;margin-left:auto}
+.search-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search-input{width:100%;height:40px;padding:0 36px 0 38px;border-radius:10px;border:1px solid var(--border);background:var(--surface-code);color:var(--text);font-size:14px;transition:border-color .16s ease}
+.search-input::placeholder{color:#84a399}
+.search-input::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
+.search-input:focus{border-color:var(--crystal)}
+.search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.search-clear:hover{color:var(--text);background:rgba(255,255,255,0.08)}
+.search-results{position:absolute;top:46px;left:0;right:0;max-height:360px;overflow-y:auto;background:var(--surface-raised);border:1px solid var(--border-strong);border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,0.55);padding:6px;z-index:60}
+.sr-item{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;padding:9px 11px;border:0;border-radius:8px;background:transparent;cursor:pointer;transition:background .14s ease}
+.sr-item:hover{background:rgba(212,231,177,0.12)}
+.sr-title{font-size:14px;font-weight:600;color:var(--text)}
+.sr-cat{font-size:12px;color:var(--crystal)}
+.sr-empty{padding:14px;text-align:center;color:var(--muted);font-size:13px}
+.top-actions{display:flex;align-items:center;gap:8px;flex:none}
+.pill-btn{height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px;text-decoration:none;color:var(--text);transition:background .16s ease,border-color .16s ease}
+.pill-btn:hover{background:var(--surface-raised);border-color:var(--border-strong);color:var(--text)}
+.play-cta{background:var(--primary);color:var(--on-primary);border-color:transparent}
+.play-cta:hover{background:#e4f2c8;color:var(--on-primary)}
+
+/* Sidebar */
+.sidebar{position:fixed;top:var(--topbar-h);left:0;bottom:0;width:var(--sidebar-w);background:var(--sidebar);border-right:1px solid var(--border);padding:20px 14px 28px;overflow-y:auto;display:flex;flex-direction:column;gap:18px;z-index:30;transition:transform .22s cubic-bezier(.22,1,.36,1)}
+.nav-list{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.nav-btn{width:100%;display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:14px;font-weight:500;text-align:left;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease}
+.nav-btn svg{flex:none;opacity:0.86}
+.nav-btn:hover{background:rgba(212,231,177,0.08);color:var(--text)}
+.nav-btn.active{background:rgba(212,231,177,0.14);border-color:rgba(212,231,177,0.34);color:var(--primary);font-weight:600}
+.nav-btn.active svg{opacity:1;color:var(--primary)}
+.sidebar-progress{margin-top:auto;padding:14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface)}
+.sp-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--text);font-weight:600;margin-bottom:8px}
+.sp-count{font-family:var(--font-mono);font-size:12px;color:var(--crystal);font-variant-numeric:tabular-nums}
+.sp-track{height:7px;border-radius:999px;background:var(--surface-code);border:1px solid var(--border);overflow:hidden}
+.sp-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--crystal),var(--primary));transition:width .24s cubic-bezier(.22,1,.36,1)}
+.sp-note{margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
+.backdrop{display:none;position:fixed;inset:0;background:rgba(5,12,11,0.68);z-index:25}
+.backdrop.open{display:block}
+
+/* Main article container */
+.main{margin-left:var(--sidebar-w);padding:calc(var(--topbar-h) + 34px) clamp(20px,4vw,56px) 72px;max-width:1180px}
+.chapter{display:none;animation:fadeSlide .2s cubic-bezier(.22,1,.36,1)}
+.chapter.active{display:block}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.chapter-header{padding-bottom:22px;margin-bottom:28px;border-bottom:1px solid var(--border)}
+.chapter-header h1{font-family:var(--font-display);font-size:clamp(30px,3.6vw,44px);font-weight:400;line-height:1.15;letter-spacing:-0.025em;margin:0 0 12px;color:var(--text);text-wrap:balance}
+.chapter-lead{font-size:16px;line-height:1.72;color:var(--muted);margin:0;max-width:70ch}
+
+.section{margin-top:34px}
+.section:first-of-type{margin-top:0}
+.section h2{font-family:var(--font-display);font-size:24px;font-weight:400;letter-spacing:-0.015em;line-height:1.3;margin:0 0 12px;color:var(--primary)}
+.section h3{font-size:16px;font-weight:600;margin:20px 0 8px;color:var(--accent)}
+.section p{margin:0 0 14px;max-width:72ch;color:#e5ece1}
+.section ul{margin:0 0 16px;padding-left:20px;max-width:72ch;color:#e5ece1}
+.section li{margin-bottom:7px}
+
+/* Callout (full border, zero side bar) */
+.callout{display:flex;gap:12px;padding:14px 16px;border-radius:var(--radius);border:1px solid rgba(134,250,232,0.28);background:rgba(20,46,44,0.68);margin:18px 0;max-width:76ch;font-size:14px;line-height:1.65;color:#e8f6f2}
+.callout.warn{border-color:rgba(230,189,128,0.38);background:rgba(46,35,20,0.62);color:#f8ecd8}
+.callout svg{flex:none;margin-top:3px;color:var(--crystal)}
+.callout.warn svg{color:var(--accent)}
+
+/* Progression Timeline & Interactive Checklist */
+.roadmap{display:grid;gap:12px;margin-top:16px}
+.stage-row{display:grid;grid-template-columns:46px 1fr;gap:14px;align-items:start;padding:16px 18px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface)}
+.stage-num{width:42px;height:42px;border-radius:10px;border:1px solid rgba(230,189,128,0.42);background:rgba(230,189,128,0.10);color:var(--accent);font-family:var(--font-mono);font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.stage-body h3{margin:0 0 6px;font-size:17px;color:var(--text)}
+.stage-body p{margin:0 0 10px;font-size:14px;color:var(--muted)}
+.check-list{display:grid;gap:7px}
+.check-item{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:9px;border:1px solid rgba(186,218,196,0.14);background:var(--surface-code);cursor:pointer;font-size:14px;line-height:1.55;transition:border-color .15s ease,background .15s ease}
+.check-item:hover{border-color:var(--border-strong);background:#0f201e}
+.check-item input{width:17px;height:17px;margin-top:3px;accent-color:var(--primary);cursor:pointer;flex:none}
+.check-item.done{border-color:rgba(212,231,177,0.34);background:rgba(26,52,42,0.52);color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(212,231,177,0.45)}
+.reset-btn{margin-top:12px;padding:8px 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);font-size:13px;color:var(--muted);cursor:pointer}
+.reset-btn:hover{border-color:var(--danger);color:var(--danger)}
+
+/* Tables */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);margin:14px 0 22px}
+table{width:100%;border-collapse:collapse;min-width:520px;font-size:14px;font-variant-numeric:tabular-nums}
+thead th{text-align:left;padding:11px 14px;background:var(--surface-raised);color:var(--primary);font-weight:600;font-size:13px;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody td{padding:11px 14px;border-bottom:1px solid rgba(186,218,196,0.10);vertical-align:top;color:#e5ece1}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:rgba(212,231,177,0.04)}
+
+kbd{display:inline-block;padding:2px 8px;border-radius:6px;border:1px solid var(--border-strong);background:var(--surface-code);color:var(--primary);font-family:var(--font-mono);font-size:12px;font-weight:600;line-height:1.5;white-space:nowrap}
+code{padding:2px 6px;border-radius:5px;background:var(--surface-code);border:1px solid rgba(186,218,196,0.16);color:var(--crystal);font-family:var(--font-mono);font-size:13px}
+
+/* Filter chips & grids */
+.filter-bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.filter-chip{padding:7px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:13px;font-weight:500;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.filter-chip:hover{border-color:var(--border-strong);color:var(--text)}
+.filter-chip.active{background:rgba(134,250,232,0.16);border-color:var(--crystal);color:var(--crystal);font-weight:600}
+
+.info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:14px;margin:14px 0 22px}
+.entry-panel{padding:16px 18px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.entry-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.entry-head h3{margin:0;font-size:17px;color:var(--text);font-weight:600}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;border:1px solid rgba(230,189,128,0.38);background:rgba(230,189,128,0.10);color:var(--accent);font-size:12px;font-weight:600;white-space:nowrap}
+.badge.cyan{border-color:rgba(134,250,232,0.38);background:rgba(134,250,232,0.10);color:var(--crystal)}
+.badge.mint{border-color:rgba(212,231,177,0.38);background:rgba(212,231,177,0.10);color:var(--primary)}
+.badge.red{border-color:rgba(255,130,115,0.42);background:rgba(255,130,115,0.10);color:#ffb3a2}
+.entry-stats{display:flex;flex-wrap:wrap;gap:8px;font-family:var(--font-mono);font-size:12px;color:var(--crystal);font-variant-numeric:tabular-nums}
+.entry-panel p{margin:0;font-size:14px;color:#dce6dc;line-height:1.6}
+.entry-meta{font-size:13px;color:var(--muted);padding-top:8px;border-top:1px solid rgba(186,218,196,0.12)}
+
+/* Automation Schematic SVG frame */
+.diagram-frame{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-code);padding:18px;margin:16px 0 22px;overflow-x:auto}
+.diagram-frame svg{display:block;width:100%;min-width:600px;height:auto}
+.diagram-cap{margin:10px 0 0;font-size:13px;color:var(--muted)}
+
+/* Command rows with copy button */
+.cmd-list{display:grid;gap:8px;margin-top:14px}
+.cmd-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);flex-wrap:wrap}
+.cmd-left{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.cmd-usage{font-family:var(--font-mono);font-size:13px;color:var(--crystal);word-break:break-word}
+.cmd-desc{font-size:13px;color:var(--muted)}
+.copy-btn{padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface-raised);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;flex:none;transition:border-color .14s ease,background .14s ease}
+.copy-btn:hover{border-color:var(--primary);color:var(--primary)}
+.copy-btn.copied{border-color:var(--crystal);background:rgba(134,250,232,0.16);color:var(--crystal)}
+
+/* Prev / Next pagination */
+.pager{display:flex;justify-content:space-between;gap:14px;margin-top:42px;padding-top:22px;border-top:1px solid var(--border);flex-wrap:wrap}
+.pager-btn{display:flex;flex-direction:column;gap:2px;padding:12px 18px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);cursor:pointer;text-align:left;min-width:200px;transition:border-color .16s ease,background .16s ease}
+.pager-btn.next{text-align:right;margin-left:auto}
+.pager-btn:hover{border-color:var(--primary);background:var(--surface-raised)}
+.pager-dir{font-size:12px;color:var(--muted)}
+.pager-title{font-size:15px;font-weight:600;color:var(--primary)}
+
+@media(max-width:959px){
+  .menu-toggle{display:inline-flex}
+  .sidebar{transform:translateX(-100%);width:min(300px,84vw);box-shadow:16px 0 42px rgba(0,0,0,0.55)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0;padding:calc(var(--topbar-h) + 22px) 16px 56px}
+  .brand-ver{display:none}
+  .search-wrap{max-width:none}
+}
+@media(max-width:600px){
+  .topbar{padding:0 10px;gap:8px}
+  .brand-name{display:none}
+  .pill-btn span.lbl-hide{display:none}
+  .stage-row{grid-template-columns:1fr}
+  .pager-btn{min-width:100%}
+  .pager-btn.next{text-align:left}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <a class="brand" href="#start" id="brandHome">
+    <svg width="28" height="28" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="32" cy="32" r="27" stroke="#f3f1e2" stroke-width="2" stroke-opacity="0.4"/>
+      <ellipse cx="32" cy="32" rx="26" ry="10" transform="rotate(-24 32 32)" stroke="#86fae8" stroke-width="2"/>
+      <path d="M17 37l8-11 6 7 6-12 10 16H17z" stroke="#d4e7b1" stroke-width="2.4" fill="rgba(212,231,177,0.14)"/>
+      <path d="M32 13l2.2 4.5 4.5 2.2-4.5 2.2L32 26.4l-2.2-4.5-4.5-2.2 4.5-2.2z" fill="#e6bd80"/>
+    </svg>
+    <span class="brand-name">Above the World Wiki<span class="brand-ver">v3.2.0</span></span>
+  </a>
+  <div class="search-wrap">
+    <svg class="search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="wikiSearch" class="search-input" type="search" autocomplete="off" spellcheck="false" aria-label="Search wiki">
+    <button id="searchClear" class="search-clear" type="button" hidden aria-label="Clear search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+    <div id="searchResults" class="search-results" hidden></div>
+  </div>
+  <div class="top-actions">
+    <button type="button" id="langBtn" class="pill-btn" aria-label="Toggle language">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+      <span id="langLabel">EN</span>
+    </button>
+    <a class="pill-btn play-cta" href="index.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      <span class="lbl-hide" id="playBtnText">回到遊戲</span>
+    </a>
+  </div>
+</header>
+
+<div class="backdrop" id="backdrop"></div>
+<aside class="sidebar" id="sidebar" aria-label="Wiki chapters">
+  <nav>
+    <ul class="nav-list" id="navList"></ul>
+  </nav>
+  <div class="sidebar-progress">
+    <div class="sp-head"><span id="progTitle">冒險進度</span><span class="sp-count" id="progCount">0 / 12</span></div>
+    <div class="sp-track"><div class="sp-fill" id="progFill"></div></div>
+    <p class="sp-note" id="progNote">勾選清單會自動保存在瀏覽器本機。</p>
+  </div>
+</aside>
+
+<main class="main" id="wikiMain"></main>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_LANG = 'atw.wiki.lang';
+  const STORAGE_GOALS = 'atw.wiki.goals.v1';
+
+  const ICONS = {
+    compass: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16 8 14 14 8 16 10 10 16 8"/></svg>',
+    keys: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>',
+    anvil: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9l-3.8 3.8z"/></svg>',
+    leaf: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.85-5.4 5-6C9.5 14.5 12 13 13 12"/></svg>',
+    circuit: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 6h7M6 8.5v3a4 4 0 0 0 4 4h5.5M18 8.5v7"/></svg>',
+    globe: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    shield: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v5c0 5 3.5 8.5 8 9.5 4.5-1 8-4.5 8-9.5V7l-8-4z"/><path d="M9 12l2 2 4-4"/></svg>',
+    users: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>',
+    warn: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+    copy: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  };
+
+  let lang = 'zh';
+  try {
+    const saved = localStorage.getItem(STORAGE_LANG);
+    if (saved === 'en' || saved === 'zh') lang = saved;
+  } catch {}
+
+  let checkedGoals = new Set();
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_GOALS) || '[]');
+    if (Array.isArray(raw)) checkedGoals = new Set(raw);
+  } catch {}
+
+  function saveGoals() {
+    try { localStorage.setItem(STORAGE_GOALS, JSON.stringify([...checkedGoals])); } catch {}
+  }
+
+  const pick = (zh, en) => (lang === 'en' ? en : zh);
+
+  const CHAPTERS = [
+    { id: 'start',       icon: 'compass', zh: '新手啟程與目標',   en: 'Start & Roadmap' },
+    { id: 'controls',    icon: 'keys',    zh: '操作按鍵與模式',   en: 'Controls & Modes' },
+    { id: 'crafting',    icon: 'anvil',   zh: '工藝、冶煉與附魔', en: 'Crafting & Enchants' },
+    { id: 'farming',     icon: 'leaf',    zh: '農耕畜牧與釀造',   en: 'Farming & Brewing' },
+    { id: 'tech',        icon: 'circuit', zh: '共鳴邏輯與礦車',   en: 'Resonance & Rails' },
+    { id: 'world',       icon: 'globe',   zh: '維度、聚落與事件', en: 'Dimensions & Events' },
+    { id: 'bosses',      icon: 'shield',  zh: '七大首領與遺物',   en: 'Bosses & Relics' },
+    { id: 'multiplayer', icon: 'users',   zh: '多人聯機與指令',   en: 'Multiplayer & Cmds' },
+  ];
+
+  const ROADMAP_STAGES = [
+    {
+      num: '1',
+      zh: '第一日：立足與基礎生存',
+      en: 'Day 1: Shelter & Core Survival',
+      zhDesc: '先收集原木與石頭，建立第一個遮風避雨的營地並鎖定重生點。',
+      enDesc: 'Gather logs and stone, craft your starter tools, and secure a spawn bed before dusk.',
+      goals: [
+        { id: 'g_wood', zh: '砍伐原木並合成「木板」「木棍」與「手藝台」', en: 'Chop logs and craft Planks, Sticks, and an Artisan Bench' },
+        { id: 'g_stone', zh: '製作青石十字鎬、伐木斧與琥珀火把', en: 'Craft a Stone Pickaxe, Stone Axe, and Amber Torches' },
+        { id: 'g_bed', zh: '製作「行軍床鋪」並按右鍵設定個人重生點', en: 'Craft a Camp Bed and right-click it to bind your spawn point' },
+      ],
+    },
+    {
+      num: '2',
+      zh: '礦脈與冶煉：踏入精鐵時期',
+      en: 'Mining & Smelting: The Iron Age',
+      zhDesc: '深入地下洞窟挖掘煤礦、鐵礦與發光晶石，解鎖高爐窯與全套鐵器。',
+      enDesc: 'Explore caverns for Coal, Iron Ore, and Glow Crystals to unlock smelting and Tier 2 gear.',
+      goals: [
+        { id: 'g_kiln', zh: '建立「風箱熔煉窯」並將鐵礦冶煉成精鐵錠', en: 'Place a Blast Kiln and smelt Iron Ore into Iron Ingots' },
+        { id: 'g_iron', zh: '鍛造精鐵十字鎬、精鐵護甲與「星紋圓盾」', en: 'Forge an Iron Pickaxe, Iron Armor, and the Horizon Shield' },
+      ],
+    },
+    {
+      num: '3',
+      zh: '莊園、探索與附魔成長',
+      en: 'Homestead, Farming & Enchanting',
+      zhDesc: '開墾農田、馴養夥伴，並圍繞星紋附魔台架設書櫃／晶柱強化神裝。',
+      enDesc: 'Grow seasonal crops, tame animals, and surround an Enchanting Table to power up gear.',
+      goals: [
+        { id: 'g_farm', zh: '使用鋤頭開墾耕地並用「灌溉水壺」培育金穗小麥', en: 'Till Farmland with a Hoe and irrigate Golden Wheat crops' },
+        { id: 'g_enchant', zh: '建造「星紋附魔台」並注入第一個附魔（效率／鋒利）', en: 'Build an Enchanting Table and apply your first enchantment' },
+      ],
+    },
+    {
+      num: '4',
+      zh: '自動化工程：共鳴與地下礦車',
+      en: 'Automation: Resonance & Minecarts',
+      zhDesc: '架設風車／聚晶板無線供能，打造自動裝卸的礦車搬運線與重型閘門。',
+      enDesc: 'Wire wireless resonance beams to power boosters, piston doors, and hopper freight lines.',
+      goals: [
+        { id: 'g_rail', zh: '鋪設地下「鐵軌／共鳴動力軌」並放上貨運礦車', en: 'Lay Rails & Powered Rails and deploy a Cargo Minecart' },
+        { id: 'g_logic', zh: '使用壓力感應板或聲波感測器控制「活塞重型閘門」', en: 'Connect a Pressure Plate or Sound Sensor to a Piston Door' },
+      ],
+    },
+    {
+      num: '5',
+      zh: '航海空艇與三大異界遠征',
+      en: 'Skyships & Cross-Dimension Expeditions',
+      zhDesc: '打造木質遠航帆船或共鳴浮空飛艇，集齊星門鑰匙探索雲穹、熾核與星淵。',
+      enDesc: 'Sail oceans, fly a Resonance Skyship, and forge Gate Keys to conquer three new dimensions.',
+      goals: [
+        { id: 'g_ship', zh: '建造「木質遠航帆船」或「共鳴浮空飛艇」', en: 'Craft and deploy a Wooden Sailboat or Resonance Skyship' },
+        { id: 'g_dim', zh: '合成「風穹星門鑰匙」前往雲穹浮界 Aetheris', en: 'Forge an Aetheris Gate Key and travel to Aetheris' },
+      ],
+    },
+    {
+      num: '6',
+      zh: '終局試煉：七大首領與星穹滑翔翼',
+      en: 'Endgame: 7 Bosses & Astral Glide',
+      zhDesc: '討伐各地召喚星壇的首領取得傳奇遺物（按 X 施放主動技），最終征服星穹織界者。',
+      enDesc: 'Awaken Boss Altars for Relic active skills (press X) and defeat the Astral Weaver.',
+      goals: [
+        { id: 'g_boss', zh: '擊敗任意 1 位世界首領並按 X 施放遺物主動技', en: 'Defeat any World Boss and trigger its Relic skill with X' },
+      ],
+    },
+  ];
+
+  const TOTAL_GOALS = ROADMAP_STAGES.reduce((s, st) => s + st.goals.length, 0);
+
+  const BOSSES = [
+    { id: 'sylvan', dim: 'overworld', hp: 280, phases: 2, zh: '古林樹心巨像', en: 'Sylvan Heartwarden', weakZh: '伐木斧破防 ×1.4', weakEn: 'Axe weakness ×1.4', dropZh: '古林生命之心 → 森心自然法杖', dropEn: 'Heart of the Grove → Nature Staff', skillZh: '古林綻放（16s）：回血 +8 並震退敵人', skillEn: 'Grove Bloom (16s): Heal +8 HP & knockback', atksZh: '藤蔓纏繞 · 大地震盪', atksEn: 'Vine Snare · Earth Quake' },
+    { id: 'leviathan', dim: 'overworld', hp: 260, phases: 2, zh: '深海星盤巨獸', en: 'Abyssal Leviathan', weakZh: '避水護符 / 遠程弓箭', weakEn: 'Aqua Talisman / Ranged Bow', dropZh: '深海避水核', dropEn: 'Abyssal Aqua Core', skillZh: '幽海突進（10s）：高速水浪衝刺並傷敵', skillEn: 'Tidal Surge (10s): Hydro dash damaging foes', atksZh: '深海光束 · 淵海漩渦', atksEn: 'Hydro Beam · Abyssal Vortex' },
+    { id: 'monarch', dim: 'overworld', hp: 250, phases: 2, zh: '試煉晶王', en: 'Crystal Monarch', weakZh: '十字鎬破防', weakEn: 'Pickaxe weakness', dropZh: '晶王共鳴核', dropEn: 'Crystal Monarch Core', skillZh: '稜鏡護盾（18s）：6 秒 55% 減傷晶盾', skillEn: 'Prism Aegis (18s): 6s 55% damage shield', atksZh: '晶刺突襲 · 稜鏡新星', atksEn: 'Crystal Spikes · Prism Nova' },
+    { id: 'archon', dim: 'aetheris', hp: 240, phases: 2, zh: '雲穹風暴執政官', en: 'Aether Archon', weakZh: '反曲弓 / 晶能法杖 / 滑翔追擊', weakEn: 'Bow / Staff / Glider chase', dropZh: '風穹徽章 + 天穹秘銀錠', dropEn: 'Zephyr Crest + Aetherium', skillZh: '御風旋嵐（11s）：躍空並吹飛敵人', skillEn: 'Zephyr Gale (11s): Launch upward & blow away foes', atksZh: '風嵐刃陣 · 蒼穹落雷', atksEn: 'Gale Blades · Sky Lightning' },
+    { id: 'ignis', dim: 'pyroclasm', hp: 300, phases: 2, zh: '熾核鍛爐霸主', en: 'Ignis Forge-Lord', weakZh: '投擲冷凍晶彈冷卻過熱護甲', weakEn: 'Throw Frost Orbs to shatter heat armor', dropZh: '熾核鍛心 + 炎鋼錠', dropEn: 'Ignis Forge Heart + Pyrite', skillZh: '熾核爆轟（14s）：範圍火焰衝擊波', skillEn: 'Forge Burst (14s): Molten shockwave AoE', atksZh: '熔岩重槌 · 地核噴泉', atksEn: 'Magma Smash · Lava Geyser' },
+    { id: 'colossus', dim: 'pyroclasm', hp: 320, phases: 2, zh: '黑曜熔岩巨像', en: 'Obsidian Colossus', weakZh: '高階十字鎬破防 + 冷凍晶彈', weakEn: 'High-tier Pickaxe + Frost Orb', dropZh: '玄武炎甲片 + 異界星核錠', dropEn: 'Colossus Ember Plate + Astral Ingot', skillZh: '黑曜震碎（16s）：重擊暈眩周圍敵怪 2.2s', skillEn: 'Obsidian Quake (16s): Slam stun 2.2s', atksZh: '黑曜裂谷波 · 灼星隕石墜擊', atksEn: 'Obsidian Fissure · Meteor Crush' },
+    { id: 'weaver', dim: 'astral_rift', hp: 360, phases: 3, zh: '星穹織界者（終局）', en: 'Astral Weaver (Final)', weakZh: '先擊破周圍星錨柱再輸出本體', weakEn: 'Destroy orbiting Star Anchors first', dropZh: '星穹織界冠印 · 永久星穹滑翔', dropEn: 'Astral Relic · Permanent Glide', skillZh: '星穹折躍（9s）：朝準心瞬移最多 14 格', skillEn: 'Astral Blink (9s): Teleport up to 14m ahead', atksZh: '星槍齊射 · 虛空裂隙', atksEn: 'Star Lances · Void Rift' },
+  ];
+
+  const COMMANDS = [
+    { cat: 'basic', cmd: '/help [cmd]', zh: '列出全部指令或查詢單一指令詳細用法', en: 'List all commands or show usage for one' },
+    { cat: 'basic', cmd: '/gamemode <survival|creative|spectator>', zh: '切換遊戲模式（別名 /gm）', en: 'Switch game mode (alias /gm)' },
+    { cat: 'basic', cmd: '/fly', zh: '快速切換飛行開關', en: 'Toggle flight mode on/off' },
+    { cat: 'basic', cmd: '/home', zh: '立即傳送返回個人重生點（支援跨維度）', en: 'Teleport back to your spawn point' },
+    { cat: 'basic', cmd: '/tp [dim] <x> <y> <z>', zh: '傳送至座標或玩家，支援 ~ 相對座標', en: 'Teleport to coords or player (~ supported)' },
+    { cat: 'basic', cmd: '/spawnpoint [x y z]', zh: '設定個人重生座標', en: 'Set personal respawn coordinates' },
+    { cat: 'basic', cmd: '/heal', zh: '恢復滿生命、飽食、氧氣與理想體溫', en: 'Restore HP, hunger, oxygen & temp' },
+    { cat: 'basic', cmd: '/kill', zh: '生存立即倒下或創造返回重生點', en: 'Defeat player or return to spawn' },
+    { cat: 'basic', cmd: '/seed', zh: '顯示目前世界的種子文字與數值', en: 'Show active world seed' },
+    { cat: 'world', cmd: '/dim <overworld|aetheris|pyroclasm|astral_rift>', zh: '穿梭至指定維度', en: 'Travel directly to a dimension' },
+    { cat: 'world', cmd: '/time <set|add|query> [value]', zh: '調整時間（dawn/day/noon/sunset/night/midnight）', en: 'Set, add, or query world time' },
+    { cat: 'world', cmd: '/weather <auto|clear|mist|rain|storm|snow|sandstorm|stardust>', zh: '切換動態天氣模式', en: 'Change active weather mode' },
+    { cat: 'world', cmd: '/difficulty <peaceful|normal|hardcore|classic|full>', zh: '調整世界戰鬥難度與生理難度', en: 'Adjust combat or physiology difficulty' },
+    { cat: 'world', cmd: '/event <meteor_shower|aurora_surge|mirage_caravan|stop|status>', zh: '手動觸發、停止或查詢限時奇遇事件', en: 'Trigger, stop, or inspect timed world events' },
+    { cat: 'world', cmd: '/locate <structure|boss>', zh: '定位最近的遺跡結構或首領祭壇', en: 'Locate nearest ruin or boss altar' },
+    { cat: 'world', cmd: '/fill <x1> <y1> <z1> <x2> <y2> <z2> <block>', zh: '批次填充區域方塊（支援 ~，單次上限 4096 格）', en: 'Fill volume with blocks (~ supported, max 4096)' },
+    { cat: 'item', cmd: '/give <id|key> [count]', zh: '給予指定方塊或道具（如 /give DiamondPickaxe 1）', en: 'Give any block or item by ID or key' },
+    { cat: 'item', cmd: '/clear [item]', zh: '清空生存背包或移除指定物品', en: 'Clear inventory or a specific item' },
+    { cat: 'item', cmd: '/enchant <enchantId> [level]', zh: '為目前手持裝備注入附魔', en: 'Apply an enchantment to the held item' },
+    { cat: 'item', cmd: '/xp <add|set> <amount> [levels|points]', zh: '增減或設定經驗點數與等級', en: 'Add or set XP points or levels' },
+    { cat: 'item', cmd: '/effect <haste|swift|strength|regen|lotus|nightvision|feather|clear> [sec]', zh: '賦予或清除藥水狀態增益', en: 'Apply or clear timed buff effects' },
+    { cat: 'item', cmd: '/spawnvehicle <sailboat|skyship|minecart|cargocart>', zh: '在身邊直接召喚載具或礦車', en: 'Spawn a vehicle or minecart nearby' },
+    { cat: 'item', cmd: '/summon <type> [x y z]', zh: '召喚動物、敵怪或 7 大首領', en: 'Spawn a creature or boss' },
+    { cat: 'item', cmd: '/codex <status|unlock_all>', zh: '查詢圖鑑成就進度或全部解鎖', en: 'Inspect or unlock codex & achievements' },
+    { cat: 'mp', cmd: '/kick <player> [reason]', zh: '（房主）將連線玩家移出房間', en: '(Host) Kick a connected player' },
+    { cat: 'mp', cmd: '/perm <player> <builder|visitor>', zh: '（房主）切換玩家建造或僅參觀權限', en: '(Host) Set player builder/visitor role' },
+    { cat: 'mp', cmd: '/mute <player>', zh: '（房主）切換玩家聊天禁言狀態', en: '(Host) Toggle chat mute for a player' },
+  ];
+
+  const SEARCH_INDEX = [];
+  function rebuildSearchIndex() {
+    SEARCH_INDEX.length = 0;
+    const entries = [
+      ['start', '新手啟程 路線圖 目標 重生點 手藝台', 'Start Roadmap Day 1 Goals Bed Artisan Bench'],
+      ['controls', '按鍵 操作 Q 丟棄 M 地圖 Z 小地圖 X 遺物 K 圖鑑 H 光柱 F 載具 礦車 R 閃避 G 鉤索', 'Controls Keys Q Drop M Map Z Minimap X Relic K Codex H Beacon F Vehicle Cart R Dodge G Grapple'],
+      ['crafting', '工作站 熔煉窯 附魔台 書櫃 鐵砧 附魔 鋒利 效率 時運 耐久 經驗修補 保護 摔落緩衝 深海 荊棘', 'Crafting Kiln Enchanting Table Bookshelf Anvil Sharpness Efficiency Fortune Unbreaking Mending Protection Feather Falling Depth Strider Thorns'],
+      ['farming', '農耕 畜牧 鋤頭 水壺 金穗小麥 星光果 螢光茶 寒霜雪蓮 牧場鮮乳 釀造 藥水 料理', 'Farming Ranching Hoe Watering Can Wheat Starfruit Glow Tea Snow Lotus Milk Brewing Potion'],
+      ['tech', '共鳴 風車 太陽聚晶板 稜鏡 OR AND NOT PULSE 浮力台 光束閘門 傳送陣 鐵軌 動力軌 漏斗 礦車 貨運礦車 壓力板 計時延遲 聲波感測 活塞閘門', 'Resonance Windmill Solar Prism OR AND NOT PULSE Levitation BeamGate WarpPad Rail PoweredRail Hopper Minecart Cargo PressurePlate TimerRelay SoundSensor PistonDoor'],
+      ['world', '維度 主世界 雲穹浮界 Aetheris 熾核地淵 Pyroclasm 星淵裂境 Astral Rift 聚落 聲望 同伴 青嵐 季節慶典 流星雨 極光星潮 綠洲黑市商隊', 'Dimensions Overworld Aetheris Pyroclasm Astral Rift Settlement Reputation Companion Festival Meteor Shower Aurora Surge Mirage Caravan'],
+      ['bosses', 'Boss 首領 古林樹心 深海星盤 試煉晶王 雲穹風暴 熾核鍛爐 黑曜熔岩 星穹織界者 遺物 主動技', 'Bosses Sylvan Heartwarden Leviathan Crystal Monarch Aether Archon Ignis Forge Obsidian Colossus Astral Weaver Relic Skill'],
+      ['multiplayer', '多人 連線 WebRTC Track A Track B 邀請碼 房間連結 皮膚 碰撞 影子 指令', 'Multiplayer WebRTC Track A Track B Invite Code Room Link Skin Collision Shadow Commands'],
+    ];
+    for (const [id, zhKw, enKw] of entries) {
+      const ch = CHAPTERS.find(c => c.id === id);
+      SEARCH_INDEX.push({ chapter: id, title: pick(ch.zh, ch.en), kw: (zhKw + ' ' + enKw).toLowerCase() });
+    }
+    for (const b of BOSSES) {
+      SEARCH_INDEX.push({ chapter: 'bosses', title: pick(b.zh, b.en), kw: `${b.zh} ${b.en} ${b.dim} ${b.weakZh} ${b.weakEn} ${b.skillZh} ${b.skillEn}`.toLowerCase() });
+    }
+    for (const c of COMMANDS) {
+      SEARCH_INDEX.push({ chapter: 'multiplayer', title: c.cmd, kw: `${c.cmd} ${c.zh} ${c.en}`.toLowerCase() });
+    }
+  }
+
+  function renderStart() {
+    const stagesHtml = ROADMAP_STAGES.map(st => {
+      const items = st.goals.map(g => {
+        const done = checkedGoals.has(g.id);
+        return `<label class="check-item${done ? ' done' : ''}"><input type="checkbox" data-goal="${g.id}"${done ? ' checked' : ''}><span>${pick(g.zh, g.en)}</span></label>`;
+      }).join('');
+      return `
+        <div class="stage-row">
+          <div class="stage-num">${st.num}</div>
+          <div class="stage-body">
+            <h3>${pick(st.zh, st.en)}</h3>
+            <p>${pick(st.zhDesc, st.enDesc)}</p>
+            <div class="check-list">${items}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="chapter-header">
+        <h1>${pick('新手啟程與冒險目標', 'Quick Start & Progression Roadmap')}</h1>
+        <p class="chapter-lead">${pick(
+          '第一次進入《Above the World》不知道該做什麼？這份六階段路線圖幫你從第一天的營火庇護所，一路推進到自動化礦車工廠、跨維度飛艇遠征與七大首領遺物試煉。',
+          'Not sure what to do first in Above the World? Follow this six-stage roadmap from your Day 1 shelter to automated minecart lines, skyship voyages, and all seven boss relics.'
+        )}</p>
+      </div>
+      <div class="callout">
+        ${ICONS.info}
+        <div>${pick(
+          '建議新玩家選擇「生存探索」＋「探索（標準難度）」開局；若想先體驗建築、空艇、鐵軌與光影特效，可隨時選「自由創造」或輸入 /gamemode creative。',
+          'Recommended first run: Survival + Normal difficulty. To test building, skyships, rails, and shaders freely, choose Creative or run /gamemode creative anytime.'
+        )}</div>
+      </div>
+      <section class="section">
+        <h2>${pick('六階段目標清單（可勾選存檔）', 'Six-Stage Goal Checklist')}</h2>
+        <p>${pick('每完成一項即可直接勾選，進度會自動保存在此瀏覽器中，並同步顯示於左側邊欄。', 'Check off milestones as you play — your progress saves automatically in local storage and tracks in the sidebar.')}</p>
+        <div class="roadmap">${stagesHtml}</div>
+        <button type="button" class="reset-btn" id="resetGoalsBtn">${pick('重設所有清單進度', 'Reset checklist progress')}</button>
+      </section>`;
+  }
+
+  function renderControls() {
+    const rows = [
+      ['WASD', pick('前後左右移動（飛行／載具／礦車推進）', 'Move (or steer vehicles / push minecarts)')],
+      ['Space', pick('跳躍；空中裝備滑翔翼或取得星穹翼後再按展開滑翔', 'Jump; press again mid-air to glide')],
+      ['Shift / C', pick('Shift 衝刺；C 或 Ctrl 蹲伏（防墜邊緣）／潛水下潛', 'Shift sprint; C/Ctrl crouch (ledge-safe) or dive')],
+      ['F', pick('搭乘／離開礦車與載具；創造模式下切換飛行', 'Board/dismount carts & vehicles; toggle flight in Creative')],
+      ['Q / Ctrl+Q', pick('丟出 1 個手持物品／整組丟出（1.65s 防誤吸回）', 'Drop 1 held item / entire stack (1.65s pickup delay)')],
+      ['R', pick('翻滾閃避（含短暫無敵幀，躲避首領大招必用）', 'Dodge roll with brief invulnerability frames')],
+      ['G', pick('裝備「晶能鉤索」時射出牽引飛躍至 24 格內懸崖', 'Fire Resonance Grapple up to 24 blocks')],
+      ['E', pick('開啟／關閉背包、裝備欄、合成格與配方書', 'Open/close inventory, gear, crafting & recipe book')],
+      ['V / J', pick('V 與聚落 NPC／同伴互動；J 開啟聚落委託任務誌', 'V interact with NPC/companion; J open quest log')],
+      ['X', pick('施放目前攜帶的 Boss 遺物主動技能', 'Trigger active skill of held/equipped Boss Relic')],
+      ['K / H', pick('K 開啟探索圖鑑、16 項成就與慶典；H 切換 3D 地標光柱', 'K open Codex & Achievements; H toggle 3D waypoint beacons')],
+      ['M / Z / B', pick('M 放大可拖曳地圖；Z 切換角落小地圖尺寸；B 管理地標', 'M big map modal; Z cycle minimap size; B manage pins')],
+      ['/  T', pick('開啟聊天與指令輸入列（支援 Tab 補全與 ↑↓ 歷史）', 'Open chat & slash commands (Tab autocomplete)')],
+      ['F1 / F2 / F3', pick('F1 隱藏 HUD；F2 截圖下載 PNG；F3 切換效能數據', 'F1 hide HUD; F2 save PNG screenshot; F3 toggle stats')],
+    ];
+    return `
+      <div class="chapter-header">
+        <h1>${pick('基礎操作按鍵與遊戲模式', 'Controls, Hotkeys & Game Modes')}</h1>
+        <p class="chapter-lead">${pick(
+          '所有探索、戰鬥、互動、地圖與工程操作都可以用簡潔的鍵鼠快速鍵完成；行動裝置亦會自動顯示虛擬搖桿與快捷按鈕。',
+          'Every exploration, combat, mapping, and engineering action has a dedicated shortcut. Touch devices automatically display virtual controls.'
+        )}</p>
+      </div>
+      <section class="section">
+        <h2>${pick('鍵盤與滑鼠快捷鍵', 'Keyboard & Mouse Reference')}</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>${pick('按鍵', 'Key')}</th><th>${pick('功能說明', 'Action')}</th></tr></thead>
+            <tbody>${rows.map(([k, d]) => `<tr><td><kbd>${k}</kbd></td><td>${d}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </section>
+      <section class="section">
+        <h2>${pick('三種遊戲模式與兩種生存難度', 'Game Modes & Physiology')}</h2>
+        <div class="info-grid">
+          <div class="entry-panel">
+            <div class="entry-head"><h3>${pick('自由創造（Creative）', 'Creative Mode')}</h3><span class="badge mint">${pick('建築推薦', 'Sandbox')}</span></div>
+            <p>${pick('無限方塊、物品搜尋面板、單擊破壞與自由飛行，適合設計巨型建築、測試共鳴電路或拍攝光影風景。', 'Unlimited blocks, searchable catalog, instant breaking, and flight for building and circuit prototyping.')}</p>
+          </div>
+          <div class="entry-panel">
+            <div class="entry-head"><h3>${pick('生存探索（Survival）', 'Survival Mode')}</h3><span class="badge cyan">${pick('完整體驗', 'Progression')}</span></div>
+            <p>${pick('從零採集工具階級、生命／氧氣、經驗附魔與討伐首領。於設定中可選「經典輕量」或「完整生理（含飽食與冷暖體溫）」。', 'Mine, craft, level up, enchant, and conquer bosses. Choose Classic or Full Physiology (hunger & temperature) in Settings.')}</p>
+          </div>
+          <div class="entry-panel">
+            <div class="entry-head"><h3>${pick('旁觀模式（Spectator）', 'Spectator Mode')}</h3><span class="badge">${pick('自由觀察', 'Observe')}</span></div>
+            <p>${pick('穿牆飛行與滾輪調速（0.5×–3.0×），不會干擾世界方塊或觸發敵怪攻擊。', 'Noclip flight with scroll-adjustable speed (0.5x–3.0x) without interacting with blocks or mobs.')}</p>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function renderCrafting() {
+    const stations = [
+      [pick('手藝台', 'Artisan Bench'), pick('解鎖 3×3 自由合成與進階工具、武器、護甲、載具', 'Unlocks 3x3 crafting for tools, armor, weapons & vehicles')],
+      [pick('風箱熔煉窯', 'Blast Kiln'), pick('投入礦石或生肉＋燃料（煤炭／木炭／原木），關窗仍會背景燃燒', 'Smelts ores & cooks meat in background with fuel')],
+      [pick('晶石共鳴台', 'Resonance Altar'), pick('為裝備注入特殊共鳴詞條（連鎖開採、磁吸、冰霜行者等）', 'Infuses weapons, tools & armor with passive affixes')],
+      [pick('煉金營火鍋', 'Alchemical Cauldron'), pick('烹調高階料理與各類增益藥水（急掘茶、雪蓮靈露、疾風、力量）', 'Brews hearty dishes and timed combat/mining elixirs')],
+      [pick('製圖星盤桌', 'Astrolabe Desk'), pick('定位附近古代遺跡並釘選至小地圖、開啟維度傳送選單', 'Locates nearby ruins and opens dimension transit')],
+      [pick('星紋附魔台', 'Enchanting Table'), pick('消耗經驗等級與青金星晶注入 I–V 層附魔，內建鐵砧合併區', 'Applies multi-tier enchants (Lv. I–V) + Anvil combiner')],
+    ];
+    const enchants = [
+      [pick('鋒利', 'Sharpness'), 'I–V', pick('近戰武器／斧', 'Weapons / Axe'), pick('提升每次攻擊傷害', 'Increases melee damage')],
+      [pick('火焰附加', 'Fire Aspect'), 'I–II', pick('近戰武器', 'Weapons'), pick('攻擊附加灼燒效果', 'Ignites struck enemies')],
+      [pick('掠奪', 'Looting'), 'I–III', pick('近戰武器', 'Weapons'), pick('增加擊敗生物掉落率', 'Boosts mob drop yields')],
+      [pick('力量', 'Power'), 'I–V', pick('反曲弓', 'Bow'), pick('提高弓箭射擊傷害', 'Boosts arrow damage')],
+      [pick('效率', 'Efficiency'), 'I–V', pick('採集工具', 'Tools'), pick('每級 +30% 挖掘速度', '+30% mining speed per level')],
+      [pick('時運', 'Fortune'), 'I–III', pick('採集工具', 'Tools'), pick('挖掘礦脈時額外獲得掉落', 'Bonus ore drops on mining')],
+      [pick('耐久', 'Unbreaking'), 'I–III', pick('任意裝備', 'Any gear'), pick('機率免除耐久消耗', 'Chance to ignore durability wear')],
+      [pick('經驗修補', 'Mending'), 'I', pick('任意裝備', 'Any gear'), pick('獲得 XP 時自動修復磨損耐久', 'XP orbs repair damaged gear')],
+      [pick('保護', 'Protection'), 'I–IV', pick('護甲', 'Armor'), pick('減免各類傷害', 'Reduces incoming damage')],
+      [pick('摔落緩衝', 'Feather Falling'), 'I–IV', pick('戰靴', 'Boots'), pick('大幅提高安全摔落高度', 'Increases safe fall distance')],
+      [pick('深海探索者', 'Depth Strider'), 'I–III', pick('戰靴', 'Boots'), pick('每級 +25% 水中游泳速度', '+25% swim speed per level')],
+      [pick('荊棘', 'Thorns'), 'I–III', pick('護甲', 'Armor'), pick('反彈部分近戰傷害', 'Reflects melee damage back')],
+    ];
+    return `
+      <div class="chapter-header">
+        <h1>${pick('工藝工作站、工具階級與附魔', 'Crafting, Smelting & Enchanting')}</h1>
+        <p class="chapter-lead">${pick(
+          '挖掘工具分為五階進程：木石 → 精鐵 → 星鑽（可採黑曜石）→ 星鋼 → 星核（可採星界耀石）。搭配六大工作站與書櫃附魔，將裝備強化至巔峰。',
+          'Gear advances across five tiers: Wood/Stone → Iron → Diamond (Obsidian) → Star-Steel → Astral Core (Astralite). Pair six workstations with a bookshelf-boosted Enchanting Table.'
+        )}</p>
+      </div>
+      <section class="section">
+        <h2>${pick('六大核心工作站', 'Six Core Workstations')}</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>${pick('工作站', 'Station')}</th><th>${pick('用途與特色', 'Purpose')}</th></tr></thead>
+            <tbody>${stations.map(([n, d]) => `<tr><td><strong>${n}</strong></td><td>${d}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </section>
+      <section class="section">
+        <h2>${pick('星紋附魔台：12 種附魔與鐵砧合併', 'Enchanting Table: 12 Enchants & Anvil')}</h2>
+        <p>${pick(
+          '在附魔台周圍兩格（5×5 外環）擺放「木板」「古代琥珀塊」「星界紀念碑」或「星淵晶柱」（最多計算 15 座），即可解鎖更高等級的附魔選項與「經驗修補」。',
+          'Place up to 15 Planks, Ancient Amber, Starlight Monuments, or Astral Crystals in a 5x5 ring around the Enchanting Table to unlock top-tier enchants and Mending.'
+        )}</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>${pick('附魔名稱', 'Enchantment')}</th><th>${pick('最高階', 'Max')}</th><th>${pick('適用對象', 'Targets')}</th><th>${pick('效果', 'Effect')}</th></tr></thead>
+            <tbody>${enchants.map(([n, lv, t, e]) => `<tr><td><strong>${n}</strong></td><td><code>${lv}</code></td><td>${t}</td><td>${e}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </section>`;
+  }
+
+  function renderFarming() {
+    const crops = [
+      [pick('金穗麥田', 'Golden Wheat'), pick('全年', 'All Seasons'), pick('金穗小麥 → 金穗軟麵包 / 飼料', 'Golden Wheat → Bread / Feed Mix')],
+      [pick('星光果藤', 'Starfruit Vine'), pick('夏季加倍', 'Summer Boost'), pick('星光果 → 星光鮮乳蛋糕 / 疾風藥水', 'Starfruit → Cake / Swiftness Tonic')],
+      [pick('螢光茶叢', 'Glow Tea Bush'), pick('春季加倍', 'Spring Boost'), pick('螢光茶葉 → 急掘螢光茶（+45% 挖速）', 'Tea Leaf → Haste Glow Tea (+45% speed)')],
+      [pick('寒霜雪蓮', 'Snow Lotus'), pick('冬季加倍', 'Winter Boost'), pick('寒霜雪蓮花 → 雪蓮恆溫靈露 / 再生蜜露', 'Snow Lotus → Thermal Elixir / Regen')],
+    ];
+    const brews = [
+      [pick('急掘螢光茶', 'Haste Glow Tea'), '120s', pick('挖掘效率 +45%', '+45% mining speed')],
+      [pick('疾風藥水', 'Swiftness Tonic'), '120s', pick('移動與游泳速度 +35%', '+35% move & swim speed')],
+      [pick('狂炎力量釀', 'Strength Brew'), '120s', pick('近戰與遠程攻擊傷害 +40%', '+40% attack damage')],
+      [pick('生機再生蜜露', 'Regen Nectar'), '90s', pick('立即 +2 HP 並持續緩慢回復', '+2 HP instant & steady regen')],
+      [pick('雪蓮恆溫靈露', 'Lotus Balance Elixir'), '150s', pick('立即 +4 HP 並鎖定理想體溫 50°', '+4 HP & locks ideal 50° temp')],
+    ];
+    return `
+      <div class="chapter-header">
+        <h1>${pick('農耕畜牧與進階烹飪釀造', 'Farming, Ranching & Alchemy Brewing')}</h1>
+        <p class="chapter-lead">${pick(
+          '除了挖掘礦脈，建立自己的四季農田與牧場能提供穩定的回復料理與強效增益藥水，讓你面對深淵與首領戰更加游刃有餘。',
+          'Building a seasonal homestead provides reliable healing dishes and timed elixirs for cave dives and boss fights.'
+        )}</p>
+      </div>
+      <section class="section">
+        <h2>${pick('四季耕作流程', 'Crop Farming Workflow')}</h2>
+        <ul>
+          <li>${pick('持「木製鋤頭」或「精鐵鋤頭」右鍵草地／泥土開墾為「耕地」。', 'Right-click Grass or Dirt with a Hoe to till Farmland.')}</li>
+          <li>${pick('持「灌溉水壺」右鍵澆灌 3×3 範圍耕地（濕潤土壤呈深色），或將耕地鄰近水源與雨天灌溉。', 'Use a Watering Can (RMB) to hydrate a 3x3 patch and speed growth, or place water nearby.')}</li>
+          <li>${pick('種下種子後共 4 個生長階段；成熟收穫時享有「時運」附魔與秋日「金穗豐收祭」雙倍加成！', 'Crops grow through 4 stages. Fortune enchants and the Autumn Harvest Festival multiply yields.')}</li>
+        </ul>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>${pick('作物', 'Crop')}</th><th>${pick('優勢季節', 'Best Season')}</th><th>${pick('收穫與用途', 'Yield & Uses')}</th></tr></thead>
+            <tbody>${crops.map(([n, s, u]) => `<tr><td><strong>${n}</strong></td><td>${s}</td><td>${u}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </section>
+      <section class="section">
+        <h2>${pick('畜牧採集與坐騎', 'Ranching & Mounts')}</h2>
+        <p>${pick('馴服溫馴動物（如沙漠甲殼駝、雲穹天馬、熔岩行者）後，持「煉金玻璃瓶」右鍵可採集牧場鮮乳；持「牧草精華飼料」餵食可額外產出皮革、纖維與鮮乳（含冷卻時間）。沙漠甲殼駝可掛載 18 格「駝獸鞍袋」。', 'Use a Glass Phial (RMB) on tamed animals to collect Fresh Milk, or feed Pasture Feed Mix for extra produce. Camels can equip an 18-slot Saddlebag.')}</p>
+      </section>
+      <section class="section">
+        <h2>${pick('進階增益藥水（於煉金營火鍋調劑）', 'Timed Buff Elixirs (Cauldron)')}</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>${pick('藥水名稱', 'Elixir')}</th><th>${pick('持續', 'Duration')}</th><th>${pick('增益效果', 'Effect')}</th></tr></thead>
+            <tbody>${brews.map(([n, d, e]) => `<tr><td><strong>${n}</strong></td><td><code>${d}</code></td><td>${e}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </section>`;
+  }
+
+  function renderTech() {
+    const logicRows = [
+      [pick('風車葉輪 / 太陽聚晶板', 'Windmill / Solar Crystal'), pick('供能源', 'Generator'), pick('16 格內視線無線供能；共鳴柱緊鄰熔岩亦可地熱發電', 'Wireless beams up to 16m; Pylons next to Lava generate geothermal power')],
+      [pick('分束邏輯稜鏡', 'Resonance Prism'), pick('邏輯閘', 'Logic Gate'), pick('右鍵切換 OR / AND / NOT / PULSE 四種訊號模式', 'RMB cycles OR / AND / NOT / PULSE logic modes')],
+      [pick('壓力感應板', 'Pressure Plate'), pick('觸發器', 'Trigger'), pick('玩家、生物或礦車經過上方時立即輸出共鳴訊號', 'Triggers when stepped on by players, mobs, or carts')],
+      [pick('聲波感測晶體', 'Sound Sensor'), pick('觸發器', 'Trigger'), pick('偵測 8.5 格內腳步（非蹲伏）、挖掘、放置或礦車行駛聲', 'Detects footsteps, mining, placing, or carts within 8.5m')],
+      [pick('計時延遲中繼器', 'Timer Relay'), pick('延遲器', 'Delay'), pick('右鍵循環切換 1s / 2s / 4s / 8s 延遲後輸出脈衝', 'RMB cycles 1s / 2s / 4s / 8s delayed output pulse')],
+      [pick('活塞重型閘門', 'Piston Door'), pick('執行器', 'Actuator'), pick('接獲共鳴訊號時自動開啟通道，斷電時緊閉防護', 'Automatically retracts open when powered')],
+      [pick('浮力升降台 / 傳送陣', 'Levitation / Warp Pad'), pick('執行器', 'Actuator'), pick('垂直反重力浮升 6 格，或於 64 格內成對雙向傳送', 'Lifts players 6 blocks up, or warps between powered pairs within 64m')],
+    ];
+    return `
+      <div class="chapter-header">
+        <h1>${pick('共鳴邏輯元件與地下礦車自動化', 'Resonance Logic & Minecart Automation')}</h1>
+        <p class="chapter-lead">${pick(
+          '不需滿地鋪紅石粉！本遊戲採用「無線視線光束共鳴網路」，結合 v3.2 全新壓力板、延遲中繼器、聲波感測器、活塞重門與地下礦車漏斗系統，打造全自動礦業運輸線。',
+          'Skip floor-dust wiring. Wireless line-of-sight resonance beams connect pressure plates, timer relays, sound sensors, piston doors, and powered minecart freight networks.'
+        )}</p>
+      </div>
+      <section class="section">
+        <h2>${pick('共鳴發電與邏輯元件總覽', 'Resonance Components')}</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>${pick('元件名稱', 'Component')}</th><th>${pick('分類', 'Role')}</th><th>${pick('運作說明', 'Behavior')}</th></tr></thead>
+            <tbody>${logicRows.map(([n, r, d]) => `<tr><td><strong>${n}</strong></td><td><span class="badge cyan">${r}</span></td><td>${d}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </section>
+      <section class="section">
+        <h2>${pick('自動礦業運輸線接法示意', 'Automated Minecart & Hopper Schematic')}</h2>
+        <div class="diagram-frame">
+          <svg viewBox="0 0 760 220" role="img" aria-label="Minecart hopper automation flow">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#86fae8"/>
+              </marker>
+            </defs>
+            <rect x="20" y="24" width="136" height="58" rx="10" fill="#19312e" stroke="#e6bd80" stroke-width="1.6"/>
+            <text x="88" y="49" fill="#f3f1e2" font-size="13" font-weight="600" text-anchor="middle">${pick('礦坑儲物箱', 'Mine Chest')}</text>
+            <text x="88" y="68" fill="#a6c2b8" font-size="11" text-anchor="middle">${pick('存放原礦／煤', 'Iron Ore / Coal')}</text>
+
+            <rect x="20" y="102" width="136" height="44" rx="8" fill="#132523" stroke="#86fae8" stroke-width="1.5"/>
+            <text x="88" y="129" fill="#86fae8" font-size="12" font-weight="600" text-anchor="middle">${pick('漏斗搬運槽', 'Hopper Chute')}</text>
+
+            <rect x="200" y="156" width="360" height="28" rx="6" fill="#0e1d1b" stroke="#d4e7b1" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <text x="380" y="175" fill="#d4e7b1" font-size="12" text-anchor="middle">${pick('鐵軌 / 共鳴動力軌（接壓力板或風車供能加速）', 'Rail / Powered Rail (Boosted by Resonance Beam)')}</text>
+
+            <rect x="285" y="96" width="180" height="50" rx="10" fill="#1c3532" stroke="#e6bd80" stroke-width="1.8"/>
+            <text x="375" y="119" fill="#f3f1e2" font-size="13" font-weight="600" text-anchor="middle">${pick('貨運礦車（18 格）', 'Cargo Minecart (18)')}</text>
+            <text x="375" y="136" fill="#a6c2b8" font-size="11" text-anchor="middle">${pick('蹲下右鍵可檢視/收回', 'Crouch+RMB cargo/pack')}</text>
+
+            <rect x="604" y="96" width="136" height="44" rx="8" fill="#132523" stroke="#86fae8" stroke-width="1.5"/>
+            <text x="672" y="123" fill="#86fae8" font-size="12" font-weight="600" text-anchor="middle">${pick('漏斗搬運槽', 'Hopper Chute')}</text>
+
+            <rect x="604" y="158" width="136" height="48" rx="10" fill="#2d2018" stroke="#e6bd80" stroke-width="1.6"/>
+            <text x="672" y="180" fill="#ffe2a8" font-size="13" font-weight="600" text-anchor="middle">${pick('風箱熔煉窯', 'Blast Kiln')}</text>
+            <text x="672" y="196" fill="#d6bca0" font-size="11" text-anchor="middle">${pick('自動分流原料/燃料', 'Auto ore/fuel sort')}</text>
+
+            <line x1="88" y1="82" x2="88" y2="100" stroke="#86fae8" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="156" y1="122" x2="282" y2="122" stroke="#86fae8" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="465" y1="122" x2="600" y2="122" stroke="#86fae8" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="672" y1="140" x2="672" y2="156" stroke="#86fae8" stroke-width="2" marker-end="url(#arr)"/>
+          </svg>
+          <p class="diagram-cap">${pick('提示：礦車經過「未通電的共鳴動力軌」時會自動煞車停靠站台；經過通電的動力軌則會強力加速衝出！', 'Tip: Unpowered Powered Rails act as station brakes, while powered segments accelerate carts up to 13.5 m/s.')}</p>
+        </div>
+      </section>`;
+  }
+
+  function renderWorld() {
+    const dims = [
+      { zh: '主世界 Overworld', en: 'Overworld', keyZh: '初始維度（21 種生態）', keyEn: 'Starter (21 Biomes)', descZh: '包含奇幻生態系（星螢蕈林、浮石風谷、緋紅竹海溫泉等）、古代遺跡與 5 大文化聚落。', descEn: 'Features 7 fantastical biomes, ancient ruins, and 5 living settlement cultures.' },
+      { zh: '雲穹浮界 Aetheris', en: 'Aetheris', keyZh: '風穹星門鑰匙', keyEn: 'Aetheris Gate Key', descZh: '低重力浮空群島，蘊藏「天穹秘銀礦」；若自雲海邊緣墜落將穿越雲層平安落回主世界。', descEn: 'Low-gravity floating sky islands rich in Aetherium Ore. Falling off returns you safely to Overworld.' },
+      { zh: '熾核地淵 Pyroclasm Core', en: 'Pyroclasm Core', keyZh: '熾核裂隙鑰匙', keyEn: 'Pyroclasm Gate Key', descZh: '雙基岩夾層的熔岩地下界，產出「熾核炎鋼礦」，建議攜帶抗熱涼露與冷凍晶彈。', descEn: 'Molten subterranean cavern dimension rich in Pyrite Ore. Bring Frost Dew and Frost Orbs.' },
+      { zh: '星淵裂境 Astral Rift', en: 'Astral Rift', keyZh: '星淵鑰匙', keyEn: 'Astral Rift Key', descZh: '失重星晶浮島終局維度，蘊藏最稀有「星界耀石礦」，並鎮守終極首領星穹織界者。', descEn: 'Low-gravity starlit void containing Astralite Ore and the final boss, Astral Weaver.' },
+    ];
+    const events = [
+      { zh: '星墜流星雨', en: 'Meteor Shower', dur: '95s', descZh: '流星掠過天際，每 12 秒於玩家周邊墜落星塵精華、青金星晶、共鳴晶粉或鑽石！', descEn: 'Meteors streak overhead and drop Starlight Dust, Lapis gems, shards, or Diamonds every 12s.' },
+      { zh: '極光星潮', en: 'Aurora Surge', dur: '110s', descZh: '極光強度暴增；期間獲得 +50% 經驗值、附魔等級門檻 -25%，遺物冷卻大幅縮短！', descEn: 'Intense auroras grant +50% XP, -25% enchanting level requirement, and faster Relic cooldowns.' },
+      { zh: '綠洲黑市商隊', en: 'Oasis Mirage Caravan', dur: '120s', descZh: '在玩家附近升起紫金光柱，空投星晶幣×6、青金星晶×3、高階附魔星典與樣式捲軸！', descEn: 'Spawns a glowing beacon cache with Star Coins x6, Lapis x3, an Enchanted Tome, and a Style Scroll.' },
+    ];
+    return `
+      <div class="chapter-header">
+        <h1>${pick('四大維度、聚落生態與奇遇事件', 'Dimensions, Settlements & World Events')}</h1>
+        <p class="chapter-lead">${pick(
+          '從主世界出發，透過「異界星門」或合成星門鑰匙穿梭三大原創異界；世界也會隨季節與時間觸發四大慶典與限時奇遇天氣事件。',
+          'Journey across four dimensions via Dimension Gates or Gate Keys, and experience seasonal festivals plus dynamic timed weather events.'
+        )}</p>
+      </div>
+      <section class="section">
+        <h2>${pick('四大原創維度', 'Four Original Dimensions')}</h2>
+        <div class="info-grid">${dims.map(d => `
+          <div class="entry-panel">
+            <div class="entry-head"><h3>${pick(d.zh, d.en)}</h3><span class="badge cyan">${pick(d.keyZh, d.keyEn)}</span></div>
+            <p>${pick(d.descZh, d.descEn)}</p>
+          </div>`).join('')}
+        </div>
+      </section>
+      <section class="section">
+        <h2>${pick('聚落聲望與冒險同伴「青嵐」', 'Settlements & Companion Seiran')}</h2>
+        <p>${pick(
+          '五大文化聚落（海港、雪原、雨林、砂岩、星輝）內有鐵匠、星象商、草藥師、守衛與流浪星象商。按 V 對話接取委託或交易；集滿 12 枚「星晶幣」或 1 枚「同行契約印」即可招募同伴青嵐，指派跟隨／駐守／索敵／手持提燈照亮洞窟！',
+          'Five settlement cultures house traders, smiths, herbalists, and sentinels. Press V to trade or accept quests. Recruit Companion Seiran for 12 Star Coins or 1 Contract Seal to fight, carry gear, or hold a lantern.'
+        )}</p>
+      </section>
+      <section class="section">
+        <h2>${pick('v3.2 限時奇遇天氣事件', 'v3.2 Timed World Events')}</h2>
+        <p>${pick('事件會於主世界／雲穹浮界週期自動發生，亦可透過指令 /event 手動體驗：', 'Events trigger periodically in Overworld/Aetheris, or test them anytime with /event:')}</p>
+        <div class="info-grid">${events.map(e => `
+          <div class="entry-panel">
+            <div class="entry-head"><h3>${pick(e.zh, e.en)}</h3><span class="badge">${e.dur}</span></div>
+            <p>${pick(e.descZh, e.descEn)}</p>
+          </div>`).join('')}
+        </div>
+      </section>`;
+  }
+
+  let bossFilter = 'all';
+  function renderBosses() {
+    const dimLabel = { all: pick('全部維度', 'All'), overworld: pick('主世界', 'Overworld'), aetheris: pick('雲穹浮界', 'Aetheris'), pyroclasm: pick('熾核地淵', 'Pyroclasm'), astral_rift: pick('星淵裂境', 'Astral Rift') };
+    const filtered = bossFilter === 'all' ? BOSSES : BOSSES.filter(b => b.dim === bossFilter);
+    return `
+      <div class="chapter-header">
+        <h1>${pick('七大首領攻略與遺物主動技', 'Seven World Bosses & Relic Skills')}</h1>
+        <p class="chapter-lead">${pick(
+          '在各地「召喚星壇」右鍵投入星塵精華（創造模式免消耗）即可喚醒首領。每隻首領都有獨立 3D 攻擊特效與破防機制；離開 40 格後血條會自動隱藏，可安心撤離重整！',
+          'Activate Boss Altars with Starlight Dust (free in Creative). Every boss features unique 3D attack VFX and counter-mechanics. Walking past 40 blocks cleanly hides the HP bar.'
+        )}</p>
+      </div>
+      <div class="filter-bar" role="group" aria-label="Filter bosses by dimension">
+        ${Object.entries(dimLabel).map(([k, lbl]) => `<button type="button" class="filter-chip${bossFilter === k ? ' active' : ''}" data-boss-dim="${k}">${lbl}</button>`).join('')}
+      </div>
+      <div class="info-grid">
+        ${filtered.map(b => `
+          <article class="entry-panel">
+            <div class="entry-head"><h3>${pick(b.zh, b.en)}</h3><span class="badge red">HP ${b.hp} · ${b.phases}P</span></div>
+            <div class="entry-stats"><span>${dimLabel[b.dim]}</span><span>${pick('招式：', 'Skills: ')}${pick(b.atksZh, b.atksEn)}</span></div>
+            <p><strong>${pick('破防關鍵：', 'Counter: ')}</strong>${pick(b.weakZh, b.weakEn)}</p>
+            <p><strong>${pick('掉落遺物：', 'Drop: ')}</strong>${pick(b.dropZh, b.dropEn)}</p>
+            <div class="entry-meta"><strong>[X]</strong> ${pick(b.skillZh, b.skillEn)}</div>
+          </article>`).join('')}
+      </div>`;
+  }
+
+  let cmdFilter = 'all';
+  function renderMultiplayer() {
+    const cats = { all: pick('全部指令', 'All'), basic: pick('基礎與傳送', 'Basics & TP'), world: pick('世界與事件', 'World & Events'), item: pick('物品與強化', 'Items & Buffs'), mp: pick('房主治理', 'Host Admin') };
+    const list = cmdFilter === 'all' ? COMMANDS : COMMANDS.filter(c => c.cat === cmdFilter);
+    return `
+      <div class="chapter-header">
+        <h1>${pick('多人聯機教學與指令大全', 'Multiplayer Guide & Slash Commands')}</h1>
+        <p class="chapter-lead">${pick(
+          '專為純靜態託管打造的 WebRTC P2P 雙軌聯機系統：每位玩家皆擁有獨立 3D 造型、實體碰撞與雙層陰影，並支援 27 條實用遊戲指令。',
+          'WebRTC P2P dual-track multiplayer built for static hosting: independent 3D skins, player collision, dual-layer shadows, and 27 slash commands.'
+        )}</p>
+      </div>
+      <section class="section">
+        <h2>${pick('雙軌連線方式', 'Dual-Track Connection')}</h2>
+        <div class="info-grid">
+          <div class="entry-panel">
+            <div class="entry-head"><h3>Track A</h3><span class="badge mint">${pick('零伺服器開箱即用', 'Zero-Server')}</span></div>
+            <p>${pick('房主點擊「產生零伺服器邀請碼」，將 Offer 碼傳給好友；好友產生 Answer 碼傳回貼上即可直接 P2P 連線，完全不需架設後端。', 'Host generates an Offer code, friend returns an Answer code — direct P2P play with zero backend needed.')}</p>
+          </div>
+          <div class="entry-panel">
+            <div class="entry-head"><h3>Track B</h3><span class="badge cyan">${pick('6 碼房間連結', '6-Char Room')}</span></div>
+            <p>${pick('若於「網路信令」設定 Cloudflare Worker 信令網址，即可一鍵建立 6 碼房間號碼與邀請連結分享給最多 8 位好友。', 'Optionally set a Cloudflare Worker signaling URL to share quick 6-character room codes for up to 8 players.')}</p>
+          </div>
+        </div>
+      </section>
+      <section class="section">
+        <h2>${pick('全部指令速查（點擊右側複製）', 'Complete Slash Command Reference')}</h2>
+        <div class="filter-bar" role="group" aria-label="Filter commands">
+          ${Object.entries(cats).map(([k, lbl]) => `<button type="button" class="filter-chip${cmdFilter === k ? ' active' : ''}" data-cmd-cat="${k}">${lbl}</button>`).join('')}
+        </div>
+        <div class="cmd-list">
+          ${list.map(c => `
+            <div class="cmd-row">
+              <div class="cmd-left">
+                <div class="cmd-usage">${c.cmd}</div>
+                <div class="cmd-desc">${pick(c.zh, c.en)}</div>
+              </div>
+              <button type="button" class="copy-btn" data-copy="${c.cmd.split(' ')[0]}">${ICONS.copy}<span>${pick('複製', 'Copy')}</span></button>
+            </div>`).join('')}
+        </div>
+      </section>`;
+  }
+
+  const RENDERERS = {
+    start: renderStart,
+    controls: renderControls,
+    crafting: renderCrafting,
+    farming: renderFarming,
+    tech: renderTech,
+    world: renderWorld,
+    bosses: renderBosses,
+    multiplayer: renderMultiplayer,
+  };
+
+  let activeChapter = 'start';
+
+  function updateSidebarProgress() {
+    const done = ROADMAP_STAGES.reduce((s, st) => s + st.goals.filter(g => checkedGoals.has(g.id)).length, 0);
+    document.getElementById('progTitle').textContent = pick('冒險進度', 'Quest Progress');
+    document.getElementById('progCount').textContent = `${done} / ${TOTAL_GOALS}`;
+    document.getElementById('progFill').style.width = `${Math.round((done / TOTAL_GOALS) * 100)}%`;
+    document.getElementById('progNote').textContent = pick('勾選清單會自動保存在瀏覽器本機。', 'Checklist saves locally in your browser.');
+  }
+
+  function renderNav() {
+    const ul = document.getElementById('navList');
+    ul.innerHTML = CHAPTERS.map(ch => `
+      <li>
+        <button type="button" class="nav-btn${ch.id === activeChapter ? ' active' : ''}" data-ch="${ch.id}">
+          ${ICONS[ch.icon]}
+          <span>${pick(ch.zh, ch.en)}</span>
+        </button>
+      </li>`).join('');
+  }
+
+  function renderPager() {
+    const idx = CHAPTERS.findIndex(c => c.id === activeChapter);
+    const prev = idx > 0 ? CHAPTERS[idx - 1] : null;
+    const next = idx < CHAPTERS.length - 1 ? CHAPTERS[idx + 1] : null;
+    return `
+      <nav class="pager" aria-label="Chapter navigation">
+        ${prev ? `<button type="button" class="pager-btn" data-ch="${prev.id}"><span class="pager-dir">${pick('← 上一章', '← Previous')}</span><span class="pager-title">${pick(prev.zh, prev.en)}</span></button>` : ''}
+        ${next ? `<button type="button" class="pager-btn next" data-ch="${next.id}"><span class="pager-dir">${pick('下一章 →', 'Next →')}</span><span class="pager-title">${pick(next.zh, next.en)}</span></button>` : ''}
+      </nav>`;
+  }
+
+  function renderChapter() {
+    const main = document.getElementById('wikiMain');
+    const html = (RENDERERS[activeChapter] || renderStart)() + renderPager();
+    main.innerHTML = `<article class="chapter active">${html}</article>`;
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
+    document.getElementById('langLabel').textContent = lang === 'en' ? '繁中' : 'EN';
+    document.getElementById('playBtnText').textContent = pick('回到遊戲', 'Play Game');
+    document.getElementById('wikiSearch').placeholder = pick('搜尋教學、首領或指令…', 'Search guides, bosses, commands…');
+    renderNav();
+    updateSidebarProgress();
+    rebuildSearchIndex();
+  }
+
+  function setChapter(chId, scrollTop = true) {
+    if (!CHAPTERS.some(c => c.id === chId)) chId = 'start';
+    activeChapter = chId;
+    if (location.hash !== `#${chId}`) history.replaceState(null, '', `#${chId}`);
+    closeDrawer();
+    renderChapter();
+    if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('backdrop');
+  const menuToggle = document.getElementById('menuToggle');
+  function closeDrawer() {
+    sidebar.classList.remove('open');
+    backdrop.classList.remove('open');
+    menuToggle.setAttribute('aria-expanded', 'false');
+  }
+  menuToggle.addEventListener('click', () => {
+    const open = sidebar.classList.toggle('open');
+    backdrop.classList.toggle('open', open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+  });
+  backdrop.addEventListener('click', closeDrawer);
+
+  document.addEventListener('click', (e) => {
+    const chBtn = e.target.closest('[data-ch]');
+    if (chBtn) {
+      setChapter(chBtn.dataset.ch);
+      return;
+    }
+    const bossChip = e.target.closest('[data-boss-dim]');
+    if (bossChip) {
+      bossFilter = bossChip.dataset.bossDim;
+      renderChapter();
+      return;
+    }
+    const cmdChip = e.target.closest('[data-cmd-cat]');
+    if (cmdChip) {
+      cmdFilter = cmdChip.dataset.cmdCat;
+      renderChapter();
+      return;
+    }
+    const copyBtn = e.target.closest('[data-copy]');
+    if (copyBtn) {
+      const txt = copyBtn.dataset.copy;
+      navigator.clipboard?.writeText?.(txt).catch(() => {});
+      copyBtn.classList.add('copied');
+      copyBtn.innerHTML = `${ICONS.check}<span>${pick('已複製', 'Copied')}</span>`;
+      setTimeout(() => {
+        copyBtn.classList.remove('copied');
+        copyBtn.innerHTML = `${ICONS.copy}<span>${pick('複製', 'Copy')}</span>`;
+      }, 1200);
+      return;
+    }
+    if (e.target.id === 'resetGoalsBtn') {
+      checkedGoals.clear();
+      saveGoals();
+      renderChapter();
+    }
+  });
+
+  document.addEventListener('change', (e) => {
+    if (e.target.matches('input[data-goal]')) {
+      const id = e.target.dataset.goal;
+      if (e.target.checked) checkedGoals.add(id);
+      else checkedGoals.delete(id);
+      saveGoals();
+      e.target.closest('.check-item')?.classList.toggle('done', e.target.checked);
+      updateSidebarProgress();
+    }
+  });
+
+  document.getElementById('langBtn').addEventListener('click', () => {
+    lang = lang === 'en' ? 'zh' : 'en';
+    try { localStorage.setItem(STORAGE_LANG, lang); } catch {}
+    renderChapter();
+  });
+
+  document.getElementById('brandHome').addEventListener('click', (e) => {
+    e.preventDefault();
+    setChapter('start');
+  });
+
+  const searchInput = document.getElementById('wikiSearch');
+  const searchClear = document.getElementById('searchClear');
+  const searchResults = document.getElementById('searchResults');
+  function runSearch() {
+    const q = searchInput.value.trim().toLowerCase();
+    searchClear.hidden = !q;
+    if (!q) {
+      searchResults.hidden = true;
+      return;
+    }
+    const hits = SEARCH_INDEX.filter(item => item.kw.includes(q) || item.title.toLowerCase().includes(q)).slice(0, 8);
+    if (!hits.length) {
+      searchResults.innerHTML = `<div class="sr-empty">${pick('找不到相關條目，試試「附魔」「礦車」或「首領」', 'No matching entries. Try "enchant", "rail", or "boss".')}</div>`;
+    } else {
+      searchResults.innerHTML = hits.map(h => {
+        const ch = CHAPTERS.find(c => c.id === h.chapter);
+        return `<button type="button" class="sr-item" data-sr-ch="${h.chapter}"><span class="sr-title">${h.title}</span><span class="sr-cat">${pick(ch.zh, ch.en)}</span></button>`;
+      }).join('');
+    }
+    searchResults.hidden = false;
+  }
+  searchInput.addEventListener('input', runSearch);
+  searchClear.addEventListener('click', () => {
+    searchInput.value = '';
+    runSearch();
+    searchInput.focus();
+  });
+  searchResults.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-sr-ch]');
+    if (!btn) return;
+    setChapter(btn.dataset.srCh);
+    searchResults.hidden = true;
+    searchInput.value = '';
+    searchClear.hidden = true;
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrap')) searchResults.hidden = true;
+  });
+
+  const initialHash = location.hash.replace(/^#/, '');
+  if (CHAPTERS.some(c => c.id === initialHash)) activeChapter = initialHash;
+  renderChapter();
+  window.addEventListener('hashchange', () => {
+    const h = location.hash.replace(/^#/, '');
+    if (CHAPTERS.some(c => c.id === h) && h !== activeChapter) setChapter(h);
+  });
+})();
+</script>
+</body>
+</html>

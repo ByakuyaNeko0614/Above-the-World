@@ -42,6 +42,7 @@ export function blockCollisionBox(b, meta = 0) {
   if (shape === 'farmland') return [0, 0, 0, 1, 0.94, 1];
   if (shape === 'enchant_table') return [0, 0, 0, 1, 0.75, 1];
   if (shape === 'beacon') return [0.1, 0, 0.1, 0.9, 1, 0.9];
+  if (shape === 'hopper') return [0.06, 0, 0.06, 0.94, 1, 0.94];
   return [0, 0, 0, 1, 1, 1];
 }
 

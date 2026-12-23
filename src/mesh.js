@@ -6,7 +6,7 @@ import { unpackSky, unpackR, unpackG, unpackB, blockEmission } from './lighting.
 
 export const TILE = 16;
 export const ATLAS_COLS = 8;
-export const ATLAS_ROWS = 14;
+export const ATLAS_ROWS = 15;
 
 const AO_CURVE = [0.48, 0.66, 0.83, 1.0];
 
@@ -259,6 +259,19 @@ export function meshChunk(w, c) {
           } else if (shape === 'sign') {
             pushSubBox(bucket, x, y, z, 0.44, 0, 0.44, 0.56, 0.52, 0.56, b, shadeSeed, cellLt, selfEm);
             pushSubBox(bucket, x, y, z, 0.08, 0.46, 0.43, 0.92, 0.94, 0.57, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'rail') {
+            const isRailN = (nb) => nb === B.Rail || nb === B.PoweredRail;
+            const alongX = isRailN(at(x + 1, y, z)) || isRailN(at(x - 1, y, z)) || isRailN(at(x + 1, y + 1, z)) || isRailN(at(x - 1, y + 1, z)) || isRailN(at(x + 1, y - 1, z)) || isRailN(at(x - 1, y - 1, z));
+            const alongZ = isRailN(at(x, y, z + 1)) || isRailN(at(x, y, z - 1)) || isRailN(at(x, y + 1, z + 1)) || isRailN(at(x, y + 1, z - 1)) || isRailN(at(x, y - 1, z + 1)) || isRailN(at(x, y - 1, z - 1));
+            const xAxis = alongX && !alongZ ? true : alongZ && !alongX ? false : ((meta & 1) !== 0);
+            if (xAxis) pushSubBox(bucket, x, y, z, 0, 0, 0.08, 1, 0.10, 0.92, b, shadeSeed, cellLt, selfEm);
+            else pushSubBox(bucket, x, y, z, 0.08, 0, 0, 0.92, 0.10, 1, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'hopper') {
+            pushSubBox(bucket, x, y, z, 0.06, 0.56, 0.06, 0.94, 1.0, 0.94, b, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.24, 0.24, 0.24, 0.76, 0.56, 0.76, b, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.36, 0.0, 0.36, 0.64, 0.24, 0.64, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'plate') {
+            pushSubBox(bucket, x, y, z, 0.12, 0, 0.12, 0.88, 0.09, 0.88, b, shadeSeed, cellLt, selfEm);
           }
           continue;
         }

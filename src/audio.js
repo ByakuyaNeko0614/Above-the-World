@@ -237,6 +237,11 @@ export class AudioEngine {
     this.emitNoise(720, 0.8, 0.14, 0.24, 1280);
   }
 
+  playDrop() {
+    this.emitNoise(640, 1.2, 0.08, 0.18, 1080);
+    this.emitTone(320, 0.07, 0.12, 'sine', 480);
+  }
+
   playHurt() {
     this.emitTone(185, 0.14, 0.28, 'sawtooth', 92);
     this.emitNoise(540, 1.0, 0.10, 0.28, 260);
@@ -251,13 +256,95 @@ export class AudioEngine {
     this.emitNoise(160, 0.6, 0.42, 0.36, 70);
   }
 
-  playBossTelegraph() {
-    this.emitTone(440, 0.22, 0.20, 'triangle', 660);
+  playBossTelegraph(bossId = '', kind = '') {
+    const baseMap = {
+      sylvan_heartwarden: 196,
+      abyssal_leviathan: 320,
+      ignis_forge_lord: 155,
+      astral_weaver: 540,
+      aether_archon: 620,
+      crystal_monarch: 760,
+      obsidian_colossus: 120,
+    };
+    const base = baseMap[bossId] || 440;
+    const end = kind === 'star_lances' || kind === 'sky_lightning' || kind === 'prism_nova'
+      ? base * 1.55
+      : kind === 'obsidian_fissure' || kind === 'meteor_crush'
+        ? base * 0.72
+        : base * 1.35;
+    const wave = (bossId === 'astral_weaver' || bossId === 'crystal_monarch') ? 'sine'
+      : (bossId === 'ignis_forge_lord' || bossId === 'obsidian_colossus') ? 'sawtooth'
+        : 'triangle';
+    this.emitTone(base, 0.24, 0.20, wave, end);
   }
 
   playBossBeam() {
     this.emitTone(290, 0.35, 0.28, 'sawtooth', 145);
     this.emitNoise(920, 1.2, 0.28, 0.26, 360);
+  }
+
+  playBossAttack(bossId = '', kind = '') {
+    switch (kind) {
+      case 'vine_snare':
+        this.emitNoise(520, 1.3, 0.22, 0.30, 260);
+        this.emitTone(150, 0.24, 0.24, 'triangle', 92);
+        return;
+      case 'earth_quake':
+        this.emitNoise(110, 0.65, 0.55, 0.40, 48);
+        this.emitTone(88, 0.42, 0.28, 'sawtooth', 42);
+        return;
+      case 'hydro_beam':
+        this.emitTone(290, 0.40, 0.28, 'sawtooth', 135);
+        this.emitNoise(1050, 1.0, 0.36, 0.32, 340);
+        return;
+      case 'abyssal_vortex':
+        this.emitNoise(420, 0.7, 0.48, 0.34, 980);
+        this.emitTone(180, 0.45, 0.20, 'sine', 96);
+        return;
+      case 'magma_smash':
+        this.emitNoise(180, 0.6, 0.45, 0.42, 62);
+        this.emitTone(420, 0.14, 0.26, 'square', 110);
+        return;
+      case 'lava_geyser':
+        this.emitNoise(260, 0.55, 0.50, 0.36, 860);
+        this.emitTone(130, 0.35, 0.22, 'sawtooth', 260);
+        return;
+      case 'star_lances':
+        this.emitTone(960, 0.26, 0.26, 'sine', 340);
+        this.emitTone(1440, 0.22, 0.18, 'triangle', 520);
+        return;
+      case 'void_rift':
+        this.emitTone(210, 0.48, 0.30, 'sawtooth', 520);
+        this.emitNoise(680, 1.5, 0.40, 0.26, 180);
+        return;
+      case 'gale_blades':
+        this.emitNoise(1450, 1.1, 0.22, 0.30, 420);
+        this.emitTone(560, 0.16, 0.16, 'triangle', 240);
+        return;
+      case 'sky_lightning':
+        this.emitNoise(2200, 0.6, 0.18, 0.42, 220);
+        this.emitNoise(95, 0.5, 0.55, 0.36, 40);
+        return;
+      case 'crystal_spikes':
+        this.emitTone(1240, 0.22, 0.24, 'sine', 820);
+        this.emitTone(1860, 0.18, 0.20, 'sine', 1320);
+        return;
+      case 'prism_nova':
+        this.emitTone(880, 0.34, 0.22, 'sine', 1760);
+        this.emitTone(1320, 0.30, 0.18, 'triangle', 660);
+        this.emitNoise(1600, 2.0, 0.20, 0.22, 920);
+        return;
+      case 'obsidian_fissure':
+        this.emitNoise(120, 0.6, 0.52, 0.42, 50);
+        this.emitTone(96, 0.40, 0.28, 'sawtooth', 48);
+        return;
+      case 'meteor_crush':
+        this.emitNoise(140, 0.5, 0.62, 0.45, 45);
+        this.emitTone(320, 0.38, 0.28, 'sawtooth', 58);
+        return;
+      default:
+        this.playBossRoar();
+    }
   }
 
   updateAmbient(dt, playing, daylight, weather = 'clear', biome = 'plains', activeDim = 'overworld') {

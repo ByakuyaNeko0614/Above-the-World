@@ -85,11 +85,13 @@ export class EntitySystem {
     this.projectiles.length = 0;
   }
 
-  spawnDrop(id, count, x, y, z, meta = null) {
+  spawnDrop(id, count, x, y, z, meta = null, opts = null) {
     if (!id || count <= 0) return false;
     const lim = entryMaxStack(id);
-    if (lim > 1 && !meta?.affixes?.length && typeof meta?.dur !== 'number') {
+    const noMerge = Boolean(opts?.noImmediateMerge);
+    if (!noMerge && lim > 1 && !meta?.affixes?.length && typeof meta?.dur !== 'number') {
       for (const d of this.drops) {
+        if ((d.pickupDelay ?? 0.65) > 0.65) continue;
         if (d.id === id && d.count < lim && !d.meta && Math.hypot(d.x - x, d.y - y, d.z - z) <= 1.5) {
           const add = Math.min(count, lim - d.count);
           d.count += add;
@@ -100,6 +102,10 @@ export class EntitySystem {
     }
     if (this.drops.length >= MAX_DROPS) this.drops.shift();
     const salt = this.drops.length * 1.37;
+    const vx = Number.isFinite(opts?.vx) ? opts.vx : Math.sin(x * 13.7 + y * 5.3 + salt) * 0.9;
+    const vy = Number.isFinite(opts?.vy) ? opts.vy : 2.8;
+    const vz = Number.isFinite(opts?.vz) ? opts.vz : Math.cos(z * 11.1 - y * 7.1 + salt) * 0.9;
+    const pickupDelay = Number.isFinite(opts?.pickupDelay) ? Math.max(0, opts.pickupDelay) : 0.65;
     this.drops.push({
       id,
       count,
@@ -107,13 +113,47 @@ export class EntitySystem {
       x,
       y,
       z,
-      vx: Math.sin(x * 13.7 + y * 5.3 + salt) * 0.9,
-      vy: 2.8,
-      vz: Math.cos(z * 11.1 - y * 7.1 + salt) * 0.9,
+      vx,
+      vy,
+      vz,
       age: 0,
+      pickupDelay,
       bounced: false,
     });
     return true;
+  }
+
+  throwDrop(world, id, count, eyePos, dir, meta = null, opts = null) {
+    if (!id || count <= 0 || !eyePos) return false;
+    const rawDx = Number(dir?.x) || 0;
+    const rawDy = Number(dir?.y) || 0;
+    const rawDz = Number(dir?.z) || 0;
+    const len = Math.hypot(rawDx, rawDy, rawDz);
+    const dx = len > 1e-4 ? rawDx / len : 0;
+    const dy = len > 1e-4 ? rawDy / len : 0;
+    const dz = len > 1e-4 ? rawDz / len : -1;
+
+    let sx = eyePos.x + dx * 0.55;
+    let sy = eyePos.y - 0.18 + dy * 0.30;
+    let sz = eyePos.z + dz * 0.55;
+    if (world && typeof world.get === 'function' && isSolid(world.get(Math.floor(sx), Math.floor(sy), Math.floor(sz)))) {
+      sx = eyePos.x;
+      sy = eyePos.y - 0.22;
+      sz = eyePos.z;
+    }
+
+    const speed = Number.isFinite(opts?.speed) ? opts.speed : 5.6;
+    const vx = dx * speed;
+    const vz = dz * speed;
+    const vy = Math.max(1.5, dy * 5.0 + 2.0);
+    const pickupDelay = Number.isFinite(opts?.pickupDelay) ? Math.max(0, opts.pickupDelay) : 1.65;
+    return this.spawnDrop(id, count, sx, sy, sz, meta, {
+      vx,
+      vy,
+      vz,
+      pickupDelay,
+      noImmediateMerge: true,
+    });
   }
 
   spawnProjectile(kind, pos, dir, speed = 22) {
@@ -181,7 +221,8 @@ export class EntitySystem {
         d.y = ny;
       }
 
-      if (playerPos && d.age > 0.65) {
+      const pickupDelay = Number.isFinite(d.pickupDelay) ? d.pickupDelay : 0.65;
+      if (playerPos && d.age > pickupDelay) {
         const px = playerPos.x, py = playerPos.y + 0.50, pz = playerPos.z;
         const horizDist = Math.hypot(px - d.x, pz - d.z);
         const vertDist = Math.abs((playerPos.y + 0.55) - d.y);

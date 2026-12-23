@@ -221,6 +221,65 @@ export class ParticleSystem {
     }
   }
 
+  spawnBurst(x, y, z, palette, count = 16, style = 'radial') {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    const cols = Array.isArray(palette) && palette.length > 0 ? palette : [[1.0, 0.85, 0.42]];
+    const n = Math.max(1, Math.min(40, Math.floor(count)));
+    for (let i = 0; i < n; i++) {
+      const c = cols[i % cols.length];
+      const ang = (i / n) * Math.PI * 2 + (this.#rand() - 0.5) * 0.45;
+      let ox = 0, oy = 0, oz = 0, vx = 0, vy = 0, vz = 0, grav = 9.0, life = 0.55 + this.#rand() * 0.4;
+      let sz = 0.065 + this.#rand() * 0.045;
+      if (style === 'upward') {
+        const rad = 0.35 + this.#rand() * 1.6;
+        ox = Math.cos(ang) * rad;
+        oz = Math.sin(ang) * rad;
+        vx = Math.cos(ang) * (0.4 + this.#rand() * 1.2);
+        vy = 4.2 + this.#rand() * 5.2;
+        vz = Math.sin(ang) * (0.4 + this.#rand() * 1.2);
+        grav = 11.5;
+      } else if (style === 'ring') {
+        const spd = 4.2 + this.#rand() * 3.0;
+        ox = Math.cos(ang) * 0.4;
+        oz = Math.sin(ang) * 0.4;
+        vx = Math.cos(ang) * spd;
+        vy = 0.9 + this.#rand() * 1.6;
+        vz = Math.sin(ang) * spd;
+        grav = 7.5;
+      } else if (style === 'spiral') {
+        const rad = 0.8 + this.#rand() * 2.2;
+        ox = Math.cos(ang) * rad;
+        oy = this.#rand() * 1.6;
+        oz = Math.sin(ang) * rad;
+        vx = -Math.sin(ang) * 3.2;
+        vy = 2.6 + this.#rand() * 2.8;
+        vz = Math.cos(ang) * 3.2;
+        grav = 2.5;
+        life = 0.7 + this.#rand() * 0.45;
+      } else {
+        const spd = 2.2 + this.#rand() * 4.4;
+        const elev = (this.#rand() - 0.15) * Math.PI * 0.65;
+        vx = Math.cos(ang) * Math.cos(elev) * spd;
+        vy = Math.sin(elev) * spd + 1.8;
+        vz = Math.sin(ang) * Math.cos(elev) * spd;
+        grav = 12.0;
+      }
+      this.#pushParticle({
+        x: x + ox,
+        y: y + oy,
+        z: z + oz,
+        vx,
+        vy,
+        vz,
+        gravity: grav,
+        size: sz,
+        age: 0,
+        maxLife: life,
+        color: [clamp01(c[0]), clamp01(c[1]), clamp01(c[2])],
+      });
+    }
+  }
+
   step(dt) {
     if (!Number.isFinite(dt) || dt <= 0) return;
     const drag = Math.max(0, 1 - 1.4 * dt);

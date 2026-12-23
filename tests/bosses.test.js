@@ -4,7 +4,7 @@ import { SIZE, HEIGHT, B, index } from '../src/constants.js';
 import { World } from '../src/world.js';
 import { ITEMS } from '../src/items.js';
 import { RIG_PRESETS } from '../src/models.js';
-import { BOSS_DEFS, BossManager } from '../src/bosses.js';
+import { BOSS_DEFS, BOSS_ENGAGE_RADIUS, BOSS_ATTACK_CATALOG, BossManager } from '../src/bosses.js';
 
 function flatBossWorld(floorY = 64) {
   const w = new World(606);
@@ -201,4 +201,56 @@ test('Regression (Gate 2): ignis_forge_lord 站在上方 (y=54) 跨過 y=52 溫�
   const hitRes = bm.damageBoss(15, { toolType: 'axe', weaponId: 1027, isCrit: true }, { x: 8, y: 65, z: 10 });
   assert.equal(hitRes.damage, 15, 'BossManager.damageBoss 不應在 computeWeaponHit 後重複乘上 isCrit 與 axe 倍率');
   assert.equal(hpBefore - sylvan.hp, 15);
+});
+
+test('v3.0.1 Boss 血條常駐至擊殺或玩家死亡（重置星壇）且 7 位 Boss 擁有 14 種完全不重複攻擊特效', () => {
+  const w = flatBossWorld(64);
+  w.set(10, 65, 10, B.BossAltar);
+  w.blockEntities.set('overworld', 10, 65, 10, { type: 'boss_altar', bossId: 'sylvan_heartwarden', awakened: true });
+
+  const bm = new BossManager();
+  // 未進入範圍前不顯示 HUD 血條；進入範圍後即常駐，就算拉遠 120 格也不消失
+  bm.spawnBoss('sylvan_heartwarden', { x: 10.5, y: 66, z: 10.5 }, 'overworld', 'overworld:10,65,10', { engaged: false });
+  assert.equal(bm.getHudBoss(), null);
+  bm.step(w, 0.05, { pos: { x: 10.5, y: 66, z: 10.5 + BOSS_ENGAGE_RADIUS - 2 }, dim: 'overworld', mode: 'survival', worldDifficulty: 'normal' });
+  assert.ok(bm.getHudBoss(), '進入交戰範圍後應鎖定常駐 Boss 血條');
+  bm.step(w, 0.05, { pos: { x: 130, y: 66, z: 130 }, dim: 'overworld', mode: 'survival', worldDifficulty: 'normal' });
+  assert.ok(bm.getHudBoss(), '拉遠至 120 格以上後，只要 Boss 未死且玩家未死，血條仍須常駐顯示');
+
+  // 玩家死亡應清除 Boss 血條並重置星壇可再次挑戰
+  bm.onPlayerDeath(w);
+  assert.equal(bm.getHudBoss(), null);
+  assert.equal(w.blockEntities.get('overworld', 10, 65, 10)?.awakened, false, '玩家死亡後召喚星壇應重置為未覺醒狀態');
+
+  // 7 大 Boss 各 2 招，共 14 種完全不重複招式與差異化 3D VFX 幾何
+  const seenKinds = new Set();
+  const vfxSignatures = new Set();
+  for (const id of Object.keys(BOSS_DEFS)) {
+    const moves = BOSS_ATTACK_CATALOG[id];
+    assert.ok(Array.isArray(moves) && moves.length === 2, `${id} 應有 2 個專屬招式`);
+    for (const kind of moves) {
+      assert.equal(seenKinds.has(kind), false, `招式 ${kind} 不應重複出現在多位 Boss 身上`);
+      seenKinds.add(kind);
+    }
+
+    bm.clear();
+    const b = bm.spawnBoss(id, { x: 0, y: 65, z: 0 }, 'overworld', `overworld:${id}`);
+    b.attackCooldown = 0;
+    const triggered = [];
+    bm.step(w, 0.05, { pos: { x: 0, y: 65, z: 10 }, dim: 'overworld', mode: 'creative', worldDifficulty: 'normal' }, {
+      onBossVfx: (_boss, entry) => triggered.push(entry),
+    });
+    assert.equal(moves.includes(b.telegraphKind), true);
+    b.telegraphTimer = 0.02;
+    bm.step(w, 0.05, { pos: { x: 0, y: 65, z: 10 }, dim: 'overworld', mode: 'creative', worldDifficulty: 'normal' }, {
+      onBossVfx: (_boss, entry) => triggered.push(entry),
+    });
+    assert.equal(triggered.length, 1, `${id} 攻擊結束後應產生專屬 VFX 事件`);
+    const g = bm.buildGeometry('overworld');
+    assert.ok(g.positions.length > 0 && g.positions.length % 9 === 0);
+    const sig = `${g.positions.length}:${g.colors.slice(g.colors.length - 12).map(n => n.toFixed(2)).join(',')}`;
+    vfxSignatures.add(sig);
+  }
+  assert.equal(seenKinds.size, 14, '應共有 14 種完全獨立的 Boss 攻擊招式');
+  assert.ok(vfxSignatures.size >= 6, `各 Boss 攻擊特效幾何/色盤應顯著不同（實際特徵數 ${vfxSignatures.size}）`);
 });

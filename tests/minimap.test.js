@@ -11,7 +11,7 @@ import {
   removeWaypoint,
   waypointBearing,
 } from '../src/waypoints.js';
-import { blockMapColor, Minimap } from '../src/minimap.js';
+import { blockMapColor, Minimap, MAP_ZOOM_SPANS } from '../src/minimap.js';
 import { bundle } from '../tools/build.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -316,4 +316,33 @@ test('waypoints.js 與 minimap.js 符合打包器（§3.1）規則', () => {
   assert.ok(order.includes('waypoints.js'));
   assert.ok(order.includes('minimap.js'));
   assert.ok(!/^\s*(import|export)\s/m.test(js));
+});
+
+test('v3.0.1 Minimap 支援多段縮放（scanBlocks）、平移中心、格線標籤與 Boss 標記', () => {
+  assert.ok(MAP_ZOOM_SPANS.includes(128) && MAP_ZOOM_SPANS.includes(256));
+  const world = new World(7);
+  const blocks = new Uint8Array(SIZE * SIZE * HEIGHT);
+  for (let z = 0; z < SIZE; z++) {
+    for (let x = 0; x < SIZE; x++) {
+      for (let y = 0; y <= SEA + 1; y++) blocks[index(x, y, z)] = y === SEA + 1 ? B.Grass : B.Stone;
+    }
+  }
+  world.chunks.set('0,0', { cx: 0, cz: 0, blocks });
+
+  const canvas = makeMockCanvas(256, 256);
+  const mm = new Minimap(canvas, 0);
+  const player = { pos: { x: 8, y: SEA + 2, z: 8 }, yaw: 0 };
+  const ok = mm.render(world, player, [{ id: 'wp1', name: '營地', x: 20, y: SEA + 2, z: -10, color: '#86fae8' }], true, {
+    scanBlocks: 192,
+    centerX: 20,
+    centerZ: -10,
+    showLabels: true,
+    boss: { id: 'sylvan_heartwarden', name: '古林樹心巨像', x: 40, y: SEA + 2, z: 25, dim: 'overworld', dead: false },
+    bossLabel: '古林樹心巨像',
+  });
+  assert.equal(ok, true);
+  const texts = canvas.ops.filter(o => o.op === 'fillText').map(o => o.t);
+  assert.ok(texts.includes('N') && texts.includes('S') && texts.includes('E') && texts.includes('W'), '放大地圖應顯示四方位');
+  assert.ok(texts.includes('營地'), '放大地圖應顯示地標名稱');
+  assert.ok(texts.includes('古林樹心巨像'), '放大地圖應顯示 Boss 標籤');
 });

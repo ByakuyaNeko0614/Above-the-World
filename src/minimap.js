@@ -7,8 +7,10 @@ import { waypointBearing } from './waypoints.js';
 
 const DEFAULT_MAP_SIZE = 128;
 const SCAN_BLOCKS = 64;
-const HALF_SCAN = SCAN_BLOCKS / 2;
 const DEFAULT_THROTTLE_MS = 200;
+
+export const MAP_ZOOM_SPANS = Object.freeze([48, 64, 96, 128, 192, 256]);
+export const CORNER_MAP_MODES = Object.freeze(['normal', 'large', 'wide', 'hidden']);
 
 const MAP_RGB_OVERRIDES = Object.freeze({
   [B.Air]: Object.freeze([22, 30, 36]),    // 空氣／背景底色
@@ -127,20 +129,32 @@ export class Minimap {
     const yaw = Number.isFinite(player?.yaw) ? player.yaw : 0;
 
     const activeDim = world?.activeDim || 'overworld';
+    const scanBlocks = Math.max(32, Math.min(256, Math.round(Number(overlayOpts?.scanBlocks) || SCAN_BLOCKS)));
+    const centerX = Number.isFinite(overlayOpts?.centerX) ? overlayOpts.centerX : px;
+    const centerZ = Number.isFinite(overlayOpts?.centerZ) ? overlayOpts.centerZ : pz;
+    const showLabels = Boolean(overlayOpts?.showLabels);
+    const neededCells = scanBlocks * scanBlocks;
+    if (this._heights.length < neededCells) this._heights = new Int16Array(neededCells);
+
     const visibleWps = Array.isArray(waypoints)
       ? waypoints.filter(wp => !wp?.dim || wp.dim === activeDim)
       : [];
-    this._drawTerrain(ctx, w, h, world, px, pz);
-    this._drawNorthBadge(ctx, w);
-    this._drawWaypoints(ctx, w, h, px, pz, yaw, visibleWps);
+    this._drawTerrain(ctx, w, h, world, centerX, centerZ, scanBlocks);
+    if (showLabels) this._drawChunkGridAndCompass(ctx, w, h, centerX, centerZ, scanBlocks);
+    else this._drawNorthBadge(ctx, w);
+    this._drawWaypoints(ctx, w, h, centerX, centerZ, yaw, visibleWps, scanBlocks, showLabels);
     if (overlayOpts) {
-      this._drawOverlayMarkers(ctx, w, h, px, pz, yaw, activeDim, overlayOpts);
+      this._drawOverlayMarkers(ctx, w, h, centerX, centerZ, yaw, activeDim, overlayOpts, scanBlocks, showLabels);
     }
-    this._drawPlayerArrow(ctx, w / 2, h / 2, yaw);
+    const scaleX = w / scanBlocks;
+    const scaleY = h / scanBlocks;
+    const pDrawX = Math.max(7, Math.min(w - 7, w / 2 + (px - centerX) * scaleX));
+    const pDrawY = Math.max(7, Math.min(h - 7, h / 2 + (pz - centerZ) * scaleY));
+    this._drawPlayerArrow(ctx, pDrawX, pDrawY, yaw);
     return true;
   }
 
-  _drawTerrain(ctx, w, h, world, px, pz) {
+  _drawTerrain(ctx, w, h, world, centerX, centerZ, scanBlocks = SCAN_BLOCKS) {
     const canImageData = typeof ctx.createImageData === 'function' && typeof ctx.putImageData === 'function';
     if (!canImageData) {
       if (typeof ctx.fillRect === 'function') {
@@ -154,21 +168,22 @@ export class Minimap {
       this._img = ctx.createImageData(w, h);
     }
     const data = this._img.data;
-    const baseX = Math.floor(px) - HALF_SCAN;
-    const baseZ = Math.floor(pz) - HALF_SCAN;
+    const halfScan = scanBlocks / 2;
+    const baseX = Math.floor(centerX - halfScan);
+    const baseZ = Math.floor(centerZ - halfScan);
     const chunkCache = new Map();
     const heights = this._heights;
-    const scaleX = w / SCAN_BLOCKS;
-    const scaleY = h / SCAN_BLOCKS;
+    const scaleX = w / scanBlocks;
+    const scaleY = h / scanBlocks;
 
     const startY = getDimension(world?.activeDim).minimapStartY ?? (HEIGHT - 1);
-    for (let gz = 0; gz < SCAN_BLOCKS; gz++) {
+    for (let gz = 0; gz < scanBlocks; gz++) {
       const wz = baseZ + gz;
       const py0 = Math.floor(gz * scaleY);
       const py1 = Math.floor((gz + 1) * scaleY);
-      for (let gx = 0; gx < SCAN_BLOCKS; gx++) {
+      for (let gx = 0; gx < scanBlocks; gx++) {
         const wx = baseX + gx;
-        const cellIdx = gz * SCAN_BLOCKS + gx;
+        const cellIdx = gz * scanBlocks + gx;
         const sample = sampleColumn(world, wx, wz, chunkCache, startY);
         let r, g, b;
         if (!sample) {
@@ -189,7 +204,7 @@ export class Minimap {
             let slope = 0;
             if (gx > 0 && gz > 0) {
               const nh = heights[cellIdx - 1];
-              const wh = heights[cellIdx - SCAN_BLOCKS];
+              const wh = heights[cellIdx - scanBlocks];
               if (nh >= 0 && wh >= 0) {
                 const diff = (sample.y - nh) + (sample.y - wh);
                 slope = Math.max(-0.14, Math.min(0.14, diff * 0.032));
@@ -220,6 +235,55 @@ export class Minimap {
     ctx.putImageData(this._img, 0, 0);
   }
 
+  _drawChunkGridAndCompass(ctx, w, h, centerX, centerZ, scanBlocks) {
+    const halfScan = scanBlocks / 2;
+    const minX = Math.floor(centerX - halfScan);
+    const maxX = minX + scanBlocks;
+    const minZ = Math.floor(centerZ - halfScan);
+    const maxZ = minZ + scanBlocks;
+    const scaleX = w / scanBlocks;
+    const scaleY = h / scanBlocks;
+
+    if (typeof ctx.stroke === 'function' && typeof ctx.beginPath === 'function') {
+      const step = scanBlocks >= 192 ? 32 : 16;
+      ctx.save?.();
+      ctx.strokeStyle = 'rgba(215, 232, 209, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath?.();
+      for (let gx = Math.ceil(minX / step) * step; gx <= maxX; gx += step) {
+        const sx = Math.round((gx - minX) * scaleX) + 0.5;
+        ctx.moveTo?.(sx, 0);
+        ctx.lineTo?.(sx, h);
+      }
+      for (let gz = Math.ceil(minZ / step) * step; gz <= maxZ; gz += step) {
+        const sy = Math.round((gz - minZ) * scaleY) + 0.5;
+        ctx.moveTo?.(0, sy);
+        ctx.lineTo?.(w, sy);
+      }
+      ctx.stroke?.();
+      ctx.restore?.();
+    }
+
+    if (typeof ctx.fillText !== 'function') return;
+    ctx.save?.();
+    ctx.font = '700 11px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const badges = [
+      ['N', w / 2, 11, '#e6bd80'],
+      ['S', w / 2, h - 11, '#c9dec4'],
+      ['W', 11, h / 2, '#c9dec4'],
+      ['E', w - 11, h / 2, '#c9dec4'],
+    ];
+    for (const [txt, bx, by, col] of badges) {
+      ctx.fillStyle = '#0d1a18cc';
+      ctx.fillText(txt, bx + 1, by + 1);
+      ctx.fillStyle = col;
+      ctx.fillText(txt, bx, by);
+    }
+    ctx.restore?.();
+  }
+
   _drawNorthBadge(ctx, w) {
     if (typeof ctx.fillText !== 'function') return;
     ctx.save?.();
@@ -233,17 +297,33 @@ export class Minimap {
     ctx.restore?.();
   }
 
-  _drawWaypoints(ctx, w, h, px, pz, yaw, waypoints) {
+  _drawLabel(ctx, text, x, y, w, h, color = '#f6f1de') {
+    if (!text || typeof ctx.fillText !== 'function') return;
+    const label = String(text).slice(0, 14);
+    const lx = Math.max(24, Math.min(w - 24, x));
+    const ly = y < 18 ? y + 12 : Math.max(12, y - 10);
+    ctx.save?.();
+    ctx.font = '600 10px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#091313d8';
+    ctx.fillText(label, lx + 1, ly + 1);
+    ctx.fillStyle = color;
+    ctx.fillText(label, lx, ly);
+    ctx.restore?.();
+  }
+
+  _drawWaypoints(ctx, w, h, centerX, centerZ, yaw, waypoints, scanBlocks = SCAN_BLOCKS, showLabels = false) {
     if (!Array.isArray(waypoints) || waypoints.length === 0) return;
     const halfX = w / 2;
     const halfY = h / 2;
-    const scale = Math.min(w, h) / SCAN_BLOCKS;
-    const rim = Math.min(halfX, halfY) - 7;
+    const scale = Math.min(w, h) / scanBlocks;
+    const rim = Math.min(halfX, halfY) - (showLabels ? 12 : 7);
 
     for (let i = 0; i < waypoints.length; i++) {
       const wp = waypoints[i];
       if (!wp || !Number.isFinite(wp.x) || !Number.isFinite(wp.z)) continue;
-      const { dist, relAngle } = waypointBearing(px, pz, yaw, wp);
+      const { dist, relAngle } = waypointBearing(centerX, centerZ, yaw, wp);
       const worldAngle = relAngle - yaw;
       const rawR = dist * scale;
       const clamped = rawR > rim;
@@ -265,7 +345,7 @@ export class Minimap {
         ctx.closePath?.();
       } else {
         ctx.beginPath?.();
-        ctx.arc?.(0, 0, 4, 0, Math.PI * 2);
+        ctx.arc?.(0, 0, showLabels ? 5 : 4, 0, Math.PI * 2);
       }
       ctx.fillStyle = color;
       ctx.strokeStyle = '#0e1d1b';
@@ -273,32 +353,48 @@ export class Minimap {
       ctx.fill?.();
       ctx.stroke?.();
       ctx.restore?.();
+      if (showLabels && wp.name) {
+        this._drawLabel(ctx, wp.name, x, y, w, h, color);
+      }
     }
   }
 
-  _drawOverlayMarkers(ctx, w, h, px, pz, yaw, activeDim, overlayOpts) {
+  _drawOverlayMarkers(ctx, w, h, centerX, centerZ, yaw, activeDim, overlayOpts, scanBlocks = SCAN_BLOCKS, showLabels = false) {
     const rawList = Array.isArray(overlayOpts)
       ? overlayOpts
       : (Array.isArray(overlayOpts?.markers) ? [...overlayOpts.markers] : []);
     if (!Array.isArray(overlayOpts) && overlayOpts?.companion?.recruited) {
       const comp = overlayOpts.companion;
       if (!rawList.some(m => m && m.kind === 'companion')) {
-        rawList.push({ kind: 'companion', x: comp.x, z: comp.z, dim: comp.dim || 'overworld', color: '#9cf6d8', symbol: '◆' });
+        rawList.push({ kind: 'companion', x: comp.x, z: comp.z, dim: comp.dim || 'overworld', color: '#9cf6d8', label: comp.name || '' });
+      }
+    }
+    if (!Array.isArray(overlayOpts) && overlayOpts?.boss && !overlayOpts.boss.dead) {
+      const boss = overlayOpts.boss;
+      if (!boss.dim || boss.dim === activeDim) {
+        rawList.push({
+          kind: 'boss',
+          x: boss.x,
+          z: boss.z,
+          dim: boss.dim || activeDim,
+          color: '#ff5252',
+          label: overlayOpts.bossLabel || boss.name || boss.id,
+        });
       }
     }
     if (rawList.length === 0) return;
 
     const halfX = w / 2;
     const halfY = h / 2;
-    const scale = Math.min(w, h) / SCAN_BLOCKS;
-    const rim = Math.min(halfX, halfY) - 7;
+    const scale = Math.min(w, h) / scanBlocks;
+    const rim = Math.min(halfX, halfY) - (showLabels ? 12 : 7);
 
     for (let i = 0; i < rawList.length; i++) {
       const m = rawList[i];
       if (!m || !Number.isFinite(m.x) || !Number.isFinite(m.z)) continue;
       if (m.dim && m.dim !== activeDim) continue;
 
-      const { dist, relAngle } = waypointBearing(px, pz, yaw, m);
+      const { dist, relAngle } = waypointBearing(centerX, centerZ, yaw, m);
       const worldAngle = relAngle - yaw;
       const r = Math.min(rim, dist * scale);
       const x = halfX + Math.sin(worldAngle) * r;
@@ -306,7 +402,20 @@ export class Minimap {
 
       ctx.save?.();
       ctx.translate?.(x, y);
-      if (m.kind === 'quest_target') {
+      if (m.kind === 'boss') {
+        const sr = showLabels ? 8 : 6.5;
+        ctx.beginPath?.();
+        ctx.moveTo?.(0, -sr);
+        ctx.lineTo?.(sr * 0.72, 0);
+        ctx.lineTo?.(0, sr);
+        ctx.lineTo?.(-sr * 0.72, 0);
+        ctx.closePath?.();
+        ctx.fillStyle = m.color || '#ff4d4d';
+        ctx.strokeStyle = '#ffd56b';
+        ctx.lineWidth = 1.8;
+        ctx.fill?.();
+        ctx.stroke?.();
+      } else if (m.kind === 'quest_target') {
         ctx.beginPath?.();
         ctx.arc?.(0, 0, 5.5, 0, Math.PI * 2);
         ctx.strokeStyle = m.color || '#48f8ff';
@@ -356,6 +465,9 @@ export class Minimap {
         ctx.stroke?.();
       }
       ctx.restore?.();
+      if (showLabels && (m.label || m.name) && (m.kind === 'player' || m.kind === 'boss' || m.kind === 'settlement' || m.kind === 'companion')) {
+        this._drawLabel(ctx, m.label || m.name, x, y, w, h, m.color || '#f6f1de');
+      }
     }
   }
 

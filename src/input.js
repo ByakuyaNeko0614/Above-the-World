@@ -62,10 +62,7 @@ export function createInput(canvas, state, settings, callbacks) {
     },
     map() {
       if (!state.playing) return;
-      const wrap = $('mapWrap');
-      wrap.hidden = !wrap.hidden;
-      if (!wrap.hidden) callbacks.resetMinimap();
-      callbacks.show(tr(wrap.hidden ? 'mapHidden' : 'mapShown'));
+      callbacks.openMapModal?.();
     },
     wp() {
       if (state.playing) callbacks.openWpDialog();
@@ -98,6 +95,7 @@ export function createInput(canvas, state, settings, callbacks) {
   function enterPlay(fallbackPause = false) {
     if (touch.enabled) {
       if ($('invDialog').open) $('invDialog').close();
+      if ($('mapDialog')?.open) $('mapDialog').close();
       if ($('wpDialog').open) $('wpDialog').close();
       if ($('questDialog')?.open) $('questDialog').close();
       if ($('npcDialog')?.open) $('npcDialog').close();
@@ -181,6 +179,25 @@ export function createInput(canvas, state, settings, callbacks) {
         if (e.code === 'KeyE' && !typing) {
           e.preventDefault();
           callbacks.closeInventory(true);
+        } else if (e.code === 'KeyQ' && !typing) {
+          e.preventDefault();
+          callbacks.dropCursorItem?.(e.ctrlKey || e.metaKey);
+        }
+        return;
+      }
+      if ($('mapDialog')?.open) {
+        if ((e.code === 'KeyM' || e.code === 'Escape') && !typing) {
+          e.preventDefault();
+          callbacks.closeMapModal?.(true);
+        } else if ((e.code === 'Equal' || e.code === 'NumpadAdd') && !typing) {
+          e.preventDefault();
+          callbacks.mapZoomIn?.();
+        } else if ((e.code === 'Minus' || e.code === 'NumpadSubtract') && !typing) {
+          e.preventDefault();
+          callbacks.mapZoomOut?.();
+        } else if ((e.code === 'KeyC' || e.code === 'Home') && !typing) {
+          e.preventDefault();
+          callbacks.mapRecenter?.();
         }
         return;
       }
@@ -280,12 +297,19 @@ export function createInput(canvas, state, settings, callbacks) {
         if (state.mode !== 'spectator') callbacks.openInventory();
         return;
       }
+      if (e.code === 'KeyQ' && !e.repeat && state.mode !== 'spectator') {
+        e.preventDefault();
+        callbacks.dropHeldItem?.(e.ctrlKey || e.metaKey);
+        return;
+      }
       if (e.code === 'KeyM') {
         e.preventDefault();
-        const wrap = $('mapWrap');
-        wrap.hidden = !wrap.hidden;
-        if (!wrap.hidden) callbacks.resetMinimap();
-        callbacks.show(tr(wrap.hidden ? 'mapHidden' : 'mapShown'));
+        callbacks.openMapModal?.();
+        return;
+      }
+      if (e.code === 'KeyZ') {
+        e.preventDefault();
+        callbacks.cycleCornerMap?.();
         return;
       }
       if (e.code === 'KeyB') {

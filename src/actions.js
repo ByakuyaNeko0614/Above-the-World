@@ -10,7 +10,7 @@ import { World } from './world.js';
 import { updateLightAround } from './lighting.js';
 import { Player, BODY, CROUCH_BODY, collides, overlaps, collectPlayerBoxes, ray } from './physics.js';
 import { GAME_MODES } from './state.js';
-import { itemOf, isBlockId, canHarvest, damageTool, computeArmorStats as getArmorStats } from './items.js';
+import { itemOf, isBlockId, canHarvest, damageTool, computeArmorStats as getArmorStats, entryMaxStack } from './items.js';
 import { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } from './combat.js';
 import { addItem, removeItem, consumeItems } from './inventory.js';
 import { unlockRecipesForItem } from './crafting.js';
@@ -51,6 +51,8 @@ export function createActions(state, settings, systems, callbacks) {
     cancelSleep();
     const cmdOv = $('cmdOverlay');
     if (cmdOv) cmdOv.hidden = true;
+    bossManager?.onPlayerDeath?.(state.world);
+    hud.updateBossBar?.(null);
     state.dead = true;
     state.modalMode = 'dead';
     state.playing = false;
@@ -534,7 +536,7 @@ export function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
-    bossManager?.clear?.();
+    bossManager?.onPlayerDeath?.(state.world);
     for (const c of state.world.chunks.values()) {
       mobSystem?.restoreForChunk?.(state.world, dest, c.cx, c.cz);
     }
@@ -1081,6 +1083,32 @@ export function createActions(state, settings, systems, callbacks) {
     callbacks.enterPlay?.(true);
   }
 
+  function dropHeldItem(dropAll = false) {
+    if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0) return false;
+    if (state.mode === 'survival') {
+      const slotIdx = state.selected - 1;
+      const slot = state.inventory[slotIdx];
+      if (!slot || !slot.id || slot.count <= 0) return false;
+      const qty = dropAll ? slot.count : 1;
+      const meta = {
+        ...slot,
+        ...(Array.isArray(slot.affixes) ? { affixes: [...slot.affixes] } : {}),
+      };
+      removeItem(state.inventory, slotIdx, qty);
+      entities.throwDrop(state.world, slot.id, qty, state.player.eye(), state.player.direction(), meta);
+      state.quests?.syncInventoryCounts?.(state.inventory);
+      hud.renderHotbar();
+    } else {
+      const heldId = state.hotbar[state.selected - 1];
+      if (!heldId) return false;
+      const qty = dropAll ? Math.min(64, entryMaxStack(heldId)) : 1;
+      entities.throwDrop(state.world, heldId, qty, state.player.eye(), state.player.direction(), null);
+    }
+    state.localSwingTimer = 0.18;
+    audio.playDrop?.();
+    return true;
+  }
+
   return {
     setGameMode,
     applyDamage,
@@ -1091,6 +1119,7 @@ export function createActions(state, settings, systems, callbacks) {
     applyRemoteBlockOp,
     breakBlock,
     placeBlock,
+    dropHeldItem,
     attackMelee,
     triggerMissSwing,
     interactNpcOrCompanion,

@@ -14,6 +14,7 @@ import { COMPANION_STANCES, TRADES_BY_ROLE, executeTrade, repairGear } from './n
 import { DIALOGUE_TREES, QUEST_DEFS, QUEST_MAP, QUEST_STATUS, MAX_ACTIVE_QUESTS } from './quests.js';
 import { t, COMPASS, localizedBlockName, localizedBiomeName } from './i18n.js';
 import { MAX_WAYPOINTS, WAYPOINT_COLORS, addWaypoint, removeWaypoint, waypointBearing } from './waypoints.js';
+import { MAP_ZOOM_SPANS, CORNER_MAP_MODES } from './minimap.js';
 
 const $ = (id) => document.getElementById(id);
 const RING_C = 87.96;
@@ -1469,6 +1470,17 @@ export function createHud(state, settings, callbacks) {
     state.modalMode = null;
     if ($('invDialog').open) $('invDialog').close();
     if (resume && state.started && !state.dead) callbacks.enterPlay(true);
+  }
+
+  function dropCursorItem(dropAll = false) {
+    if (state.modalMode !== 'inventory' || !state.heldCursor || state.heldCursor.count <= 0) return false;
+    const qty = dropAll ? state.heldCursor.count : 1;
+    callbacks.onOverflowDrop?.({ ...cloneSlotObj(state.heldCursor), count: qty });
+    state.heldCursor.count -= qty;
+    if (state.heldCursor.count <= 0) state.heldCursor = null;
+    renderCursorItem();
+    renderHotbar();
+    return true;
   }
 
   $('invClose').onclick = () => closeInventory(true);
@@ -2935,6 +2947,200 @@ export function createHud(state, settings, callbacks) {
     });
   }
 
+  let hoverMapCoords = null;
+  let bigMapDragging = false;
+  let bigMapDragStart = null;
+
+  function applyCornerMapMode() {
+    const wrap = $('mapWrap');
+    const c = $('minimap');
+    if (!wrap || !c) return;
+    const mode = CORNER_MAP_MODES.includes(state.mapCornerMode) ? state.mapCornerMode : 'normal';
+    state.mapCornerMode = mode;
+    wrap.hidden = mode === 'hidden';
+    const enlarged = mode === 'large' || mode === 'wide';
+    wrap.classList.toggle('map-large', enlarged);
+    const targetRes = enlarged ? 224 : 128;
+    if (c.width !== targetRes || c.height !== targetRes) {
+      c.width = targetRes;
+      c.height = targetRes;
+    }
+    callbacks.resetMinimap?.();
+  }
+
+  function cycleCornerMap() {
+    const curIdx = CORNER_MAP_MODES.indexOf(state.mapCornerMode || 'normal');
+    state.mapCornerMode = CORNER_MAP_MODES[(curIdx + 1) % CORNER_MAP_MODES.length];
+    applyCornerMapMode();
+    const msgKey = state.mapCornerMode === 'hidden'
+      ? 'mapHidden'
+      : state.mapCornerMode === 'large'
+        ? 'mapModeLarge'
+        : state.mapCornerMode === 'wide'
+          ? 'mapModeWide'
+          : 'mapModeNormal';
+    show(tr(msgKey));
+  }
+
+  function updateMapCoordsText() {
+    const info = $('mapCoordsInfo');
+    if (!info) return;
+    const px = Math.floor(state.player.pos.x);
+    const py = Math.floor(state.player.pos.y);
+    const pz = Math.floor(state.player.pos.z);
+    const dimLabel = tr(`dim_${state.world.activeDim || 'overworld'}`);
+    let text = `${dimLabel} · ${px}, ${py}, ${pz}`;
+    if (hoverMapCoords) {
+      text += `  (${tr('mapHoverCoords', { x: hoverMapCoords.x, z: hoverMapCoords.z })})`;
+    }
+    info.textContent = text;
+  }
+
+  function renderBigMap(force = false) {
+    const dlg = $('mapDialog');
+    if (!dlg?.open) return;
+    const zIdx = Math.max(0, Math.min(MAP_ZOOM_SPANS.length - 1, Number(state.bigMapZoomIdx) || 3));
+    state.bigMapZoomIdx = zIdx;
+    const span = MAP_ZOOM_SPANS[zIdx];
+    const lbl = $('mapZoomLabel');
+    if (lbl) lbl.textContent = `${span}m`;
+    callbacks.renderBigMapCanvas?.(span, state.bigMapPanX || 0, state.bigMapPanZ || 0, force);
+    updateMapCoordsText();
+  }
+
+  function mapZoomIn() {
+    state.bigMapZoomIdx = Math.max(0, (Number(state.bigMapZoomIdx) || 3) - 1);
+    renderBigMap(true);
+  }
+
+  function mapZoomOut() {
+    state.bigMapZoomIdx = Math.min(MAP_ZOOM_SPANS.length - 1, (Number(state.bigMapZoomIdx) || 3) + 1);
+    renderBigMap(true);
+  }
+
+  function mapRecenter() {
+    state.bigMapPanX = 0;
+    state.bigMapPanZ = 0;
+    renderBigMap(true);
+  }
+
+  function openMapModal() {
+    const dlg = $('mapDialog');
+    if (!dlg || !state.started || state.dead) return;
+    state.modalMode = 'map';
+    state.playing = false;
+    state.keys.clear();
+    state.mouseHeld = false;
+    resetMining();
+    state.bigMapPanX = 0;
+    state.bigMapPanZ = 0;
+    hoverMapCoords = null;
+    if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
+    callbacks.openDialog(dlg);
+    renderBigMap(true);
+  }
+
+  function closeMapModal(resume = true) {
+    const dlg = $('mapDialog');
+    state.modalMode = null;
+    bigMapDragging = false;
+    bigMapDragStart = null;
+    $('bigMapCanvas')?.classList?.remove('dragging');
+    if (dlg?.open) dlg.close();
+    if (resume && state.started && !state.dead) callbacks.enterPlay(true);
+  }
+
+  const mapWrapEl = $('mapWrap');
+  if (mapWrapEl) {
+    mapWrapEl.addEventListener('mousedown', e => e.stopPropagation());
+    mapWrapEl.addEventListener('click', () => {
+      if (state.playing && !state.dead) openMapModal();
+    });
+    mapWrapEl.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        if (state.playing && !state.dead) openMapModal();
+      }
+    });
+  }
+  if ($('mapClose')) $('mapClose').onclick = () => closeMapModal(true);
+  if ($('mapZoomIn')) $('mapZoomIn').onclick = () => mapZoomIn();
+  if ($('mapZoomOut')) $('mapZoomOut').onclick = () => mapZoomOut();
+  if ($('mapCenterBtn')) $('mapCenterBtn').onclick = () => mapRecenter();
+  if ($('mapToggleCornerBtn')) $('mapToggleCornerBtn').onclick = () => cycleCornerMap();
+  if ($('mapOpenWpBtn')) {
+    $('mapOpenWpBtn').onclick = () => {
+      closeMapModal(false);
+      openWpDialog();
+    };
+  }
+  const mapDlgEl = $('mapDialog');
+  if (mapDlgEl) {
+    mapDlgEl.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeMapModal(true);
+    });
+  }
+  const bigMapEl = $('bigMapCanvas');
+  if (bigMapEl) {
+    bigMapEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      bigMapDragging = true;
+      bigMapDragStart = { x: e.clientX, y: e.clientY, panX: state.bigMapPanX || 0, panZ: state.bigMapPanZ || 0 };
+      bigMapEl.classList.add('dragging');
+      bigMapEl.setPointerCapture?.(e.pointerId);
+    });
+    bigMapEl.addEventListener('pointermove', (e) => {
+      const rect = bigMapEl.getBoundingClientRect();
+      const span = MAP_ZOOM_SPANS[Math.max(0, Math.min(MAP_ZOOM_SPANS.length - 1, Number(state.bigMapZoomIdx) || 3))];
+      if (rect.width > 0 && rect.height > 0) {
+        const cx = state.player.pos.x + (state.bigMapPanX || 0);
+        const cz = state.player.pos.z + (state.bigMapPanZ || 0);
+        hoverMapCoords = {
+          x: Math.floor(cx + ((e.clientX - rect.left) / rect.width - 0.5) * span),
+          z: Math.floor(cz + ((e.clientY - rect.top) / rect.height - 0.5) * span),
+        };
+      }
+      if (bigMapDragging && bigMapDragStart && rect.width > 0) {
+        const dx = (e.clientX - bigMapDragStart.x) * (span / rect.width);
+        const dy = (e.clientY - bigMapDragStart.y) * (span / rect.height);
+        state.bigMapPanX = bigMapDragStart.panX - dx;
+        state.bigMapPanZ = bigMapDragStart.panZ - dy;
+        renderBigMap(true);
+      } else if ($('mapDialog')?.open) {
+        updateMapCoordsText();
+      }
+    });
+    const endDrag = () => {
+      bigMapDragging = false;
+      bigMapDragStart = null;
+      bigMapEl.classList.remove('dragging');
+    };
+    bigMapEl.addEventListener('pointerup', endDrag);
+    bigMapEl.addEventListener('pointercancel', endDrag);
+    bigMapEl.addEventListener('pointerleave', () => {
+      if (!bigMapDragging) {
+        hoverMapCoords = null;
+        if ($('mapDialog')?.open) updateMapCoordsText();
+      }
+    });
+    bigMapEl.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (e.deltaY < 0) mapZoomIn();
+      else mapZoomOut();
+    }, { passive: false });
+  }
+
+  const BOSS_BAR_GRADIENTS = Object.freeze({
+    sylvan_heartwarden: 'linear-gradient(90deg, #2d8a4e, #9de065)',
+    abyssal_leviathan: 'linear-gradient(90deg, #1b5d8a, #48f0f8)',
+    ignis_forge_lord: 'linear-gradient(90deg, #b82914, #ff9d2e)',
+    astral_weaver: 'linear-gradient(90deg, #5e35b1, #48f8ff)',
+    aether_archon: 'linear-gradient(90deg, #3b8ea5, #ffe27a)',
+    crystal_monarch: 'linear-gradient(90deg, #268c9a, #b8fffc)',
+    obsidian_colossus: 'linear-gradient(90deg, #3c1e4a, #e84b2c)',
+  });
+
   function updateBossBar(boss) {
     const bar = $('bossBar');
     if (!bar) return;
@@ -2944,9 +3150,13 @@ export function createHud(state, settings, callbacks) {
     }
     bar.hidden = false;
     $('bossName').textContent = tr(`boss_${boss.id}`);
+    const hpTxt = $('bossHpText');
+    if (hpTxt) hpTxt.textContent = `${Math.ceil(boss.hp)} / ${boss.maxHp}`;
     $('bossPhase').textContent = tr('bossPhase', { phase: boss.phase || 1, max: boss.maxPhases || 2 });
     const pct = Math.max(0, Math.min(100, (boss.hp / Math.max(1, boss.maxHp)) * 100));
-    $('bossHpFill').style.width = `${pct.toFixed(1)}%`;
+    const fill = $('bossHpFill');
+    fill.style.width = `${pct.toFixed(1)}%`;
+    fill.style.background = BOSS_BAR_GRADIENTS[boss.id] || 'linear-gradient(90deg,#c93b3b,#e88d4f)';
     const st = $('bossStatus');
     let cue = '';
     if (boss.overheated) cue = tr('bossOverheated');
@@ -2955,6 +3165,10 @@ export function createHud(state, settings, callbacks) {
       if (left > 0) cue = tr('bossShielded', { left });
     } else if (boss.stunTimer > 0) {
       cue = tr('bossStunned');
+    } else if ((boss.telegraphTimer || 0) > 0 && boss.telegraphKind) {
+      const atkKey = `bossAtk_${boss.telegraphKind}`;
+      const atkTxt = tr(atkKey);
+      if (atkTxt !== atkKey) cue = `⚠ ${atkTxt}`;
     }
     st.hidden = !cue;
     st.textContent = cue;
@@ -2972,9 +3186,18 @@ export function createHud(state, settings, callbacks) {
     refreshKilnUI,
     openInventory,
     closeInventory,
+    dropCursorItem,
     renderWpModal,
     openWpDialog,
     closeWpDialog,
+    openMapModal,
+    closeMapModal,
+    renderBigMap,
+    cycleCornerMap,
+    mapZoomIn,
+    mapZoomOut,
+    mapRecenter,
+    applyCornerMapMode,
     updateStats,
     updateCompassAndTarget,
     updateMineRing,

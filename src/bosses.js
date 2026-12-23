@@ -181,6 +181,35 @@ export const BOSS_DEFS = Object.freeze({
   }),
 });
 
+export const BOSS_ENGAGE_RADIUS = 28;
+
+export const BOSS_ATTACK_CATALOG = Object.freeze({
+  sylvan_heartwarden: Object.freeze(['vine_snare', 'earth_quake']),
+  abyssal_leviathan: Object.freeze(['hydro_beam', 'abyssal_vortex']),
+  ignis_forge_lord: Object.freeze(['magma_smash', 'lava_geyser']),
+  astral_weaver: Object.freeze(['star_lances', 'void_rift']),
+  aether_archon: Object.freeze(['gale_blades', 'sky_lightning']),
+  crystal_monarch: Object.freeze(['crystal_spikes', 'prism_nova']),
+  obsidian_colossus: Object.freeze(['obsidian_fissure', 'meteor_crush']),
+});
+
+const ATTACK_VFX_META = Object.freeze({
+  vine_snare: Object.freeze({ radius: 4.4, maxTele: 1.05, dur: 0.90, pStyle: 'upward', pCount: 18, pCols: [[0.22, 0.78, 0.34], [0.42, 0.30, 0.16], [0.58, 0.96, 0.44]] }),
+  earth_quake: Object.freeze({ radius: 5.4, maxTele: 1.15, dur: 0.95, pStyle: 'ring', pCount: 22, pCols: [[0.54, 0.42, 0.28], [0.34, 0.68, 0.30], [0.78, 0.72, 0.50]] }),
+  hydro_beam: Object.freeze({ radius: 3.4, maxTele: 1.10, dur: 0.85, pStyle: 'spiral', pCount: 20, pCols: [[0.22, 0.88, 1.0], [0.68, 0.98, 1.0], [0.14, 0.54, 0.86]] }),
+  abyssal_vortex: Object.freeze({ radius: 5.0, maxTele: 1.10, dur: 1.05, pStyle: 'spiral', pCount: 24, pCols: [[0.14, 0.46, 0.78], [0.36, 0.90, 0.98], [0.82, 0.98, 1.0]] }),
+  magma_smash: Object.freeze({ radius: 5.2, maxTele: 1.15, dur: 0.95, pStyle: 'radial', pCount: 24, pCols: [[1.0, 0.34, 0.08], [1.0, 0.72, 0.18], [0.32, 0.16, 0.12]] }),
+  lava_geyser: Object.freeze({ radius: 4.8, maxTele: 1.05, dur: 1.00, pStyle: 'upward', pCount: 22, pCols: [[1.0, 0.42, 0.08], [1.0, 0.84, 0.26], [0.85, 0.20, 0.08]] }),
+  star_lances: Object.freeze({ radius: 4.6, maxTele: 1.00, dur: 0.90, pStyle: 'radial', pCount: 22, pCols: [[0.62, 0.94, 1.0], [0.68, 0.40, 1.0], [1.0, 0.90, 0.48]] }),
+  void_rift: Object.freeze({ radius: 5.0, maxTele: 1.15, dur: 1.05, pStyle: 'spiral', pCount: 24, pCols: [[0.48, 0.22, 0.88], [0.22, 0.88, 1.0], [0.96, 0.76, 1.0]] }),
+  gale_blades: Object.freeze({ radius: 4.4, maxTele: 0.92, dur: 0.80, pStyle: 'ring', pCount: 18, pCols: [[0.76, 0.98, 1.0], [0.46, 0.88, 0.92], [1.0, 1.0, 1.0]] }),
+  sky_lightning: Object.freeze({ radius: 4.0, maxTele: 0.95, dur: 0.75, pStyle: 'radial', pCount: 22, pCols: [[0.82, 0.98, 1.0], [1.0, 0.94, 0.46], [0.44, 0.86, 1.0]] }),
+  crystal_spikes: Object.freeze({ radius: 4.6, maxTele: 1.00, dur: 0.95, pStyle: 'upward', pCount: 20, pCols: [[0.46, 0.98, 0.98], [0.86, 1.0, 1.0], [0.26, 0.68, 0.88]] }),
+  prism_nova: Object.freeze({ radius: 5.2, maxTele: 1.08, dur: 0.90, pStyle: 'ring', pCount: 24, pCols: [[0.48, 1.0, 0.94], [0.96, 0.62, 1.0], [1.0, 0.96, 0.68]] }),
+  obsidian_fissure: Object.freeze({ radius: 4.6, maxTele: 1.10, dur: 1.00, pStyle: 'upward', pCount: 22, pCols: [[0.22, 0.14, 0.30], [0.98, 0.34, 0.14], [0.76, 0.28, 0.88]] }),
+  meteor_crush: Object.freeze({ radius: 5.4, maxTele: 1.25, dur: 1.10, pStyle: 'radial', pCount: 26, pCols: [[1.0, 0.44, 0.12], [0.26, 0.16, 0.32], [1.0, 0.82, 0.30]] }),
+});
+
 function pushSolidBox(pos, col, cx, cy, cz, hx, hy, hz, rgb) {
   const shades = [0.85, 0.72, 1.0, 0.60, 0.90, 0.78];
   const faces = [
@@ -207,44 +236,379 @@ function pushSolidBox(pos, col, cx, cy, cz, hx, hy, hz, rgb) {
   }
 }
 
-function hasLineOfSightObstacle(world, a, b) {
-  if (!world) return false;
+function pushTiltedBox(pos, col, cx, cy, cz, hx, hy, hz, yaw, tiltX, rgb) {
+  const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+  const ct = Math.cos(tiltX), st = Math.sin(tiltX);
+  const shades = [0.86, 0.72, 1.0, 0.62, 0.90, 0.78];
+  const faces = [
+    [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],
+    [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
+    [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
+    [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
+    [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
+    [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
+  ];
+  const xform = (lx, ly, lz) => {
+    const ty = ly * ct - lz * st;
+    const tz = ly * st + lz * ct;
+    return [cx + lx * cyaw - tz * syaw, cy + ty, cz + lx * syaw + tz * cyaw];
+  };
+  for (let f = 0; f < 6; f++) {
+    const sh = shades[f];
+    const r = rgb[0] * sh, g = rgb[1] * sh, b = rgb[2] * sh;
+    const fc = faces[f];
+    const q = fc.map(c => xform(c[0] * hx, c[1] * hy, c[2] * hz));
+    pos.push(
+      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
+      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
+    );
+    for (let v = 0; v < 6; v++) col.push(r, g, b);
+  }
+}
+
+function pushOrientedBeam(pos, col, ax, ay, az, bx, by, bz, radius, rgb) {
+  const dx = bx - ax, dy = by - ay, dz = bz - az;
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 0.05) return;
+  const fx = dx / len, fy = dy / len, fz = dz / len;
+  let ux = 0, uy = 1, uz = 0;
+  if (Math.abs(fy) > 0.92) { ux = 1; uy = 0; uz = 0; }
+  let rx = fy * uz - fz * uy;
+  let ry = fz * ux - fx * uz;
+  let rz = fx * uy - fy * ux;
+  const rl = Math.hypot(rx, ry, rz) || 1;
+  rx = (rx / rl) * radius; ry = (ry / rl) * radius; rz = (rz / rl) * radius;
+  const tx = (ry * fz - rz * fy) / (radius || 1) * radius;
+  const ty = (rz * fx - rx * fz) / (radius || 1) * radius;
+  const tz = (rx * fy - ry * fx) / (radius || 1) * radius;
+  const a0 = [ax + rx + tx, ay + ry + ty, az + rz + tz];
+  const a1 = [ax - rx + tx, ay - ry + ty, az - rz + tz];
+  const a2 = [ax - rx - tx, ay - ry - ty, az - rz - tz];
+  const a3 = [ax + rx - tx, ay + ry - ty, az + rz - tz];
+  const b0 = [bx + rx + tx, by + ry + ty, bz + rz + tz];
+  const b1 = [bx - rx + tx, by - ry + ty, bz - rz + tz];
+  const b2 = [bx - rx - tx, by - ry - ty, bz - rz - tz];
+  const b3 = [bx + rx - tx, by + ry - ty, bz + rz - tz];
+  const quads = [
+    [a0, a1, b1, b0, 1.0],
+    [a1, a2, b2, b1, 0.80],
+    [a2, a3, b3, b2, 0.68],
+    [a3, a0, b0, b3, 0.88],
+  ];
+  for (const [q0, q1, q2, q3, sh] of quads) {
+    pos.push(
+      q0[0], q0[1], q0[2], q1[0], q1[1], q1[2], q2[0], q2[1], q2[2],
+      q0[0], q0[1], q0[2], q2[0], q2[1], q2[2], q3[0], q3[1], q3[2],
+    );
+    const r = rgb[0] * sh, g = rgb[1] * sh, b = rgb[2] * sh;
+    for (let v = 0; v < 6; v++) col.push(r, g, b);
+  }
+}
+
+function findFirstObstaclePoint(world, a, b) {
+  if (!world) return b;
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
   const dist = Math.hypot(dx, dy, dz);
   const steps = Math.max(2, Math.ceil(dist * 2));
   for (let i = 1; i < steps; i++) {
     const t = i / steps;
-    const bx = Math.floor(a.x + dx * t);
-    const by = Math.floor(a.y + dy * t);
-    const bz = Math.floor(a.z + dz * t);
-    const blk = world.get(bx, by, bz);
-    if (isSolid(blk) && blk !== B.Water && blk !== B.HotSpring) return true;
+    const px = a.x + dx * t, py = a.y + dy * t, pz = a.z + dz * t;
+    const blk = world.get(Math.floor(px), Math.floor(py), Math.floor(pz));
+    if (isSolid(blk) && blk !== B.Water && blk !== B.HotSpring) return { x: px, y: py, z: pz, blocked: true };
   }
-  return false;
+  return { x: b.x, y: b.y, z: b.z, blocked: false };
+}
+
+function hasLineOfSightObstacle(world, a, b) {
+  return Boolean(findFirstObstaclePoint(world, a, b).blocked);
+}
+
+function appendTelegraphVfx(pos, col, boss, clock) {
+  const rad = boss.telegraphRadius || 4.2;
+  const pulse = 0.72 + 0.28 * Math.sin(clock * 16);
+  const red = [0.98 * pulse, 0.14, 0.12];
+  const tx = boss.telegraphX, ty = boss.telegraphY, tz = boss.telegraphZ;
+  const ox = boss.telegraphOriginX ?? boss.x;
+  const oy = boss.telegraphOriginY ?? (boss.y + 1.8);
+  const oz = boss.telegraphOriginZ ?? boss.z;
+  const kind = boss.telegraphKind || 'slam';
+  const prog = 1 - Math.max(0, Math.min(1, boss.telegraphTimer / Math.max(0.05, boss.telegraphMax || 1)));
+
+  // 基礎鮮紅危險標記環（確保任何招式都具備清楚的閃避辨識度與紅色預警幾何）
+  pushSolidBox(pos, col, tx, ty + 0.10, tz, 0.52, 0.07, 0.52, red);
+  for (let k = 0; k < 6; k++) {
+    const ang = (k / 6) * Math.PI * 2 + clock * 1.4;
+    pushSolidBox(pos, col, tx + Math.cos(ang) * rad, ty + 0.10, tz + Math.sin(ang) * rad, 0.30, 0.08, 0.30, red);
+  }
+
+  // 各 Boss 專屬元素蓄力預警
+  if (kind === 'vine_snare' || kind === 'earth_quake') {
+    const gCol = kind === 'vine_snare' ? [0.24, 0.88, 0.38] : [0.76, 0.62, 0.34];
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      pushTiltedBox(pos, col, tx + Math.cos(a) * rad * (1 - prog * 0.3), ty + 0.25 + prog * 0.4, tz + Math.sin(a) * rad * (1 - prog * 0.3), 0.16, 0.35 + prog * 0.3, 0.16, a, 0.4, gCol);
+    }
+  } else if (kind === 'hydro_beam') {
+    pushOrientedBeam(pos, col, ox, oy, oz, tx, ty + 0.8, tz, 0.08 + prog * 0.08, [0.36, 0.94, 1.0]);
+    pushSolidBox(pos, col, ox, oy, oz, 0.32 + prog * 0.28, 0.32 + prog * 0.28, 0.32 + prog * 0.28, [0.46, 0.98, 1.0]);
+  } else if (kind === 'abyssal_vortex') {
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 - clock * 4.5;
+      const r = rad * (1.0 - (k % 2) * 0.22);
+      pushSolidBox(pos, col, tx + Math.cos(a) * r, ty + 0.35 + (k % 3) * 0.35, tz + Math.sin(a) * r, 0.20, 0.22, 0.20, [0.24, 0.82, 0.98]);
+    }
+  } else if (kind === 'magma_smash' || kind === 'lava_geyser') {
+    const fCol = [1.0, 0.56, 0.12];
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      pushSolidBox(pos, col, tx + Math.cos(a) * rad * 0.65, ty + 0.16, tz + Math.sin(a) * rad * 0.65, 0.24, 0.14 + prog * 0.55, 0.24, fCol);
+    }
+  } else if (kind === 'star_lances' || kind === 'void_rift') {
+    const sCol = kind === 'star_lances' ? [0.68, 0.92, 1.0] : [0.68, 0.36, 1.0];
+    const h = kind === 'star_lances' ? 9.0 : 2.6;
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + clock * 2.1;
+      pushSolidBox(pos, col, tx + Math.cos(a) * (rad * 0.72), ty + h, tz + Math.sin(a) * (rad * 0.72), 0.22, 0.22, 0.22, sCol);
+    }
+    if (kind === 'star_lances') {
+      pushOrientedBeam(pos, col, tx, ty + h, tz, tx, ty + 0.1, tz, 0.06 + prog * 0.06, [0.84, 0.92, 1.0]);
+    }
+  } else if (kind === 'gale_blades') {
+    const yaw = Math.atan2(tx - ox, tz - oz);
+    pushOrientedBeam(pos, col, ox, oy, oz, tx, ty + 0.9, tz, 0.07, [0.78, 0.98, 1.0]);
+    pushTiltedBox(pos, col, ox, oy, oz, 0.9 + prog * 0.6, 0.08, 0.22, yaw, 0, [0.56, 0.94, 0.98]);
+  } else if (kind === 'sky_lightning') {
+    const topY = ty + 14;
+    pushOrientedBeam(pos, col, tx, topY, tz, tx, ty + 0.1, tz, 0.06 + prog * 0.06, [0.92, 0.98, 1.0]);
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + clock * 3.8;
+      pushSolidBox(pos, col, tx + Math.cos(a) * 1.6, topY - 1.5, tz + Math.sin(a) * 1.6, 0.24, 0.24, 0.24, [1.0, 0.94, 0.48]);
+    }
+  } else if (kind === 'crystal_spikes' || kind === 'prism_nova') {
+    const cCol = [0.56, 1.0, 0.98];
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      pushOrientedBeam(pos, col, tx, ty + 0.4, tz, tx + Math.cos(a) * rad, ty + 0.4, tz + Math.sin(a) * rad, 0.06 + prog * 0.05, cCol);
+    }
+  } else if (kind === 'obsidian_fissure') {
+    pushOrientedBeam(pos, col, ox, boss.y + 0.15, oz, tx, ty + 0.15, tz, 0.16 + prog * 0.10, [0.84, 0.28, 0.96]);
+  } else if (kind === 'meteor_crush') {
+    const my = ty + 14 * (1 - prog * 0.85);
+    pushSolidBox(pos, col, tx, my, tz, 0.95, 0.95, 0.95, [0.24, 0.14, 0.28]);
+    pushSolidBox(pos, col, tx, my + 0.65, tz, 0.72, 0.45, 0.72, [1.0, 0.46, 0.12]);
+  }
+}
+
+function appendReleaseVfx(pos, col, e) {
+  const t = Math.max(0, Math.min(1, e.age / Math.max(0.05, e.duration)));
+  const fade = 1 - t;
+  const rad = e.radius || 4.4;
+  const x = e.x, y = e.y, z = e.z;
+  const ox = e.ox ?? x, oy = e.oy ?? (y + 1.8), oz = e.oz ?? z;
+
+  switch (e.kind) {
+    case 'vine_snare': {
+      const rise = Math.sin(t * Math.PI);
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        const r = rad * (0.45 + (k % 2) * 0.42);
+        const h = (1.35 + (k % 3) * 0.55) * rise;
+        pushTiltedBox(pos, col, x + Math.cos(a) * r, y + h, z + Math.sin(a) * r, 0.18, Math.max(0.08, h), 0.18, a, 0.36, k % 2 ? [0.22, 0.78, 0.34] : [0.40, 0.28, 0.15]);
+      }
+      break;
+    }
+    case 'earth_quake': {
+      const rr = rad * (0.2 + t * 1.15);
+      const lift = Math.max(0.08, (1 - t) * 1.45);
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        pushTiltedBox(pos, col, x + Math.cos(a) * rr, y + lift * 0.5, z + Math.sin(a) * rr, 0.45, lift * 0.65, 0.38, a, -0.32, k % 3 === 0 ? [0.32, 0.72, 0.30] : [0.50, 0.42, 0.30]);
+      }
+      break;
+    }
+    case 'hydro_beam': {
+      const ex = e.endX ?? x, ey = e.endY ?? (y + 0.9), ez = e.endZ ?? z;
+      const thick = (0.48 - t * 0.26);
+      pushOrientedBeam(pos, col, ox, oy, oz, ex, ey, ez, Math.max(0.10, thick), [0.24, 0.88, 1.0]);
+      pushOrientedBeam(pos, col, ox, oy, oz, ex, ey, ez, Math.max(0.06, thick * 0.52), [0.84, 1.0, 1.0]);
+      for (let k = 0; k < 6; k++) {
+        const f = (k + 0.5) / 6;
+        const px = ox + (ex - ox) * f, py = oy + (ey - oy) * f, pz = oz + (ez - oz) * f;
+        const a = t * 12 + k * 1.4;
+        pushSolidBox(pos, col, px + Math.cos(a) * 0.65, py + Math.sin(a) * 0.65, pz, 0.14, 0.14, 0.14, [0.52, 0.98, 1.0]);
+      }
+      break;
+    }
+    case 'abyssal_vortex': {
+      for (let k = 0; k < 16; k++) {
+        const frac = k / 16;
+        const a = frac * Math.PI * 6 + t * 11;
+        const r = rad * (0.28 + frac * 0.72) * (0.85 + fade * 0.25);
+        const py = y + frac * 5.2 * (0.5 + Math.sin(t * Math.PI) * 0.65);
+        pushSolidBox(pos, col, x + Math.cos(a) * r, py, z + Math.sin(a) * r, 0.24 * fade + 0.08, 0.28, 0.24 * fade + 0.08, k % 2 ? [0.18, 0.66, 0.92] : [0.58, 0.96, 1.0]);
+      }
+      break;
+    }
+    case 'magma_smash': {
+      const dr = 0.7 + t * rad * 0.95;
+      const dh = Math.max(0.1, (1 - t) * 2.2);
+      pushSolidBox(pos, col, x, y + dh * 0.5, z, dr * 0.65, dh * 0.5, dr * 0.65, [1.0, 0.42 + fade * 0.35, 0.10]);
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        pushOrientedBeam(pos, col, x, y + 0.4, z, x + Math.cos(a) * dr * 1.15, y + 0.2 + Math.sin(t * Math.PI) * 2.8, z + Math.sin(a) * dr * 1.15, 0.18 * fade + 0.05, [1.0, 0.68, 0.16]);
+      }
+      break;
+    }
+    case 'lava_geyser': {
+      const h = 6.2 * Math.sin(Math.min(1, t * 1.1) * Math.PI);
+      const offsets = [[0, 0], [2.1, 0], [-2.0, 1.3], [-1.5, -1.9], [1.6, -1.8]];
+      for (let i = 0; i < offsets.length; i++) {
+        const gx = x + offsets[i][0], gz = z + offsets[i][1];
+        const gh = Math.max(0.15, h * (i === 0 ? 1.15 : 0.85));
+        pushSolidBox(pos, col, gx, y + gh * 0.5, gz, 0.42 * fade + 0.14, gh * 0.5, 0.42 * fade + 0.14, [1.0, 0.36 + (i % 2) * 0.32, 0.08]);
+      }
+      break;
+    }
+    case 'star_lances': {
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * Math.PI * 2;
+        const r = k === 0 ? 0 : rad * 0.72;
+        const lx = x + Math.cos(a) * r, lz = z + Math.sin(a) * r;
+        const dropTop = y + 11 * (1 - Math.min(1, t * 1.6)) + 1.5;
+        pushOrientedBeam(pos, col, lx, dropTop + 5.5, lz, lx, Math.max(y, dropTop - 4.0), lz, 0.18 * fade + 0.06, k % 2 ? [0.62, 0.96, 1.0] : [0.76, 0.42, 1.0]);
+        pushSolidBox(pos, col, lx, y + 0.25, lz, 0.42 * (0.4 + t), 0.18 * fade + 0.04, 0.42 * (0.4 + t), [1.0, 0.90, 0.50]);
+      }
+      break;
+    }
+    case 'void_rift': {
+      const rr = rad * (0.35 + t * 0.95);
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2 + t * 6;
+        pushSolidBox(pos, col, x + Math.cos(a) * rr, y + 1.6, z + Math.sin(a) * rr, 0.22, 0.22, 0.22, [0.58, 0.26, 1.0]);
+        pushSolidBox(pos, col, x + Math.cos(a) * rr * 0.75, y + 1.6 + Math.sin(a) * rr * 0.65, z, 0.18, 0.18, 0.18, [0.34, 0.94, 1.0]);
+      }
+      pushTiltedBox(pos, col, x, y + 1.6, z, 0.55 + t * 1.4, 0.55 + t * 1.4, 0.55 + t * 1.4, t * 4, t * 2.5, [0.92, 0.78, 1.0]);
+      break;
+    }
+    case 'gale_blades': {
+      const baseYaw = Math.atan2(x - ox, z - oz);
+      for (let b = -1; b <= 1; b++) {
+        const yaw = baseYaw + b * 0.34;
+        const dist = (Math.hypot(x - ox, z - oz) + 3.0) * t;
+        const bx = ox + Math.sin(yaw) * dist;
+        const bz = oz + Math.cos(yaw) * dist;
+        pushTiltedBox(pos, col, bx, oy - 0.3, bz, 1.8 * fade + 0.6, 0.10, 0.34, yaw, 0, b === 0 ? [0.92, 1.0, 1.0] : [0.46, 0.88, 0.94]);
+      }
+      break;
+    }
+    case 'sky_lightning': {
+      let lx = x, ly = y + 16, lz = z;
+      const segs = 7;
+      for (let s = 1; s <= segs; s++) {
+        const nx = s === segs ? x : x + Math.sin(s * 3.7 + e.seed) * 1.4;
+        const ny = y + 16 * (1 - s / segs);
+        const nz = s === segs ? z : z + Math.cos(s * 4.3 + e.seed) * 1.4;
+        pushOrientedBeam(pos, col, lx, ly, lz, nx, ny, nz, 0.24 * fade + 0.08, s % 2 ? [1.0, 0.98, 0.68] : [0.58, 0.96, 1.0]);
+        lx = nx; ly = ny; lz = nz;
+      }
+      const rr = rad * (0.25 + t * 1.0);
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        pushSolidBox(pos, col, x + Math.cos(a) * rr, y + 0.18, z + Math.sin(a) * rr, 0.32, 0.12 * fade + 0.04, 0.32, [0.74, 0.98, 1.0]);
+      }
+      break;
+    }
+    case 'crystal_spikes': {
+      const rise = Math.sin(Math.min(1, t * 1.15) * Math.PI);
+      for (let k = 0; k < 9; k++) {
+        const a = (k / 9) * Math.PI * 2;
+        const r = k === 0 ? 0.1 : rad * (0.45 + (k % 2) * 0.42);
+        const h = (k === 0 ? 2.8 : 1.7 + (k % 3) * 0.4) * rise;
+        pushTiltedBox(pos, col, x + Math.cos(a) * r, y + h * 0.6, z + Math.sin(a) * r, 0.28 * fade + 0.10, Math.max(0.1, h), 0.28 * fade + 0.10, a, 0.26, k % 2 ? [0.46, 0.98, 1.0] : [0.88, 1.0, 1.0]);
+      }
+      break;
+    }
+    case 'prism_nova': {
+      const rayLen = rad * (0.5 + t * 1.25);
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + t * 2.2;
+        const c = k % 3 === 0 ? [0.44, 1.0, 0.96] : k % 3 === 1 ? [0.96, 0.56, 1.0] : [1.0, 0.96, 0.58];
+        pushOrientedBeam(pos, col, x, y + 1.0, z, x + Math.cos(a) * rayLen, y + 1.0 + Math.sin(t * Math.PI) * 1.2, z + Math.sin(a) * rayLen, 0.22 * fade + 0.06, c);
+      }
+      break;
+    }
+    case 'obsidian_fissure': {
+      const dx = x - ox, dz = z - oz;
+      const yaw = Math.atan2(dx, dz);
+      const count = 8;
+      for (let k = 1; k <= count; k++) {
+        const frac = k / count;
+        if (frac > t * 1.5 + 0.15) continue;
+        const sx = ox + dx * frac, sz = oz + dz * frac;
+        const h = (1.1 + frac * 1.4) * fade;
+        pushTiltedBox(pos, col, sx, y + h * 0.55, sz, 0.34, Math.max(0.1, h), 0.28, yaw, -0.25, k % 2 ? [0.22, 0.14, 0.28] : [1.0, 0.38, 0.12]);
+      }
+      break;
+    }
+    case 'meteor_crush': {
+      const rBurst = rad * (0.35 + t * 1.1);
+      pushSolidBox(pos, col, x, y + 0.4 + fade * 1.4, z, 0.95 * fade + 0.15, 0.95 * fade + 0.15, 0.95 * fade + 0.15, [0.20, 0.14, 0.26]);
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        pushSolidBox(pos, col, x + Math.cos(a) * rBurst, y + Math.sin(t * Math.PI) * 2.2 + 0.2, z + Math.sin(a) * rBurst, 0.32 * fade + 0.08, 0.32 * fade + 0.08, 0.32 * fade + 0.08, k % 2 ? [1.0, 0.42, 0.12] : [0.96, 0.78, 0.22]);
+      }
+      break;
+    }
+    default:
+      pushSolidBox(pos, col, x, y + 0.5, z, rad * 0.5 * fade + 0.1, 0.4 * fade + 0.1, rad * 0.5 * fade + 0.1, [1.0, 0.35, 0.15]);
+  }
 }
 
 export class BossManager {
   activeBoss = null;
   floatingEvents = [];
+  vfx = [];
   defeatedSet = new Set();
   clock = 0;
 
   clear() {
     this.activeBoss = null;
     this.floatingEvents.length = 0;
+    this.vfx.length = 0;
+  }
+
+  onPlayerDeath(world = null) {
+    const boss = this.activeBoss;
+    if (boss?.altarKey && world?.blockEntities) {
+      const [dim, coords] = String(boss.altarKey).split(':');
+      const [ax, ay, az] = (coords || '').split(',').map(Number);
+      if (Number.isInteger(ax) && Number.isInteger(ay) && Number.isInteger(az)) {
+        const ent = world.blockEntities.get(dim || boss.dim || 'overworld', ax, ay, az);
+        if (ent && ent.type === 'boss_altar' && ent.awakened) {
+          ent.awakened = false;
+          world.blockEntities.set(dim || boss.dim || 'overworld', ax, ay, az, ent);
+        }
+      }
+    }
+    this.clear();
   }
 
   getActiveBoss() {
     return this.activeBoss;
   }
 
-  spawnBoss(bossId, pos = { x: 0, y: 70, z: 0 }, dim = 'overworld', altarKey = null) {
+  getHudBoss() {
+    return (this.activeBoss && !this.activeBoss.dead && this.activeBoss.engaged) ? this.activeBoss : null;
+  }
+
+  spawnBoss(bossId, pos = { x: 0, y: 70, z: 0 }, dim = 'overworld', altarKey = null, opts = null) {
     const def = BOSS_DEFS[bossId];
     if (!def) return null;
     const x = Number(pos.x) || 0;
     const y = Number(pos.y) || 70;
     const z = Number(pos.z) || 0;
     const aKey = altarKey || `${dim}:${Math.floor(x)},${Math.floor(y)},${Math.floor(z)}`;
+    const moves = BOSS_ATTACK_CATALOG[def.id] || ['slam'];
     const anchors = def.id === 'astral_weaver'
       ? [
           { idx: 0, x: x + 11, y: y + 6, z, alive: true, hp: 30 },
@@ -275,6 +639,7 @@ export class BossManager {
       height: 2.8 * (def.scale || 1.6),
       damage: def.damage || 6,
       speed: def.speed || 3.4,
+      engaged: opts?.engaged !== undefined ? Boolean(opts.engaged) : true,
       shellIntegrity: (def.id === 'sylvan_heartwarden' || def.id === 'crystal_monarch') ? 100 : 0,
       overheated: false,
       overheatAcc: 0,
@@ -282,12 +647,16 @@ export class BossManager {
       shielded: Boolean(anchors),
       anchors,
       gravityPulse: false,
+      attackIdx: -1,
       telegraphTimer: 0,
       telegraphMax: 1.0,
-      telegraphKind: 'slam',
+      telegraphKind: moves[0],
       telegraphX: x,
       telegraphY: y,
       telegraphZ: z,
+      telegraphOriginX: x,
+      telegraphOriginY: y + 1.8,
+      telegraphOriginZ: z,
       telegraphRadius: 4.5,
       attackCooldown: 1.6,
       hitFlash: 0,
@@ -334,6 +703,7 @@ export class BossManager {
   damageBoss(amount, weaponCtx = {}, attackerPos = null, opts = null) {
     const boss = this.activeBoss;
     if (!boss || boss.dead) return { damage: 0, killed: false, drops: [] };
+    boss.engaged = true;
 
     const raw = Math.max(1, Number(amount) || 1);
     const it = weaponCtx?.weaponId ? itemOf(weaponCtx.weaponId) : null;
@@ -461,12 +831,17 @@ export class BossManager {
       fe.y += fe.vy * safeDt;
       if (fe.age >= fe.maxLife) this.floatingEvents.splice(i, 1);
     }
+    for (let i = this.vfx.length - 1; i >= 0; i--) {
+      const e = this.vfx[i];
+      e.age += safeDt;
+      if (e.age >= e.duration) this.vfx.splice(i, 1);
+    }
 
     const boss = this.activeBoss;
     if (!boss || boss.dead) return null;
 
     if (playerCtx?.worldDifficulty === 'peaceful') {
-      this.activeBoss = null;
+      this.onPlayerDeath(world);
       return null;
     }
 
@@ -528,6 +903,12 @@ export class BossManager {
     if (boss.stunTimer > 0) return boss;
 
     const pPos = playerCtx?.pos;
+    if (pPos && (!boss.dim || !playerCtx?.dim || boss.dim === playerCtx.dim)) {
+      const dEngage = Math.hypot(pPos.x - boss.x, pPos.y - boss.y, pPos.z - boss.z);
+      if (!boss.engaged && dEngage <= BOSS_ENGAGE_RADIUS) {
+        boss.engaged = true;
+      }
+    }
     if (pPos && playerCtx?.mode !== 'spectator') {
       const dx = pPos.x - boss.x;
       const dz = pPos.z - boss.z;
@@ -548,26 +929,66 @@ export class BossManager {
         if (boss.telegraphTimer <= 0) {
           boss.telegraphTimer = 0;
           boss.attackCooldown = boss.phase >= 2 ? 1.9 : 2.6;
+          const kind = boss.telegraphKind || 'slam';
+          const meta = ATTACK_VFX_META[kind] || { dur: 0.85, pStyle: 'radial', pCount: 16, pCols: [[1, 0.4, 0.2]] };
+          const ox = boss.telegraphOriginX ?? boss.x;
+          const oy = boss.telegraphOriginY ?? (boss.y + boss.height * 0.55);
+          const oz = boss.telegraphOriginZ ?? boss.z;
+          const beamEnd = (kind === 'hydro_beam' || kind === 'beam')
+            ? findFirstObstaclePoint(world, { x: ox, y: oy, z: oz }, { x: boss.telegraphX, y: boss.telegraphY + 1.0, z: boss.telegraphZ })
+            : { x: boss.telegraphX, y: boss.telegraphY + 0.9, z: boss.telegraphZ, blocked: false };
+
+          const vfxEntry = {
+            bossId: boss.id,
+            kind,
+            dim: boss.dim || 'overworld',
+            x: boss.telegraphX,
+            y: boss.telegraphY,
+            z: boss.telegraphZ,
+            ox,
+            oy,
+            oz,
+            endX: beamEnd.x,
+            endY: beamEnd.y,
+            endZ: beamEnd.z,
+            radius: boss.telegraphRadius || 4.2,
+            age: 0,
+            duration: meta.dur,
+            phase: boss.phase,
+            seed: this.clock * 10,
+            particleColors: meta.pCols,
+            particleCount: meta.pCount,
+            particleStyle: meta.pStyle,
+          };
+          this.vfx.push(vfxEntry);
+          if (this.vfx.length > 12) this.vfx.shift();
+          options?.onBossVfx?.(boss, vfxEntry);
+
           const hitDist = Math.hypot(pPos.x - boss.telegraphX, pPos.z - boss.telegraphZ);
           const blockedByPillar = boss.id === 'abyssal_leviathan'
-            && boss.telegraphKind === 'beam'
-            && hasLineOfSightObstacle(world, { x: boss.x, y: boss.y + 1.4, z: boss.z }, { x: pPos.x, y: pPos.y + 1.0, z: pPos.z });
+            && (kind === 'hydro_beam' || kind === 'beam')
+            && Boolean(beamEnd.blocked);
           if (!blockedByPillar && hitDist <= boss.telegraphRadius && playerCtx?.mode === 'survival') {
-            options?.onBossAttack?.(boss, boss.telegraphKind, boss.damage + (boss.phase - 1) * 2, { x: boss.x, y: boss.y, z: boss.z });
+            options?.onBossAttack?.(boss, kind, boss.damage + (boss.phase - 1) * 2, { x: boss.x, y: boss.y, z: boss.z });
           }
         }
       } else {
         boss.attackCooldown -= safeDt;
-        if (boss.attackCooldown <= 0 && dist <= 18) {
-          boss.telegraphMax = boss.phase >= 2 ? 0.85 : 1.15;
+        if (boss.attackCooldown <= 0 && dist <= 22) {
+          const moves = BOSS_ATTACK_CATALOG[boss.id] || ['slam'];
+          boss.attackIdx = ((Number.isFinite(boss.attackIdx) ? boss.attackIdx : -1) + 1) % moves.length;
+          const nextKind = moves[boss.attackIdx];
+          const meta = ATTACK_VFX_META[nextKind] || { radius: 4.2, maxTele: 1.1 };
+          boss.telegraphMax = meta.maxTele * (boss.phase >= 2 ? 0.80 : 1.0);
           boss.telegraphTimer = boss.telegraphMax;
+          boss.telegraphKind = nextKind;
+          boss.telegraphOriginX = boss.x;
+          boss.telegraphOriginY = boss.y + boss.height * 0.55;
+          boss.telegraphOriginZ = boss.z;
           boss.telegraphX = pPos.x;
           boss.telegraphY = pPos.y;
           boss.telegraphZ = pPos.z;
-          boss.telegraphRadius = boss.id === 'ignis_forge_lord' ? 5.2 : 4.2;
-          boss.telegraphKind = boss.id === 'abyssal_leviathan' ? 'beam'
-            : boss.id === 'astral_weaver' ? 'star_barrage'
-              : 'slam';
+          boss.telegraphRadius = meta.radius;
           options?.onTelegraph?.(boss);
         }
       }
@@ -645,20 +1066,17 @@ export class BossManager {
           }
         }
 
-        // 紅色地面/區域攻擊預警幾何
+        // 紅色危險預警 + Boss 專屬元素蓄力特效
         if (boss.telegraphTimer > 0) {
-          const rad = boss.telegraphRadius || 4.0;
-          const pulse = 0.75 + 0.25 * Math.sin(this.clock * 16);
-          const red = [0.98 * pulse, 0.14, 0.12];
-          for (let k = 0; k < 8; k++) {
-            const ang = (k / 8) * Math.PI * 2;
-            const wx = boss.telegraphX + Math.cos(ang) * rad;
-            const wz = boss.telegraphZ + Math.sin(ang) * rad;
-            pushSolidBox(pos, col, wx, boss.telegraphY + 0.12, wz, 0.42, 0.12, 0.42, red);
-          }
-          pushSolidBox(pos, col, boss.telegraphX, boss.telegraphY + 0.10, boss.telegraphZ, 0.65, 0.08, 0.65, [0.96, 0.18, 0.16]);
+          appendTelegraphVfx(pos, col, boss, this.clock);
         }
       }
+    }
+
+    // 釋放後的專屬 3D 攻擊特效
+    for (const e of this.vfx) {
+      if (activeDim && e.dim && e.dim !== activeDim) continue;
+      appendReleaseVfx(pos, col, e);
     }
 
     for (const fe of this.floatingEvents) {

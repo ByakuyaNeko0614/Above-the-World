@@ -191,3 +191,16 @@ test('WildlifeManager：buildGeometry 合併野生動物與粒子並支援 reset
   assertValidGeometry(empty, false);
   assert.equal(empty.positions.length, 0);
 });
+
+test('v3.0.1 ParticleSystem.spawnBurst 支援 4 種爆發樣式與數量上限保護', () => {
+  const ps = new ParticleSystem(42);
+  for (const style of ['radial', 'upward', 'ring', 'spiral']) {
+    ps.clear();
+    ps.spawnBurst(4, 66, 4, [[0.2, 0.9, 1.0], [1.0, 0.4, 0.2]], 16, style);
+    assert.equal(ps.count, 16, `${style} 樣式應生成 16 顆粒子`);
+    ps.step(0.1);
+    assert.ok(ps.count > 0);
+  }
+  ps.spawnBurst(0, 66, 0, [[1, 1, 1]], 999, 'radial');
+  assert.ok(ps.count <= ps.maxParticles, 'spawnBurst 不得突破粒子上限');
+});

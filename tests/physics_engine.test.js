@@ -331,3 +331,28 @@ test('R1.2 多面貼圖 3D 掉落物、R3.5 水中游速與 R3.7 體溫夾限/�
   assert.equal(rOk.tempDmg, 0);
 });
 
+test('v3.0.1 EntitySystem.throwDrop：遠距拋擲、1.65s 拾取冷卻防秒吸回與防穿牆保護', () => {
+  const { w } = flatWorld();
+  const es = new EntitySystem();
+  const inv = createInventory();
+  const eye = { x: 4.5, y: 12.6, z: 4.5 };
+  const dir = { x: 1, y: 0, z: 0 };
+
+  assert.equal(es.throwDrop(w, B.Bricks, 2, eye, dir), true);
+  assert.equal(es.drops.length, 1);
+  assert.ok(es.drops[0].pickupDelay >= 1.5, `丟棄冷卻應 >= 1.5s，實際 ${es.drops[0].pickupDelay}`);
+
+  // 玩家站在拋出原地，前 1.4s 內即使靠近也不可吸回
+  const standPos = { x: 4.5, y: 11, z: 4.5 };
+  for (let i = 0; i < 35; i++) es.step(w, 0.04, standPos, inv);
+  assert.equal(es.drops.length, 1, '丟出後 1.4s 內不應被立即吸回');
+  const dist = Math.hypot(es.drops[0].x - eye.x, es.drops[0].z - eye.z);
+  assert.ok(dist >= 2.8, `拋擲落點應明顯拉開距離 (>=2.8 格)，實際 ${dist.toFixed(2)}`);
+
+  // 前方緊貼實心牆時應回退至眼部位置避免穿牆
+  w.set(5, 12, 4, B.Stone);
+  const esWall = new EntitySystem();
+  esWall.throwDrop(w, B.Sand, 1, eye, dir);
+  assert.ok(esWall.drops[0].x < 5.0, `前方有牆時不可直接生成在牆內，實際 x=${esWall.drops[0].x}`);
+});
+

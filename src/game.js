@@ -66,6 +66,7 @@ export function start(factory) {
   const audio = new AudioEngine(settings.volume);
   const music = new MusicEngine(audio, settings.musicEnabled);
   const minimap = new Minimap($('minimap'));
+  const bigMinimap = new Minimap($('bigMapCanvas'), 80);
   const particles = new ParticleSystem();
   const wildlife = new WildlifeManager();
   const weather = new WeatherSystem(state.world.seed, 0);
@@ -151,6 +152,24 @@ export function start(factory) {
     resetMinimap() {
       minimap.reset();
     },
+    renderBigMapCanvas(span, panX, panZ, force) {
+      const remoteNow = net.isOnline ? net.getRemotePlayers(Date.now()) : [];
+      const activeBossNow = bossManager.getActiveBoss();
+      const overlayMarkers = [
+        ...(state.quests?.getMinimapMarkers?.(cachedSettlements, npcSystem) || []),
+        ...getRemotePlayerMinimapMarkers(remoteNow, state.world.activeDim),
+      ];
+      bigMinimap.render(state.world, state.player, state.waypoints, force, {
+        scanBlocks: span,
+        centerX: state.player.pos.x + panX,
+        centerZ: state.player.pos.z + panZ,
+        showLabels: true,
+        markers: overlayMarkers,
+        companion: npcSystem.companion,
+        boss: activeBossNow && !activeBossNow.dead ? activeBossNow : null,
+        bossLabel: activeBossNow ? tr(`boss_${activeBossNow.id}`) : '',
+      });
+    },
     autosave(n) {
       return menu?.autosave(n) ?? false;
     },
@@ -166,7 +185,7 @@ export function start(factory) {
     },
     onOverflowDrop(slot) {
       if (state.mode === 'survival' && slot && slot.id && slot.count > 0) {
-        entities.spawnDrop(slot.id, slot.count, state.player.pos.x, state.player.pos.y + 0.6, state.player.pos.z, slot);
+        entities.throwDrop(state.world, slot.id, slot.count, state.player.eye(), state.player.direction(), slot);
       }
     },
     executeCommand(raw) {
@@ -196,7 +215,7 @@ export function start(factory) {
         syncModeUI: () => hud.syncModeUI(),
         onOverflowDrop(slot) {
           if (state.mode === 'survival' && slot && slot.id && slot.count > 0) {
-            entities.spawnDrop(slot.id, slot.count, state.player.pos.x, state.player.pos.y + 0.6, state.player.pos.z, slot);
+            entities.throwDrop(state.world, slot.id, slot.count, state.player.eye(), state.player.direction(), slot);
           }
         },
       });
@@ -412,6 +431,8 @@ export function start(factory) {
     unlockAudio() { audio.unlock(); },
     breakBlock: actions.breakBlock,
     placeBlock: actions.placeBlock,
+    dropHeldItem: actions.dropHeldItem,
+    dropCursorItem: hud.dropCursorItem,
     attackMelee: actions.attackMelee,
     triggerMissSwing: actions.triggerMissSwing,
     interactNpcOrCompanion: actions.interactNpcOrCompanion,
@@ -427,6 +448,12 @@ export function start(factory) {
     closeInventory: hud.closeInventory,
     openWpDialog: hud.openWpDialog,
     closeWpDialog: hud.closeWpDialog,
+    openMapModal: hud.openMapModal,
+    closeMapModal: hud.closeMapModal,
+    cycleCornerMap: hud.cycleCornerMap,
+    mapZoomIn: hud.mapZoomIn,
+    mapZoomOut: hud.mapZoomOut,
+    mapRecenter: hud.mapRecenter,
     openCommandPanel: hud.openCommandPanel,
     closeCommandPanel: hud.closeCommandPanel,
     pause: menu.pause,
@@ -909,14 +936,19 @@ export function start(factory) {
 
       bossManager.step(state.world, dt, {
         pos: state.player.pos,
+        dim: state.world.activeDim,
         mode: state.mode,
         worldDifficulty: state.worldDifficulty,
       }, {
         onBossAttack: (boss, kind, dmg, src) => {
-          if (kind === 'beam') audio.playBossBeam?.();
+          if (kind === 'hydro_beam' || kind === 'beam') audio.playBossBeam?.();
           actions.applyDamage(dmg, tr('mobDeath', { type: boss.id }), src, { combat: true });
         },
-        onTelegraph: () => audio.playBossTelegraph?.(),
+        onTelegraph: (boss) => audio.playBossTelegraph?.(boss.id, boss.telegraphKind),
+        onBossVfx: (boss, vfx) => {
+          audio.playBossAttack?.(boss.id, vfx.kind);
+          particles.spawnBurst?.(vfx.x, vfx.y + 0.5, vfx.z, vfx.particleColors, vfx.particleCount, vfx.particleStyle);
+        },
         onPhaseChange: () => audio.playBossRoar?.(),
       });
 
@@ -1070,7 +1102,8 @@ export function start(factory) {
     const underwater = !state.preview && state.player.submerged(state.world);
     const playerSkyLight = unpackSky(state.world.getLight(Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z)));
     const activeBoss = bossManager.getActiveBoss();
-    hud.updateBossBar(state.playing ? activeBoss : null);
+    const hudBoss = (state.started && !state.preview && !state.dead) ? bossManager.getHudBoss() : null;
+    hud.updateBossBar(hudBoss);
     music.step(dt, state.playing && !state.dead, {
       eyeY: eye.y,
       underwater,
@@ -1256,11 +1289,18 @@ export function start(factory) {
           ...(state.quests?.getMinimapMarkers?.(cachedSettlements, npcSystem) || []),
           ...getRemotePlayerMinimapMarkers(remotePlayers, state.world.activeDim),
         ];
+        const cornerSpan = state.mapCornerMode === 'wide' ? 192 : state.mapCornerMode === 'large' ? 128 : 64;
         minimap.render(state.world, state.player, state.waypoints, false, {
+          scanBlocks: cornerSpan,
           markers: overlayMarkers,
           companion: npcSystem.companion,
+          boss: activeBoss && !activeBoss.dead ? activeBoss : null,
+          bossLabel: activeBoss ? tr(`boss_${activeBoss.id}`) : '',
         });
       }
+    }
+    if ($('mapDialog')?.open) {
+      hud.renderBigMap(false);
     }
     if (state.noticeUntil && now > state.noticeUntil) {
       $('notice').classList.remove('on');

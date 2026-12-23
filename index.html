@@ -222,10 +222,29 @@ kbd{display:inline-block;min-width:78px;background:#0d211c;border:1px solid rgba
 .prompt-dialog h3{margin:0 0 8px;font-size:16px;color:#eef3e0}
 .prompt-dialog p{margin:0 0 12px;font-size:13px;color:#c9dec4}
 .prompt-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-#mapWrap{position:fixed;right:20px;top:74px;padding:7px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:2}
+#mapWrap{position:fixed;right:20px;top:74px;padding:7px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:auto;cursor:pointer;z-index:2;transition:transform .14s ease,border-color .14s ease}
+#mapWrap:hover{border-color:rgba(134,250,232,0.55)}
+#mapWrap.map-large #minimap{width:224px;height:224px}
 #minimap{display:block;width:128px;height:128px;border-radius:5px;border:1px solid rgba(215,232,209,0.24);background:#10211f}
 #mapHint{font:11px/1.2 ui-monospace,monospace;color:#c9dec4;letter-spacing:.4px}
-@media(max-width:530px){#mapWrap{right:12px;top:66px;padding:5px}#minimap{width:88px;height:88px}#mapHint{font-size:10px}}
+@media(max-width:530px){#mapWrap{right:12px;top:66px;padding:5px}#minimap{width:88px;height:88px}#mapWrap.map-large #minimap{width:152px;height:152px}#mapHint{font-size:10px}}
+.map-dialog{width:min(560px,calc(100% - 24px));max-height:92vh;overflow:auto}
+.map-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}
+.map-zoom-label{min-width:48px;text-align:center;font:700 12px/1 ui-monospace,monospace;color:#86fae8}
+.big-map-frame{display:flex;justify-content:center;padding:8px;border-radius:10px;background:rgba(10,20,22,0.72);border:1px solid rgba(215,232,209,0.18)}
+#bigMapCanvas{display:block;width:min(480px,calc(100vw - 68px),calc(100vh - 250px));height:min(480px,calc(100vw - 68px),calc(100vh - 250px));border-radius:6px;border:1px solid rgba(134,250,232,0.28);background:#10211f;cursor:grab;touch-action:none}
+#bigMapCanvas.dragging{cursor:grabbing}
+.map-meta-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;font-size:12px;color:#c9dec4}
+.map-coords{font-family:ui-monospace,monospace;color:#e6bd80}
+.map-legend{display:flex;flex-wrap:wrap;gap:9px;font-size:12px;color:#d7e8d1}
+.map-legend > span{display:inline-flex;align-items:center;gap:4px}
+.lg-dot{display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid #0e1d1b}
+.lg-you{background:#fffdf0}
+.lg-pin{background:#e6bd80}
+.lg-peer{background:#86fae8}
+.lg-town{background:#f2c879;border-radius:2px}
+.lg-boss{background:#ff4d4d;transform:rotate(45deg);border-radius:1px;border-color:#ffd56b}
+.map-drag-hint{margin-top:6px;font-size:12px;color:#9eb8a8;text-align:center}
 .wp-dialog{width:min(460px,calc(100% - 24px));max-height:85vh;overflow:auto}
 .wp-colors{display:flex;gap:8px;margin-bottom:4px}
 .wp-swatch{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,0.22);transition:transform .12s,border-color .12s}
@@ -265,10 +284,11 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important
 }
 .saddlebag-grid{display:grid;grid-template-columns:repeat(9,44px);gap:5px;margin-bottom:10px}
-.boss-bar{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(440px,calc(100vw - 32px));padding:8px 14px;z-index:25;pointer-events:none;border-radius:12px;border:1px solid rgba(230,189,128,.35)}
-.boss-head{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;color:#f6e7c8;margin-bottom:5px}
+.boss-bar{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(460px,calc(100vw - 32px));padding:9px 14px;z-index:40;pointer-events:none;border-radius:12px;border:1px solid rgba(230,189,128,.45);box-shadow:0 8px 24px rgba(0,0,0,0.45)}
+.boss-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;font-weight:700;color:#f6e7c8;margin-bottom:5px}
+.boss-hp-text{margin-left:auto;font:600 11px/1 ui-monospace,monospace;color:#f3e8d2;opacity:0.92}
 .boss-phase{font-size:11px;font-weight:600;color:#e6bd80}
-.boss-track{width:100%;height:8px;background:rgba(8,16,18,.72);border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.14)}
+.boss-track{width:100%;height:9px;background:rgba(8,16,18,.78);border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.18)}
 .boss-fill{height:100%;width:100%;background:linear-gradient(90deg,#c93b3b,#e88d4f);transition:width .14s ease-out}
 .boss-status{margin-top:4px;font-size:11px;color:#86fae8;text-align:center}
 #attackCharge{position:fixed;left:50%;top:calc(50% + 14px);width:32px;height:4px;transform:translateX(-50%);background:rgba(8,18,16,0.75);border:1px solid rgba(255,255,255,0.22);border-radius:3px;overflow:hidden;pointer-events:none}
@@ -353,7 +373,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </head>
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div><div id="portalFlash" hidden></div>
-<div id="hud" hidden><div id="nameplates" aria-hidden="true"></div><div class="top"><div class="brand"><svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke-opacity="0.45"/><path d="M4 20l6.5-9 3.5 5 3.5-7 6.5 11"/><path d="M14 2v4M2 14h3M23 14h3" stroke-opacity="0.7"/></svg><span>ABOVE THE WORLD<small id="hudMode">穹頂之上 · 自由創造</small></span><span id="mpHudBadge" class="tag mp-badge" hidden></span></div><button id="pause" class="glass icon-btn" aria-label="暫停遊戲"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span class="btn-label" data-i18n="pauseBtn">暫停</span></button></div><div id="bossBar" class="boss-bar glass" hidden><div class="boss-head"><span id="bossName"></span><span id="bossPhase" class="boss-phase"></span></div><div class="boss-track"><div id="bossHpFill" class="boss-fill"></div></div><div id="bossStatus" class="boss-status" hidden></div></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 隱藏 · B 地標</div></div><div id="chatFeed" class="chat-feed" aria-live="polite"></div><aside id="questTracker" class="glass quest-tracker" hidden><div class="qt-head"><span data-i18n="questTrackerTitle">委託追蹤 (J)</span><button type="button" id="qtToggle" class="mini qt-toggle" aria-label="折疊任務追蹤">▾</button></div><div id="qtBody" class="qt-body"></div></aside><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="attackCharge" hidden><div id="attackChargeFill"></div></div><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 C 蹲伏　 R 閃避　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 B 地標　 左鍵攻擊/挖掘 · 右鍵互動/格擋</div></div></div>
+<div id="hud" hidden><div id="nameplates" aria-hidden="true"></div><div class="top"><div class="brand"><svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke-opacity="0.45"/><path d="M4 20l6.5-9 3.5 5 3.5-7 6.5 11"/><path d="M14 2v4M2 14h3M23 14h3" stroke-opacity="0.7"/></svg><span>ABOVE THE WORLD<small id="hudMode">穹頂之上 · 自由創造</small></span><span id="mpHudBadge" class="tag mp-badge" hidden></span></div><button id="pause" class="glass icon-btn" aria-label="暫停遊戲"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span class="btn-label" data-i18n="pauseBtn">暫停</span></button></div><div id="bossBar" class="boss-bar glass" hidden><div class="boss-head"><span id="bossName"></span><span id="bossHpText" class="boss-hp-text"></span><span id="bossPhase" class="boss-phase"></span></div><div class="boss-track"><div id="bossHpFill" class="boss-fill"></div></div><div id="bossStatus" class="boss-status" hidden></div></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass" role="button" tabindex="0" aria-label="放大地圖"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 放大 · Z 切換 · B 地標</div></div><div id="chatFeed" class="chat-feed" aria-live="polite"></div><aside id="questTracker" class="glass quest-tracker" hidden><div class="qt-head"><span data-i18n="questTrackerTitle">委託追蹤 (J)</span><button type="button" id="qtToggle" class="mini qt-toggle" aria-label="折疊任務追蹤">▾</button></div><div id="qtBody" class="qt-body"></div></aside><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="attackCharge" hidden><div id="attackChargeFill"></div></div><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 C 蹲伏　 R 閃避　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 B 地標　 左鍵攻擊/挖掘 · 右鍵互動/格擋</div></div></div>
 <main id="menu" class="overlay">
   <div class="menu-shell">
     <div class="menu-col-main">
@@ -414,7 +434,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         </div>
         <div id="error" role="alert"></div>
       </section>
-      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.0</span></footer>
+      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.0.1</span></footer>
     </div>
     <section id="worldsWrap" class="panel worlds-panel">
       <div class="panel-title">
@@ -443,7 +463,8 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     <span><kbd>左鍵</kbd> <span data-i18n="helpCtrlBreak">破壞方塊 / 攻擊</span></span>
     <span><kbd>右鍵 / 中鍵</kbd> <span data-i18n="helpCtrlPlace">放置方塊 / 互動</span></span>
     <span><kbd>1 – 9</kbd> <span data-i18n="helpCtrlSlot">切換快捷欄</span></span>
-    <span><kbd>M / B</kbd> <span data-i18n="helpMapDesc">顯示或隱藏小地圖 / 地標管理</span></span>
+    <span><kbd>Q / Ctrl+Q</kbd> <span data-i18n="helpCtrlDrop">丟棄 1 個／整組手持物品</span></span>
+    <span><kbd>M / Z / B</kbd> <span data-i18n="helpMapDesc">放大地圖 / 切換小地圖大小 / 地標管理</span></span>
     <span><kbd>/ / T</kbd> <span data-i18n="helpCtrlCmd">開啟指令面板</span></span>
     <span><kbd>F1 / F2 / F3</kbd> <span data-i18n="helpCtrlFn">隱藏 / 截圖 / 效能</span></span>
     <span><kbd>ESC</kbd> <span data-i18n="helpCtrlEsc">暫停 / 解鎖游標</span></span>
@@ -462,6 +483,31 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </dialog>
 <dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><button id="invClose" class="mini" data-i18n="invClose">完成 (E)</button></div><div id="invBody"></div><div id="cursorItem" class="cursor-item" hidden></div></dialog>
 <dialog id="wpDialog" class="wp-dialog"><div class="inv-head"><h2 data-i18n="wpTitle">地標管理</h2><button id="wpClose" class="mini" data-i18n="wpCloseBtn">完成 (B)</button></div><label for="wpName" data-i18n="wpNameLabel">地標名稱</label><input id="wpName" class="field" maxlength="40" placeholder="例如：海岸基地（留空自動命名）" autocomplete="off"><label data-i18n="wpColorLabel">標記顏色</label><div id="wpColors" class="wp-colors" role="radiogroup"></div><button id="wpAdd" class="primary"><span data-i18n="wpAddBtn">新增目前位置標記</span><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button><p class="wp-hint" data-i18n="wpHint">地標會顯示於右上角小地圖（超出範圍以邊緣箭頭指示方向）；自由創造模式可點擊傳送。</p><div id="wpList" class="wp-list"></div></dialog>
+<dialog id="mapDialog" class="map-dialog">
+  <div class="inv-head"><h2 data-i18n="mapTitle">世界地圖檢視</h2><button type="button" id="mapClose" class="mini" data-i18n="mapCloseBtn">完成 (M)</button></div>
+  <div class="map-toolbar">
+    <button type="button" id="mapZoomOut" class="mini" title="Zoom out" data-i18n="mapZoomOut">−</button>
+    <span id="mapZoomLabel" class="map-zoom-label">128m</span>
+    <button type="button" id="mapZoomIn" class="mini" title="Zoom in" data-i18n="mapZoomIn">＋</button>
+    <button type="button" id="mapCenterBtn" class="mini" data-i18n="mapCenter">置中</button>
+    <button type="button" id="mapToggleCornerBtn" class="mini" data-i18n="mapToggleCorner">切換右上角</button>
+    <button type="button" id="mapOpenWpBtn" class="mini" data-i18n="mapOpenPins">地標管理</button>
+  </div>
+  <div class="big-map-frame">
+    <canvas id="bigMapCanvas" width="384" height="384" aria-label="放大世界地圖"></canvas>
+  </div>
+  <div class="map-meta-row">
+    <span id="mapCoordsInfo" class="map-coords"></span>
+    <span class="map-legend">
+      <span><i class="lg-dot lg-you"></i><span data-i18n="mapLegendYou">你</span></span>
+      <span><i class="lg-dot lg-pin"></i><span data-i18n="mapLegendPin">地標</span></span>
+      <span><i class="lg-dot lg-peer"></i><span data-i18n="mapLegendPeer">隊友</span></span>
+      <span><i class="lg-dot lg-town"></i><span data-i18n="mapLegendTown">聚落</span></span>
+      <span><i class="lg-dot lg-boss"></i><span data-i18n="mapLegendBoss">首領</span></span>
+    </span>
+  </div>
+  <div class="map-drag-hint" data-i18n="mapDragHint">拖曳移動視野 · 滾輪縮放 · C 置中 · Z 切換角落小地圖尺寸</div>
+</dialog>
 <dialog id="questDialog" class="quest-dialog"><div class="inv-head"><h2 data-i18n="questLogTitle">聚落委託任務誌</h2><button id="questClose" class="mini" data-i18n="questCloseBtn">完成 (J)</button></div><div id="questBody"></div></dialog>
 <dialog id="npcDialog" class="npc-dialog"><div class="inv-head"><h2 id="npcTitle">NPC</h2><button id="npcClose" class="mini" data-i18n="npcCloseBtn">關閉 (Esc)</button></div><div id="npcBody"></div></dialog>
 <dialog id="companionDialog" class="companion-dialog"><div class="inv-head"><h2 data-i18n="companionTitle">冒險同伴面板</h2><button id="companionClose" class="mini" data-i18n="companionCloseBtn">關閉 (Esc)</button></div><div id="companionBody"></div></dialog>
@@ -561,7 +607,7 @@ function __atwShared() {
 const __s0 = (() => {
 
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-const VERSION = '3.0.0';
+const VERSION = '3.0.1';
 const SIZE = 16;
 const HEIGHT = 192;
 const SEA = 64;
@@ -10229,6 +10275,10 @@ function createGameState(settings, seedText = '', initialMode = 'creative') {
     keys: new Set(),
     waypoints: [],
     wpColor: WAYPOINT_COLORS[0],
+    mapCornerMode: 'normal',
+    bigMapZoomIdx: 3,
+    bigMapPanX: 0,
+    bigMapPanZ: 0,
     cmdHistory: [],
     stepDist: 0,
     wasInWater: false,
@@ -11065,11 +11115,13 @@ class EntitySystem {
     this.projectiles.length = 0;
   }
 
-  spawnDrop(id, count, x, y, z, meta = null) {
+  spawnDrop(id, count, x, y, z, meta = null, opts = null) {
     if (!id || count <= 0) return false;
     const lim = entryMaxStack(id);
-    if (lim > 1 && !meta?.affixes?.length && typeof meta?.dur !== 'number') {
+    const noMerge = Boolean(opts?.noImmediateMerge);
+    if (!noMerge && lim > 1 && !meta?.affixes?.length && typeof meta?.dur !== 'number') {
       for (const d of this.drops) {
+        if ((d.pickupDelay ?? 0.65) > 0.65) continue;
         if (d.id === id && d.count < lim && !d.meta && Math.hypot(d.x - x, d.y - y, d.z - z) <= 1.5) {
           const add = Math.min(count, lim - d.count);
           d.count += add;
@@ -11080,6 +11132,10 @@ class EntitySystem {
     }
     if (this.drops.length >= MAX_DROPS) this.drops.shift();
     const salt = this.drops.length * 1.37;
+    const vx = Number.isFinite(opts?.vx) ? opts.vx : Math.sin(x * 13.7 + y * 5.3 + salt) * 0.9;
+    const vy = Number.isFinite(opts?.vy) ? opts.vy : 2.8;
+    const vz = Number.isFinite(opts?.vz) ? opts.vz : Math.cos(z * 11.1 - y * 7.1 + salt) * 0.9;
+    const pickupDelay = Number.isFinite(opts?.pickupDelay) ? Math.max(0, opts.pickupDelay) : 0.65;
     this.drops.push({
       id,
       count,
@@ -11087,13 +11143,47 @@ class EntitySystem {
       x,
       y,
       z,
-      vx: Math.sin(x * 13.7 + y * 5.3 + salt) * 0.9,
-      vy: 2.8,
-      vz: Math.cos(z * 11.1 - y * 7.1 + salt) * 0.9,
+      vx,
+      vy,
+      vz,
       age: 0,
+      pickupDelay,
       bounced: false,
     });
     return true;
+  }
+
+  throwDrop(world, id, count, eyePos, dir, meta = null, opts = null) {
+    if (!id || count <= 0 || !eyePos) return false;
+    const rawDx = Number(dir?.x) || 0;
+    const rawDy = Number(dir?.y) || 0;
+    const rawDz = Number(dir?.z) || 0;
+    const len = Math.hypot(rawDx, rawDy, rawDz);
+    const dx = len > 1e-4 ? rawDx / len : 0;
+    const dy = len > 1e-4 ? rawDy / len : 0;
+    const dz = len > 1e-4 ? rawDz / len : -1;
+
+    let sx = eyePos.x + dx * 0.55;
+    let sy = eyePos.y - 0.18 + dy * 0.30;
+    let sz = eyePos.z + dz * 0.55;
+    if (world && typeof world.get === 'function' && isSolid(world.get(Math.floor(sx), Math.floor(sy), Math.floor(sz)))) {
+      sx = eyePos.x;
+      sy = eyePos.y - 0.22;
+      sz = eyePos.z;
+    }
+
+    const speed = Number.isFinite(opts?.speed) ? opts.speed : 5.6;
+    const vx = dx * speed;
+    const vz = dz * speed;
+    const vy = Math.max(1.5, dy * 5.0 + 2.0);
+    const pickupDelay = Number.isFinite(opts?.pickupDelay) ? Math.max(0, opts.pickupDelay) : 1.65;
+    return this.spawnDrop(id, count, sx, sy, sz, meta, {
+      vx,
+      vy,
+      vz,
+      pickupDelay,
+      noImmediateMerge: true,
+    });
   }
 
   spawnProjectile(kind, pos, dir, speed = 22) {
@@ -11161,7 +11251,8 @@ class EntitySystem {
         d.y = ny;
       }
 
-      if (playerPos && d.age > 0.65) {
+      const pickupDelay = Number.isFinite(d.pickupDelay) ? d.pickupDelay : 0.65;
+      if (playerPos && d.age > pickupDelay) {
         const px = playerPos.x, py = playerPos.y + 0.50, pz = playerPos.z;
         const horizDist = Math.hypot(px - d.x, pz - d.z);
         const vertDist = Math.abs((playerPos.y + 0.55) - d.y);
@@ -12239,6 +12330,35 @@ const BOSS_DEFS = Object.freeze({
   }),
 });
 
+const BOSS_ENGAGE_RADIUS = 28;
+
+const BOSS_ATTACK_CATALOG = Object.freeze({
+  sylvan_heartwarden: Object.freeze(['vine_snare', 'earth_quake']),
+  abyssal_leviathan: Object.freeze(['hydro_beam', 'abyssal_vortex']),
+  ignis_forge_lord: Object.freeze(['magma_smash', 'lava_geyser']),
+  astral_weaver: Object.freeze(['star_lances', 'void_rift']),
+  aether_archon: Object.freeze(['gale_blades', 'sky_lightning']),
+  crystal_monarch: Object.freeze(['crystal_spikes', 'prism_nova']),
+  obsidian_colossus: Object.freeze(['obsidian_fissure', 'meteor_crush']),
+});
+
+const ATTACK_VFX_META = Object.freeze({
+  vine_snare: Object.freeze({ radius: 4.4, maxTele: 1.05, dur: 0.90, pStyle: 'upward', pCount: 18, pCols: [[0.22, 0.78, 0.34], [0.42, 0.30, 0.16], [0.58, 0.96, 0.44]] }),
+  earth_quake: Object.freeze({ radius: 5.4, maxTele: 1.15, dur: 0.95, pStyle: 'ring', pCount: 22, pCols: [[0.54, 0.42, 0.28], [0.34, 0.68, 0.30], [0.78, 0.72, 0.50]] }),
+  hydro_beam: Object.freeze({ radius: 3.4, maxTele: 1.10, dur: 0.85, pStyle: 'spiral', pCount: 20, pCols: [[0.22, 0.88, 1.0], [0.68, 0.98, 1.0], [0.14, 0.54, 0.86]] }),
+  abyssal_vortex: Object.freeze({ radius: 5.0, maxTele: 1.10, dur: 1.05, pStyle: 'spiral', pCount: 24, pCols: [[0.14, 0.46, 0.78], [0.36, 0.90, 0.98], [0.82, 0.98, 1.0]] }),
+  magma_smash: Object.freeze({ radius: 5.2, maxTele: 1.15, dur: 0.95, pStyle: 'radial', pCount: 24, pCols: [[1.0, 0.34, 0.08], [1.0, 0.72, 0.18], [0.32, 0.16, 0.12]] }),
+  lava_geyser: Object.freeze({ radius: 4.8, maxTele: 1.05, dur: 1.00, pStyle: 'upward', pCount: 22, pCols: [[1.0, 0.42, 0.08], [1.0, 0.84, 0.26], [0.85, 0.20, 0.08]] }),
+  star_lances: Object.freeze({ radius: 4.6, maxTele: 1.00, dur: 0.90, pStyle: 'radial', pCount: 22, pCols: [[0.62, 0.94, 1.0], [0.68, 0.40, 1.0], [1.0, 0.90, 0.48]] }),
+  void_rift: Object.freeze({ radius: 5.0, maxTele: 1.15, dur: 1.05, pStyle: 'spiral', pCount: 24, pCols: [[0.48, 0.22, 0.88], [0.22, 0.88, 1.0], [0.96, 0.76, 1.0]] }),
+  gale_blades: Object.freeze({ radius: 4.4, maxTele: 0.92, dur: 0.80, pStyle: 'ring', pCount: 18, pCols: [[0.76, 0.98, 1.0], [0.46, 0.88, 0.92], [1.0, 1.0, 1.0]] }),
+  sky_lightning: Object.freeze({ radius: 4.0, maxTele: 0.95, dur: 0.75, pStyle: 'radial', pCount: 22, pCols: [[0.82, 0.98, 1.0], [1.0, 0.94, 0.46], [0.44, 0.86, 1.0]] }),
+  crystal_spikes: Object.freeze({ radius: 4.6, maxTele: 1.00, dur: 0.95, pStyle: 'upward', pCount: 20, pCols: [[0.46, 0.98, 0.98], [0.86, 1.0, 1.0], [0.26, 0.68, 0.88]] }),
+  prism_nova: Object.freeze({ radius: 5.2, maxTele: 1.08, dur: 0.90, pStyle: 'ring', pCount: 24, pCols: [[0.48, 1.0, 0.94], [0.96, 0.62, 1.0], [1.0, 0.96, 0.68]] }),
+  obsidian_fissure: Object.freeze({ radius: 4.6, maxTele: 1.10, dur: 1.00, pStyle: 'upward', pCount: 22, pCols: [[0.22, 0.14, 0.30], [0.98, 0.34, 0.14], [0.76, 0.28, 0.88]] }),
+  meteor_crush: Object.freeze({ radius: 5.4, maxTele: 1.25, dur: 1.10, pStyle: 'radial', pCount: 26, pCols: [[1.0, 0.44, 0.12], [0.26, 0.16, 0.32], [1.0, 0.82, 0.30]] }),
+});
+
 function pushSolidBox(pos, col, cx, cy, cz, hx, hy, hz, rgb) {
   const shades = [0.85, 0.72, 1.0, 0.60, 0.90, 0.78];
   const faces = [
@@ -12265,44 +12385,379 @@ function pushSolidBox(pos, col, cx, cy, cz, hx, hy, hz, rgb) {
   }
 }
 
-function hasLineOfSightObstacle(world, a, b) {
-  if (!world) return false;
+function pushTiltedBox(pos, col, cx, cy, cz, hx, hy, hz, yaw, tiltX, rgb) {
+  const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+  const ct = Math.cos(tiltX), st = Math.sin(tiltX);
+  const shades = [0.86, 0.72, 1.0, 0.62, 0.90, 0.78];
+  const faces = [
+    [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],
+    [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
+    [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
+    [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
+    [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
+    [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
+  ];
+  const xform = (lx, ly, lz) => {
+    const ty = ly * ct - lz * st;
+    const tz = ly * st + lz * ct;
+    return [cx + lx * cyaw - tz * syaw, cy + ty, cz + lx * syaw + tz * cyaw];
+  };
+  for (let f = 0; f < 6; f++) {
+    const sh = shades[f];
+    const r = rgb[0] * sh, g = rgb[1] * sh, b = rgb[2] * sh;
+    const fc = faces[f];
+    const q = fc.map(c => xform(c[0] * hx, c[1] * hy, c[2] * hz));
+    pos.push(
+      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
+      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
+    );
+    for (let v = 0; v < 6; v++) col.push(r, g, b);
+  }
+}
+
+function pushOrientedBeam(pos, col, ax, ay, az, bx, by, bz, radius, rgb) {
+  const dx = bx - ax, dy = by - ay, dz = bz - az;
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 0.05) return;
+  const fx = dx / len, fy = dy / len, fz = dz / len;
+  let ux = 0, uy = 1, uz = 0;
+  if (Math.abs(fy) > 0.92) { ux = 1; uy = 0; uz = 0; }
+  let rx = fy * uz - fz * uy;
+  let ry = fz * ux - fx * uz;
+  let rz = fx * uy - fy * ux;
+  const rl = Math.hypot(rx, ry, rz) || 1;
+  rx = (rx / rl) * radius; ry = (ry / rl) * radius; rz = (rz / rl) * radius;
+  const tx = (ry * fz - rz * fy) / (radius || 1) * radius;
+  const ty = (rz * fx - rx * fz) / (radius || 1) * radius;
+  const tz = (rx * fy - ry * fx) / (radius || 1) * radius;
+  const a0 = [ax + rx + tx, ay + ry + ty, az + rz + tz];
+  const a1 = [ax - rx + tx, ay - ry + ty, az - rz + tz];
+  const a2 = [ax - rx - tx, ay - ry - ty, az - rz - tz];
+  const a3 = [ax + rx - tx, ay + ry - ty, az + rz - tz];
+  const b0 = [bx + rx + tx, by + ry + ty, bz + rz + tz];
+  const b1 = [bx - rx + tx, by - ry + ty, bz - rz + tz];
+  const b2 = [bx - rx - tx, by - ry - ty, bz - rz - tz];
+  const b3 = [bx + rx - tx, by + ry - ty, bz + rz - tz];
+  const quads = [
+    [a0, a1, b1, b0, 1.0],
+    [a1, a2, b2, b1, 0.80],
+    [a2, a3, b3, b2, 0.68],
+    [a3, a0, b0, b3, 0.88],
+  ];
+  for (const [q0, q1, q2, q3, sh] of quads) {
+    pos.push(
+      q0[0], q0[1], q0[2], q1[0], q1[1], q1[2], q2[0], q2[1], q2[2],
+      q0[0], q0[1], q0[2], q2[0], q2[1], q2[2], q3[0], q3[1], q3[2],
+    );
+    const r = rgb[0] * sh, g = rgb[1] * sh, b = rgb[2] * sh;
+    for (let v = 0; v < 6; v++) col.push(r, g, b);
+  }
+}
+
+function findFirstObstaclePoint(world, a, b) {
+  if (!world) return b;
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
   const dist = Math.hypot(dx, dy, dz);
   const steps = Math.max(2, Math.ceil(dist * 2));
   for (let i = 1; i < steps; i++) {
     const t = i / steps;
-    const bx = Math.floor(a.x + dx * t);
-    const by = Math.floor(a.y + dy * t);
-    const bz = Math.floor(a.z + dz * t);
-    const blk = world.get(bx, by, bz);
-    if (isSolid(blk) && blk !== B.Water && blk !== B.HotSpring) return true;
+    const px = a.x + dx * t, py = a.y + dy * t, pz = a.z + dz * t;
+    const blk = world.get(Math.floor(px), Math.floor(py), Math.floor(pz));
+    if (isSolid(blk) && blk !== B.Water && blk !== B.HotSpring) return { x: px, y: py, z: pz, blocked: true };
   }
-  return false;
+  return { x: b.x, y: b.y, z: b.z, blocked: false };
+}
+
+function hasLineOfSightObstacle(world, a, b) {
+  return Boolean(findFirstObstaclePoint(world, a, b).blocked);
+}
+
+function appendTelegraphVfx(pos, col, boss, clock) {
+  const rad = boss.telegraphRadius || 4.2;
+  const pulse = 0.72 + 0.28 * Math.sin(clock * 16);
+  const red = [0.98 * pulse, 0.14, 0.12];
+  const tx = boss.telegraphX, ty = boss.telegraphY, tz = boss.telegraphZ;
+  const ox = boss.telegraphOriginX ?? boss.x;
+  const oy = boss.telegraphOriginY ?? (boss.y + 1.8);
+  const oz = boss.telegraphOriginZ ?? boss.z;
+  const kind = boss.telegraphKind || 'slam';
+  const prog = 1 - Math.max(0, Math.min(1, boss.telegraphTimer / Math.max(0.05, boss.telegraphMax || 1)));
+
+  // 基礎鮮紅危險標記環（確保任何招式都具備清楚的閃避辨識度與紅色預警幾何）
+  pushSolidBox(pos, col, tx, ty + 0.10, tz, 0.52, 0.07, 0.52, red);
+  for (let k = 0; k < 6; k++) {
+    const ang = (k / 6) * Math.PI * 2 + clock * 1.4;
+    pushSolidBox(pos, col, tx + Math.cos(ang) * rad, ty + 0.10, tz + Math.sin(ang) * rad, 0.30, 0.08, 0.30, red);
+  }
+
+  // 各 Boss 專屬元素蓄力預警
+  if (kind === 'vine_snare' || kind === 'earth_quake') {
+    const gCol = kind === 'vine_snare' ? [0.24, 0.88, 0.38] : [0.76, 0.62, 0.34];
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      pushTiltedBox(pos, col, tx + Math.cos(a) * rad * (1 - prog * 0.3), ty + 0.25 + prog * 0.4, tz + Math.sin(a) * rad * (1 - prog * 0.3), 0.16, 0.35 + prog * 0.3, 0.16, a, 0.4, gCol);
+    }
+  } else if (kind === 'hydro_beam') {
+    pushOrientedBeam(pos, col, ox, oy, oz, tx, ty + 0.8, tz, 0.08 + prog * 0.08, [0.36, 0.94, 1.0]);
+    pushSolidBox(pos, col, ox, oy, oz, 0.32 + prog * 0.28, 0.32 + prog * 0.28, 0.32 + prog * 0.28, [0.46, 0.98, 1.0]);
+  } else if (kind === 'abyssal_vortex') {
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 - clock * 4.5;
+      const r = rad * (1.0 - (k % 2) * 0.22);
+      pushSolidBox(pos, col, tx + Math.cos(a) * r, ty + 0.35 + (k % 3) * 0.35, tz + Math.sin(a) * r, 0.20, 0.22, 0.20, [0.24, 0.82, 0.98]);
+    }
+  } else if (kind === 'magma_smash' || kind === 'lava_geyser') {
+    const fCol = [1.0, 0.56, 0.12];
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      pushSolidBox(pos, col, tx + Math.cos(a) * rad * 0.65, ty + 0.16, tz + Math.sin(a) * rad * 0.65, 0.24, 0.14 + prog * 0.55, 0.24, fCol);
+    }
+  } else if (kind === 'star_lances' || kind === 'void_rift') {
+    const sCol = kind === 'star_lances' ? [0.68, 0.92, 1.0] : [0.68, 0.36, 1.0];
+    const h = kind === 'star_lances' ? 9.0 : 2.6;
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + clock * 2.1;
+      pushSolidBox(pos, col, tx + Math.cos(a) * (rad * 0.72), ty + h, tz + Math.sin(a) * (rad * 0.72), 0.22, 0.22, 0.22, sCol);
+    }
+    if (kind === 'star_lances') {
+      pushOrientedBeam(pos, col, tx, ty + h, tz, tx, ty + 0.1, tz, 0.06 + prog * 0.06, [0.84, 0.92, 1.0]);
+    }
+  } else if (kind === 'gale_blades') {
+    const yaw = Math.atan2(tx - ox, tz - oz);
+    pushOrientedBeam(pos, col, ox, oy, oz, tx, ty + 0.9, tz, 0.07, [0.78, 0.98, 1.0]);
+    pushTiltedBox(pos, col, ox, oy, oz, 0.9 + prog * 0.6, 0.08, 0.22, yaw, 0, [0.56, 0.94, 0.98]);
+  } else if (kind === 'sky_lightning') {
+    const topY = ty + 14;
+    pushOrientedBeam(pos, col, tx, topY, tz, tx, ty + 0.1, tz, 0.06 + prog * 0.06, [0.92, 0.98, 1.0]);
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + clock * 3.8;
+      pushSolidBox(pos, col, tx + Math.cos(a) * 1.6, topY - 1.5, tz + Math.sin(a) * 1.6, 0.24, 0.24, 0.24, [1.0, 0.94, 0.48]);
+    }
+  } else if (kind === 'crystal_spikes' || kind === 'prism_nova') {
+    const cCol = [0.56, 1.0, 0.98];
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      pushOrientedBeam(pos, col, tx, ty + 0.4, tz, tx + Math.cos(a) * rad, ty + 0.4, tz + Math.sin(a) * rad, 0.06 + prog * 0.05, cCol);
+    }
+  } else if (kind === 'obsidian_fissure') {
+    pushOrientedBeam(pos, col, ox, boss.y + 0.15, oz, tx, ty + 0.15, tz, 0.16 + prog * 0.10, [0.84, 0.28, 0.96]);
+  } else if (kind === 'meteor_crush') {
+    const my = ty + 14 * (1 - prog * 0.85);
+    pushSolidBox(pos, col, tx, my, tz, 0.95, 0.95, 0.95, [0.24, 0.14, 0.28]);
+    pushSolidBox(pos, col, tx, my + 0.65, tz, 0.72, 0.45, 0.72, [1.0, 0.46, 0.12]);
+  }
+}
+
+function appendReleaseVfx(pos, col, e) {
+  const t = Math.max(0, Math.min(1, e.age / Math.max(0.05, e.duration)));
+  const fade = 1 - t;
+  const rad = e.radius || 4.4;
+  const x = e.x, y = e.y, z = e.z;
+  const ox = e.ox ?? x, oy = e.oy ?? (y + 1.8), oz = e.oz ?? z;
+
+  switch (e.kind) {
+    case 'vine_snare': {
+      const rise = Math.sin(t * Math.PI);
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        const r = rad * (0.45 + (k % 2) * 0.42);
+        const h = (1.35 + (k % 3) * 0.55) * rise;
+        pushTiltedBox(pos, col, x + Math.cos(a) * r, y + h, z + Math.sin(a) * r, 0.18, Math.max(0.08, h), 0.18, a, 0.36, k % 2 ? [0.22, 0.78, 0.34] : [0.40, 0.28, 0.15]);
+      }
+      break;
+    }
+    case 'earth_quake': {
+      const rr = rad * (0.2 + t * 1.15);
+      const lift = Math.max(0.08, (1 - t) * 1.45);
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        pushTiltedBox(pos, col, x + Math.cos(a) * rr, y + lift * 0.5, z + Math.sin(a) * rr, 0.45, lift * 0.65, 0.38, a, -0.32, k % 3 === 0 ? [0.32, 0.72, 0.30] : [0.50, 0.42, 0.30]);
+      }
+      break;
+    }
+    case 'hydro_beam': {
+      const ex = e.endX ?? x, ey = e.endY ?? (y + 0.9), ez = e.endZ ?? z;
+      const thick = (0.48 - t * 0.26);
+      pushOrientedBeam(pos, col, ox, oy, oz, ex, ey, ez, Math.max(0.10, thick), [0.24, 0.88, 1.0]);
+      pushOrientedBeam(pos, col, ox, oy, oz, ex, ey, ez, Math.max(0.06, thick * 0.52), [0.84, 1.0, 1.0]);
+      for (let k = 0; k < 6; k++) {
+        const f = (k + 0.5) / 6;
+        const px = ox + (ex - ox) * f, py = oy + (ey - oy) * f, pz = oz + (ez - oz) * f;
+        const a = t * 12 + k * 1.4;
+        pushSolidBox(pos, col, px + Math.cos(a) * 0.65, py + Math.sin(a) * 0.65, pz, 0.14, 0.14, 0.14, [0.52, 0.98, 1.0]);
+      }
+      break;
+    }
+    case 'abyssal_vortex': {
+      for (let k = 0; k < 16; k++) {
+        const frac = k / 16;
+        const a = frac * Math.PI * 6 + t * 11;
+        const r = rad * (0.28 + frac * 0.72) * (0.85 + fade * 0.25);
+        const py = y + frac * 5.2 * (0.5 + Math.sin(t * Math.PI) * 0.65);
+        pushSolidBox(pos, col, x + Math.cos(a) * r, py, z + Math.sin(a) * r, 0.24 * fade + 0.08, 0.28, 0.24 * fade + 0.08, k % 2 ? [0.18, 0.66, 0.92] : [0.58, 0.96, 1.0]);
+      }
+      break;
+    }
+    case 'magma_smash': {
+      const dr = 0.7 + t * rad * 0.95;
+      const dh = Math.max(0.1, (1 - t) * 2.2);
+      pushSolidBox(pos, col, x, y + dh * 0.5, z, dr * 0.65, dh * 0.5, dr * 0.65, [1.0, 0.42 + fade * 0.35, 0.10]);
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        pushOrientedBeam(pos, col, x, y + 0.4, z, x + Math.cos(a) * dr * 1.15, y + 0.2 + Math.sin(t * Math.PI) * 2.8, z + Math.sin(a) * dr * 1.15, 0.18 * fade + 0.05, [1.0, 0.68, 0.16]);
+      }
+      break;
+    }
+    case 'lava_geyser': {
+      const h = 6.2 * Math.sin(Math.min(1, t * 1.1) * Math.PI);
+      const offsets = [[0, 0], [2.1, 0], [-2.0, 1.3], [-1.5, -1.9], [1.6, -1.8]];
+      for (let i = 0; i < offsets.length; i++) {
+        const gx = x + offsets[i][0], gz = z + offsets[i][1];
+        const gh = Math.max(0.15, h * (i === 0 ? 1.15 : 0.85));
+        pushSolidBox(pos, col, gx, y + gh * 0.5, gz, 0.42 * fade + 0.14, gh * 0.5, 0.42 * fade + 0.14, [1.0, 0.36 + (i % 2) * 0.32, 0.08]);
+      }
+      break;
+    }
+    case 'star_lances': {
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * Math.PI * 2;
+        const r = k === 0 ? 0 : rad * 0.72;
+        const lx = x + Math.cos(a) * r, lz = z + Math.sin(a) * r;
+        const dropTop = y + 11 * (1 - Math.min(1, t * 1.6)) + 1.5;
+        pushOrientedBeam(pos, col, lx, dropTop + 5.5, lz, lx, Math.max(y, dropTop - 4.0), lz, 0.18 * fade + 0.06, k % 2 ? [0.62, 0.96, 1.0] : [0.76, 0.42, 1.0]);
+        pushSolidBox(pos, col, lx, y + 0.25, lz, 0.42 * (0.4 + t), 0.18 * fade + 0.04, 0.42 * (0.4 + t), [1.0, 0.90, 0.50]);
+      }
+      break;
+    }
+    case 'void_rift': {
+      const rr = rad * (0.35 + t * 0.95);
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2 + t * 6;
+        pushSolidBox(pos, col, x + Math.cos(a) * rr, y + 1.6, z + Math.sin(a) * rr, 0.22, 0.22, 0.22, [0.58, 0.26, 1.0]);
+        pushSolidBox(pos, col, x + Math.cos(a) * rr * 0.75, y + 1.6 + Math.sin(a) * rr * 0.65, z, 0.18, 0.18, 0.18, [0.34, 0.94, 1.0]);
+      }
+      pushTiltedBox(pos, col, x, y + 1.6, z, 0.55 + t * 1.4, 0.55 + t * 1.4, 0.55 + t * 1.4, t * 4, t * 2.5, [0.92, 0.78, 1.0]);
+      break;
+    }
+    case 'gale_blades': {
+      const baseYaw = Math.atan2(x - ox, z - oz);
+      for (let b = -1; b <= 1; b++) {
+        const yaw = baseYaw + b * 0.34;
+        const dist = (Math.hypot(x - ox, z - oz) + 3.0) * t;
+        const bx = ox + Math.sin(yaw) * dist;
+        const bz = oz + Math.cos(yaw) * dist;
+        pushTiltedBox(pos, col, bx, oy - 0.3, bz, 1.8 * fade + 0.6, 0.10, 0.34, yaw, 0, b === 0 ? [0.92, 1.0, 1.0] : [0.46, 0.88, 0.94]);
+      }
+      break;
+    }
+    case 'sky_lightning': {
+      let lx = x, ly = y + 16, lz = z;
+      const segs = 7;
+      for (let s = 1; s <= segs; s++) {
+        const nx = s === segs ? x : x + Math.sin(s * 3.7 + e.seed) * 1.4;
+        const ny = y + 16 * (1 - s / segs);
+        const nz = s === segs ? z : z + Math.cos(s * 4.3 + e.seed) * 1.4;
+        pushOrientedBeam(pos, col, lx, ly, lz, nx, ny, nz, 0.24 * fade + 0.08, s % 2 ? [1.0, 0.98, 0.68] : [0.58, 0.96, 1.0]);
+        lx = nx; ly = ny; lz = nz;
+      }
+      const rr = rad * (0.25 + t * 1.0);
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        pushSolidBox(pos, col, x + Math.cos(a) * rr, y + 0.18, z + Math.sin(a) * rr, 0.32, 0.12 * fade + 0.04, 0.32, [0.74, 0.98, 1.0]);
+      }
+      break;
+    }
+    case 'crystal_spikes': {
+      const rise = Math.sin(Math.min(1, t * 1.15) * Math.PI);
+      for (let k = 0; k < 9; k++) {
+        const a = (k / 9) * Math.PI * 2;
+        const r = k === 0 ? 0.1 : rad * (0.45 + (k % 2) * 0.42);
+        const h = (k === 0 ? 2.8 : 1.7 + (k % 3) * 0.4) * rise;
+        pushTiltedBox(pos, col, x + Math.cos(a) * r, y + h * 0.6, z + Math.sin(a) * r, 0.28 * fade + 0.10, Math.max(0.1, h), 0.28 * fade + 0.10, a, 0.26, k % 2 ? [0.46, 0.98, 1.0] : [0.88, 1.0, 1.0]);
+      }
+      break;
+    }
+    case 'prism_nova': {
+      const rayLen = rad * (0.5 + t * 1.25);
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + t * 2.2;
+        const c = k % 3 === 0 ? [0.44, 1.0, 0.96] : k % 3 === 1 ? [0.96, 0.56, 1.0] : [1.0, 0.96, 0.58];
+        pushOrientedBeam(pos, col, x, y + 1.0, z, x + Math.cos(a) * rayLen, y + 1.0 + Math.sin(t * Math.PI) * 1.2, z + Math.sin(a) * rayLen, 0.22 * fade + 0.06, c);
+      }
+      break;
+    }
+    case 'obsidian_fissure': {
+      const dx = x - ox, dz = z - oz;
+      const yaw = Math.atan2(dx, dz);
+      const count = 8;
+      for (let k = 1; k <= count; k++) {
+        const frac = k / count;
+        if (frac > t * 1.5 + 0.15) continue;
+        const sx = ox + dx * frac, sz = oz + dz * frac;
+        const h = (1.1 + frac * 1.4) * fade;
+        pushTiltedBox(pos, col, sx, y + h * 0.55, sz, 0.34, Math.max(0.1, h), 0.28, yaw, -0.25, k % 2 ? [0.22, 0.14, 0.28] : [1.0, 0.38, 0.12]);
+      }
+      break;
+    }
+    case 'meteor_crush': {
+      const rBurst = rad * (0.35 + t * 1.1);
+      pushSolidBox(pos, col, x, y + 0.4 + fade * 1.4, z, 0.95 * fade + 0.15, 0.95 * fade + 0.15, 0.95 * fade + 0.15, [0.20, 0.14, 0.26]);
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        pushSolidBox(pos, col, x + Math.cos(a) * rBurst, y + Math.sin(t * Math.PI) * 2.2 + 0.2, z + Math.sin(a) * rBurst, 0.32 * fade + 0.08, 0.32 * fade + 0.08, 0.32 * fade + 0.08, k % 2 ? [1.0, 0.42, 0.12] : [0.96, 0.78, 0.22]);
+      }
+      break;
+    }
+    default:
+      pushSolidBox(pos, col, x, y + 0.5, z, rad * 0.5 * fade + 0.1, 0.4 * fade + 0.1, rad * 0.5 * fade + 0.1, [1.0, 0.35, 0.15]);
+  }
 }
 
 class BossManager {
   activeBoss = null;
   floatingEvents = [];
+  vfx = [];
   defeatedSet = new Set();
   clock = 0;
 
   clear() {
     this.activeBoss = null;
     this.floatingEvents.length = 0;
+    this.vfx.length = 0;
+  }
+
+  onPlayerDeath(world = null) {
+    const boss = this.activeBoss;
+    if (boss?.altarKey && world?.blockEntities) {
+      const [dim, coords] = String(boss.altarKey).split(':');
+      const [ax, ay, az] = (coords || '').split(',').map(Number);
+      if (Number.isInteger(ax) && Number.isInteger(ay) && Number.isInteger(az)) {
+        const ent = world.blockEntities.get(dim || boss.dim || 'overworld', ax, ay, az);
+        if (ent && ent.type === 'boss_altar' && ent.awakened) {
+          ent.awakened = false;
+          world.blockEntities.set(dim || boss.dim || 'overworld', ax, ay, az, ent);
+        }
+      }
+    }
+    this.clear();
   }
 
   getActiveBoss() {
     return this.activeBoss;
   }
 
-  spawnBoss(bossId, pos = { x: 0, y: 70, z: 0 }, dim = 'overworld', altarKey = null) {
+  getHudBoss() {
+    return (this.activeBoss && !this.activeBoss.dead && this.activeBoss.engaged) ? this.activeBoss : null;
+  }
+
+  spawnBoss(bossId, pos = { x: 0, y: 70, z: 0 }, dim = 'overworld', altarKey = null, opts = null) {
     const def = BOSS_DEFS[bossId];
     if (!def) return null;
     const x = Number(pos.x) || 0;
     const y = Number(pos.y) || 70;
     const z = Number(pos.z) || 0;
     const aKey = altarKey || `${dim}:${Math.floor(x)},${Math.floor(y)},${Math.floor(z)}`;
+    const moves = BOSS_ATTACK_CATALOG[def.id] || ['slam'];
     const anchors = def.id === 'astral_weaver'
       ? [
           { idx: 0, x: x + 11, y: y + 6, z, alive: true, hp: 30 },
@@ -12333,6 +12788,7 @@ class BossManager {
       height: 2.8 * (def.scale || 1.6),
       damage: def.damage || 6,
       speed: def.speed || 3.4,
+      engaged: opts?.engaged !== undefined ? Boolean(opts.engaged) : true,
       shellIntegrity: (def.id === 'sylvan_heartwarden' || def.id === 'crystal_monarch') ? 100 : 0,
       overheated: false,
       overheatAcc: 0,
@@ -12340,12 +12796,16 @@ class BossManager {
       shielded: Boolean(anchors),
       anchors,
       gravityPulse: false,
+      attackIdx: -1,
       telegraphTimer: 0,
       telegraphMax: 1.0,
-      telegraphKind: 'slam',
+      telegraphKind: moves[0],
       telegraphX: x,
       telegraphY: y,
       telegraphZ: z,
+      telegraphOriginX: x,
+      telegraphOriginY: y + 1.8,
+      telegraphOriginZ: z,
       telegraphRadius: 4.5,
       attackCooldown: 1.6,
       hitFlash: 0,
@@ -12392,6 +12852,7 @@ class BossManager {
   damageBoss(amount, weaponCtx = {}, attackerPos = null, opts = null) {
     const boss = this.activeBoss;
     if (!boss || boss.dead) return { damage: 0, killed: false, drops: [] };
+    boss.engaged = true;
 
     const raw = Math.max(1, Number(amount) || 1);
     const it = weaponCtx?.weaponId ? itemOf(weaponCtx.weaponId) : null;
@@ -12519,12 +12980,17 @@ class BossManager {
       fe.y += fe.vy * safeDt;
       if (fe.age >= fe.maxLife) this.floatingEvents.splice(i, 1);
     }
+    for (let i = this.vfx.length - 1; i >= 0; i--) {
+      const e = this.vfx[i];
+      e.age += safeDt;
+      if (e.age >= e.duration) this.vfx.splice(i, 1);
+    }
 
     const boss = this.activeBoss;
     if (!boss || boss.dead) return null;
 
     if (playerCtx?.worldDifficulty === 'peaceful') {
-      this.activeBoss = null;
+      this.onPlayerDeath(world);
       return null;
     }
 
@@ -12586,6 +13052,12 @@ class BossManager {
     if (boss.stunTimer > 0) return boss;
 
     const pPos = playerCtx?.pos;
+    if (pPos && (!boss.dim || !playerCtx?.dim || boss.dim === playerCtx.dim)) {
+      const dEngage = Math.hypot(pPos.x - boss.x, pPos.y - boss.y, pPos.z - boss.z);
+      if (!boss.engaged && dEngage <= BOSS_ENGAGE_RADIUS) {
+        boss.engaged = true;
+      }
+    }
     if (pPos && playerCtx?.mode !== 'spectator') {
       const dx = pPos.x - boss.x;
       const dz = pPos.z - boss.z;
@@ -12606,26 +13078,66 @@ class BossManager {
         if (boss.telegraphTimer <= 0) {
           boss.telegraphTimer = 0;
           boss.attackCooldown = boss.phase >= 2 ? 1.9 : 2.6;
+          const kind = boss.telegraphKind || 'slam';
+          const meta = ATTACK_VFX_META[kind] || { dur: 0.85, pStyle: 'radial', pCount: 16, pCols: [[1, 0.4, 0.2]] };
+          const ox = boss.telegraphOriginX ?? boss.x;
+          const oy = boss.telegraphOriginY ?? (boss.y + boss.height * 0.55);
+          const oz = boss.telegraphOriginZ ?? boss.z;
+          const beamEnd = (kind === 'hydro_beam' || kind === 'beam')
+            ? findFirstObstaclePoint(world, { x: ox, y: oy, z: oz }, { x: boss.telegraphX, y: boss.telegraphY + 1.0, z: boss.telegraphZ })
+            : { x: boss.telegraphX, y: boss.telegraphY + 0.9, z: boss.telegraphZ, blocked: false };
+
+          const vfxEntry = {
+            bossId: boss.id,
+            kind,
+            dim: boss.dim || 'overworld',
+            x: boss.telegraphX,
+            y: boss.telegraphY,
+            z: boss.telegraphZ,
+            ox,
+            oy,
+            oz,
+            endX: beamEnd.x,
+            endY: beamEnd.y,
+            endZ: beamEnd.z,
+            radius: boss.telegraphRadius || 4.2,
+            age: 0,
+            duration: meta.dur,
+            phase: boss.phase,
+            seed: this.clock * 10,
+            particleColors: meta.pCols,
+            particleCount: meta.pCount,
+            particleStyle: meta.pStyle,
+          };
+          this.vfx.push(vfxEntry);
+          if (this.vfx.length > 12) this.vfx.shift();
+          options?.onBossVfx?.(boss, vfxEntry);
+
           const hitDist = Math.hypot(pPos.x - boss.telegraphX, pPos.z - boss.telegraphZ);
           const blockedByPillar = boss.id === 'abyssal_leviathan'
-            && boss.telegraphKind === 'beam'
-            && hasLineOfSightObstacle(world, { x: boss.x, y: boss.y + 1.4, z: boss.z }, { x: pPos.x, y: pPos.y + 1.0, z: pPos.z });
+            && (kind === 'hydro_beam' || kind === 'beam')
+            && Boolean(beamEnd.blocked);
           if (!blockedByPillar && hitDist <= boss.telegraphRadius && playerCtx?.mode === 'survival') {
-            options?.onBossAttack?.(boss, boss.telegraphKind, boss.damage + (boss.phase - 1) * 2, { x: boss.x, y: boss.y, z: boss.z });
+            options?.onBossAttack?.(boss, kind, boss.damage + (boss.phase - 1) * 2, { x: boss.x, y: boss.y, z: boss.z });
           }
         }
       } else {
         boss.attackCooldown -= safeDt;
-        if (boss.attackCooldown <= 0 && dist <= 18) {
-          boss.telegraphMax = boss.phase >= 2 ? 0.85 : 1.15;
+        if (boss.attackCooldown <= 0 && dist <= 22) {
+          const moves = BOSS_ATTACK_CATALOG[boss.id] || ['slam'];
+          boss.attackIdx = ((Number.isFinite(boss.attackIdx) ? boss.attackIdx : -1) + 1) % moves.length;
+          const nextKind = moves[boss.attackIdx];
+          const meta = ATTACK_VFX_META[nextKind] || { radius: 4.2, maxTele: 1.1 };
+          boss.telegraphMax = meta.maxTele * (boss.phase >= 2 ? 0.80 : 1.0);
           boss.telegraphTimer = boss.telegraphMax;
+          boss.telegraphKind = nextKind;
+          boss.telegraphOriginX = boss.x;
+          boss.telegraphOriginY = boss.y + boss.height * 0.55;
+          boss.telegraphOriginZ = boss.z;
           boss.telegraphX = pPos.x;
           boss.telegraphY = pPos.y;
           boss.telegraphZ = pPos.z;
-          boss.telegraphRadius = boss.id === 'ignis_forge_lord' ? 5.2 : 4.2;
-          boss.telegraphKind = boss.id === 'abyssal_leviathan' ? 'beam'
-            : boss.id === 'astral_weaver' ? 'star_barrage'
-              : 'slam';
+          boss.telegraphRadius = meta.radius;
           options?.onTelegraph?.(boss);
         }
       }
@@ -12703,20 +13215,17 @@ class BossManager {
           }
         }
 
-        // 紅色地面/區域攻擊預警幾何
+        // 紅色危險預警 + Boss 專屬元素蓄力特效
         if (boss.telegraphTimer > 0) {
-          const rad = boss.telegraphRadius || 4.0;
-          const pulse = 0.75 + 0.25 * Math.sin(this.clock * 16);
-          const red = [0.98 * pulse, 0.14, 0.12];
-          for (let k = 0; k < 8; k++) {
-            const ang = (k / 8) * Math.PI * 2;
-            const wx = boss.telegraphX + Math.cos(ang) * rad;
-            const wz = boss.telegraphZ + Math.sin(ang) * rad;
-            pushSolidBox(pos, col, wx, boss.telegraphY + 0.12, wz, 0.42, 0.12, 0.42, red);
-          }
-          pushSolidBox(pos, col, boss.telegraphX, boss.telegraphY + 0.10, boss.telegraphZ, 0.65, 0.08, 0.65, [0.96, 0.18, 0.16]);
+          appendTelegraphVfx(pos, col, boss, this.clock);
         }
       }
+    }
+
+    // 釋放後的專屬 3D 攻擊特效
+    for (const e of this.vfx) {
+      if (activeDim && e.dim && e.dim !== activeDim) continue;
+      appendReleaseVfx(pos, col, e);
     }
 
     for (const fe of this.floatingEvents) {
@@ -12730,7 +13239,7 @@ class BossManager {
   }
 }
 
-return { BOSS_DEFS, BossManager };
+return { BOSS_DEFS, BOSS_ENGAGE_RADIUS, BOSS_ATTACK_CATALOG, BossManager };
 })();
 
 // ---- i18n.js ----
@@ -12966,7 +13475,7 @@ const STRINGS = Object.freeze({
     hudCreative: '穹頂之上 · 自由創造',
     hudSurvival: '穹頂之上 · 生存探索',
     hudSpectator: '穹頂之上 · 旁觀模式',
-    hudHints: 'WASD 移動　 C 蹲伏　 R 閃避　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 B 地標　 左鍵攻擊/挖掘 · 右鍵互動/格擋',
+    hudHints: 'WASD 移動　 Q 丟棄　 C 蹲伏　 R 閃避　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 Z 縮放小地圖　 B 地標　 左鍵攻擊/挖掘 · 右鍵互動/格擋',
     settingsTitle: '遊戲與畫質設定',
     settingsDesc: '為低階硬體提供輕量渲染。調整後即時生效並自動儲存。',
     radiusLabel: '區塊半徑',
@@ -13034,11 +13543,28 @@ const STRINGS = Object.freeze({
     doneBtn: '完成',
     helpTitle: '探索指南',
     helpDesc: '可選擇自由創造或生存探索模式；世界修改、地標、物品欄與玩家狀態會自動儲存於瀏覽器本機空間，也可匯出或匯入備份。最底層基岩不可破壞。M 切換小地圖、B 管理地標、F1 隱藏 HUD、F2 截圖、F3 切換效能面板。',
-    helpMapDesc: '顯示或隱藏小地圖 / 地標管理',
+    helpMapDesc: '放大世界地圖 / 切換小地圖尺寸 / 地標管理',
     mapAria: '小地圖',
-    mapHint: 'M 隱藏 · B 地標',
+    mapHint: 'M 放大 · Z 切換 · B 地標',
     mapShown: '已顯示小地圖',
     mapHidden: '已隱藏小地圖',
+    mapModeNormal: '小地圖：標準 (64m)',
+    mapModeLarge: '小地圖：放大 (128m)',
+    mapModeWide: '小地圖：廣域 (192m)',
+    mapTitle: '世界地圖檢視',
+    mapCloseBtn: '完成 (M)',
+    mapZoomOut: '−',
+    mapZoomIn: '＋',
+    mapCenter: '置中',
+    mapToggleCorner: '切換右上角',
+    mapOpenPins: '地標管理',
+    mapLegendYou: '你',
+    mapLegendPin: '地標',
+    mapLegendPeer: '隊友',
+    mapLegendTown: '聚落',
+    mapLegendBoss: '首領',
+    mapDragHint: '拖曳移動視野 · 滾輪縮放 · C 置中 · Z 切換角落小地圖尺寸',
+    mapHoverCoords: '游標 X:{x} Z:{z}',
     wpTitle: '地標管理',
     wpNameLabel: '地標名稱',
     wpNamePlaceholder: '例如：海岸基地（留空自動命名）',
@@ -13172,6 +13698,7 @@ const STRINGS = Object.freeze({
     helpCtrlBreak: '破壞方塊 / 攻擊',
     helpCtrlPlace: '放置方塊 / 互動',
     helpCtrlSlot: '切換快捷欄',
+    helpCtrlDrop: '丟棄 1 個／整組手持物品',
     helpCtrlFn: '隱藏 / 截圖 / 效能',
     helpCtrlEsc: '暫停 / 解鎖游標',
     helpCtrlCmd: '開啟指令面板',
@@ -13229,6 +13756,20 @@ const STRINGS = Object.freeze({
     bossAltarNeedEssence: '再次喚醒首領需要 1 枚「星辰精華」',
     bossAltarBusy: '目前已有首領正在交戰中',
     bossVictoryMonument: '星穹織界者已隕落——獲得「星界滑翔」與星界紀念碑！',
+    bossAtk_vine_snare: '棘藤纏繞',
+    bossAtk_earth_quake: '森巖震盪波',
+    bossAtk_hydro_beam: '深海高壓水光',
+    bossAtk_abyssal_vortex: '深淵漩渦水柱',
+    bossAtk_magma_smash: '熔岩重錘爆轟',
+    bossAtk_lava_geyser: '熾核噴泉柱',
+    bossAtk_star_lances: '星軌墜槍',
+    bossAtk_void_rift: '星淵裂隙',
+    bossAtk_gale_blades: '風暴新月刃',
+    bossAtk_sky_lightning: '天穹落雷',
+    bossAtk_crystal_spikes: '晶脈穿刺',
+    bossAtk_prism_nova: '稜鏡折射新星',
+    bossAtk_obsidian_fissure: '黑曜裂谷波',
+    bossAtk_meteor_crush: '灼星隕石墜擊',
     natureStaffCast: '森心自然法杖：恢復 +3 生命並發射翠綠晶彈',
     cancelBtn: '取消',
     confirmBtn: '確定',
@@ -13421,7 +13962,7 @@ const STRINGS = Object.freeze({
     hudCreative: 'ABOVE THE WORLD · Creative',
     hudSurvival: 'ABOVE THE WORLD · Survival',
     hudSpectator: 'ABOVE THE WORLD · Spectator',
-    hudHints: 'WASD Move   C Crouch   R Dodge   V Talk   J Quests   SPACE Jump   E Bag   M Map   B Pins   LMB Break · RMB Use',
+    hudHints: 'WASD Move   Q Drop   C Crouch   R Dodge   V Talk   J Quests   SPACE Jump   E Bag   M Map   Z Map Size   B Pins   LMB Break · RMB Use',
     settingsTitle: 'Game & Graphics Settings',
     settingsDesc: 'Lightweight rendering for low-end hardware. Changes apply and save automatically.',
     radiusLabel: 'Chunk Radius',
@@ -13489,11 +14030,28 @@ const STRINGS = Object.freeze({
     doneBtn: 'Done',
     helpTitle: 'Explorer Guide',
     helpDesc: 'Play in Creative or Survival mode. World edits, waypoints, inventory, and position auto-save locally and can be exported/imported. Bedrock is unbreakable. M toggles minimap, B opens waypoints, F1 hides HUD, F2 takes screenshot, F3 toggles stats.',
-    helpMapDesc: 'Toggle minimap / Manage waypoints',
+    helpMapDesc: 'Open large map / Cycle minimap size / Manage waypoints',
     mapAria: 'Minimap',
-    mapHint: 'M Hide · B Pins',
+    mapHint: 'M Expand · Z Size · B Pins',
     mapShown: 'Minimap shown',
     mapHidden: 'Minimap hidden',
+    mapModeNormal: 'Minimap: Standard (64m)',
+    mapModeLarge: 'Minimap: Large (128m)',
+    mapModeWide: 'Minimap: Wide (192m)',
+    mapTitle: 'World Map View',
+    mapCloseBtn: 'Done (M)',
+    mapZoomOut: '−',
+    mapZoomIn: '+',
+    mapCenter: 'Center',
+    mapToggleCorner: 'Corner Size',
+    mapOpenPins: 'Waypoints',
+    mapLegendYou: 'You',
+    mapLegendPin: 'Pins',
+    mapLegendPeer: 'Peers',
+    mapLegendTown: 'Towns',
+    mapLegendBoss: 'Boss',
+    mapDragHint: 'Drag to pan · Wheel to zoom · C to center · Z cycles corner minimap',
+    mapHoverCoords: 'Cursor X:{x} Z:{z}',
     wpTitle: 'Waypoints',
     wpNameLabel: 'Waypoint Name',
     wpNamePlaceholder: 'e.g. Coastal Base (auto if blank)',
@@ -13627,6 +14185,7 @@ const STRINGS = Object.freeze({
     helpCtrlBreak: 'Break / Attack',
     helpCtrlPlace: 'Place / Interact',
     helpCtrlSlot: 'Switch hotbar slot',
+    helpCtrlDrop: 'Drop 1 / full held stack',
     helpCtrlFn: 'HUD / Shot / Stats',
     helpCtrlEsc: 'Pause / Unlock cursor',
     helpCtrlCmd: 'Command panel',
@@ -13684,6 +14243,20 @@ const STRINGS = Object.freeze({
     bossAltarNeedEssence: 'Requires 1 Star Essence to re-summon in Survival',
     bossAltarBusy: 'A boss encounter is already active',
     bossVictoryMonument: 'Astral Weaver vanquished! Unlocked Astral Glide & Starlight Monument!',
+    bossAtk_vine_snare: 'Vine Snare',
+    bossAtk_earth_quake: 'Seismic Shockwave',
+    bossAtk_hydro_beam: 'Abyssal Hydro Beam',
+    bossAtk_abyssal_vortex: 'Abyssal Vortex',
+    bossAtk_magma_smash: 'Magma Forge Smash',
+    bossAtk_lava_geyser: 'Lava Geyser Pillars',
+    bossAtk_star_lances: 'Celestial Star Lances',
+    bossAtk_void_rift: 'Astral Void Rift',
+    bossAtk_gale_blades: 'Gale Crescent Blades',
+    bossAtk_sky_lightning: 'Sky Lightning Bolt',
+    bossAtk_crystal_spikes: 'Prismatic Crystal Spikes',
+    bossAtk_prism_nova: 'Prism Refraction Nova',
+    bossAtk_obsidian_fissure: 'Obsidian Fissure Wave',
+    bossAtk_meteor_crush: 'Molten Meteor Crush',
     natureStaffCast: 'Verdant Nature Staff: healed +3 HP and fired emerald bolt',
     cancelBtn: 'Cancel',
     confirmBtn: 'Confirm',
@@ -16823,6 +17396,11 @@ class AudioEngine {
     this.emitNoise(720, 0.8, 0.14, 0.24, 1280);
   }
 
+  playDrop() {
+    this.emitNoise(640, 1.2, 0.08, 0.18, 1080);
+    this.emitTone(320, 0.07, 0.12, 'sine', 480);
+  }
+
   playHurt() {
     this.emitTone(185, 0.14, 0.28, 'sawtooth', 92);
     this.emitNoise(540, 1.0, 0.10, 0.28, 260);
@@ -16837,13 +17415,95 @@ class AudioEngine {
     this.emitNoise(160, 0.6, 0.42, 0.36, 70);
   }
 
-  playBossTelegraph() {
-    this.emitTone(440, 0.22, 0.20, 'triangle', 660);
+  playBossTelegraph(bossId = '', kind = '') {
+    const baseMap = {
+      sylvan_heartwarden: 196,
+      abyssal_leviathan: 320,
+      ignis_forge_lord: 155,
+      astral_weaver: 540,
+      aether_archon: 620,
+      crystal_monarch: 760,
+      obsidian_colossus: 120,
+    };
+    const base = baseMap[bossId] || 440;
+    const end = kind === 'star_lances' || kind === 'sky_lightning' || kind === 'prism_nova'
+      ? base * 1.55
+      : kind === 'obsidian_fissure' || kind === 'meteor_crush'
+        ? base * 0.72
+        : base * 1.35;
+    const wave = (bossId === 'astral_weaver' || bossId === 'crystal_monarch') ? 'sine'
+      : (bossId === 'ignis_forge_lord' || bossId === 'obsidian_colossus') ? 'sawtooth'
+        : 'triangle';
+    this.emitTone(base, 0.24, 0.20, wave, end);
   }
 
   playBossBeam() {
     this.emitTone(290, 0.35, 0.28, 'sawtooth', 145);
     this.emitNoise(920, 1.2, 0.28, 0.26, 360);
+  }
+
+  playBossAttack(bossId = '', kind = '') {
+    switch (kind) {
+      case 'vine_snare':
+        this.emitNoise(520, 1.3, 0.22, 0.30, 260);
+        this.emitTone(150, 0.24, 0.24, 'triangle', 92);
+        return;
+      case 'earth_quake':
+        this.emitNoise(110, 0.65, 0.55, 0.40, 48);
+        this.emitTone(88, 0.42, 0.28, 'sawtooth', 42);
+        return;
+      case 'hydro_beam':
+        this.emitTone(290, 0.40, 0.28, 'sawtooth', 135);
+        this.emitNoise(1050, 1.0, 0.36, 0.32, 340);
+        return;
+      case 'abyssal_vortex':
+        this.emitNoise(420, 0.7, 0.48, 0.34, 980);
+        this.emitTone(180, 0.45, 0.20, 'sine', 96);
+        return;
+      case 'magma_smash':
+        this.emitNoise(180, 0.6, 0.45, 0.42, 62);
+        this.emitTone(420, 0.14, 0.26, 'square', 110);
+        return;
+      case 'lava_geyser':
+        this.emitNoise(260, 0.55, 0.50, 0.36, 860);
+        this.emitTone(130, 0.35, 0.22, 'sawtooth', 260);
+        return;
+      case 'star_lances':
+        this.emitTone(960, 0.26, 0.26, 'sine', 340);
+        this.emitTone(1440, 0.22, 0.18, 'triangle', 520);
+        return;
+      case 'void_rift':
+        this.emitTone(210, 0.48, 0.30, 'sawtooth', 520);
+        this.emitNoise(680, 1.5, 0.40, 0.26, 180);
+        return;
+      case 'gale_blades':
+        this.emitNoise(1450, 1.1, 0.22, 0.30, 420);
+        this.emitTone(560, 0.16, 0.16, 'triangle', 240);
+        return;
+      case 'sky_lightning':
+        this.emitNoise(2200, 0.6, 0.18, 0.42, 220);
+        this.emitNoise(95, 0.5, 0.55, 0.36, 40);
+        return;
+      case 'crystal_spikes':
+        this.emitTone(1240, 0.22, 0.24, 'sine', 820);
+        this.emitTone(1860, 0.18, 0.20, 'sine', 1320);
+        return;
+      case 'prism_nova':
+        this.emitTone(880, 0.34, 0.22, 'sine', 1760);
+        this.emitTone(1320, 0.30, 0.18, 'triangle', 660);
+        this.emitNoise(1600, 2.0, 0.20, 0.22, 920);
+        return;
+      case 'obsidian_fissure':
+        this.emitNoise(120, 0.6, 0.52, 0.42, 50);
+        this.emitTone(96, 0.40, 0.28, 'sawtooth', 48);
+        return;
+      case 'meteor_crush':
+        this.emitNoise(140, 0.5, 0.62, 0.45, 45);
+        this.emitTone(320, 0.38, 0.28, 'sawtooth', 58);
+        return;
+      default:
+        this.playBossRoar();
+    }
   }
 
   updateAmbient(dt, playing, daylight, weather = 'clear', biome = 'plains', activeDim = 'overworld') {
@@ -19099,8 +19759,10 @@ const { waypointBearing } = __m11;
 
 const DEFAULT_MAP_SIZE = 128;
 const SCAN_BLOCKS = 64;
-const HALF_SCAN = SCAN_BLOCKS / 2;
 const DEFAULT_THROTTLE_MS = 200;
+
+const MAP_ZOOM_SPANS = Object.freeze([48, 64, 96, 128, 192, 256]);
+const CORNER_MAP_MODES = Object.freeze(['normal', 'large', 'wide', 'hidden']);
 
 const MAP_RGB_OVERRIDES = Object.freeze({
   [B.Air]: Object.freeze([22, 30, 36]),    // 空氣／背景底色
@@ -19219,20 +19881,32 @@ class Minimap {
     const yaw = Number.isFinite(player?.yaw) ? player.yaw : 0;
 
     const activeDim = world?.activeDim || 'overworld';
+    const scanBlocks = Math.max(32, Math.min(256, Math.round(Number(overlayOpts?.scanBlocks) || SCAN_BLOCKS)));
+    const centerX = Number.isFinite(overlayOpts?.centerX) ? overlayOpts.centerX : px;
+    const centerZ = Number.isFinite(overlayOpts?.centerZ) ? overlayOpts.centerZ : pz;
+    const showLabels = Boolean(overlayOpts?.showLabels);
+    const neededCells = scanBlocks * scanBlocks;
+    if (this._heights.length < neededCells) this._heights = new Int16Array(neededCells);
+
     const visibleWps = Array.isArray(waypoints)
       ? waypoints.filter(wp => !wp?.dim || wp.dim === activeDim)
       : [];
-    this._drawTerrain(ctx, w, h, world, px, pz);
-    this._drawNorthBadge(ctx, w);
-    this._drawWaypoints(ctx, w, h, px, pz, yaw, visibleWps);
+    this._drawTerrain(ctx, w, h, world, centerX, centerZ, scanBlocks);
+    if (showLabels) this._drawChunkGridAndCompass(ctx, w, h, centerX, centerZ, scanBlocks);
+    else this._drawNorthBadge(ctx, w);
+    this._drawWaypoints(ctx, w, h, centerX, centerZ, yaw, visibleWps, scanBlocks, showLabels);
     if (overlayOpts) {
-      this._drawOverlayMarkers(ctx, w, h, px, pz, yaw, activeDim, overlayOpts);
+      this._drawOverlayMarkers(ctx, w, h, centerX, centerZ, yaw, activeDim, overlayOpts, scanBlocks, showLabels);
     }
-    this._drawPlayerArrow(ctx, w / 2, h / 2, yaw);
+    const scaleX = w / scanBlocks;
+    const scaleY = h / scanBlocks;
+    const pDrawX = Math.max(7, Math.min(w - 7, w / 2 + (px - centerX) * scaleX));
+    const pDrawY = Math.max(7, Math.min(h - 7, h / 2 + (pz - centerZ) * scaleY));
+    this._drawPlayerArrow(ctx, pDrawX, pDrawY, yaw);
     return true;
   }
 
-  _drawTerrain(ctx, w, h, world, px, pz) {
+  _drawTerrain(ctx, w, h, world, centerX, centerZ, scanBlocks = SCAN_BLOCKS) {
     const canImageData = typeof ctx.createImageData === 'function' && typeof ctx.putImageData === 'function';
     if (!canImageData) {
       if (typeof ctx.fillRect === 'function') {
@@ -19246,21 +19920,22 @@ class Minimap {
       this._img = ctx.createImageData(w, h);
     }
     const data = this._img.data;
-    const baseX = Math.floor(px) - HALF_SCAN;
-    const baseZ = Math.floor(pz) - HALF_SCAN;
+    const halfScan = scanBlocks / 2;
+    const baseX = Math.floor(centerX - halfScan);
+    const baseZ = Math.floor(centerZ - halfScan);
     const chunkCache = new Map();
     const heights = this._heights;
-    const scaleX = w / SCAN_BLOCKS;
-    const scaleY = h / SCAN_BLOCKS;
+    const scaleX = w / scanBlocks;
+    const scaleY = h / scanBlocks;
 
     const startY = getDimension(world?.activeDim).minimapStartY ?? (HEIGHT - 1);
-    for (let gz = 0; gz < SCAN_BLOCKS; gz++) {
+    for (let gz = 0; gz < scanBlocks; gz++) {
       const wz = baseZ + gz;
       const py0 = Math.floor(gz * scaleY);
       const py1 = Math.floor((gz + 1) * scaleY);
-      for (let gx = 0; gx < SCAN_BLOCKS; gx++) {
+      for (let gx = 0; gx < scanBlocks; gx++) {
         const wx = baseX + gx;
-        const cellIdx = gz * SCAN_BLOCKS + gx;
+        const cellIdx = gz * scanBlocks + gx;
         const sample = sampleColumn(world, wx, wz, chunkCache, startY);
         let r, g, b;
         if (!sample) {
@@ -19281,7 +19956,7 @@ class Minimap {
             let slope = 0;
             if (gx > 0 && gz > 0) {
               const nh = heights[cellIdx - 1];
-              const wh = heights[cellIdx - SCAN_BLOCKS];
+              const wh = heights[cellIdx - scanBlocks];
               if (nh >= 0 && wh >= 0) {
                 const diff = (sample.y - nh) + (sample.y - wh);
                 slope = Math.max(-0.14, Math.min(0.14, diff * 0.032));
@@ -19312,6 +19987,55 @@ class Minimap {
     ctx.putImageData(this._img, 0, 0);
   }
 
+  _drawChunkGridAndCompass(ctx, w, h, centerX, centerZ, scanBlocks) {
+    const halfScan = scanBlocks / 2;
+    const minX = Math.floor(centerX - halfScan);
+    const maxX = minX + scanBlocks;
+    const minZ = Math.floor(centerZ - halfScan);
+    const maxZ = minZ + scanBlocks;
+    const scaleX = w / scanBlocks;
+    const scaleY = h / scanBlocks;
+
+    if (typeof ctx.stroke === 'function' && typeof ctx.beginPath === 'function') {
+      const step = scanBlocks >= 192 ? 32 : 16;
+      ctx.save?.();
+      ctx.strokeStyle = 'rgba(215, 232, 209, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath?.();
+      for (let gx = Math.ceil(minX / step) * step; gx <= maxX; gx += step) {
+        const sx = Math.round((gx - minX) * scaleX) + 0.5;
+        ctx.moveTo?.(sx, 0);
+        ctx.lineTo?.(sx, h);
+      }
+      for (let gz = Math.ceil(minZ / step) * step; gz <= maxZ; gz += step) {
+        const sy = Math.round((gz - minZ) * scaleY) + 0.5;
+        ctx.moveTo?.(0, sy);
+        ctx.lineTo?.(w, sy);
+      }
+      ctx.stroke?.();
+      ctx.restore?.();
+    }
+
+    if (typeof ctx.fillText !== 'function') return;
+    ctx.save?.();
+    ctx.font = '700 11px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const badges = [
+      ['N', w / 2, 11, '#e6bd80'],
+      ['S', w / 2, h - 11, '#c9dec4'],
+      ['W', 11, h / 2, '#c9dec4'],
+      ['E', w - 11, h / 2, '#c9dec4'],
+    ];
+    for (const [txt, bx, by, col] of badges) {
+      ctx.fillStyle = '#0d1a18cc';
+      ctx.fillText(txt, bx + 1, by + 1);
+      ctx.fillStyle = col;
+      ctx.fillText(txt, bx, by);
+    }
+    ctx.restore?.();
+  }
+
   _drawNorthBadge(ctx, w) {
     if (typeof ctx.fillText !== 'function') return;
     ctx.save?.();
@@ -19325,17 +20049,33 @@ class Minimap {
     ctx.restore?.();
   }
 
-  _drawWaypoints(ctx, w, h, px, pz, yaw, waypoints) {
+  _drawLabel(ctx, text, x, y, w, h, color = '#f6f1de') {
+    if (!text || typeof ctx.fillText !== 'function') return;
+    const label = String(text).slice(0, 14);
+    const lx = Math.max(24, Math.min(w - 24, x));
+    const ly = y < 18 ? y + 12 : Math.max(12, y - 10);
+    ctx.save?.();
+    ctx.font = '600 10px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#091313d8';
+    ctx.fillText(label, lx + 1, ly + 1);
+    ctx.fillStyle = color;
+    ctx.fillText(label, lx, ly);
+    ctx.restore?.();
+  }
+
+  _drawWaypoints(ctx, w, h, centerX, centerZ, yaw, waypoints, scanBlocks = SCAN_BLOCKS, showLabels = false) {
     if (!Array.isArray(waypoints) || waypoints.length === 0) return;
     const halfX = w / 2;
     const halfY = h / 2;
-    const scale = Math.min(w, h) / SCAN_BLOCKS;
-    const rim = Math.min(halfX, halfY) - 7;
+    const scale = Math.min(w, h) / scanBlocks;
+    const rim = Math.min(halfX, halfY) - (showLabels ? 12 : 7);
 
     for (let i = 0; i < waypoints.length; i++) {
       const wp = waypoints[i];
       if (!wp || !Number.isFinite(wp.x) || !Number.isFinite(wp.z)) continue;
-      const { dist, relAngle } = waypointBearing(px, pz, yaw, wp);
+      const { dist, relAngle } = waypointBearing(centerX, centerZ, yaw, wp);
       const worldAngle = relAngle - yaw;
       const rawR = dist * scale;
       const clamped = rawR > rim;
@@ -19357,7 +20097,7 @@ class Minimap {
         ctx.closePath?.();
       } else {
         ctx.beginPath?.();
-        ctx.arc?.(0, 0, 4, 0, Math.PI * 2);
+        ctx.arc?.(0, 0, showLabels ? 5 : 4, 0, Math.PI * 2);
       }
       ctx.fillStyle = color;
       ctx.strokeStyle = '#0e1d1b';
@@ -19365,32 +20105,48 @@ class Minimap {
       ctx.fill?.();
       ctx.stroke?.();
       ctx.restore?.();
+      if (showLabels && wp.name) {
+        this._drawLabel(ctx, wp.name, x, y, w, h, color);
+      }
     }
   }
 
-  _drawOverlayMarkers(ctx, w, h, px, pz, yaw, activeDim, overlayOpts) {
+  _drawOverlayMarkers(ctx, w, h, centerX, centerZ, yaw, activeDim, overlayOpts, scanBlocks = SCAN_BLOCKS, showLabels = false) {
     const rawList = Array.isArray(overlayOpts)
       ? overlayOpts
       : (Array.isArray(overlayOpts?.markers) ? [...overlayOpts.markers] : []);
     if (!Array.isArray(overlayOpts) && overlayOpts?.companion?.recruited) {
       const comp = overlayOpts.companion;
       if (!rawList.some(m => m && m.kind === 'companion')) {
-        rawList.push({ kind: 'companion', x: comp.x, z: comp.z, dim: comp.dim || 'overworld', color: '#9cf6d8', symbol: '◆' });
+        rawList.push({ kind: 'companion', x: comp.x, z: comp.z, dim: comp.dim || 'overworld', color: '#9cf6d8', label: comp.name || '' });
+      }
+    }
+    if (!Array.isArray(overlayOpts) && overlayOpts?.boss && !overlayOpts.boss.dead) {
+      const boss = overlayOpts.boss;
+      if (!boss.dim || boss.dim === activeDim) {
+        rawList.push({
+          kind: 'boss',
+          x: boss.x,
+          z: boss.z,
+          dim: boss.dim || activeDim,
+          color: '#ff5252',
+          label: overlayOpts.bossLabel || boss.name || boss.id,
+        });
       }
     }
     if (rawList.length === 0) return;
 
     const halfX = w / 2;
     const halfY = h / 2;
-    const scale = Math.min(w, h) / SCAN_BLOCKS;
-    const rim = Math.min(halfX, halfY) - 7;
+    const scale = Math.min(w, h) / scanBlocks;
+    const rim = Math.min(halfX, halfY) - (showLabels ? 12 : 7);
 
     for (let i = 0; i < rawList.length; i++) {
       const m = rawList[i];
       if (!m || !Number.isFinite(m.x) || !Number.isFinite(m.z)) continue;
       if (m.dim && m.dim !== activeDim) continue;
 
-      const { dist, relAngle } = waypointBearing(px, pz, yaw, m);
+      const { dist, relAngle } = waypointBearing(centerX, centerZ, yaw, m);
       const worldAngle = relAngle - yaw;
       const r = Math.min(rim, dist * scale);
       const x = halfX + Math.sin(worldAngle) * r;
@@ -19398,7 +20154,20 @@ class Minimap {
 
       ctx.save?.();
       ctx.translate?.(x, y);
-      if (m.kind === 'quest_target') {
+      if (m.kind === 'boss') {
+        const sr = showLabels ? 8 : 6.5;
+        ctx.beginPath?.();
+        ctx.moveTo?.(0, -sr);
+        ctx.lineTo?.(sr * 0.72, 0);
+        ctx.lineTo?.(0, sr);
+        ctx.lineTo?.(-sr * 0.72, 0);
+        ctx.closePath?.();
+        ctx.fillStyle = m.color || '#ff4d4d';
+        ctx.strokeStyle = '#ffd56b';
+        ctx.lineWidth = 1.8;
+        ctx.fill?.();
+        ctx.stroke?.();
+      } else if (m.kind === 'quest_target') {
         ctx.beginPath?.();
         ctx.arc?.(0, 0, 5.5, 0, Math.PI * 2);
         ctx.strokeStyle = m.color || '#48f8ff';
@@ -19448,6 +20217,9 @@ class Minimap {
         ctx.stroke?.();
       }
       ctx.restore?.();
+      if (showLabels && (m.label || m.name) && (m.kind === 'player' || m.kind === 'boss' || m.kind === 'settlement' || m.kind === 'companion')) {
+        this._drawLabel(ctx, m.label || m.name, x, y, w, h, m.color || '#f6f1de');
+      }
     }
   }
 
@@ -19470,7 +20242,7 @@ class Minimap {
   }
 }
 
-return { blockMapColor, Minimap };
+return { MAP_ZOOM_SPANS, CORNER_MAP_MODES, blockMapColor, Minimap };
 })();
 
 // ---- wildlife.js ----
@@ -19697,6 +20469,65 @@ class ParticleSystem {
         age: 0,
         maxLife: 0.85 + this.#rand() * 0.5,
         color: [0.88, 0.94, 0.94],
+      });
+    }
+  }
+
+  spawnBurst(x, y, z, palette, count = 16, style = 'radial') {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    const cols = Array.isArray(palette) && palette.length > 0 ? palette : [[1.0, 0.85, 0.42]];
+    const n = Math.max(1, Math.min(40, Math.floor(count)));
+    for (let i = 0; i < n; i++) {
+      const c = cols[i % cols.length];
+      const ang = (i / n) * Math.PI * 2 + (this.#rand() - 0.5) * 0.45;
+      let ox = 0, oy = 0, oz = 0, vx = 0, vy = 0, vz = 0, grav = 9.0, life = 0.55 + this.#rand() * 0.4;
+      let sz = 0.065 + this.#rand() * 0.045;
+      if (style === 'upward') {
+        const rad = 0.35 + this.#rand() * 1.6;
+        ox = Math.cos(ang) * rad;
+        oz = Math.sin(ang) * rad;
+        vx = Math.cos(ang) * (0.4 + this.#rand() * 1.2);
+        vy = 4.2 + this.#rand() * 5.2;
+        vz = Math.sin(ang) * (0.4 + this.#rand() * 1.2);
+        grav = 11.5;
+      } else if (style === 'ring') {
+        const spd = 4.2 + this.#rand() * 3.0;
+        ox = Math.cos(ang) * 0.4;
+        oz = Math.sin(ang) * 0.4;
+        vx = Math.cos(ang) * spd;
+        vy = 0.9 + this.#rand() * 1.6;
+        vz = Math.sin(ang) * spd;
+        grav = 7.5;
+      } else if (style === 'spiral') {
+        const rad = 0.8 + this.#rand() * 2.2;
+        ox = Math.cos(ang) * rad;
+        oy = this.#rand() * 1.6;
+        oz = Math.sin(ang) * rad;
+        vx = -Math.sin(ang) * 3.2;
+        vy = 2.6 + this.#rand() * 2.8;
+        vz = Math.cos(ang) * 3.2;
+        grav = 2.5;
+        life = 0.7 + this.#rand() * 0.45;
+      } else {
+        const spd = 2.2 + this.#rand() * 4.4;
+        const elev = (this.#rand() - 0.15) * Math.PI * 0.65;
+        vx = Math.cos(ang) * Math.cos(elev) * spd;
+        vy = Math.sin(elev) * spd + 1.8;
+        vz = Math.sin(ang) * Math.cos(elev) * spd;
+        grav = 12.0;
+      }
+      this.#pushParticle({
+        x: x + ox,
+        y: y + oy,
+        z: z + oz,
+        vx,
+        vy,
+        vz,
+        gravity: grav,
+        size: sz,
+        age: 0,
+        maxLife: life,
+        color: [clamp01(c[0]), clamp01(c[1]), clamp01(c[2])],
       });
     }
   }
@@ -20968,7 +21799,9 @@ const { COMPANION_STANCES, TRADES_BY_ROLE, executeTrade, repairGear } = __m3;
 const { DIALOGUE_TREES, QUEST_DEFS, QUEST_MAP, QUEST_STATUS, MAX_ACTIVE_QUESTS } = __m4;
 const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m17;
 const { MAX_WAYPOINTS, WAYPOINT_COLORS, addWaypoint, removeWaypoint, waypointBearing } = __m11;
+const { MAP_ZOOM_SPANS, CORNER_MAP_MODES } = __m31;
 // HUD、熱鍵列、背包、3×3 自由合成與配方書、五大工藝站視窗、生理條與地標管理（DOM 層）。
+
 
 
 
@@ -22441,6 +23274,17 @@ function createHud(state, settings, callbacks) {
     if (resume && state.started && !state.dead) callbacks.enterPlay(true);
   }
 
+  function dropCursorItem(dropAll = false) {
+    if (state.modalMode !== 'inventory' || !state.heldCursor || state.heldCursor.count <= 0) return false;
+    const qty = dropAll ? state.heldCursor.count : 1;
+    callbacks.onOverflowDrop?.({ ...cloneSlotObj(state.heldCursor), count: qty });
+    state.heldCursor.count -= qty;
+    if (state.heldCursor.count <= 0) state.heldCursor = null;
+    renderCursorItem();
+    renderHotbar();
+    return true;
+  }
+
   $('invClose').onclick = () => closeInventory(true);
   $('invDialog').addEventListener('cancel', (e) => {
     e.preventDefault();
@@ -23905,6 +24749,200 @@ function createHud(state, settings, callbacks) {
     });
   }
 
+  let hoverMapCoords = null;
+  let bigMapDragging = false;
+  let bigMapDragStart = null;
+
+  function applyCornerMapMode() {
+    const wrap = $('mapWrap');
+    const c = $('minimap');
+    if (!wrap || !c) return;
+    const mode = CORNER_MAP_MODES.includes(state.mapCornerMode) ? state.mapCornerMode : 'normal';
+    state.mapCornerMode = mode;
+    wrap.hidden = mode === 'hidden';
+    const enlarged = mode === 'large' || mode === 'wide';
+    wrap.classList.toggle('map-large', enlarged);
+    const targetRes = enlarged ? 224 : 128;
+    if (c.width !== targetRes || c.height !== targetRes) {
+      c.width = targetRes;
+      c.height = targetRes;
+    }
+    callbacks.resetMinimap?.();
+  }
+
+  function cycleCornerMap() {
+    const curIdx = CORNER_MAP_MODES.indexOf(state.mapCornerMode || 'normal');
+    state.mapCornerMode = CORNER_MAP_MODES[(curIdx + 1) % CORNER_MAP_MODES.length];
+    applyCornerMapMode();
+    const msgKey = state.mapCornerMode === 'hidden'
+      ? 'mapHidden'
+      : state.mapCornerMode === 'large'
+        ? 'mapModeLarge'
+        : state.mapCornerMode === 'wide'
+          ? 'mapModeWide'
+          : 'mapModeNormal';
+    show(tr(msgKey));
+  }
+
+  function updateMapCoordsText() {
+    const info = $('mapCoordsInfo');
+    if (!info) return;
+    const px = Math.floor(state.player.pos.x);
+    const py = Math.floor(state.player.pos.y);
+    const pz = Math.floor(state.player.pos.z);
+    const dimLabel = tr(`dim_${state.world.activeDim || 'overworld'}`);
+    let text = `${dimLabel} · ${px}, ${py}, ${pz}`;
+    if (hoverMapCoords) {
+      text += `  (${tr('mapHoverCoords', { x: hoverMapCoords.x, z: hoverMapCoords.z })})`;
+    }
+    info.textContent = text;
+  }
+
+  function renderBigMap(force = false) {
+    const dlg = $('mapDialog');
+    if (!dlg?.open) return;
+    const zIdx = Math.max(0, Math.min(MAP_ZOOM_SPANS.length - 1, Number(state.bigMapZoomIdx) || 3));
+    state.bigMapZoomIdx = zIdx;
+    const span = MAP_ZOOM_SPANS[zIdx];
+    const lbl = $('mapZoomLabel');
+    if (lbl) lbl.textContent = `${span}m`;
+    callbacks.renderBigMapCanvas?.(span, state.bigMapPanX || 0, state.bigMapPanZ || 0, force);
+    updateMapCoordsText();
+  }
+
+  function mapZoomIn() {
+    state.bigMapZoomIdx = Math.max(0, (Number(state.bigMapZoomIdx) || 3) - 1);
+    renderBigMap(true);
+  }
+
+  function mapZoomOut() {
+    state.bigMapZoomIdx = Math.min(MAP_ZOOM_SPANS.length - 1, (Number(state.bigMapZoomIdx) || 3) + 1);
+    renderBigMap(true);
+  }
+
+  function mapRecenter() {
+    state.bigMapPanX = 0;
+    state.bigMapPanZ = 0;
+    renderBigMap(true);
+  }
+
+  function openMapModal() {
+    const dlg = $('mapDialog');
+    if (!dlg || !state.started || state.dead) return;
+    state.modalMode = 'map';
+    state.playing = false;
+    state.keys.clear();
+    state.mouseHeld = false;
+    resetMining();
+    state.bigMapPanX = 0;
+    state.bigMapPanZ = 0;
+    hoverMapCoords = null;
+    if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
+    callbacks.openDialog(dlg);
+    renderBigMap(true);
+  }
+
+  function closeMapModal(resume = true) {
+    const dlg = $('mapDialog');
+    state.modalMode = null;
+    bigMapDragging = false;
+    bigMapDragStart = null;
+    $('bigMapCanvas')?.classList?.remove('dragging');
+    if (dlg?.open) dlg.close();
+    if (resume && state.started && !state.dead) callbacks.enterPlay(true);
+  }
+
+  const mapWrapEl = $('mapWrap');
+  if (mapWrapEl) {
+    mapWrapEl.addEventListener('mousedown', e => e.stopPropagation());
+    mapWrapEl.addEventListener('click', () => {
+      if (state.playing && !state.dead) openMapModal();
+    });
+    mapWrapEl.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        if (state.playing && !state.dead) openMapModal();
+      }
+    });
+  }
+  if ($('mapClose')) $('mapClose').onclick = () => closeMapModal(true);
+  if ($('mapZoomIn')) $('mapZoomIn').onclick = () => mapZoomIn();
+  if ($('mapZoomOut')) $('mapZoomOut').onclick = () => mapZoomOut();
+  if ($('mapCenterBtn')) $('mapCenterBtn').onclick = () => mapRecenter();
+  if ($('mapToggleCornerBtn')) $('mapToggleCornerBtn').onclick = () => cycleCornerMap();
+  if ($('mapOpenWpBtn')) {
+    $('mapOpenWpBtn').onclick = () => {
+      closeMapModal(false);
+      openWpDialog();
+    };
+  }
+  const mapDlgEl = $('mapDialog');
+  if (mapDlgEl) {
+    mapDlgEl.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeMapModal(true);
+    });
+  }
+  const bigMapEl = $('bigMapCanvas');
+  if (bigMapEl) {
+    bigMapEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      bigMapDragging = true;
+      bigMapDragStart = { x: e.clientX, y: e.clientY, panX: state.bigMapPanX || 0, panZ: state.bigMapPanZ || 0 };
+      bigMapEl.classList.add('dragging');
+      bigMapEl.setPointerCapture?.(e.pointerId);
+    });
+    bigMapEl.addEventListener('pointermove', (e) => {
+      const rect = bigMapEl.getBoundingClientRect();
+      const span = MAP_ZOOM_SPANS[Math.max(0, Math.min(MAP_ZOOM_SPANS.length - 1, Number(state.bigMapZoomIdx) || 3))];
+      if (rect.width > 0 && rect.height > 0) {
+        const cx = state.player.pos.x + (state.bigMapPanX || 0);
+        const cz = state.player.pos.z + (state.bigMapPanZ || 0);
+        hoverMapCoords = {
+          x: Math.floor(cx + ((e.clientX - rect.left) / rect.width - 0.5) * span),
+          z: Math.floor(cz + ((e.clientY - rect.top) / rect.height - 0.5) * span),
+        };
+      }
+      if (bigMapDragging && bigMapDragStart && rect.width > 0) {
+        const dx = (e.clientX - bigMapDragStart.x) * (span / rect.width);
+        const dy = (e.clientY - bigMapDragStart.y) * (span / rect.height);
+        state.bigMapPanX = bigMapDragStart.panX - dx;
+        state.bigMapPanZ = bigMapDragStart.panZ - dy;
+        renderBigMap(true);
+      } else if ($('mapDialog')?.open) {
+        updateMapCoordsText();
+      }
+    });
+    const endDrag = () => {
+      bigMapDragging = false;
+      bigMapDragStart = null;
+      bigMapEl.classList.remove('dragging');
+    };
+    bigMapEl.addEventListener('pointerup', endDrag);
+    bigMapEl.addEventListener('pointercancel', endDrag);
+    bigMapEl.addEventListener('pointerleave', () => {
+      if (!bigMapDragging) {
+        hoverMapCoords = null;
+        if ($('mapDialog')?.open) updateMapCoordsText();
+      }
+    });
+    bigMapEl.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (e.deltaY < 0) mapZoomIn();
+      else mapZoomOut();
+    }, { passive: false });
+  }
+
+  const BOSS_BAR_GRADIENTS = Object.freeze({
+    sylvan_heartwarden: 'linear-gradient(90deg, #2d8a4e, #9de065)',
+    abyssal_leviathan: 'linear-gradient(90deg, #1b5d8a, #48f0f8)',
+    ignis_forge_lord: 'linear-gradient(90deg, #b82914, #ff9d2e)',
+    astral_weaver: 'linear-gradient(90deg, #5e35b1, #48f8ff)',
+    aether_archon: 'linear-gradient(90deg, #3b8ea5, #ffe27a)',
+    crystal_monarch: 'linear-gradient(90deg, #268c9a, #b8fffc)',
+    obsidian_colossus: 'linear-gradient(90deg, #3c1e4a, #e84b2c)',
+  });
+
   function updateBossBar(boss) {
     const bar = $('bossBar');
     if (!bar) return;
@@ -23914,9 +24952,13 @@ function createHud(state, settings, callbacks) {
     }
     bar.hidden = false;
     $('bossName').textContent = tr(`boss_${boss.id}`);
+    const hpTxt = $('bossHpText');
+    if (hpTxt) hpTxt.textContent = `${Math.ceil(boss.hp)} / ${boss.maxHp}`;
     $('bossPhase').textContent = tr('bossPhase', { phase: boss.phase || 1, max: boss.maxPhases || 2 });
     const pct = Math.max(0, Math.min(100, (boss.hp / Math.max(1, boss.maxHp)) * 100));
-    $('bossHpFill').style.width = `${pct.toFixed(1)}%`;
+    const fill = $('bossHpFill');
+    fill.style.width = `${pct.toFixed(1)}%`;
+    fill.style.background = BOSS_BAR_GRADIENTS[boss.id] || 'linear-gradient(90deg,#c93b3b,#e88d4f)';
     const st = $('bossStatus');
     let cue = '';
     if (boss.overheated) cue = tr('bossOverheated');
@@ -23925,6 +24967,10 @@ function createHud(state, settings, callbacks) {
       if (left > 0) cue = tr('bossShielded', { left });
     } else if (boss.stunTimer > 0) {
       cue = tr('bossStunned');
+    } else if ((boss.telegraphTimer || 0) > 0 && boss.telegraphKind) {
+      const atkKey = `bossAtk_${boss.telegraphKind}`;
+      const atkTxt = tr(atkKey);
+      if (atkTxt !== atkKey) cue = `⚠ ${atkTxt}`;
     }
     st.hidden = !cue;
     st.textContent = cue;
@@ -23942,9 +24988,18 @@ function createHud(state, settings, callbacks) {
     refreshKilnUI,
     openInventory,
     closeInventory,
+    dropCursorItem,
     renderWpModal,
     openWpDialog,
     closeWpDialog,
+    openMapModal,
+    closeMapModal,
+    renderBigMap,
+    cycleCornerMap,
+    mapZoomIn,
+    mapZoomOut,
+    mapRecenter,
+    applyCornerMapMode,
     updateStats,
     updateCompassAndTarget,
     updateMineRing,
@@ -25299,10 +26354,7 @@ function createInput(canvas, state, settings, callbacks) {
     },
     map() {
       if (!state.playing) return;
-      const wrap = $('mapWrap');
-      wrap.hidden = !wrap.hidden;
-      if (!wrap.hidden) callbacks.resetMinimap();
-      callbacks.show(tr(wrap.hidden ? 'mapHidden' : 'mapShown'));
+      callbacks.openMapModal?.();
     },
     wp() {
       if (state.playing) callbacks.openWpDialog();
@@ -25335,6 +26387,7 @@ function createInput(canvas, state, settings, callbacks) {
   function enterPlay(fallbackPause = false) {
     if (touch.enabled) {
       if ($('invDialog').open) $('invDialog').close();
+      if ($('mapDialog')?.open) $('mapDialog').close();
       if ($('wpDialog').open) $('wpDialog').close();
       if ($('questDialog')?.open) $('questDialog').close();
       if ($('npcDialog')?.open) $('npcDialog').close();
@@ -25418,6 +26471,25 @@ function createInput(canvas, state, settings, callbacks) {
         if (e.code === 'KeyE' && !typing) {
           e.preventDefault();
           callbacks.closeInventory(true);
+        } else if (e.code === 'KeyQ' && !typing) {
+          e.preventDefault();
+          callbacks.dropCursorItem?.(e.ctrlKey || e.metaKey);
+        }
+        return;
+      }
+      if ($('mapDialog')?.open) {
+        if ((e.code === 'KeyM' || e.code === 'Escape') && !typing) {
+          e.preventDefault();
+          callbacks.closeMapModal?.(true);
+        } else if ((e.code === 'Equal' || e.code === 'NumpadAdd') && !typing) {
+          e.preventDefault();
+          callbacks.mapZoomIn?.();
+        } else if ((e.code === 'Minus' || e.code === 'NumpadSubtract') && !typing) {
+          e.preventDefault();
+          callbacks.mapZoomOut?.();
+        } else if ((e.code === 'KeyC' || e.code === 'Home') && !typing) {
+          e.preventDefault();
+          callbacks.mapRecenter?.();
         }
         return;
       }
@@ -25517,12 +26589,19 @@ function createInput(canvas, state, settings, callbacks) {
         if (state.mode !== 'spectator') callbacks.openInventory();
         return;
       }
+      if (e.code === 'KeyQ' && !e.repeat && state.mode !== 'spectator') {
+        e.preventDefault();
+        callbacks.dropHeldItem?.(e.ctrlKey || e.metaKey);
+        return;
+      }
       if (e.code === 'KeyM') {
         e.preventDefault();
-        const wrap = $('mapWrap');
-        wrap.hidden = !wrap.hidden;
-        if (!wrap.hidden) callbacks.resetMinimap();
-        callbacks.show(tr(wrap.hidden ? 'mapHidden' : 'mapShown'));
+        callbacks.openMapModal?.();
+        return;
+      }
+      if (e.code === 'KeyZ') {
+        e.preventDefault();
+        callbacks.cycleCornerMap?.();
         return;
       }
       if (e.code === 'KeyB') {
@@ -25938,7 +27017,7 @@ const { World } = __s8;
 const { updateLightAround } = __s9;
 const { Player, BODY, CROUCH_BODY, collides, overlaps, collectPlayerBoxes, ray } = __m8;
 const { GAME_MODES } = __m12;
-const { itemOf, isBlockId, canHarvest, damageTool, computeArmorStats: getArmorStats } = __m0;
+const { itemOf, isBlockId, canHarvest, damageTool, computeArmorStats: getArmorStats, entryMaxStack } = __m0;
 const { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } = __m14;
 const { addItem, removeItem, consumeItems } = __m1;
 const { unlockRecipesForItem } = __m21;
@@ -25998,6 +27077,8 @@ function createActions(state, settings, systems, callbacks) {
     cancelSleep();
     const cmdOv = $('cmdOverlay');
     if (cmdOv) cmdOv.hidden = true;
+    bossManager?.onPlayerDeath?.(state.world);
+    hud.updateBossBar?.(null);
     state.dead = true;
     state.modalMode = 'dead';
     state.playing = false;
@@ -26481,7 +27562,7 @@ function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
-    bossManager?.clear?.();
+    bossManager?.onPlayerDeath?.(state.world);
     for (const c of state.world.chunks.values()) {
       mobSystem?.restoreForChunk?.(state.world, dest, c.cx, c.cz);
     }
@@ -27028,6 +28109,32 @@ function createActions(state, settings, systems, callbacks) {
     callbacks.enterPlay?.(true);
   }
 
+  function dropHeldItem(dropAll = false) {
+    if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0) return false;
+    if (state.mode === 'survival') {
+      const slotIdx = state.selected - 1;
+      const slot = state.inventory[slotIdx];
+      if (!slot || !slot.id || slot.count <= 0) return false;
+      const qty = dropAll ? slot.count : 1;
+      const meta = {
+        ...slot,
+        ...(Array.isArray(slot.affixes) ? { affixes: [...slot.affixes] } : {}),
+      };
+      removeItem(state.inventory, slotIdx, qty);
+      entities.throwDrop(state.world, slot.id, qty, state.player.eye(), state.player.direction(), meta);
+      state.quests?.syncInventoryCounts?.(state.inventory);
+      hud.renderHotbar();
+    } else {
+      const heldId = state.hotbar[state.selected - 1];
+      if (!heldId) return false;
+      const qty = dropAll ? Math.min(64, entryMaxStack(heldId)) : 1;
+      entities.throwDrop(state.world, heldId, qty, state.player.eye(), state.player.direction(), null);
+    }
+    state.localSwingTimer = 0.18;
+    audio.playDrop?.();
+    return true;
+  }
+
   return {
     setGameMode,
     applyDamage,
@@ -27038,6 +28145,7 @@ function createActions(state, settings, systems, callbacks) {
     applyRemoteBlockOp,
     breakBlock,
     placeBlock,
+    dropHeldItem,
     attackMelee,
     triggerMissSwing,
     interactNpcOrCompanion,
@@ -29291,6 +30399,7 @@ function start(factory) {
   const audio = new AudioEngine(settings.volume);
   const music = new MusicEngine(audio, settings.musicEnabled);
   const minimap = new Minimap($('minimap'));
+  const bigMinimap = new Minimap($('bigMapCanvas'), 80);
   const particles = new ParticleSystem();
   const wildlife = new WildlifeManager();
   const weather = new WeatherSystem(state.world.seed, 0);
@@ -29376,6 +30485,24 @@ function start(factory) {
     resetMinimap() {
       minimap.reset();
     },
+    renderBigMapCanvas(span, panX, panZ, force) {
+      const remoteNow = net.isOnline ? net.getRemotePlayers(Date.now()) : [];
+      const activeBossNow = bossManager.getActiveBoss();
+      const overlayMarkers = [
+        ...(state.quests?.getMinimapMarkers?.(cachedSettlements, npcSystem) || []),
+        ...getRemotePlayerMinimapMarkers(remoteNow, state.world.activeDim),
+      ];
+      bigMinimap.render(state.world, state.player, state.waypoints, force, {
+        scanBlocks: span,
+        centerX: state.player.pos.x + panX,
+        centerZ: state.player.pos.z + panZ,
+        showLabels: true,
+        markers: overlayMarkers,
+        companion: npcSystem.companion,
+        boss: activeBossNow && !activeBossNow.dead ? activeBossNow : null,
+        bossLabel: activeBossNow ? tr(`boss_${activeBossNow.id}`) : '',
+      });
+    },
     autosave(n) {
       return menu?.autosave(n) ?? false;
     },
@@ -29391,7 +30518,7 @@ function start(factory) {
     },
     onOverflowDrop(slot) {
       if (state.mode === 'survival' && slot && slot.id && slot.count > 0) {
-        entities.spawnDrop(slot.id, slot.count, state.player.pos.x, state.player.pos.y + 0.6, state.player.pos.z, slot);
+        entities.throwDrop(state.world, slot.id, slot.count, state.player.eye(), state.player.direction(), slot);
       }
     },
     executeCommand(raw) {
@@ -29421,7 +30548,7 @@ function start(factory) {
         syncModeUI: () => hud.syncModeUI(),
         onOverflowDrop(slot) {
           if (state.mode === 'survival' && slot && slot.id && slot.count > 0) {
-            entities.spawnDrop(slot.id, slot.count, state.player.pos.x, state.player.pos.y + 0.6, state.player.pos.z, slot);
+            entities.throwDrop(state.world, slot.id, slot.count, state.player.eye(), state.player.direction(), slot);
           }
         },
       });
@@ -29637,6 +30764,8 @@ function start(factory) {
     unlockAudio() { audio.unlock(); },
     breakBlock: actions.breakBlock,
     placeBlock: actions.placeBlock,
+    dropHeldItem: actions.dropHeldItem,
+    dropCursorItem: hud.dropCursorItem,
     attackMelee: actions.attackMelee,
     triggerMissSwing: actions.triggerMissSwing,
     interactNpcOrCompanion: actions.interactNpcOrCompanion,
@@ -29652,6 +30781,12 @@ function start(factory) {
     closeInventory: hud.closeInventory,
     openWpDialog: hud.openWpDialog,
     closeWpDialog: hud.closeWpDialog,
+    openMapModal: hud.openMapModal,
+    closeMapModal: hud.closeMapModal,
+    cycleCornerMap: hud.cycleCornerMap,
+    mapZoomIn: hud.mapZoomIn,
+    mapZoomOut: hud.mapZoomOut,
+    mapRecenter: hud.mapRecenter,
     openCommandPanel: hud.openCommandPanel,
     closeCommandPanel: hud.closeCommandPanel,
     pause: menu.pause,
@@ -30134,14 +31269,19 @@ function start(factory) {
 
       bossManager.step(state.world, dt, {
         pos: state.player.pos,
+        dim: state.world.activeDim,
         mode: state.mode,
         worldDifficulty: state.worldDifficulty,
       }, {
         onBossAttack: (boss, kind, dmg, src) => {
-          if (kind === 'beam') audio.playBossBeam?.();
+          if (kind === 'hydro_beam' || kind === 'beam') audio.playBossBeam?.();
           actions.applyDamage(dmg, tr('mobDeath', { type: boss.id }), src, { combat: true });
         },
-        onTelegraph: () => audio.playBossTelegraph?.(),
+        onTelegraph: (boss) => audio.playBossTelegraph?.(boss.id, boss.telegraphKind),
+        onBossVfx: (boss, vfx) => {
+          audio.playBossAttack?.(boss.id, vfx.kind);
+          particles.spawnBurst?.(vfx.x, vfx.y + 0.5, vfx.z, vfx.particleColors, vfx.particleCount, vfx.particleStyle);
+        },
         onPhaseChange: () => audio.playBossRoar?.(),
       });
 
@@ -30295,7 +31435,8 @@ function start(factory) {
     const underwater = !state.preview && state.player.submerged(state.world);
     const playerSkyLight = unpackSky(state.world.getLight(Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z)));
     const activeBoss = bossManager.getActiveBoss();
-    hud.updateBossBar(state.playing ? activeBoss : null);
+    const hudBoss = (state.started && !state.preview && !state.dead) ? bossManager.getHudBoss() : null;
+    hud.updateBossBar(hudBoss);
     music.step(dt, state.playing && !state.dead, {
       eyeY: eye.y,
       underwater,
@@ -30481,11 +31622,18 @@ function start(factory) {
           ...(state.quests?.getMinimapMarkers?.(cachedSettlements, npcSystem) || []),
           ...getRemotePlayerMinimapMarkers(remotePlayers, state.world.activeDim),
         ];
+        const cornerSpan = state.mapCornerMode === 'wide' ? 192 : state.mapCornerMode === 'large' ? 128 : 64;
         minimap.render(state.world, state.player, state.waypoints, false, {
+          scanBlocks: cornerSpan,
           markers: overlayMarkers,
           companion: npcSystem.companion,
+          boss: activeBoss && !activeBoss.dead ? activeBoss : null,
+          bossLabel: activeBoss ? tr(`boss_${activeBoss.id}`) : '',
         });
       }
+    }
+    if ($('mapDialog')?.open) {
+      hud.renderBigMap(false);
     }
     if (state.noticeUntil && now > state.noticeUntil) {
       $('notice').classList.remove('on');

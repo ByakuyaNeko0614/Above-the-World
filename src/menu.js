@@ -965,6 +965,8 @@ export function createMenu(state, settings, storage, callbacks) {
     $('looseCaveCeiling').checked = settings.looseCaveCeiling;
     $('directPickup').checked = settings.directPickup;
     $('musicEnabled').checked = settings.musicEnabled;
+    if ($('showBeacons')) $('showBeacons').checked = settings.showBeacons !== false;
+    if ($('showViewmodel')) $('showViewmodel').checked = settings.showViewmodel !== false;
     $('invertY').checked = settings.invertY;
     $('reducedMotion').checked = settings.reducedMotion;
     document.body.classList.toggle('reduced-motion', !!settings.reducedMotion);
@@ -1097,6 +1099,18 @@ export function createMenu(state, settings, storage, callbacks) {
       callbacks.setMusicEnabled?.(settings.musicEnabled);
       saveSettings(settings);
     };
+    if ($('showBeacons')) {
+      $('showBeacons').onchange = () => {
+        settings.showBeacons = $('showBeacons').checked;
+        saveSettings(settings);
+      };
+    }
+    if ($('showViewmodel')) {
+      $('showViewmodel').onchange = () => {
+        settings.showViewmodel = $('showViewmodel').checked;
+        saveSettings(settings);
+      };
+    }
     $('invertY').onchange = () => {
       settings.invertY = $('invertY').checked;
       saveSettings(settings);

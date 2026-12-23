@@ -39,6 +39,9 @@ export function blockCollisionBox(b, meta = 0) {
   if (shape === 'pillar') return [0.15, 0, 0.15, 0.85, 1, 0.85];
   if (shape === 'bamboo') return [0.36, 0, 0.36, 0.64, 1, 0.64];
   if (shape === 'fence') return [0.25, 0, 0.25, 0.75, 1.35, 0.75];
+  if (shape === 'farmland') return [0, 0, 0, 1, 0.94, 1];
+  if (shape === 'enchant_table') return [0, 0, 0, 1, 0.75, 1];
+  if (shape === 'beacon') return [0.1, 0, 0.1, 0.9, 1, 0.9];
   return [0, 0, 0, 1, 1, 1];
 }
 
@@ -248,7 +251,9 @@ export class Player {
     const inMud = this.grounded && footBlk === B.Clay;
     const allowSprint = envOpts?.canSprint !== false && !this.crouching;
     const sprinting = allowSprint && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
-    const speed = (water ? 3.3 : this.crouching ? 2.2 : inMud ? 2.6 : sprinting ? 7.5 : 4.5) / l;
+    const swimMult = Number.isFinite(envOpts?.swimSpeedMult) && envOpts.swimSpeedMult > 0 ? envOpts.swimSpeedMult : 1.0;
+    const moveMult = Number.isFinite(envOpts?.moveSpeedMult) && envOpts.moveSpeedMult > 0 ? envOpts.moveSpeedMult : 1.0;
+    const speed = (water ? 3.3 * swimMult : (this.crouching ? 2.2 : inMud ? 2.6 : sprinting ? 7.5 : 4.5) * moveMult) / l;
 
     const wishVx = (right * Math.cos(this.yaw) - forward * Math.sin(this.yaw)) * speed;
     const wishVz = (-right * Math.sin(this.yaw) - forward * Math.cos(this.yaw)) * speed;

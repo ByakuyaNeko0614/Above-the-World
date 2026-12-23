@@ -16,12 +16,15 @@ import { addItem, removeItem, consumeItems } from './inventory.js';
 import { unlockRecipesForItem } from './crafting.js';
 import { computeAstrolabeClue } from './stations.js';
 import { WAYPOINT_COLORS, addWaypoint, normalizeWaypoints } from './waypoints.js';
+import { tillGround, waterFarmlandArea, plantCrop, harvestCrop, isFarmCrop, ranchInteract } from './farming.js';
+import { grantXp, getEnchantLevel } from './enchanting.js';
+import { getActiveFestival } from './codex.js';
 import { t, localizedBlockName } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 
 export function createActions(state, settings, systems, callbacks) {
-  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, npcSystem, bossManager, glider, resonance, hud, workerPool } = systems;
+  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, npcSystem, bossManager, glider, resonance, hud, workerPool, relics, vehicles, codex } = systems;
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -431,17 +434,43 @@ export function createActions(state, settings, systems, callbacks) {
 
       const drop = blockOf(tb.b).drop;
       if (state.mode === 'survival' && harvested && drop > 0) {
-        if (settings.directPickup) {
-          const rem = addItem(state.inventory, drop, 1);
-          if (rem > 0) entities.spawnDrop(drop, rem, tb.x + 0.5, tb.y + 0.4, tb.z + 0.5);
+        const fortuneLvl = getEnchantLevel(heldSlot, 'fortune');
+        const activeFest = getActiveFestival(state.dayCount || 0, weather?.getSeason?.()?.id);
+        let dropsToGive = [];
+        if (isFarmCrop(tb.b)) {
+          const ch = harvestCrop(state.world, tb.x, tb.y, tb.z, fortuneLvl, Boolean(activeFest?.harvestDouble));
+          if (ch) {
+            dropsToGive = ch.drops;
+            if (ch.mature) {
+              if (ch.xp > 0) grantXp(state, Math.round(ch.xp * (activeFest?.xpMult || 1)));
+              if (codex) grantCodexAchievements(codex.recordCrop(tb.b));
+            }
+          }
         } else {
-          entities.spawnDrop(drop, 1, tb.x + 0.5, tb.y + 0.4, tb.z + 0.5);
+          let qty = 1;
+          const isOre = tb.b === B.CoalOre || tb.b === B.DiamondOre || tb.b === B.GlowCrystal || tb.b === B.AetheriumOre || tb.b === B.PyriteOre || tb.b === B.AstraliteOre;
+          if (isOre && fortuneLvl > 0) {
+            qty += Math.floor(Math.random() * (fortuneLvl + 1));
+          }
+          dropsToGive.push([drop, qty]);
+          if (tb.b === B.WildFlower && Math.random() < 0.45) dropsToGive.push([1120, 1]);
+          else if ((tb.b === B.Leaves || tb.b === B.CherryLeaves) && Math.random() < 0.08) dropsToGive.push([1122, 1]);
+          if (isOre) grantXp(state, Math.round(2 * (activeFest?.xpMult || 1)));
         }
-        const unlocked = unlockRecipesForItem(state.discoveredRecipes, drop);
-        if (!settings.showAllRecipes && unlocked.length > 0) {
-          hud.show(tr('blueprintFound', { name: bName(unlocked[0].out[0]) }));
+        for (const [dId, dQty] of dropsToGive) {
+          if (settings.directPickup) {
+            const rem = addItem(state.inventory, dId, dQty);
+            if (rem > 0) entities.spawnDrop(dId, rem, tb.x + 0.5, tb.y + 0.4, tb.z + 0.5);
+          } else {
+            entities.spawnDrop(dId, dQty, tb.x + 0.5, tb.y + 0.4, tb.z + 0.5);
+          }
+          const unlocked = unlockRecipesForItem(state.discoveredRecipes, dId);
+          if (!settings.showAllRecipes && unlocked.length > 0) {
+            hud.show(tr('blueprintFound', { name: bName(unlocked[0].out[0]) }));
+          }
         }
       }
+      if (codex) grantCodexAchievements(codex.recordBlock(tb.b, true));
     }
     if (!anyBroke) return false;
     audio.playBreak(h.block);
@@ -617,6 +646,32 @@ export function createActions(state, settings, systems, callbacks) {
           return true;
         }
       }
+      if (heldId > 0 && (heldId === 1009 || heldId === 1140) && targetMob.tamed) {
+        const rRes = ranchInteract(targetMob, heldId, performance.now() / 1000);
+        if (rRes.ok) {
+          if (rRes.consume && state.mode === 'survival') {
+            removeItem(state.inventory, state.selected - 1, 1);
+            hud.renderHotbar();
+          }
+          for (const [dId, dQty] of rRes.drops) {
+            if (state.mode === 'survival') {
+              const rem = addItem(state.inventory, dId, dQty);
+              if (rem > 0) entities.spawnDrop(dId, rem, targetMob.x, targetMob.y + 0.6, targetMob.z);
+            } else {
+              entities.spawnDrop(dId, dQty, targetMob.x, targetMob.y + 0.6, targetMob.z);
+            }
+          }
+          if (rRes.xp) grantXp(state, rRes.xp);
+          audio.playSplash();
+          hud.renderHotbar();
+          hud.show(tr('ranchSuccess'));
+          return true;
+        }
+        if (rRes.reason === 'cooldown') {
+          hud.show(tr('ranchCooldown', { s: rRes.waitSec }));
+          return true;
+        }
+      }
       if (heldId > 0 && mobSystem.feedMob(targetMob, heldId)) {
         if (state.mode === 'survival') {
           removeItem(state.inventory, state.selected - 1, 1);
@@ -657,6 +712,38 @@ export function createActions(state, settings, systems, callbacks) {
       }
       travelToDimension(nextDim);
       return true;
+    }
+
+    if (heldItem && heldItem.vehicleKind && vehicles) {
+      const hitVeh = ray(state.world, state.player.eye(), state.player.direction());
+      const spawnPos = hitVeh
+        ? { x: hitVeh.prev.x + 0.5, y: hitVeh.prev.y + 0.4, z: hitVeh.prev.z + 0.5 }
+        : { x: state.player.pos.x - Math.sin(state.player.yaw) * 2.5, y: state.player.pos.y + 0.8, z: state.player.pos.z - Math.cos(state.player.yaw) * 2.5 };
+      const v = vehicles.spawnVehicle(heldItem.vehicleKind, spawnPos, state.world.activeDim, state.player.yaw);
+      if (v) {
+        if (state.mode === 'survival') {
+          removeItem(state.inventory, state.selected - 1, 1);
+          hud.renderHotbar();
+        }
+        audio.playPlace(B.Planks);
+        hud.show(tr('vehicleDeployed', { name: bName(heldId) }));
+        if (codex) grantCodexAchievements(codex.recordVehicle());
+        return true;
+      }
+    }
+
+    if (vehicles) {
+      const nearVeh = vehicles.findNearest(state.player.pos, state.world.activeDim, 4.2);
+      if (nearVeh && !vehicles.getPiloted()) {
+        if (state.player.crouching) {
+          hud.openInventory({ kind: 'vehicle_cargo', vehicleId: nearVeh.id });
+          return true;
+        }
+        vehicles.board(nearVeh.id);
+        state.pilotedVehicleId = nearVeh.id;
+        hud.show(tr('vehicleBoarded', { name: settings.language === 'en' ? (nearVeh.kind === 'skyship' ? 'Skyship' : 'Sailboat') : (nearVeh.kind === 'skyship' ? '浮空飛艇' : '遠航帆船') }));
+        return true;
+      }
     }
 
     if (heldItem && (heldItem.key === 'HomeRecallScroll' || heldItem.key === 'AstrolabeMapScroll')) {
@@ -716,7 +803,7 @@ export function createActions(state, settings, systems, callbacks) {
       return true;
     }
 
-    if (heldItem && state.mode === 'survival' && (heldItem.food || heldItem.heal || heldItem.heatBuff || heldItem.coldBuff)) {
+    if (heldItem && state.mode === 'survival' && (heldItem.food || heldItem.heal || heldItem.heatBuff || heldItem.coldBuff || heldItem.buff)) {
       if (heldItem.food) state.hunger = Math.min(20, (state.hunger ?? 20) + heldItem.food);
       if (heldItem.heal) state.health = Math.min(20, state.health + heldItem.heal);
       if (heldItem.heatBuff) {
@@ -727,18 +814,75 @@ export function createActions(state, settings, systems, callbacks) {
         const cur = Math.max(0, Math.min(100, state.temperature ?? 50));
         state.temperature = cur < 60 ? Math.min(60, cur + heldItem.coldBuff) : cur;
       }
+      if (heldItem.buff && state.buffs) {
+        const nowSec = performance.now() / 1000;
+        const dur = Number(heldItem.buffSec) || 120;
+        state.buffs[`${heldItem.buff}Until`] = Math.max(state.buffs[`${heldItem.buff}Until`] || 0, nowSec + dur);
+        if (codex) grantCodexAchievements(codex.recordCook());
+      }
       state.temperature = Math.max(0, Math.min(100, state.temperature ?? 50));
       removeItem(state.inventory, state.selected - 1, 1);
       audio.playSplash();
       hud.renderHotbar();
       hud.renderVitals();
+      hud.updateXpAndBuffs?.();
       return true;
     }
 
     state.hit = ray(state.world, state.player.eye(), state.player.direction());
     if (!state.hit) return false;
 
+    if (heldItem?.toolType === 'hoe') {
+      if (tillGround(state.world, state.hit.x, state.hit.y, state.hit.z)) {
+        onWorldBlockChanged(state.hit.x, state.hit.y, state.hit.z, B.Farmland);
+        if (state.mode === 'survival' && slot) {
+          state.inventory[state.selected - 1] = damageTool(slot, 1);
+          hud.renderHotbar();
+        }
+        audio.playPlace(B.Dirt);
+        return true;
+      }
+    }
+    if (heldItem?.toolType === 'watering') {
+      const watered = waterFarmlandArea(state.world, state.hit.x, state.hit.y, state.hit.z, 1);
+      if (watered.length > 0) {
+        for (const u of watered) {
+          workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: u.x, y: u.y, z: u.z, v: u.meta });
+        }
+        state.ready = false;
+        particles.spawnSplash(state.hit.x + 0.5, state.hit.y + 1.0, state.hit.z + 0.5);
+        audio.playSplash();
+        hud.show(tr('farmWatered', { n: watered.length }));
+        return true;
+      }
+    }
+    if (heldItem?.seedCrop) {
+      if (plantCrop(state.world, state.hit.prev.x, state.hit.prev.y, state.hit.prev.z, heldId)) {
+        onWorldBlockChanged(state.hit.prev.x, state.hit.prev.y, state.hit.prev.z, heldItem.seedCrop);
+        if (state.mode === 'survival') {
+          removeItem(state.inventory, state.selected - 1, 1);
+          hud.renderHotbar();
+        }
+        audio.playPlace(B.Grass);
+        return true;
+      }
+    }
+
     const hitInfo = blockOf(state.hit.block);
+    if (hitInfo.station === 'beacon') {
+      state.waypoints = addWaypoint(state.waypoints, {
+        name: bName(B.WaypointBeacon),
+        x: state.hit.x + 0.5,
+        y: state.hit.y + 1,
+        z: state.hit.z + 0.5,
+        color: '#86fae8',
+        dim: state.world.activeDim,
+      });
+      minimap.reset();
+      audio.playEnchant?.();
+      hud.show(tr('beaconPinnedNotice'));
+      return true;
+    }
     if (hitInfo.station === 'prism') {
       if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
       const nextMode = ((state.world.getMeta(state.hit.x, state.hit.y, state.hit.z) & 3) + 1) & 3;
@@ -1008,6 +1152,10 @@ export function createActions(state, settings, systems, callbacks) {
     cancelSleep();
     state.modalMode = null;
     state.waypoints = normalizeWaypoints(data.waypoints);
+    state.xp = Math.max(0, Math.floor(Number(data.xp) || 0));
+    state.xpLevel = Math.max(0, Math.floor(Number(data.xpLevel) || 0));
+    codex?.fromJSON?.(data.codex);
+    vehicles?.fromJSON?.(data.vehicles);
     particles.clear();
     wildlife.reset();
     falling.clear();
@@ -1083,6 +1231,37 @@ export function createActions(state, settings, systems, callbacks) {
     callbacks.enterPlay?.(true);
   }
 
+  function grantCodexAchievements(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    for (const ach of list) {
+      grantXp(state, ach.xpReward || 10);
+      audio?.playAchievement?.();
+      hud.showAchievementToast?.(ach);
+    }
+    hud.updateXpAndBuffs?.();
+  }
+
+  function useRelicSkill() {
+    if (!relics || state.dead || state.mode === 'spectator') return false;
+    const res = relics.trigger(state, state.world, mobSystem, bossManager, {
+      nowSec: performance.now() / 1000,
+      onBossKilled: (bRes) => handleBossDefeated(bRes),
+    });
+    if (!res.ok) {
+      if (res.reason === 'cooldown') hud.show(tr('relicCooldownMsg', { s: res.waitSec }));
+      else hud.show(tr('relicNoneMsg'));
+      return false;
+    }
+    audio.playRelicSkill?.();
+    particles.spawnBurst?.(state.player.pos.x, state.player.pos.y + 0.8, state.player.pos.z, [res.skill.color], 20, 'ring');
+    const nm = settings.language === 'en' ? res.skill.enName : res.skill.name;
+    hud.show(tr('relicCastMsg', { name: nm }));
+    if (codex) grantCodexAchievements(codex.recordRelicUse());
+    hud.renderVitals();
+    hud.updateRelicHud?.();
+    return true;
+  }
+
   function dropHeldItem(dropAll = false) {
     if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0) return false;
     if (state.mode === 'survival') {
@@ -1120,6 +1299,8 @@ export function createActions(state, settings, systems, callbacks) {
     breakBlock,
     placeBlock,
     dropHeldItem,
+    useRelicSkill,
+    grantCodexAchievements,
     attackMelee,
     triggerMissSwing,
     interactNpcOrCompanion,

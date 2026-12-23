@@ -143,6 +143,33 @@ export const ITEMS = Object.freeze({
   1114: Object.freeze({ id: 1114, key: 'AncientRelicShard', name: '古星殘片',         enName: 'Ancient Relic Shard',  cat: 'mat', maxStack: 64, color: '#7ef0d4', desc: '聚落星象師高價收購的失落遺跡碎片，可換取星晶幣或稀有藍圖。', enDesc: 'Relic fragment sought by settlement cartographers and astrologers.' }),
   1115: Object.freeze({ id: 1115, key: 'ContractSeal',      name: '同行契約印',       enName: 'Contract Seal',        cat: 'mat', maxStack: 16, color: '#e8b468', desc: '蓋有聚落徽記的冒險契約印信，可用於招募與締結冒險同伴。', enDesc: 'Official settlement seal used to recruit and bond an adventure companion.' }),
   1116: Object.freeze({ id: 1116, key: 'StyleScroll',       name: '原創材質樣式捲軸', enName: 'Artisan Style Scroll', cat: 'mat', maxStack: 16, color: '#c9a6ff', desc: '聚落聲望提升後由流浪星象商解鎖珍藏的原創紋樣捲軸。', enDesc: 'Rare decorative style scroll unlocked through high settlement reputation.' }),
+
+  // v3.1 農耕畜牧、進階烹飪釀造、附魔、載具與節慶道具 (1117..1141)
+  1117: Object.freeze({ id: 1117, key: 'WoodHoe',           name: '木製鋤頭',         enName: 'Wooden Hoe',           cat: 'tool',    maxStack: 1,  maxDurability: 75,  tier: 1, toolType: 'hoe',      speed: 2.0, attackCooldown: 0.55, color: '#a87f52', desc: '右鍵草地／泥土開墾為可播種耕地。', enDesc: 'RMB on Grass or Dirt to till Farmland for crops.' }),
+  1118: Object.freeze({ id: 1118, key: 'IronHoe',           name: '精鐵鋤頭',         enName: 'Iron Hoe',             cat: 'tool',    maxStack: 1,  maxDurability: 260, tier: 2, toolType: 'hoe',      speed: 3.5, attackCooldown: 0.55, color: '#ced6de', desc: '高耐久農具，右鍵開墾大面積耕地。', enDesc: 'Durable hoe for tilling large farms quickly.' }),
+  1119: Object.freeze({ id: 1119, key: 'WateringCan',       name: '灌溉水壺',         enName: 'Watering Can',         cat: 'tool',    maxStack: 1,  maxDurability: 160, tier: 1, toolType: 'watering', speed: 1.5, attackCooldown: 0.50, color: '#5ab6d6', desc: '右鍵灌溉 3×3 範圍耕地並加速作物生長。', enDesc: 'RMB to hydrate a 3x3 farmland patch and boost crop growth.' }),
+  1120: Object.freeze({ id: 1120, key: 'WheatSeeds',        name: '金穗麥種',         enName: 'Wheat Seeds',          cat: 'mat',     maxStack: 64, seedCrop: B.CropWheat,     color: '#b4c658', desc: '右鍵播種於耕地，成熟後收穫金穗小麥。', enDesc: 'Plant on Farmland (RMB) to grow Golden Wheat.' }),
+  1121: Object.freeze({ id: 1121, key: 'StarfruitSeeds',    name: '星光果種',         enName: 'Starfruit Seeds',      cat: 'mat',     maxStack: 64, seedCrop: B.CropStarfruit, color: '#ecd86a', desc: '右鍵播種於耕地，夏季豐收發光星果。', enDesc: 'Plant on Farmland (RMB); thrives in Summer.' }),
+  1122: Object.freeze({ id: 1122, key: 'GlowTeaSeeds',      name: '螢光茶種',         enName: 'Glow Tea Seeds',       cat: 'mat',     maxStack: 64, seedCrop: B.CropGlowTea,   color: '#62e0b8', desc: '右鍵播種於耕地，春季豐收清香茶葉。', enDesc: 'Plant on Farmland (RMB); thrives in Spring.' }),
+  1123: Object.freeze({ id: 1123, key: 'SnowLotusSeeds',    name: '寒霜雪蓮種',       enName: 'Snow Lotus Seeds',     cat: 'mat',     maxStack: 64, seedCrop: B.CropSnowLotus, color: '#bfe4fa', desc: '右鍵播種於耕地，冬季綻放珍稀雪蓮。', enDesc: 'Plant on Farmland (RMB); thrives in Winter.' }),
+  1124: Object.freeze({ id: 1124, key: 'GoldenWheat',       name: '金穗小麥',         enName: 'Golden Wheat',         cat: 'mat',     maxStack: 64, color: '#e2bd4c', desc: '農耕收穫的飽滿麥穗，可烘焙金穗麵包或調配飼料。', enDesc: 'Harvested wheat used for baking bread and animal feed.' }),
+  1125: Object.freeze({ id: 1125, key: 'Starfruit',         name: '星光果',           enName: 'Starfruit',            cat: 'food',    maxStack: 32, food: 5, heal: 1, color: '#f8da58', desc: '香甜發光果實（+5 飽食 / +1 HP），可烘製星果蛋糕。', enDesc: 'Sweet glowing fruit (+5 food, +1 HP); bakes into Starfruit Cake.' }),
+  1126: Object.freeze({ id: 1126, key: 'GlowTeaLeaf',       name: '螢光茶葉',         enName: 'Glow Tea Leaf',        cat: 'mat',     maxStack: 64, color: '#4cd8a8', desc: '可於煉金鍋沖泡提神加速挖掘的螢光茶飲。', enDesc: 'Brew in a Cauldron for Haste-boosting Glow Tea.' }),
+  1127: Object.freeze({ id: 1127, key: 'SnowLotus',         name: '寒霜雪蓮花',       enName: 'Snow Lotus',           cat: 'mat',     maxStack: 32, color: '#d8f0ff', desc: '稀世靈草，可釀製抗溫恆定與強效回復的雪蓮靈露。', enDesc: 'Rare alpine blossom brewed into thermal-stabilizing elixirs.' }),
+  1128: Object.freeze({ id: 1128, key: 'FreshMilk',         name: '牧場鮮乳',         enName: 'Fresh Milk',           cat: 'food',    maxStack: 16, food: 3, heal: 2, color: '#f4f4ee', desc: '持玻璃瓶對馴服動物右鍵採集（+3 飽食 / +2 HP）。', enDesc: 'Gather from tamed animals with a Glass Phial (+3 food, +2 HP).' }),
+  1129: Object.freeze({ id: 1129, key: 'GoldenBread',       name: '金穗軟麵包',       enName: 'Golden Bread',         cat: 'alchemy', maxStack: 32, food: 7, heal: 2, color: '#dda24a', desc: '右鍵享用：恢復 +7 飽食與 +2 HP。', enDesc: 'Use (RMB) to eat: +7 food and +2 HP.' }),
+  1130: Object.freeze({ id: 1130, key: 'StarfruitCake',     name: '星光鮮乳蛋糕',     enName: 'Starfruit Cake',       cat: 'alchemy', maxStack: 16, food: 12, heal: 5, color: '#f6d27a', desc: '右鍵享用：盛宴級甜點（+12 飽食 / +5 HP）。', enDesc: 'Use (RMB) to feast: +12 food and +5 HP.' }),
+  1131: Object.freeze({ id: 1131, key: 'GlowTeaBrew',       name: '急掘螢光茶',       enName: 'Haste Glow Tea',       cat: 'alchemy', maxStack: 16, food: 4, buff: 'haste', buffSec: 120, color: '#58f0c8', desc: '右鍵飲用：120 秒挖掘效率 +45%。', enDesc: 'RMB: +45% mining speed for 120s.' }),
+  1132: Object.freeze({ id: 1132, key: 'LotusElixir',       name: '雪蓮恆溫靈露',     enName: 'Lotus Balance Elixir', cat: 'alchemy', maxStack: 16, heal: 4, buff: 'lotus', buffSec: 150, color: '#b4ecff', desc: '右鍵飲用：+4 HP 並於 150 秒內恆溫守護。', enDesc: 'RMB: +4 HP and ideal temperature shield for 150s.' }),
+  1133: Object.freeze({ id: 1133, key: 'SwiftTonic',        name: '疾風藥水',         enName: 'Swiftness Tonic',      cat: 'alchemy', maxStack: 16, buff: 'swift', buffSec: 120, color: '#82d8ff', desc: '右鍵飲用：120 秒移動與游泳速度 +35%。', enDesc: 'RMB: +35% movement & swim speed for 120s.' }),
+  1134: Object.freeze({ id: 1134, key: 'StrengthBrew',      name: '狂炎力量釀',       enName: 'Strength Brew',        cat: 'alchemy', maxStack: 16, buff: 'strength', buffSec: 120, color: '#ff8a54', desc: '右鍵飲用：120 秒近戰與遠程傷害 +40%。', enDesc: 'RMB: +40% attack damage for 120s.' }),
+  1135: Object.freeze({ id: 1135, key: 'RegenNectar',       name: '生機再生蜜露',     enName: 'Regeneration Nectar',  cat: 'alchemy', maxStack: 16, heal: 2, buff: 'regen', buffSec: 90, color: '#ff96c2', desc: '右鍵飲用：90 秒持續緩慢回復生命。', enDesc: 'RMB: steady HP regeneration for 90s.' }),
+  1136: Object.freeze({ id: 1136, key: 'LapisCrystal',      name: '青金星晶',         enName: 'Lapis Star Gem',       cat: 'mat',     maxStack: 64, color: '#3b6ef6', desc: '星紋附魔台必備催化劑，可注入高階多層級附魔。', enDesc: 'Essential catalyst for the Enchanting Table.' }),
+  1137: Object.freeze({ id: 1137, key: 'WoodenSailboat',    name: '木質遠航帆船',     enName: 'Wooden Sailboat',      cat: 'tool',    maxStack: 1, vehicleKind: 'sailboat', color: '#c48f52', desc: '右鍵放置於水面，駕駛破浪航行（附 9 格貨艙）。', enDesc: 'Place on water (RMB) to sail with a 9-slot cargo hold.' }),
+  1138: Object.freeze({ id: 1138, key: 'ResonanceSkyship',  name: '共鳴浮空飛艇',     enName: 'Resonance Skyship',    cat: 'tool',    maxStack: 1, vehicleKind: 'skyship',  color: '#76d8e8', desc: '右鍵召喚可 3D 自由飛行的空艇（附 18 格貨艙）。', enDesc: 'Deploy (RMB) a flyable skyship with an 18-slot cargo hold.' }),
+  1139: Object.freeze({ id: 1139, key: 'EnchantedBook',     name: '附魔星典',         enName: 'Enchanted Tome',       cat: 'scroll',  maxStack: 1, color: '#a56eff', desc: '可在星紋附魔台鐵砧區與裝備融合附魔。', enDesc: 'Combine with gear at the Enchanting Table anvil.' }),
+  1140: Object.freeze({ id: 1140, key: 'FeedTroughMix',     name: '牧草精華飼料',     enName: 'Pasture Feed Mix',     cat: 'food',    maxStack: 32, color: '#c4b85e', desc: '對馴服動物右鍵餵食，立即產出畜牧素材！', enDesc: 'Feed to tamed animals (RMB) for ranching produce!' }),
+  1141: Object.freeze({ id: 1141, key: 'FestivalLantern',   name: '慶典天燈',         enName: 'Festival Sky Lantern', cat: 'mat',     maxStack: 16, color: '#ffcf6b', desc: '季節慶典紀念天燈，記錄一段星夜祝福。', enDesc: 'Keepsake lantern from seasonal world festivals.' }),
 });
 
 export const ITEM_LIST = Object.freeze(Object.values(ITEMS));
@@ -177,7 +204,7 @@ export function canHarvest(blockId, heldSlot) {
   return (tool.tier || 0) >= reqTier;
 }
 
-export function miningSpeed(blockId, heldSlot) {
+export function miningSpeed(blockId, heldSlot, hasteBuff = false) {
   const info = blockOf(blockId);
   const tool = heldSlot ? itemOf(heldSlot.id) : null;
   let mul = 1;
@@ -189,13 +216,25 @@ export function miningSpeed(blockId, heldSlot) {
   if (heldSlot && Array.isArray(heldSlot.affixes) && heldSlot.affixes.includes('haste')) {
     mul *= 1.45;
   }
+  const effLvl = Number(heldSlot?.enchants?.efficiency) || 0;
+  if (effLvl > 0) mul *= 1 + effLvl * 0.30;
+  if (hasteBuff) mul *= 1.45;
   return mul;
 }
 
-export function damageTool(slot, amount = 1) {
+export function damageTool(slot, amount = 1, rng = Math.random) {
   if (!slot) return null;
   const info = itemOf(slot.id);
   if (!info || !info.maxDurability) return slot;
+  const unb = Number(slot.enchants?.unbreaking) || 0;
+  if (unb > 0 && amount > 0) {
+    let eff = 0;
+    for (let i = 0; i < amount; i++) {
+      if (rng() < 1 / (unb + 1)) eff++;
+    }
+    if (eff <= 0) return slot;
+    amount = eff;
+  }
   const cur = typeof slot.dur === 'number' ? slot.dur : info.maxDurability;
   const next = cur - amount;
   if (next <= 0) return null;
@@ -216,6 +255,7 @@ export function applyAffix(slot, affixId) {
 export function computeArmorStats(equipment) {
   const eq = equipment || {};
   let defense = 0, coldResist = 0, heatResist = 0;
+  let protLevel = 0, featherLevel = 0, depthStrider = 0, thorns = 0;
   const passiveAcc = new Set();
   for (const k of ['head', 'chest', 'legs', 'feet', 'acc1', 'acc2']) {
     const slot = eq[k];
@@ -229,8 +269,15 @@ export function computeArmorStats(equipment) {
     if (Array.isArray(slot.affixes)) {
       for (const af of slot.affixes) passiveAcc.add(af);
     }
+    if (slot.enchants && typeof slot.enchants === 'object') {
+      protLevel += Number(slot.enchants.protection) || 0;
+      featherLevel += Number(slot.enchants.feather_falling) || 0;
+      depthStrider += Number(slot.enchants.depth_strider) || 0;
+      thorns += Number(slot.enchants.thorns) || 0;
+    }
   }
-  return { defense, coldResist, heatResist, passiveAcc };
+  if (passiveAcc.has('feather_fall')) featherLevel += 1;
+  return { defense, coldResist, heatResist, passiveAcc, protLevel, featherLevel, depthStrider, thorns };
 }
 
 const CAT_LABELS = Object.freeze({
@@ -306,6 +353,15 @@ export function describeEntry(entryId, slot = null, lang = 'zh-Hant', displayNam
     const affixes = Array.isArray(slot?.affixes)
       ? slot.affixes.map(afId => (isEn ? AFFIXES[afId]?.enName : AFFIXES[afId]?.name) || afId)
       : [];
+    if (slot?.enchants && typeof slot.enchants === 'object') {
+      const roman = ['', 'I', 'II', 'III', 'IV', 'V'];
+      for (const [eid, lvl] of Object.entries(slot.enchants)) {
+        if (lvl > 0) affixes.push(`✦ ${eid.replace(/_/g, ' ')} ${roman[Math.min(5, lvl)] || lvl}`);
+      }
+    }
+    if (entryId >= 1090 && entryId <= 1097) {
+      stats.push(isEn ? 'Relic Skill: Press [X]' : '遺物主動技：按 [X] 施放');
+    }
     return {
       name: displayName || (isEn ? it.enName : it.name),
       category: labels[it.cat] || it.cat,

@@ -237,6 +237,24 @@ kbd{display:inline-block;min-width:78px;background:#0d211c;border:1px solid rgba
 .lg-town{background:#f2c879;border-radius:2px}
 .lg-boss{background:#ff4d4d;transform:rotate(45deg);border-radius:1px;border-color:#ffd56b}
 .map-drag-hint{margin-top:6px;font-size:12px;color:#9eb8a8;text-align:center}
+.xp-bar{display:flex;align-items:center;gap:8px;width:min(360px,calc(100vw - 32px));margin:0 auto 4px}
+.xp-lv{font:700 12px/1 ui-monospace,monospace;color:#8eff6b;text-shadow:0 1px 2px #000;min-width:24px;text-align:right}
+.xp-track{flex:1;height:6px;border-radius:999px;background:rgba(10,18,16,0.78);border:1px solid rgba(142,255,107,0.35);overflow:hidden}
+.xp-fill{height:100%;width:0;background:linear-gradient(90deg,#52d43a,#b4ff6e);transition:width .18s ease-out}
+.fest-badge{background:rgba(255,208,107,0.22);border:1px solid rgba(255,208,107,0.55);color:#ffe4a0}
+.buff-bar{position:fixed;right:20px;bottom:140px;display:flex;flex-direction:column;gap:4px;z-index:4;pointer-events:none}
+.buff-chip{padding:4px 9px;border-radius:8px;background:rgba(14,28,28,0.82);border:1px solid rgba(134,250,232,0.35);font-size:12px;color:#d6f6f0}
+.relic-hud{position:fixed;left:20px;bottom:118px;padding:6px 11px;border-radius:10px;font-size:12px;color:#f6e7c8;z-index:4;pointer-events:none;border:1px solid rgba(196,134,255,0.45)}
+.codex-dialog{width:min(640px,calc(100% - 24px));max-height:86vh;overflow:auto}
+.codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;margin-top:8px}
+.codex-card{padding:9px 11px;border-radius:9px;background:rgba(14,26,26,0.75);border:1px solid rgba(215,232,209,0.2);font-size:12px;color:#d7e8d1}
+.codex-card.unlocked{border-color:rgba(134,250,232,0.55);background:rgba(24,54,48,0.72)}
+.codex-card strong{display:block;color:#f6e7c8;margin-bottom:3px}
+.codex-stats{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font-size:12px;color:#86fae8}
+.enchant-offers{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.enchant-btn{text-align:left;padding:8px 10px;border-radius:8px;border:1px solid rgba(165,110,255,0.45);background:rgba(34,22,56,0.78);color:#eee2ff;font-size:12px;cursor:pointer}
+.enchant-btn:hover:not(:disabled){background:rgba(56,36,88,0.92)}
+.enchant-btn:disabled{opacity:0.45;cursor:not-allowed}
 .wp-dialog{width:min(460px,calc(100% - 24px));max-height:85vh;overflow:auto}
 .wp-colors{display:flex;gap:8px;margin-bottom:4px}
 .wp-swatch{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,0.22);transition:transform .12s,border-color .12s}

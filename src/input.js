@@ -96,6 +96,7 @@ export function createInput(canvas, state, settings, callbacks) {
     if (touch.enabled) {
       if ($('invDialog').open) $('invDialog').close();
       if ($('mapDialog')?.open) $('mapDialog').close();
+      if ($('codexDialog')?.open) $('codexDialog').close();
       if ($('wpDialog').open) $('wpDialog').close();
       if ($('questDialog')?.open) $('questDialog').close();
       if ($('npcDialog')?.open) $('npcDialog').close();
@@ -182,6 +183,13 @@ export function createInput(canvas, state, settings, callbacks) {
         } else if (e.code === 'KeyQ' && !typing) {
           e.preventDefault();
           callbacks.dropCursorItem?.(e.ctrlKey || e.metaKey);
+        }
+        return;
+      }
+      if ($('codexDialog')?.open) {
+        if ((e.code === 'KeyK' || e.code === 'Escape') && !typing) {
+          e.preventDefault();
+          callbacks.closeCodexModal?.(true);
         }
         return;
       }
@@ -327,11 +335,27 @@ export function createInput(canvas, state, settings, callbacks) {
         callbacks.openQuestModal?.();
         return;
       }
+      if (e.code === 'KeyK') {
+        e.preventDefault();
+        callbacks.openCodexModal?.();
+        return;
+      }
+      if (e.code === 'KeyH') {
+        e.preventDefault();
+        callbacks.toggleBeacons?.();
+        return;
+      }
+      if (e.code === 'KeyX' && !e.repeat && state.mode !== 'spectator') {
+        e.preventDefault();
+        callbacks.useRelicSkill?.();
+        return;
+      }
       if (e.code === 'KeyR' && state.mode !== 'spectator') {
         callbacks.onDodgeRoll?.();
         return;
       }
       if (e.code === 'KeyF') {
+        if (callbacks.toggleVehiclePilot?.()) return;
         if (state.mountedMobId && callbacks.onDismount?.()) return;
         if (state.mode === 'creative') {
           state.player.flying = !state.player.flying;

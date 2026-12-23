@@ -182,6 +182,7 @@ export const BOSS_DEFS = Object.freeze({
 });
 
 export const BOSS_ENGAGE_RADIUS = 28;
+export const BOSS_DISENGAGE_RADIUS = 40;
 
 export const BOSS_ATTACK_CATALOG = Object.freeze({
   sylvan_heartwarden: Object.freeze(['vine_snare', 'earth_quake']),
@@ -597,8 +598,17 @@ export class BossManager {
     return this.activeBoss;
   }
 
-  getHudBoss() {
-    return (this.activeBoss && !this.activeBoss.dead && this.activeBoss.engaged) ? this.activeBoss : null;
+  getHudBoss(playerPos = null, activeDim = null) {
+    const boss = this.activeBoss;
+    if (!boss || boss.dead) return null;
+    if (activeDim && boss.dim && boss.dim !== activeDim) return null;
+    if (playerPos && Number.isFinite(playerPos.x) && Number.isFinite(playerPos.z)) {
+      const py = Number.isFinite(playerPos.y) ? playerPos.y : boss.y;
+      const d = Math.hypot(playerPos.x - boss.x, py - boss.y, playerPos.z - boss.z);
+      if (d <= BOSS_ENGAGE_RADIUS) boss.engaged = true;
+      else if (d > BOSS_DISENGAGE_RADIUS) boss.engaged = false;
+    }
+    return boss.engaged ? boss : null;
   }
 
   spawnBoss(bossId, pos = { x: 0, y: 70, z: 0 }, dim = 'overworld', altarKey = null, opts = null) {
@@ -905,8 +915,10 @@ export class BossManager {
     const pPos = playerCtx?.pos;
     if (pPos && (!boss.dim || !playerCtx?.dim || boss.dim === playerCtx.dim)) {
       const dEngage = Math.hypot(pPos.x - boss.x, pPos.y - boss.y, pPos.z - boss.z);
-      if (!boss.engaged && dEngage <= BOSS_ENGAGE_RADIUS) {
+      if (dEngage <= BOSS_ENGAGE_RADIUS) {
         boss.engaged = true;
+      } else if (dEngage > BOSS_DISENGAGE_RADIUS) {
+        boss.engaged = false;
       }
     }
     if (pPos && playerCtx?.mode !== 'spectator') {

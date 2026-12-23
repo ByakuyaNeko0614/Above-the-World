@@ -29,6 +29,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   playerSkin: DEFAULT_PLAYER_SKIN,
   signalingUrl: '',
   iceServers: '',
+  showBeacons: true,
+  showViewmodel: true,
 });
 
 const clamp = (v, lo, hi, fallback) => {
@@ -79,6 +81,8 @@ export function clampSettings(raw) {
       ? s.signalingUrl.trim().replace(/\/+$/, '').slice(0, 200)
       : DEFAULT_SETTINGS.signalingUrl,
     iceServers: typeof s.iceServers === 'string' ? s.iceServers.trim().slice(0, 400) : DEFAULT_SETTINGS.iceServers,
+    showBeacons: typeof s.showBeacons === 'boolean' ? s.showBeacons : DEFAULT_SETTINGS.showBeacons,
+    showViewmodel: typeof s.showViewmodel === 'boolean' ? s.showViewmodel : DEFAULT_SETTINGS.showViewmodel,
   };
 }
 

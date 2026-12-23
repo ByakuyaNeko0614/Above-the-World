@@ -4,7 +4,7 @@ import { SIZE, HEIGHT, B, index } from '../src/constants.js';
 import { World } from '../src/world.js';
 import { ITEMS } from '../src/items.js';
 import { RIG_PRESETS } from '../src/models.js';
-import { BOSS_DEFS, BOSS_ENGAGE_RADIUS, BOSS_ATTACK_CATALOG, BossManager } from '../src/bosses.js';
+import { BOSS_DEFS, BOSS_ENGAGE_RADIUS, BOSS_DISENGAGE_RADIUS, BOSS_ATTACK_CATALOG, BossManager } from '../src/bosses.js';
 
 function flatBossWorld(floorY = 64) {
   const w = new World(606);
@@ -203,19 +203,25 @@ test('Regression (Gate 2): ignis_forge_lord 站在上方 (y=54) 跨過 y=52 溫�
   assert.equal(hpBefore - sylvan.hp, 15);
 });
 
-test('v3.0.1 Boss 血條常駐至擊殺或玩家死亡（重置星壇）且 7 位 Boss 擁有 14 種完全不重複攻擊特效', () => {
+test('v3.1.0 Boss 血條離開距離後自動隱藏（含遲滯邊界）且 7 位 Boss 擁有 14 種完全不重複攻擊特效', () => {
   const w = flatBossWorld(64);
   w.set(10, 65, 10, B.BossAltar);
   w.blockEntities.set('overworld', 10, 65, 10, { type: 'boss_altar', bossId: 'sylvan_heartwarden', awakened: true });
 
   const bm = new BossManager();
-  // 未進入範圍前不顯示 HUD 血條；進入範圍後即常駐，就算拉遠 120 格也不消失
+  // 未進入範圍前不顯示 HUD 血條；進入範圍後顯示，離開 > BOSS_DISENGAGE_RADIUS (40 格) 後自動隱藏
   bm.spawnBoss('sylvan_heartwarden', { x: 10.5, y: 66, z: 10.5 }, 'overworld', 'overworld:10,65,10', { engaged: false });
-  assert.equal(bm.getHudBoss(), null);
-  bm.step(w, 0.05, { pos: { x: 10.5, y: 66, z: 10.5 + BOSS_ENGAGE_RADIUS - 2 }, dim: 'overworld', mode: 'survival', worldDifficulty: 'normal' });
-  assert.ok(bm.getHudBoss(), '進入交戰範圍後應鎖定常駐 Boss 血條');
-  bm.step(w, 0.05, { pos: { x: 130, y: 66, z: 130 }, dim: 'overworld', mode: 'survival', worldDifficulty: 'normal' });
-  assert.ok(bm.getHudBoss(), '拉遠至 120 格以上後，只要 Boss 未死且玩家未死，血條仍須常駐顯示');
+  assert.equal(bm.getHudBoss({ x: 10.5, y: 66, z: 10.5 + 60 }, 'overworld'), null);
+  const nearPos = { x: 10.5, y: 66, z: 10.5 + BOSS_ENGAGE_RADIUS - 2 };
+  bm.step(w, 0.05, { pos: nearPos, dim: 'overworld', mode: 'survival', worldDifficulty: 'normal' });
+  assert.ok(bm.getHudBoss(nearPos, 'overworld'), '進入交戰範圍後應顯示 Boss 血條');
+  const midPos = { x: 10.5, y: 66, z: 10.5 + 35 };
+  bm.step(w, 0.05, { pos: midPos, dim: 'overworld', mode: 'survival', worldDifficulty: 'normal' });
+  assert.ok(bm.getHudBoss(midPos, 'overworld'), '在遲滯區間內（<= 40 格）血條不閃爍消失');
+  const farPos = { x: 10.5, y: 66, z: 10.5 + BOSS_DISENGAGE_RADIUS + 20 };
+  bm.step(w, 0.05, { pos: farPos, dim: 'overworld', mode: 'survival', worldDifficulty: 'normal' });
+  assert.equal(bm.getHudBoss(farPos, 'overworld'), null, '離開超過 40 格後應自動隱藏 Boss 血條');
+  assert.ok(bm.getHudBoss(nearPos, 'overworld'), '重新走回交戰範圍內應再次顯示 Boss 血條');
 
   // 玩家死亡應清除 Boss 血條並重置星壇可再次挑戰
   bm.onPlayerDeath(w);

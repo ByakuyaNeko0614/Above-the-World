@@ -25,6 +25,13 @@ export function computeWeaponHit(attackerState, targetMob, weaponSlot, isCrit = 
   if (weaponSlot?.affixes?.includes('sharpness')) {
     base += 3;
   }
+  const sharpLvl = Number(weaponSlot?.enchants?.sharpness) || 0;
+  if (sharpLvl > 0) base += sharpLvl * 1.5;
+  const fireLvl = Number(weaponSlot?.enchants?.fire_aspect) || 0;
+  if (fireLvl > 0) base += fireLvl * 2;
+  const powLvl = Number(weaponSlot?.enchants?.power) || 0;
+  if (projKind === 'arrow' && powLvl > 0) base *= 1 + powLvl * 0.25;
+  if (attackerState?.strengthBuff) base *= 1.4;
 
   const rawCharge = attackerState?.charge;
   const charge = typeof rawCharge === 'number' && Number.isFinite(rawCharge)
@@ -76,6 +83,7 @@ export function computeWeaponHit(attackerState, targetMob, weaponSlot, isCrit = 
     weakness: mult > (effectiveCrit ? 1.5 : 1.0),
     cooled,
     stunDuration,
+    fireAspect: fireLvl,
   };
 }
 
@@ -207,8 +215,13 @@ export function applyIncomingDamage(state, rawDmg, sourcePos = null, reason = 'm
   }
 
   const def = opts?.ignoreArmor ? 0 : Math.max(0, Number(armorStats?.defense) || 0);
+  const prot = opts?.ignoreArmor ? 0 : Math.max(0, Number(armorStats?.protLevel) || 0);
   dmg *= Math.max(0.22, 1 - def * 0.032);
+  if (prot > 0) dmg *= Math.max(0.52, 1 - prot * 0.04);
+  if ((state.prismAegisUntil || 0) > (opts?.nowSec ?? 0)) dmg *= 0.45;
   const finalDmg = Math.max(1, Math.round(dmg));
+  const thornsLvl = Number(armorStats?.thorns) || 0;
+  const thornsDamage = (!opts?.ignoreArmor && thornsLvl > 0 && sourcePos) ? thornsLvl * 2 : 0;
 
   state.health = Math.max(0, (state.health ?? 20) - finalDmg);
   state.lastDamageAgo = 0;
@@ -236,6 +249,7 @@ export function applyIncomingDamage(state, rawDmg, sourcePos = null, reason = 'm
     dodged: false,
     event: evt,
     events: [evt],
+    thornsDamage,
     dead: state.health === 0,
   };
 }

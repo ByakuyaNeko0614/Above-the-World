@@ -747,6 +747,72 @@ function paintTilePixel(t, u, v, pack, resolution) {
     rough = 34; spec = 240; height = 220;
   }
 
+  // 耕地（橫向翻土溝紋）
+  if (t === 105) {
+    const furrow = Math.sin(v * Math.PI * 8);
+    delta = furrow * 18 + (nFine - 0.5) * 14 * grain;
+    height = 112 + furrow * 34;
+    rough = 235;
+  }
+
+  // 四大農作物（cutout 剪影）
+  if (t === 106) {
+    // 金穗麥田
+    const stalk = Math.abs(((u * 4) % 1) - 0.5) < 0.14 && v > 0.16;
+    const ear = stalk && v > 0.18 && v < 0.54;
+    if (!stalk) alpha = 0;
+    else if (ear) { r = 236; g = 204; b = 82; delta = (nFine - 0.5) * 18; }
+    else { r = 138; g = 166; b = 68; delta = (nLow - 0.5) * 14; }
+    rough = 210;
+  }
+  if (t === 107) {
+    // 星光果藤
+    const stem = Math.abs(u - 0.5) < 0.08 && v > 0.25;
+    const leaf = Math.hypot(u - 0.30, v - 0.62) < 0.16 || Math.hypot(u - 0.70, v - 0.58) < 0.16;
+    const fruit = Math.hypot(u - 0.5, v - 0.34) < 0.18 || Math.hypot(u - 0.34, v - 0.44) < 0.10;
+    if (!stem && !leaf && !fruit) alpha = 0;
+    else if (fruit) { r = 252; g = 224; b = 96; er = 130 * emStrength; eg = 110 * emStrength; eb = 36 * emStrength; }
+    else { r = 74; g = 148; b = 84; delta = (nLow - 0.5) * 16; }
+  }
+  if (t === 108) {
+    // 螢光茶叢
+    const bush = Math.hypot(u - 0.5, (v - 0.62) * 1.1) < 0.36;
+    const bud = Math.hypot(u - 0.38, v - 0.44) < 0.09 || Math.hypot(u - 0.64, v - 0.48) < 0.09 || Math.hypot(u - 0.50, v - 0.34) < 0.08;
+    if (!bush && !bud) alpha = 0;
+    else if (bud) { r = 128; g = 250; b = 218; er = 82 * emStrength; eg = 185 * emStrength; eb = 152 * emStrength; }
+    else { r = 56; g = 138; b = 104; delta = (nMid - 0.5) * 20; }
+  }
+  if (t === 109) {
+    // 寒霜雪蓮
+    const stem = Math.abs(u - 0.5) < 0.07 && v > 0.48;
+    const petal = Math.hypot((u - 0.5) * 1.05, (v - 0.42) * 1.35) < 0.30;
+    const core = Math.hypot(u - 0.5, v - 0.40) < 0.11;
+    if (!stem && !petal) alpha = 0;
+    else if (core) { r = 156; g = 236; b = 255; er = 110 * emStrength; eg = 175 * emStrength; eb = 225 * emStrength; }
+    else if (petal) { r = 228; g = 244; b = 255; delta = (nLow - 0.5) * 12; er = 48 * emStrength; eg = 76 * emStrength; eb = 102 * emStrength; }
+    else { r = 98; g = 154; b = 148; }
+  }
+
+  // 星紋附魔台頂面（黑曜紫紅符文毯）
+  if (t === 110) {
+    const rune = Math.abs(Math.abs(u - 0.5) + Math.abs(v - 0.5) - 0.28) < 0.045;
+    const corner = (u < 0.16 || u > 0.84) && (v < 0.16 || v > 0.84);
+    if (corner) { r = 72; g = 248; b = 255; er = 90 * emStrength; eg = 185 * emStrength; eb = 220 * emStrength; }
+    else if (rune) { r = 242; g = 204; b = 108; er = 128 * emStrength; eg = 96 * emStrength; eb = 32 * emStrength; }
+    else { r = 112; g = 52; b = 156; delta = (nLow - 0.5) * 16; }
+    rough = 90; spec = 150; height = 185;
+  }
+
+  // 星光信標柱核心
+  if (t === 111) {
+    const edge = u < 0.14 || u > 0.86 || v < 0.14 || v > 0.86;
+    const core = Math.hypot(u - 0.5, v - 0.5) < 0.26;
+    if (edge) { r = 56; g = 74; b = 96; rough = 85; spec = 180; }
+    else if (core) { r = 224; g = 255; b = 252; er = 210 * emStrength; eg = 248 * emStrength; eb = 240 * emStrength; }
+    else { r = 102; g = 226; b = 236; er = 120 * emStrength; eg = 196 * emStrength; eb = 208 * emStrength; }
+    height = 215;
+  }
+
   return {
     r: clamp(r + delta),
     g: clamp(g + delta),

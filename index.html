@@ -245,6 +245,24 @@ kbd{display:inline-block;min-width:78px;background:#0d211c;border:1px solid rgba
 .lg-town{background:#f2c879;border-radius:2px}
 .lg-boss{background:#ff4d4d;transform:rotate(45deg);border-radius:1px;border-color:#ffd56b}
 .map-drag-hint{margin-top:6px;font-size:12px;color:#9eb8a8;text-align:center}
+.xp-bar{display:flex;align-items:center;gap:8px;width:min(360px,calc(100vw - 32px));margin:0 auto 4px}
+.xp-lv{font:700 12px/1 ui-monospace,monospace;color:#8eff6b;text-shadow:0 1px 2px #000;min-width:24px;text-align:right}
+.xp-track{flex:1;height:6px;border-radius:999px;background:rgba(10,18,16,0.78);border:1px solid rgba(142,255,107,0.35);overflow:hidden}
+.xp-fill{height:100%;width:0;background:linear-gradient(90deg,#52d43a,#b4ff6e);transition:width .18s ease-out}
+.fest-badge{background:rgba(255,208,107,0.22);border:1px solid rgba(255,208,107,0.55);color:#ffe4a0}
+.buff-bar{position:fixed;right:20px;bottom:140px;display:flex;flex-direction:column;gap:4px;z-index:4;pointer-events:none}
+.buff-chip{padding:4px 9px;border-radius:8px;background:rgba(14,28,28,0.82);border:1px solid rgba(134,250,232,0.35);font-size:12px;color:#d6f6f0}
+.relic-hud{position:fixed;left:20px;bottom:118px;padding:6px 11px;border-radius:10px;font-size:12px;color:#f6e7c8;z-index:4;pointer-events:none;border:1px solid rgba(196,134,255,0.45)}
+.codex-dialog{width:min(640px,calc(100% - 24px));max-height:86vh;overflow:auto}
+.codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;margin-top:8px}
+.codex-card{padding:9px 11px;border-radius:9px;background:rgba(14,26,26,0.75);border:1px solid rgba(215,232,209,0.2);font-size:12px;color:#d7e8d1}
+.codex-card.unlocked{border-color:rgba(134,250,232,0.55);background:rgba(24,54,48,0.72)}
+.codex-card strong{display:block;color:#f6e7c8;margin-bottom:3px}
+.codex-stats{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font-size:12px;color:#86fae8}
+.enchant-offers{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.enchant-btn{text-align:left;padding:8px 10px;border-radius:8px;border:1px solid rgba(165,110,255,0.45);background:rgba(34,22,56,0.78);color:#eee2ff;font-size:12px;cursor:pointer}
+.enchant-btn:hover:not(:disabled){background:rgba(56,36,88,0.92)}
+.enchant-btn:disabled{opacity:0.45;cursor:not-allowed}
 .wp-dialog{width:min(460px,calc(100% - 24px));max-height:85vh;overflow:auto}
 .wp-colors{display:flex;gap:8px;margin-bottom:4px}
 .wp-swatch{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,0.22);transition:transform .12s,border-color .12s}
@@ -373,7 +391,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 </head>
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div><div id="portalFlash" hidden></div>
-<div id="hud" hidden><div id="nameplates" aria-hidden="true"></div><div class="top"><div class="brand"><svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke-opacity="0.45"/><path d="M4 20l6.5-9 3.5 5 3.5-7 6.5 11"/><path d="M14 2v4M2 14h3M23 14h3" stroke-opacity="0.7"/></svg><span>ABOVE THE WORLD<small id="hudMode">穹頂之上 · 自由創造</small></span><span id="mpHudBadge" class="tag mp-badge" hidden></span></div><button id="pause" class="glass icon-btn" aria-label="暫停遊戲"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span class="btn-label" data-i18n="pauseBtn">暫停</span></button></div><div id="bossBar" class="boss-bar glass" hidden><div class="boss-head"><span id="bossName"></span><span id="bossHpText" class="boss-hp-text"></span><span id="bossPhase" class="boss-phase"></span></div><div class="boss-track"><div id="bossHpFill" class="boss-fill"></div></div><div id="bossStatus" class="boss-status" hidden></div></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass" role="button" tabindex="0" aria-label="放大地圖"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 放大 · Z 切換 · B 地標</div></div><div id="chatFeed" class="chat-feed" aria-live="polite"></div><aside id="questTracker" class="glass quest-tracker" hidden><div class="qt-head"><span data-i18n="questTrackerTitle">委託追蹤 (J)</span><button type="button" id="qtToggle" class="mini qt-toggle" aria-label="折疊任務追蹤">▾</button></div><div id="qtBody" class="qt-body"></div></aside><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="attackCharge" hidden><div id="attackChargeFill"></div></div><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 C 蹲伏　 R 閃避　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 B 地標　 左鍵攻擊/挖掘 · 右鍵互動/格擋</div></div></div>
+<div id="hud" hidden><div id="nameplates" aria-hidden="true"></div><div class="top"><div class="brand"><svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke-opacity="0.45"/><path d="M4 20l6.5-9 3.5 5 3.5-7 6.5 11"/><path d="M14 2v4M2 14h3M23 14h3" stroke-opacity="0.7"/></svg><span>ABOVE THE WORLD<small id="hudMode">穹頂之上 · 自由創造</small></span><span id="mpHudBadge" class="tag mp-badge" hidden></span><span id="festivalBadge" class="tag fest-badge" hidden></span></div><button id="pause" class="glass icon-btn" aria-label="暫停遊戲"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span class="btn-label" data-i18n="pauseBtn">暫停</span></button></div><div id="bossBar" class="boss-bar glass" hidden><div class="boss-head"><span id="bossName"></span><span id="bossHpText" class="boss-hp-text"></span><span id="bossPhase" class="boss-phase"></span></div><div class="boss-track"><div id="bossHpFill" class="boss-fill"></div></div><div id="bossStatus" class="boss-status" hidden></div></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass" role="button" tabindex="0" aria-label="放大地圖"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 放大 · Z 切換 · B 地標</div></div><div id="buffBar" class="buff-bar" hidden></div><div id="relicSkillHud" class="glass relic-hud" hidden></div><div id="chatFeed" class="chat-feed" aria-live="polite"></div><aside id="questTracker" class="glass quest-tracker" hidden><div class="qt-head"><span data-i18n="questTrackerTitle">委託追蹤 (J)</span><button type="button" id="qtToggle" class="mini qt-toggle" aria-label="折疊任務追蹤">▾</button></div><div id="qtBody" class="qt-body"></div></aside><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="attackCharge" hidden><div id="attackChargeFill"></div></div><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="xpBar" class="xp-bar" hidden><span id="xpLevelText" class="xp-lv">0</span><div class="xp-track"><div id="xpFill" class="xp-fill"></div></div></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 Q 丟棄　 C 蹲伏　 R 閃避　 X 遺物技　 K 圖鑑成就　 H 光柱　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 Z 縮放小地圖　 B 地標</div></div></div>
 <main id="menu" class="overlay">
   <div class="menu-shell">
     <div class="menu-col-main">
@@ -434,7 +452,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         </div>
         <div id="error" role="alert"></div>
       </section>
-      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.0.1</span></footer>
+      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.1.0</span></footer>
     </div>
     <section id="worldsWrap" class="panel worlds-panel">
       <div class="panel-title">
@@ -446,7 +464,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     </section>
   </div>
 </main>
-<dialog id="settingsDialog"><h2 data-i18n="settingsTitle">遊戲與畫質設定</h2><p data-i18n="settingsDesc">為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius"><span data-i18n="radiusLabel">區塊半徑</span> <output id="radOut">4</output></label><input type="range" id="radius" min="1" max="8" step="1" value="4"><div class="scale"><span data-i18n="scaleMin">9 區塊</span><span data-i18n="scaleMax">289 區塊（高負載）</span></div><label for="fog" data-i18n="fogLabel">霧化距離</label><select id="fog"><option value="far" selected data-i18n="fogFar">遠距</option><option value="normal" data-i18n="fogNormal">標準</option><option value="off" data-i18n="fogOff">關閉</option></select><label for="shaderPreset" data-i18n="shaderPresetLabel">原創光影等級</label><select id="shaderPreset"><option value="low" data-i18n="presetLow">Low · 輕量體素光影</option><option value="medium" data-i18n="presetMed">Medium · 大氣天空與風格水體</option><option value="high" selected data-i18n="presetHigh">High · 太陽陰影與微風草木（預設）</option><option value="ultra" data-i18n="presetUltra">Ultra · Bloom 泛光與體積光束</option></select><label for="weatherMode" data-i18n="weatherLabel">天氣模式</label><select id="weatherMode"><option value="auto" selected data-i18n="weatherAuto">自動四季流轉</option><option value="clear" data-i18n="weatherClear">晴朗</option><option value="mist" data-i18n="weatherMist">晨昏山嵐</option><option value="rain" data-i18n="weatherRain">細雨</option><option value="storm" data-i18n="weatherStorm">雷暴</option><option value="snow" data-i18n="weatherSnow">飄雪</option><option value="sandstorm" data-i18n="weatherSandstorm">沙塵暴</option><option value="stardust" data-i18n="weatherStardust">星塵雨</option></select><label for="pack" data-i18n="packLabel">原創材質風格</label><select id="pack"><option value="horizon_ink" selected data-i18n="packInk">青嵐水墨（預設）</option><option value="astral_poly" data-i18n="packAstral">星塵幾何</option><option value="terracotta_storybook" data-i18n="packStorybook">暖陶繪本</option><option value="custom" data-i18n="packCustom">自訂匯入包</option></select><div class="pack-actions"><button type="button" id="importPack" class="mini" data-i18n="importPackBtn">匯入材質包</button><button type="button" id="exportPack" class="mini" data-i18n="exportPackBtn">匯出範本</button><button type="button" id="resetPack" class="mini" data-i18n="resetPackBtn">還原預設</button><input type="file" id="importPackFile" accept=".json,application/json" hidden></div><div id="packStatus" class="scale" role="status"></div><label for="texRes" data-i18n="texResLabel">貼圖解析度</label><select id="texRes"><option value="32" selected data-i18n="texRes32">32×32（精緻筆觸）</option><option value="16" data-i18n="texRes16">16×16（流暢）</option></select><label for="quality" data-i18n="qualityLabel">渲染解析度</label><select id="quality"><option value="0.5" data-i18n="qLow">極低 · 50%</option><option value="0.75" data-i18n="qMed">低 · 75%</option><option value="1" selected data-i18n="qHigh">標準 · 100%</option><option value="1.5" data-i18n="qUltra">超高清 · 150%</option></select><label for="fov"><span data-i18n="fovLabel">視野（FOV）</span> <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity"><span data-i18n="sensLabel">滑鼠靈敏度</span> <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label for="volume"><span data-i18n="volLabel">主音量</span> <output id="volOut">70%</output></label><input type="range" id="volume" min="0" max="100" step="5" value="70"><label for="language" data-i18n="langLabel">介面語言</label><select id="language"><option value="zh-Hant">繁體中文</option><option value="en">English</option></select><label for="survivalDifficulty" data-i18n="survDiffLabel">生存難度與生理</label><select id="survivalDifficulty"><option value="classic" selected data-i18n="survClassic">經典輕量生存</option><option value="full" data-i18n="survFull">完整生理（飽食與冷暖溫度）</option></select><label class="toggle"><input type="checkbox" id="showAllRecipes" checked> <span data-i18n="showAllRecipesLabel">配方書顯示全部藍圖</span></label><label class="toggle"><input type="checkbox" id="looseCaveCeiling"> <span data-i18n="looseCaveLabel">鬆動岩頂（挖礦坍塌預警）</span></label><label class="toggle"><input type="checkbox" id="directPickup"> <span data-i18n="directPickupLabel">關閉 3D 掉落物直接入袋</span></label><label class="toggle"><input type="checkbox" id="musicEnabled" checked> <span data-i18n="musicLabel">動態配樂與洞窟迴音</span></label><label class="toggle"><input type="checkbox" id="invertY"> <span data-i18n="invertYLabel">反轉滑鼠 Y 軸</span></label><label class="toggle"><input type="checkbox" id="showstats" checked> <span data-i18n="showStatsLabel">顯示效能資訊</span></label><label class="toggle"><input type="checkbox" id="reducedMotion"> <span data-i18n="reducedMotionLabel">減少動態效果（關閉預覽旋轉）</span></label><div class="fixed" data-i18n="fixedNote">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close" data-i18n="doneBtn">完成</button></dialog>
+<dialog id="settingsDialog"><h2 data-i18n="settingsTitle">遊戲與畫質設定</h2><p data-i18n="settingsDesc">為低階硬體提供輕量渲染。調整後即時生效並自動儲存。</p><label for="radius"><span data-i18n="radiusLabel">區塊半徑</span> <output id="radOut">4</output></label><input type="range" id="radius" min="1" max="8" step="1" value="4"><div class="scale"><span data-i18n="scaleMin">9 區塊</span><span data-i18n="scaleMax">289 區塊（高負載）</span></div><label for="fog" data-i18n="fogLabel">霧化距離</label><select id="fog"><option value="far" selected data-i18n="fogFar">遠距</option><option value="normal" data-i18n="fogNormal">標準</option><option value="off" data-i18n="fogOff">關閉</option></select><label for="shaderPreset" data-i18n="shaderPresetLabel">原創光影等級</label><select id="shaderPreset"><option value="low" data-i18n="presetLow">Low · 輕量體素光影</option><option value="medium" data-i18n="presetMed">Medium · 大氣天空與風格水體</option><option value="high" selected data-i18n="presetHigh">High · 太陽陰影與微風草木（預設）</option><option value="ultra" data-i18n="presetUltra">Ultra · Bloom 泛光與體積光束</option></select><label for="weatherMode" data-i18n="weatherLabel">天氣模式</label><select id="weatherMode"><option value="auto" selected data-i18n="weatherAuto">自動四季流轉</option><option value="clear" data-i18n="weatherClear">晴朗</option><option value="mist" data-i18n="weatherMist">晨昏山嵐</option><option value="rain" data-i18n="weatherRain">細雨</option><option value="storm" data-i18n="weatherStorm">雷暴</option><option value="snow" data-i18n="weatherSnow">飄雪</option><option value="sandstorm" data-i18n="weatherSandstorm">沙塵暴</option><option value="stardust" data-i18n="weatherStardust">星塵雨</option></select><label for="pack" data-i18n="packLabel">原創材質風格</label><select id="pack"><option value="horizon_ink" selected data-i18n="packInk">青嵐水墨（預設）</option><option value="astral_poly" data-i18n="packAstral">星塵幾何</option><option value="terracotta_storybook" data-i18n="packStorybook">暖陶繪本</option><option value="custom" data-i18n="packCustom">自訂匯入包</option></select><div class="pack-actions"><button type="button" id="importPack" class="mini" data-i18n="importPackBtn">匯入材質包</button><button type="button" id="exportPack" class="mini" data-i18n="exportPackBtn">匯出範本</button><button type="button" id="resetPack" class="mini" data-i18n="resetPackBtn">還原預設</button><input type="file" id="importPackFile" accept=".json,application/json" hidden></div><div id="packStatus" class="scale" role="status"></div><label for="texRes" data-i18n="texResLabel">貼圖解析度</label><select id="texRes"><option value="32" selected data-i18n="texRes32">32×32（精緻筆觸）</option><option value="16" data-i18n="texRes16">16×16（流暢）</option></select><label for="quality" data-i18n="qualityLabel">渲染解析度</label><select id="quality"><option value="0.5" data-i18n="qLow">極低 · 50%</option><option value="0.75" data-i18n="qMed">低 · 75%</option><option value="1" selected data-i18n="qHigh">標準 · 100%</option><option value="1.5" data-i18n="qUltra">超高清 · 150%</option></select><label for="fov"><span data-i18n="fovLabel">視野（FOV）</span> <output id="fovOut">70°</output></label><input type="range" id="fov" min="50" max="100" step="1" value="70"><label for="sensitivity"><span data-i18n="sensLabel">滑鼠靈敏度</span> <output id="sensOut">1.0×</output></label><input type="range" id="sensitivity" min="0.2" max="3" step="0.1" value="1"><label for="volume"><span data-i18n="volLabel">主音量</span> <output id="volOut">70%</output></label><input type="range" id="volume" min="0" max="100" step="5" value="70"><label for="language" data-i18n="langLabel">介面語言</label><select id="language"><option value="zh-Hant">繁體中文</option><option value="en">English</option></select><label for="survivalDifficulty" data-i18n="survDiffLabel">生存難度與生理</label><select id="survivalDifficulty"><option value="classic" selected data-i18n="survClassic">經典輕量生存</option><option value="full" data-i18n="survFull">完整生理（飽食與冷暖溫度）</option></select><label class="toggle"><input type="checkbox" id="showAllRecipes" checked> <span data-i18n="showAllRecipesLabel">配方書顯示全部藍圖</span></label><label class="toggle"><input type="checkbox" id="looseCaveCeiling"> <span data-i18n="looseCaveLabel">鬆動岩頂（挖礦坍塌預警）</span></label><label class="toggle"><input type="checkbox" id="directPickup"> <span data-i18n="directPickupLabel">關閉 3D 掉落物直接入袋</span></label><label class="toggle"><input type="checkbox" id="musicEnabled" checked> <span data-i18n="musicLabel">動態配樂與洞窟迴音</span></label><label class="toggle"><input type="checkbox" id="showViewmodel" checked> <span data-i18n="showViewmodelLabel">顯示第一人稱 3D 手持裝備</span></label><label class="toggle"><input type="checkbox" id="showBeacons" checked> <span data-i18n="showBeaconsLabel">顯示 3D 地標光柱信標</span></label><label class="toggle"><input type="checkbox" id="invertY"> <span data-i18n="invertYLabel">反轉滑鼠 Y 軸</span></label><label class="toggle"><input type="checkbox" id="showstats" checked> <span data-i18n="showStatsLabel">顯示效能資訊</span></label><label class="toggle"><input type="checkbox" id="reducedMotion"> <span data-i18n="reducedMotionLabel">減少動態效果（關閉預覽旋轉）</span></label><div class="fixed" data-i18n="fixedNote">即時陰影、抗鋸齒及後處理：關閉</div><button class="primary close" data-i18n="doneBtn">完成</button></dialog>
 <dialog id="helpDialog">
   <h2 data-i18n="helpTitle">探索指南</h2>
   <div class="controls">
@@ -464,6 +482,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     <span><kbd>右鍵 / 中鍵</kbd> <span data-i18n="helpCtrlPlace">放置方塊 / 互動</span></span>
     <span><kbd>1 – 9</kbd> <span data-i18n="helpCtrlSlot">切換快捷欄</span></span>
     <span><kbd>Q / Ctrl+Q</kbd> <span data-i18n="helpCtrlDrop">丟棄 1 個／整組手持物品</span></span>
+    <span><kbd>X / K / H</kbd> <span data-i18n="helpCtrlV31">遺物主動技 / 圖鑑成就 / 光柱信標</span></span>
     <span><kbd>M / Z / B</kbd> <span data-i18n="helpMapDesc">放大地圖 / 切換小地圖大小 / 地標管理</span></span>
     <span><kbd>/ / T</kbd> <span data-i18n="helpCtrlCmd">開啟指令面板</span></span>
     <span><kbd>F1 / F2 / F3</kbd> <span data-i18n="helpCtrlFn">隱藏 / 截圖 / 效能</span></span>
@@ -492,6 +511,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     <button type="button" id="mapCenterBtn" class="mini" data-i18n="mapCenter">置中</button>
     <button type="button" id="mapToggleCornerBtn" class="mini" data-i18n="mapToggleCorner">切換右上角</button>
     <button type="button" id="mapOpenWpBtn" class="mini" data-i18n="mapOpenPins">地標管理</button>
+    <button type="button" id="mapBeaconBtn" class="mini" data-i18n="mapToggleBeacons">3D 光柱</button>
   </div>
   <div class="big-map-frame">
     <canvas id="bigMapCanvas" width="384" height="384" aria-label="放大世界地圖"></canvas>
@@ -509,6 +529,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   <div class="map-drag-hint" data-i18n="mapDragHint">拖曳移動視野 · 滾輪縮放 · C 置中 · Z 切換角落小地圖尺寸</div>
 </dialog>
 <dialog id="questDialog" class="quest-dialog"><div class="inv-head"><h2 data-i18n="questLogTitle">聚落委託任務誌</h2><button id="questClose" class="mini" data-i18n="questCloseBtn">完成 (J)</button></div><div id="questBody"></div></dialog>
+<dialog id="codexDialog" class="codex-dialog"><div class="inv-head"><h2 data-i18n="codexTitle">探索圖鑑、成就與慶典</h2><button type="button" id="codexClose" class="mini" data-i18n="codexCloseBtn">完成 (K)</button></div><div id="codexBody"></div></dialog>
 <dialog id="npcDialog" class="npc-dialog"><div class="inv-head"><h2 id="npcTitle">NPC</h2><button id="npcClose" class="mini" data-i18n="npcCloseBtn">關閉 (Esc)</button></div><div id="npcBody"></div></dialog>
 <dialog id="companionDialog" class="companion-dialog"><div class="inv-head"><h2 data-i18n="companionTitle">冒險同伴面板</h2><button id="companionClose" class="mini" data-i18n="companionCloseBtn">關閉 (Esc)</button></div><div id="companionBody"></div></dialog>
 <dialog id="mpDialog" class="mp-dialog">
@@ -607,7 +628,7 @@ function __atwShared() {
 const __s0 = (() => {
 
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-const VERSION = '3.0.1';
+const VERSION = '3.1.0';
 const SIZE = 16;
 const HEIGHT = 192;
 const SEA = 64;
@@ -706,6 +727,13 @@ const B = Object.freeze({
   SkyBlossom: 87,
   ObsidianBrick: 88,
   AstralCrystalBlock: 89,
+  Farmland: 90,
+  CropWheat: 91,
+  CropStarfruit: 92,
+  CropGlowTea: 93,
+  CropSnowLotus: 94,
+  EnchantTable: 95,
+  WaypointBeacon: 96,
 });
 
 const key = (x, z) => `${x},${z}`;
@@ -813,6 +841,13 @@ const BLOCKS = Object.freeze([
   Object.freeze({ id: 87, key: 'SkyBlossom',     name: '雲穹星花',   tiles: { top: 102, side: 102, bottom: 102 }, solid: false, render: 'cutout',      hardness: 0.1,  drop: B.SkyBlossom,   breakable: true,  placeable: true,  tool: 'any',     minTier: 0, shape: 'cross_plant', emit: [4, 9, 10] }),
   Object.freeze({ id: 88, key: 'ObsidianBrick',  name: '黑曜磚',     tiles: { top: 103, side: 103, bottom: 103 }, solid: true,  render: 'opaque',      hardness: 4.5,  drop: B.ObsidianBrick, breakable: true, placeable: true,  tool: 'pickaxe', minTier: 3 }),
   Object.freeze({ id: 89, key: 'AstralCrystalBlock', name: '星淵晶柱', tiles: { top: 104, side: 104, bottom: 104 }, solid: true, render: 'opaque',    hardness: 2.0,  drop: B.AstralCrystalBlock, breakable: true, placeable: true, tool: 'pickaxe', minTier: 2, emit: [10, 6, 15] }),
+  Object.freeze({ id: 90, key: 'Farmland',           name: '耕地',     tiles: { top: 105, side: 2,   bottom: 2   }, solid: true, render: 'opaque',    hardness: 0.6,  drop: B.Dirt,               breakable: true, placeable: true, tool: 'shovel',  minTier: 0, shape: 'farmland' }),
+  Object.freeze({ id: 91, key: 'CropWheat',          name: '金穗麥田', tiles: { top: 106, side: 106, bottom: 106 }, solid: false, render: 'cutout',   hardness: 0.15, drop: 1120,                 breakable: true, placeable: false, tool: 'any',    minTier: 0, shape: 'crop' }),
+  Object.freeze({ id: 92, key: 'CropStarfruit',      name: '星光果藤', tiles: { top: 107, side: 107, bottom: 107 }, solid: false, render: 'cutout',   hardness: 0.15, drop: 1121,                 breakable: true, placeable: false, tool: 'any',    minTier: 0, shape: 'crop', emit: [5, 7, 10] }),
+  Object.freeze({ id: 93, key: 'CropGlowTea',        name: '螢光茶叢', tiles: { top: 108, side: 108, bottom: 108 }, solid: false, render: 'cutout',   hardness: 0.15, drop: 1122,                 breakable: true, placeable: false, tool: 'any',    minTier: 0, shape: 'crop', emit: [4, 11, 9] }),
+  Object.freeze({ id: 94, key: 'CropSnowLotus',      name: '寒霜雪蓮', tiles: { top: 109, side: 109, bottom: 109 }, solid: false, render: 'cutout',   hardness: 0.15, drop: 1123,                 breakable: true, placeable: false, tool: 'any',    minTier: 0, shape: 'crop', emit: [7, 10, 13] }),
+  Object.freeze({ id: 95, key: 'EnchantTable',       name: '星紋附魔台', tiles: { top: 110, side: 103, bottom: 103 }, solid: true, render: 'opaque', hardness: 3.5, drop: B.EnchantTable,       breakable: true, placeable: true, tool: 'pickaxe', minTier: 2, shape: 'enchant_table', emit: [6, 5, 13], station: 'enchant_table' }),
+  Object.freeze({ id: 96, key: 'WaypointBeacon',     name: '星光信標柱', tiles: { top: 111, side: 111, bottom: 101 }, solid: true, render: 'opaque', hardness: 2.0, drop: B.WaypointBeacon,     breakable: true, placeable: true, tool: 'pickaxe', minTier: 1, shape: 'beacon', emit: [12, 14, 15], station: 'beacon' }),
 ]);
 
 const DEFAULT_HOTBAR = [B.Grass, B.Dirt, B.Stone, B.Cobblestone, B.Planks, B.Log, B.Glass, B.Sand, B.Bricks];
@@ -4021,6 +4056,7 @@ const ROTATE_ALL_FACES = new Set([
 
 const SWAY_BLOCKS = new Set([
   B.Leaves, B.SpruceLeaves, B.JungleLeaves, B.BirchLeaves, B.CherryLeaves, B.WildFlower, B.CrimsonLeaves, B.SkyBlossom,
+  B.CropWheat, B.CropStarfruit, B.CropGlowTea, B.CropSnowLotus,
 ]);
 
 // CCW as viewed from the exterior; four vertices per visible face.
@@ -4090,7 +4126,7 @@ function pushSubBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, blkId, shadeSeed
   }
 }
 
-function pushCrossQuad(bucket, bx, by, bz, blkId, shadeSeed, packedLight, hi4 = 1) {
+function pushCrossQuad(bucket, bx, by, bz, blkId, shadeSeed, packedLight, hi4 = 1, heightScale = 1.0) {
   const t = blockTile(blkId, 0);
   const cByte = Math.max(0, Math.min(255, Math.round(0.95 * shadeSeed * 255)));
   const ltBytes = packedLight === null
@@ -4101,9 +4137,10 @@ function pushCrossQuad(bucket, bx, by, bz, blkId, shadeSeed, packedLight, hi4 = 
         Math.min(255, Math.round(unpackG(packedLight) * 17)),
         Math.min(255, Math.round(unpackB(packedLight) * 17)),
       ];
+  const topH = Math.max(0.2, Math.min(1.0, 0.9 * heightScale));
   const quads = [
-    [[0.15, 0, 0.15], [0.85, 0, 0.85], [0.85, 0.9, 0.85], [0.15, 0.9, 0.15]],
-    [[0.85, 0, 0.15], [0.15, 0, 0.85], [0.15, 0.9, 0.85], [0.85, 0.9, 0.15]],
+    [[0.15, 0, 0.15], [0.85, 0, 0.85], [0.85, topH, 0.85], [0.15, topH, 0.15]],
+    [[0.85, 0, 0.15], [0.15, 0, 0.85], [0.15, topH, 0.85], [0.85, topH, 0.15]],
   ];
   for (const pts of quads) {
     for (const rev of [false, true]) {
@@ -4238,6 +4275,20 @@ function meshChunk(w, c) {
             else pushSubBox(bucket, x, y, z, 0, 0, 0, 1.0, 0.18, 1.0, b, shadeSeed, cellLt, selfEm);
           } else if (shape === 'cross_plant') {
             pushCrossQuad(bucket, x, y, z, b, shadeSeed, cellLt, 1);
+          } else if (shape === 'farmland') {
+            pushSubBox(bucket, x, y, z, 0, 0, 0, 1, 0.94, 1, b, (meta & 1) ? shadeSeed * 0.68 : shadeSeed, cellLt, selfEm);
+          } else if (shape === 'crop') {
+            const stage = meta & 3;
+            const hScale = 0.30 + stage * 0.24;
+            pushCrossQuad(bucket, x, y, z, b, stage === 3 ? shadeSeed * 1.12 : shadeSeed, cellLt, 1, hScale);
+          } else if (shape === 'enchant_table') {
+            pushSubBox(bucket, x, y, z, 0, 0, 0, 1, 0.72, 1, B.ObsidianBrick, shadeSeed, cellLt, null);
+            pushSubBox(bucket, x, y, z, 0, 0.72, 0, 1, 0.78, 1, b, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.32, 0.84, 0.36, 0.68, 0.94, 0.64, B.GlowCrystal, shadeSeed, cellLt, [8, 12, 14]);
+          } else if (shape === 'beacon') {
+            pushSubBox(bucket, x, y, z, 0.1, 0, 0.1, 0.9, 0.24, 0.9, B.StarMonument, shadeSeed, cellLt, null);
+            pushSubBox(bucket, x, y, z, 0.22, 0.24, 0.22, 0.78, 0.88, 0.78, b, shadeSeed, 0xffd8, selfEm);
+            pushSubBox(bucket, x, y, z, 0.15, 0.88, 0.15, 0.85, 1.0, 0.85, B.Glass, shadeSeed, cellLt, null);
           } else if (shape === 'torch') {
             pushSubBox(bucket, x, y, z, 0.44, 0, 0.44, 0.56, 0.54, 0.56, B.Planks, shadeSeed, cellLt, null);
             pushSubBox(bucket, x, y, z, 0.43, 0.54, 0.43, 0.57, 0.72, 0.57, b, shadeSeed, 0xffb6, [15, 11, 6]);
@@ -4543,6 +4594,33 @@ const ITEMS = Object.freeze({
   1114: Object.freeze({ id: 1114, key: 'AncientRelicShard', name: '古星殘片',         enName: 'Ancient Relic Shard',  cat: 'mat', maxStack: 64, color: '#7ef0d4', desc: '聚落星象師高價收購的失落遺跡碎片，可換取星晶幣或稀有藍圖。', enDesc: 'Relic fragment sought by settlement cartographers and astrologers.' }),
   1115: Object.freeze({ id: 1115, key: 'ContractSeal',      name: '同行契約印',       enName: 'Contract Seal',        cat: 'mat', maxStack: 16, color: '#e8b468', desc: '蓋有聚落徽記的冒險契約印信，可用於招募與締結冒險同伴。', enDesc: 'Official settlement seal used to recruit and bond an adventure companion.' }),
   1116: Object.freeze({ id: 1116, key: 'StyleScroll',       name: '原創材質樣式捲軸', enName: 'Artisan Style Scroll', cat: 'mat', maxStack: 16, color: '#c9a6ff', desc: '聚落聲望提升後由流浪星象商解鎖珍藏的原創紋樣捲軸。', enDesc: 'Rare decorative style scroll unlocked through high settlement reputation.' }),
+
+  // v3.1 農耕畜牧、進階烹飪釀造、附魔、載具與節慶道具 (1117..1141)
+  1117: Object.freeze({ id: 1117, key: 'WoodHoe',           name: '木製鋤頭',         enName: 'Wooden Hoe',           cat: 'tool',    maxStack: 1,  maxDurability: 75,  tier: 1, toolType: 'hoe',      speed: 2.0, attackCooldown: 0.55, color: '#a87f52', desc: '右鍵草地／泥土開墾為可播種耕地。', enDesc: 'RMB on Grass or Dirt to till Farmland for crops.' }),
+  1118: Object.freeze({ id: 1118, key: 'IronHoe',           name: '精鐵鋤頭',         enName: 'Iron Hoe',             cat: 'tool',    maxStack: 1,  maxDurability: 260, tier: 2, toolType: 'hoe',      speed: 3.5, attackCooldown: 0.55, color: '#ced6de', desc: '高耐久農具，右鍵開墾大面積耕地。', enDesc: 'Durable hoe for tilling large farms quickly.' }),
+  1119: Object.freeze({ id: 1119, key: 'WateringCan',       name: '灌溉水壺',         enName: 'Watering Can',         cat: 'tool',    maxStack: 1,  maxDurability: 160, tier: 1, toolType: 'watering', speed: 1.5, attackCooldown: 0.50, color: '#5ab6d6', desc: '右鍵灌溉 3×3 範圍耕地並加速作物生長。', enDesc: 'RMB to hydrate a 3x3 farmland patch and boost crop growth.' }),
+  1120: Object.freeze({ id: 1120, key: 'WheatSeeds',        name: '金穗麥種',         enName: 'Wheat Seeds',          cat: 'mat',     maxStack: 64, seedCrop: B.CropWheat,     color: '#b4c658', desc: '右鍵播種於耕地，成熟後收穫金穗小麥。', enDesc: 'Plant on Farmland (RMB) to grow Golden Wheat.' }),
+  1121: Object.freeze({ id: 1121, key: 'StarfruitSeeds',    name: '星光果種',         enName: 'Starfruit Seeds',      cat: 'mat',     maxStack: 64, seedCrop: B.CropStarfruit, color: '#ecd86a', desc: '右鍵播種於耕地，夏季豐收發光星果。', enDesc: 'Plant on Farmland (RMB); thrives in Summer.' }),
+  1122: Object.freeze({ id: 1122, key: 'GlowTeaSeeds',      name: '螢光茶種',         enName: 'Glow Tea Seeds',       cat: 'mat',     maxStack: 64, seedCrop: B.CropGlowTea,   color: '#62e0b8', desc: '右鍵播種於耕地，春季豐收清香茶葉。', enDesc: 'Plant on Farmland (RMB); thrives in Spring.' }),
+  1123: Object.freeze({ id: 1123, key: 'SnowLotusSeeds',    name: '寒霜雪蓮種',       enName: 'Snow Lotus Seeds',     cat: 'mat',     maxStack: 64, seedCrop: B.CropSnowLotus, color: '#bfe4fa', desc: '右鍵播種於耕地，冬季綻放珍稀雪蓮。', enDesc: 'Plant on Farmland (RMB); thrives in Winter.' }),
+  1124: Object.freeze({ id: 1124, key: 'GoldenWheat',       name: '金穗小麥',         enName: 'Golden Wheat',         cat: 'mat',     maxStack: 64, color: '#e2bd4c', desc: '農耕收穫的飽滿麥穗，可烘焙金穗麵包或調配飼料。', enDesc: 'Harvested wheat used for baking bread and animal feed.' }),
+  1125: Object.freeze({ id: 1125, key: 'Starfruit',         name: '星光果',           enName: 'Starfruit',            cat: 'food',    maxStack: 32, food: 5, heal: 1, color: '#f8da58', desc: '香甜發光果實（+5 飽食 / +1 HP），可烘製星果蛋糕。', enDesc: 'Sweet glowing fruit (+5 food, +1 HP); bakes into Starfruit Cake.' }),
+  1126: Object.freeze({ id: 1126, key: 'GlowTeaLeaf',       name: '螢光茶葉',         enName: 'Glow Tea Leaf',        cat: 'mat',     maxStack: 64, color: '#4cd8a8', desc: '可於煉金鍋沖泡提神加速挖掘的螢光茶飲。', enDesc: 'Brew in a Cauldron for Haste-boosting Glow Tea.' }),
+  1127: Object.freeze({ id: 1127, key: 'SnowLotus',         name: '寒霜雪蓮花',       enName: 'Snow Lotus',           cat: 'mat',     maxStack: 32, color: '#d8f0ff', desc: '稀世靈草，可釀製抗溫恆定與強效回復的雪蓮靈露。', enDesc: 'Rare alpine blossom brewed into thermal-stabilizing elixirs.' }),
+  1128: Object.freeze({ id: 1128, key: 'FreshMilk',         name: '牧場鮮乳',         enName: 'Fresh Milk',           cat: 'food',    maxStack: 16, food: 3, heal: 2, color: '#f4f4ee', desc: '持玻璃瓶對馴服動物右鍵採集（+3 飽食 / +2 HP）。', enDesc: 'Gather from tamed animals with a Glass Phial (+3 food, +2 HP).' }),
+  1129: Object.freeze({ id: 1129, key: 'GoldenBread',       name: '金穗軟麵包',       enName: 'Golden Bread',         cat: 'alchemy', maxStack: 32, food: 7, heal: 2, color: '#dda24a', desc: '右鍵享用：恢復 +7 飽食與 +2 HP。', enDesc: 'Use (RMB) to eat: +7 food and +2 HP.' }),
+  1130: Object.freeze({ id: 1130, key: 'StarfruitCake',     name: '星光鮮乳蛋糕',     enName: 'Starfruit Cake',       cat: 'alchemy', maxStack: 16, food: 12, heal: 5, color: '#f6d27a', desc: '右鍵享用：盛宴級甜點（+12 飽食 / +5 HP）。', enDesc: 'Use (RMB) to feast: +12 food and +5 HP.' }),
+  1131: Object.freeze({ id: 1131, key: 'GlowTeaBrew',       name: '急掘螢光茶',       enName: 'Haste Glow Tea',       cat: 'alchemy', maxStack: 16, food: 4, buff: 'haste', buffSec: 120, color: '#58f0c8', desc: '右鍵飲用：120 秒挖掘效率 +45%。', enDesc: 'RMB: +45% mining speed for 120s.' }),
+  1132: Object.freeze({ id: 1132, key: 'LotusElixir',       name: '雪蓮恆溫靈露',     enName: 'Lotus Balance Elixir', cat: 'alchemy', maxStack: 16, heal: 4, buff: 'lotus', buffSec: 150, color: '#b4ecff', desc: '右鍵飲用：+4 HP 並於 150 秒內恆溫守護。', enDesc: 'RMB: +4 HP and ideal temperature shield for 150s.' }),
+  1133: Object.freeze({ id: 1133, key: 'SwiftTonic',        name: '疾風藥水',         enName: 'Swiftness Tonic',      cat: 'alchemy', maxStack: 16, buff: 'swift', buffSec: 120, color: '#82d8ff', desc: '右鍵飲用：120 秒移動與游泳速度 +35%。', enDesc: 'RMB: +35% movement & swim speed for 120s.' }),
+  1134: Object.freeze({ id: 1134, key: 'StrengthBrew',      name: '狂炎力量釀',       enName: 'Strength Brew',        cat: 'alchemy', maxStack: 16, buff: 'strength', buffSec: 120, color: '#ff8a54', desc: '右鍵飲用：120 秒近戰與遠程傷害 +40%。', enDesc: 'RMB: +40% attack damage for 120s.' }),
+  1135: Object.freeze({ id: 1135, key: 'RegenNectar',       name: '生機再生蜜露',     enName: 'Regeneration Nectar',  cat: 'alchemy', maxStack: 16, heal: 2, buff: 'regen', buffSec: 90, color: '#ff96c2', desc: '右鍵飲用：90 秒持續緩慢回復生命。', enDesc: 'RMB: steady HP regeneration for 90s.' }),
+  1136: Object.freeze({ id: 1136, key: 'LapisCrystal',      name: '青金星晶',         enName: 'Lapis Star Gem',       cat: 'mat',     maxStack: 64, color: '#3b6ef6', desc: '星紋附魔台必備催化劑，可注入高階多層級附魔。', enDesc: 'Essential catalyst for the Enchanting Table.' }),
+  1137: Object.freeze({ id: 1137, key: 'WoodenSailboat',    name: '木質遠航帆船',     enName: 'Wooden Sailboat',      cat: 'tool',    maxStack: 1, vehicleKind: 'sailboat', color: '#c48f52', desc: '右鍵放置於水面，駕駛破浪航行（附 9 格貨艙）。', enDesc: 'Place on water (RMB) to sail with a 9-slot cargo hold.' }),
+  1138: Object.freeze({ id: 1138, key: 'ResonanceSkyship',  name: '共鳴浮空飛艇',     enName: 'Resonance Skyship',    cat: 'tool',    maxStack: 1, vehicleKind: 'skyship',  color: '#76d8e8', desc: '右鍵召喚可 3D 自由飛行的空艇（附 18 格貨艙）。', enDesc: 'Deploy (RMB) a flyable skyship with an 18-slot cargo hold.' }),
+  1139: Object.freeze({ id: 1139, key: 'EnchantedBook',     name: '附魔星典',         enName: 'Enchanted Tome',       cat: 'scroll',  maxStack: 1, color: '#a56eff', desc: '可在星紋附魔台鐵砧區與裝備融合附魔。', enDesc: 'Combine with gear at the Enchanting Table anvil.' }),
+  1140: Object.freeze({ id: 1140, key: 'FeedTroughMix',     name: '牧草精華飼料',     enName: 'Pasture Feed Mix',     cat: 'food',    maxStack: 32, color: '#c4b85e', desc: '對馴服動物右鍵餵食，立即產出畜牧素材！', enDesc: 'Feed to tamed animals (RMB) for ranching produce!' }),
+  1141: Object.freeze({ id: 1141, key: 'FestivalLantern',   name: '慶典天燈',         enName: 'Festival Sky Lantern', cat: 'mat',     maxStack: 16, color: '#ffcf6b', desc: '季節慶典紀念天燈，記錄一段星夜祝福。', enDesc: 'Keepsake lantern from seasonal world festivals.' }),
 });
 
 const ITEM_LIST = Object.freeze(Object.values(ITEMS));
@@ -4577,7 +4655,7 @@ function canHarvest(blockId, heldSlot) {
   return (tool.tier || 0) >= reqTier;
 }
 
-function miningSpeed(blockId, heldSlot) {
+function miningSpeed(blockId, heldSlot, hasteBuff = false) {
   const info = blockOf(blockId);
   const tool = heldSlot ? itemOf(heldSlot.id) : null;
   let mul = 1;
@@ -4589,13 +4667,25 @@ function miningSpeed(blockId, heldSlot) {
   if (heldSlot && Array.isArray(heldSlot.affixes) && heldSlot.affixes.includes('haste')) {
     mul *= 1.45;
   }
+  const effLvl = Number(heldSlot?.enchants?.efficiency) || 0;
+  if (effLvl > 0) mul *= 1 + effLvl * 0.30;
+  if (hasteBuff) mul *= 1.45;
   return mul;
 }
 
-function damageTool(slot, amount = 1) {
+function damageTool(slot, amount = 1, rng = Math.random) {
   if (!slot) return null;
   const info = itemOf(slot.id);
   if (!info || !info.maxDurability) return slot;
+  const unb = Number(slot.enchants?.unbreaking) || 0;
+  if (unb > 0 && amount > 0) {
+    let eff = 0;
+    for (let i = 0; i < amount; i++) {
+      if (rng() < 1 / (unb + 1)) eff++;
+    }
+    if (eff <= 0) return slot;
+    amount = eff;
+  }
   const cur = typeof slot.dur === 'number' ? slot.dur : info.maxDurability;
   const next = cur - amount;
   if (next <= 0) return null;
@@ -4616,6 +4706,7 @@ function applyAffix(slot, affixId) {
 function computeArmorStats(equipment) {
   const eq = equipment || {};
   let defense = 0, coldResist = 0, heatResist = 0;
+  let protLevel = 0, featherLevel = 0, depthStrider = 0, thorns = 0;
   const passiveAcc = new Set();
   for (const k of ['head', 'chest', 'legs', 'feet', 'acc1', 'acc2']) {
     const slot = eq[k];
@@ -4629,8 +4720,15 @@ function computeArmorStats(equipment) {
     if (Array.isArray(slot.affixes)) {
       for (const af of slot.affixes) passiveAcc.add(af);
     }
+    if (slot.enchants && typeof slot.enchants === 'object') {
+      protLevel += Number(slot.enchants.protection) || 0;
+      featherLevel += Number(slot.enchants.feather_falling) || 0;
+      depthStrider += Number(slot.enchants.depth_strider) || 0;
+      thorns += Number(slot.enchants.thorns) || 0;
+    }
   }
-  return { defense, coldResist, heatResist, passiveAcc };
+  if (passiveAcc.has('feather_fall')) featherLevel += 1;
+  return { defense, coldResist, heatResist, passiveAcc, protLevel, featherLevel, depthStrider, thorns };
 }
 
 const CAT_LABELS = Object.freeze({
@@ -4706,6 +4804,15 @@ function describeEntry(entryId, slot = null, lang = 'zh-Hant', displayName = '')
     const affixes = Array.isArray(slot?.affixes)
       ? slot.affixes.map(afId => (isEn ? AFFIXES[afId]?.enName : AFFIXES[afId]?.name) || afId)
       : [];
+    if (slot?.enchants && typeof slot.enchants === 'object') {
+      const roman = ['', 'I', 'II', 'III', 'IV', 'V'];
+      for (const [eid, lvl] of Object.entries(slot.enchants)) {
+        if (lvl > 0) affixes.push(`✦ ${eid.replace(/_/g, ' ')} ${roman[Math.min(5, lvl)] || lvl}`);
+      }
+    }
+    if (entryId >= 1090 && entryId <= 1097) {
+      stats.push(isEn ? 'Relic Skill: Press [X]' : '遺物主動技：按 [X] 施放');
+    }
     return {
       name: displayName || (isEn ? it.enName : it.name),
       category: labels[it.cat] || it.cat,
@@ -7756,6 +7863,13 @@ const DEFAULT_TILES_RGB = Object.freeze([
   [136, 214, 238], // 102 雲穹星花
   [44, 34, 58],    // 103 黑曜磚
   [138, 108, 212], // 104 星淵晶柱
+  [104, 72, 46],   // 105 耕地
+  [218, 184, 76],  // 106 金穗麥田
+  [234, 212, 104], // 107 星光果藤
+  [84, 214, 174],  // 108 螢光茶叢
+  [204, 236, 250], // 109 寒霜雪蓮
+  [98, 56, 156],   // 110 星紋附魔台
+  [138, 246, 238], // 111 星光信標柱
 ]);
 
 const BUILTIN_PACKS = Object.freeze({
@@ -7890,6 +8004,13 @@ const BUILTIN_PACKS = Object.freeze({
       [148, 228, 250], // 102 雲穹星花
       [38, 30, 56],    // 103 黑曜磚
       [154, 114, 234], // 104 星淵晶柱
+      [84, 62, 54],    // 105 耕地
+      [216, 192, 92],  // 106 金穗麥田
+      [242, 224, 128], // 107 星光果藤
+      [96, 230, 206],  // 108 螢光茶叢
+      [214, 242, 255], // 109 寒霜雪蓮
+      [108, 66, 186],  // 110 星紋附魔台
+      [148, 250, 252], // 111 星光信標柱
     ]),
     accents: Object.freeze({
       coal: [28, 32, 46],
@@ -8018,6 +8139,13 @@ const BUILTIN_PACKS = Object.freeze({
       [146, 218, 228], // 102 雲穹星花
       [54, 42, 64],    // 103 黑曜磚
       [148, 118, 214], // 104 星淵晶柱
+      [118, 82, 52],   // 105 耕地
+      [230, 190, 84],  // 106 金穗麥田
+      [244, 214, 112], // 107 星光果藤
+      [96, 208, 168],  // 108 螢光茶叢
+      [220, 240, 250], // 109 寒霜雪蓮
+      [112, 66, 162],  // 110 星紋附魔台
+      [156, 244, 234], // 111 星光信標柱
     ]),
     accents: Object.freeze({
       coal: [48, 46, 48],
@@ -8911,6 +9039,72 @@ function paintTilePixel(t, u, v, pack, resolution) {
     rough = 34; spec = 240; height = 220;
   }
 
+  // 耕地（橫向翻土溝紋）
+  if (t === 105) {
+    const furrow = Math.sin(v * Math.PI * 8);
+    delta = furrow * 18 + (nFine - 0.5) * 14 * grain;
+    height = 112 + furrow * 34;
+    rough = 235;
+  }
+
+  // 四大農作物（cutout 剪影）
+  if (t === 106) {
+    // 金穗麥田
+    const stalk = Math.abs(((u * 4) % 1) - 0.5) < 0.14 && v > 0.16;
+    const ear = stalk && v > 0.18 && v < 0.54;
+    if (!stalk) alpha = 0;
+    else if (ear) { r = 236; g = 204; b = 82; delta = (nFine - 0.5) * 18; }
+    else { r = 138; g = 166; b = 68; delta = (nLow - 0.5) * 14; }
+    rough = 210;
+  }
+  if (t === 107) {
+    // 星光果藤
+    const stem = Math.abs(u - 0.5) < 0.08 && v > 0.25;
+    const leaf = Math.hypot(u - 0.30, v - 0.62) < 0.16 || Math.hypot(u - 0.70, v - 0.58) < 0.16;
+    const fruit = Math.hypot(u - 0.5, v - 0.34) < 0.18 || Math.hypot(u - 0.34, v - 0.44) < 0.10;
+    if (!stem && !leaf && !fruit) alpha = 0;
+    else if (fruit) { r = 252; g = 224; b = 96; er = 130 * emStrength; eg = 110 * emStrength; eb = 36 * emStrength; }
+    else { r = 74; g = 148; b = 84; delta = (nLow - 0.5) * 16; }
+  }
+  if (t === 108) {
+    // 螢光茶叢
+    const bush = Math.hypot(u - 0.5, (v - 0.62) * 1.1) < 0.36;
+    const bud = Math.hypot(u - 0.38, v - 0.44) < 0.09 || Math.hypot(u - 0.64, v - 0.48) < 0.09 || Math.hypot(u - 0.50, v - 0.34) < 0.08;
+    if (!bush && !bud) alpha = 0;
+    else if (bud) { r = 128; g = 250; b = 218; er = 82 * emStrength; eg = 185 * emStrength; eb = 152 * emStrength; }
+    else { r = 56; g = 138; b = 104; delta = (nMid - 0.5) * 20; }
+  }
+  if (t === 109) {
+    // 寒霜雪蓮
+    const stem = Math.abs(u - 0.5) < 0.07 && v > 0.48;
+    const petal = Math.hypot((u - 0.5) * 1.05, (v - 0.42) * 1.35) < 0.30;
+    const core = Math.hypot(u - 0.5, v - 0.40) < 0.11;
+    if (!stem && !petal) alpha = 0;
+    else if (core) { r = 156; g = 236; b = 255; er = 110 * emStrength; eg = 175 * emStrength; eb = 225 * emStrength; }
+    else if (petal) { r = 228; g = 244; b = 255; delta = (nLow - 0.5) * 12; er = 48 * emStrength; eg = 76 * emStrength; eb = 102 * emStrength; }
+    else { r = 98; g = 154; b = 148; }
+  }
+
+  // 星紋附魔台頂面（黑曜紫紅符文毯）
+  if (t === 110) {
+    const rune = Math.abs(Math.abs(u - 0.5) + Math.abs(v - 0.5) - 0.28) < 0.045;
+    const corner = (u < 0.16 || u > 0.84) && (v < 0.16 || v > 0.84);
+    if (corner) { r = 72; g = 248; b = 255; er = 90 * emStrength; eg = 185 * emStrength; eb = 220 * emStrength; }
+    else if (rune) { r = 242; g = 204; b = 108; er = 128 * emStrength; eg = 96 * emStrength; eb = 32 * emStrength; }
+    else { r = 112; g = 52; b = 156; delta = (nLow - 0.5) * 16; }
+    rough = 90; spec = 150; height = 185;
+  }
+
+  // 星光信標柱核心
+  if (t === 111) {
+    const edge = u < 0.14 || u > 0.86 || v < 0.14 || v > 0.86;
+    const core = Math.hypot(u - 0.5, v - 0.5) < 0.26;
+    if (edge) { r = 56; g = 74; b = 96; rough = 85; spec = 180; }
+    else if (core) { r = 224; g = 255; b = 252; er = 210 * emStrength; eg = 248 * emStrength; eb = 240 * emStrength; }
+    else { r = 102; g = 226; b = 236; er = 120 * emStrength; eg = 196 * emStrength; eb = 208 * emStrength; }
+    height = 215;
+  }
+
   return {
     r: clamp(r + delta),
     g: clamp(g + delta),
@@ -9044,6 +9238,9 @@ function blockCollisionBox(b, meta = 0) {
   if (shape === 'pillar') return [0.15, 0, 0.15, 0.85, 1, 0.85];
   if (shape === 'bamboo') return [0.36, 0, 0.36, 0.64, 1, 0.64];
   if (shape === 'fence') return [0.25, 0, 0.25, 0.75, 1.35, 0.75];
+  if (shape === 'farmland') return [0, 0, 0, 1, 0.94, 1];
+  if (shape === 'enchant_table') return [0, 0, 0, 1, 0.75, 1];
+  if (shape === 'beacon') return [0.1, 0, 0.1, 0.9, 1, 0.9];
   return [0, 0, 0, 1, 1, 1];
 }
 
@@ -9253,7 +9450,9 @@ class Player {
     const inMud = this.grounded && footBlk === B.Clay;
     const allowSprint = envOpts?.canSprint !== false && !this.crouching;
     const sprinting = allowSprint && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
-    const speed = (water ? 3.3 : this.crouching ? 2.2 : inMud ? 2.6 : sprinting ? 7.5 : 4.5) / l;
+    const swimMult = Number.isFinite(envOpts?.swimSpeedMult) && envOpts.swimSpeedMult > 0 ? envOpts.swimSpeedMult : 1.0;
+    const moveMult = Number.isFinite(envOpts?.moveSpeedMult) && envOpts.moveSpeedMult > 0 ? envOpts.moveSpeedMult : 1.0;
+    const speed = (water ? 3.3 * swimMult : (this.crouching ? 2.2 : inMud ? 2.6 : sprinting ? 7.5 : 4.5) * moveMult) / l;
 
     const wishVx = (right * Math.cos(this.yaw) - forward * Math.sin(this.yaw)) * speed;
     const wishVz = (-right * Math.sin(this.yaw) - forward * Math.cos(this.yaw)) * speed;
@@ -9989,6 +10188,8 @@ const DEFAULT_SETTINGS = Object.freeze({
   playerSkin: DEFAULT_PLAYER_SKIN,
   signalingUrl: '',
   iceServers: '',
+  showBeacons: true,
+  showViewmodel: true,
 });
 
 const clamp = (v, lo, hi, fallback) => {
@@ -10039,6 +10240,8 @@ function clampSettings(raw) {
       ? s.signalingUrl.trim().replace(/\/+$/, '').slice(0, 200)
       : DEFAULT_SETTINGS.signalingUrl,
     iceServers: typeof s.iceServers === 'string' ? s.iceServers.trim().slice(0, 400) : DEFAULT_SETTINGS.iceServers,
+    showBeacons: typeof s.showBeacons === 'boolean' ? s.showBeacons : DEFAULT_SETTINGS.showBeacons,
+    showViewmodel: typeof s.showViewmodel === 'boolean' ? s.showViewmodel : DEFAULT_SETTINGS.showViewmodel,
   };
 }
 
@@ -10247,6 +10450,20 @@ function createGameState(settings, seedText = '', initialMode = 'creative') {
     health: 20,
     hunger: 20,
     temperature: 50,
+    xp: 0,
+    xpLevel: 0,
+    enchantSeed: 1337,
+    enchantSlot: null,
+    anvilBase: null,
+    anvilSacrifice: null,
+    equipDip: 0,
+    bobPhase: 0,
+    prismAegisUntil: 0,
+    pilotedVehicleId: null,
+    buffs: { hasteUntil: 0, swiftUntil: 0, strengthUntil: 0, regenUntil: 0, lotusUntil: 0 },
+    codex: null,
+    relics: null,
+    vehicles: null,
     attackCooldown: 0,
     attackCooldownMax: 0.4,
     quests: null,
@@ -10797,6 +11014,13 @@ function computeWeaponHit(attackerState, targetMob, weaponSlot, isCrit = false, 
   if (weaponSlot?.affixes?.includes('sharpness')) {
     base += 3;
   }
+  const sharpLvl = Number(weaponSlot?.enchants?.sharpness) || 0;
+  if (sharpLvl > 0) base += sharpLvl * 1.5;
+  const fireLvl = Number(weaponSlot?.enchants?.fire_aspect) || 0;
+  if (fireLvl > 0) base += fireLvl * 2;
+  const powLvl = Number(weaponSlot?.enchants?.power) || 0;
+  if (projKind === 'arrow' && powLvl > 0) base *= 1 + powLvl * 0.25;
+  if (attackerState?.strengthBuff) base *= 1.4;
 
   const rawCharge = attackerState?.charge;
   const charge = typeof rawCharge === 'number' && Number.isFinite(rawCharge)
@@ -10848,6 +11072,7 @@ function computeWeaponHit(attackerState, targetMob, weaponSlot, isCrit = false, 
     weakness: mult > (effectiveCrit ? 1.5 : 1.0),
     cooled,
     stunDuration,
+    fireAspect: fireLvl,
   };
 }
 
@@ -10979,8 +11204,13 @@ function applyIncomingDamage(state, rawDmg, sourcePos = null, reason = 'mob', ar
   }
 
   const def = opts?.ignoreArmor ? 0 : Math.max(0, Number(armorStats?.defense) || 0);
+  const prot = opts?.ignoreArmor ? 0 : Math.max(0, Number(armorStats?.protLevel) || 0);
   dmg *= Math.max(0.22, 1 - def * 0.032);
+  if (prot > 0) dmg *= Math.max(0.52, 1 - prot * 0.04);
+  if ((state.prismAegisUntil || 0) > (opts?.nowSec ?? 0)) dmg *= 0.45;
   const finalDmg = Math.max(1, Math.round(dmg));
+  const thornsLvl = Number(armorStats?.thorns) || 0;
+  const thornsDamage = (!opts?.ignoreArmor && thornsLvl > 0 && sourcePos) ? thornsLvl * 2 : 0;
 
   state.health = Math.max(0, (state.health ?? 20) - finalDmg);
   state.lastDamageAgo = 0;
@@ -11008,6 +11238,7 @@ function applyIncomingDamage(state, rawDmg, sourcePos = null, reason = 'mob', ar
     dodged: false,
     event: evt,
     events: [evt],
+    thornsDamage,
     dead: state.health === 0,
   };
 }
@@ -12331,6 +12562,7 @@ const BOSS_DEFS = Object.freeze({
 });
 
 const BOSS_ENGAGE_RADIUS = 28;
+const BOSS_DISENGAGE_RADIUS = 40;
 
 const BOSS_ATTACK_CATALOG = Object.freeze({
   sylvan_heartwarden: Object.freeze(['vine_snare', 'earth_quake']),
@@ -12746,8 +12978,17 @@ class BossManager {
     return this.activeBoss;
   }
 
-  getHudBoss() {
-    return (this.activeBoss && !this.activeBoss.dead && this.activeBoss.engaged) ? this.activeBoss : null;
+  getHudBoss(playerPos = null, activeDim = null) {
+    const boss = this.activeBoss;
+    if (!boss || boss.dead) return null;
+    if (activeDim && boss.dim && boss.dim !== activeDim) return null;
+    if (playerPos && Number.isFinite(playerPos.x) && Number.isFinite(playerPos.z)) {
+      const py = Number.isFinite(playerPos.y) ? playerPos.y : boss.y;
+      const d = Math.hypot(playerPos.x - boss.x, py - boss.y, playerPos.z - boss.z);
+      if (d <= BOSS_ENGAGE_RADIUS) boss.engaged = true;
+      else if (d > BOSS_DISENGAGE_RADIUS) boss.engaged = false;
+    }
+    return boss.engaged ? boss : null;
   }
 
   spawnBoss(bossId, pos = { x: 0, y: 70, z: 0 }, dim = 'overworld', altarKey = null, opts = null) {
@@ -13054,8 +13295,10 @@ class BossManager {
     const pPos = playerCtx?.pos;
     if (pPos && (!boss.dim || !playerCtx?.dim || boss.dim === playerCtx.dim)) {
       const dEngage = Math.hypot(pPos.x - boss.x, pPos.y - boss.y, pPos.z - boss.z);
-      if (!boss.engaged && dEngage <= BOSS_ENGAGE_RADIUS) {
+      if (dEngage <= BOSS_ENGAGE_RADIUS) {
         boss.engaged = true;
+      } else if (dEngage > BOSS_DISENGAGE_RADIUS) {
+        boss.engaged = false;
       }
     }
     if (pPos && playerCtx?.mode !== 'spectator') {
@@ -13239,7 +13482,7 @@ class BossManager {
   }
 }
 
-return { BOSS_DEFS, BOSS_ENGAGE_RADIUS, BOSS_ATTACK_CATALOG, BossManager };
+return { BOSS_DEFS, BOSS_ENGAGE_RADIUS, BOSS_DISENGAGE_RADIUS, BOSS_ATTACK_CATALOG, BossManager };
 })();
 
 // ---- i18n.js ----
@@ -13341,6 +13584,13 @@ const EN_BLOCKS = {
   SkyBlossom: 'Sky Blossom',
   ObsidianBrick: 'Obsidian Bricks',
   AstralCrystalBlock: 'Astral Crystal',
+  Farmland: 'Farmland',
+  CropWheat: 'Golden Wheat Crop',
+  CropStarfruit: 'Starfruit Vine',
+  CropGlowTea: 'Glow Tea Bush',
+  CropSnowLotus: 'Snow Lotus',
+  EnchantTable: 'Enchanting Table',
+  WaypointBeacon: 'Waypoint Beacon',
 };
 
 const EN_RECIPES = {
@@ -13475,7 +13725,7 @@ const STRINGS = Object.freeze({
     hudCreative: '穹頂之上 · 自由創造',
     hudSurvival: '穹頂之上 · 生存探索',
     hudSpectator: '穹頂之上 · 旁觀模式',
-    hudHints: 'WASD 移動　 Q 丟棄　 C 蹲伏　 R 閃避　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 Z 縮放小地圖　 B 地標　 左鍵攻擊/挖掘 · 右鍵互動/格擋',
+    hudHints: 'WASD 移動　 Q 丟棄　 C 蹲伏　 R 閃避　 X 遺物技　 K 圖鑑成就　 H 光柱　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 Z 縮放小地圖　 B 地標',
     settingsTitle: '遊戲與畫質設定',
     settingsDesc: '為低階硬體提供輕量渲染。調整後即時生效並自動儲存。',
     radiusLabel: '區塊半徑',
@@ -13699,6 +13949,56 @@ const STRINGS = Object.freeze({
     helpCtrlPlace: '放置方塊 / 互動',
     helpCtrlSlot: '切換快捷欄',
     helpCtrlDrop: '丟棄 1 個／整組手持物品',
+    helpCtrlV31: '遺物主動技 / 圖鑑成就 / 光柱信標',
+    showViewmodelLabel: '顯示第一人稱 3D 手持裝備',
+    showBeaconsLabel: '顯示 3D 地標光柱信標',
+    mapToggleBeacons: '3D 光柱',
+    beaconsOnNotice: '已顯示 3D 地標光柱信標',
+    beaconsOffNotice: '已隱藏 3D 地標光柱信標',
+    beaconPinnedNotice: '已於地圖建立信標路標',
+    farmWatered: '已灌溉 {n} 格耕地',
+    ranchSuccess: '已取得畜牧產物！',
+    ranchCooldown: '動物休息中（剩餘 {s} 秒）',
+    enchantTitle: '星紋附魔台',
+    enchantShelves: '書櫃共鳴 {n}/15',
+    enchantTierLabel: '階級 {t}',
+    enchantSuccess: '附魔注入完成！',
+    enchantNeedLapis: '青金星晶／共鳴晶粉不足',
+    enchantLowLevel: '經驗等級不足',
+    anvilTitle: '鐵砧附魔合併',
+    anvilCombineBtn: '合併強化',
+    anvilSuccess: '已完成鐵砧合併強化！',
+    vehicleDeployed: '已部署載具：{name}',
+    vehicleBoarded: '已登乘：{name}（F 下船）',
+    vehicleDismounted: '已離開載具',
+    vehicleCargoTitle: '載具貨艙',
+    relicCastMsg: '施放遺物技：{name}！',
+    relicCooldownMsg: '遺物冷卻中（{s} 秒）',
+    relicNoneMsg: '背包或飾品欄尚未持有 Boss 遺物',
+    codexTitle: '探索圖鑑、成就與慶典',
+    codexCloseBtn: '完成 (K)',
+    codexTabSummary: '探索總覽',
+    codexTabAch: '成就里程碑',
+    codexTabFest: '季節慶典',
+    codexBiomes: '生態域',
+    codexBlocks: '方塊',
+    codexMobs: '生物',
+    codexBosses: '首領',
+    codexAchCount: '成就',
+    codexStatMined: '累計開採方塊',
+    codexStatHarvest: '成熟作物收穫',
+    codexStatEnchants: '完成附魔次數',
+    codexStatRelics: '遺物施放次數',
+    codexStatVehicles: '建造載具數',
+    codexStatDishes: '烹飪／釀造次數',
+    achievementUnlocked: '成就解鎖：{name}（+{xp} XP）',
+    festivalStarted: '季節慶典展開：{name}！',
+    buffHaste: '急掘',
+    buffSwift: '疾風',
+    buffStrength: '力量',
+    buffRegen: '再生',
+    buffLotus: '恆溫',
+    buffAegis: '晶盾',
     helpCtrlFn: '隱藏 / 截圖 / 效能',
     helpCtrlEsc: '暫停 / 解鎖游標',
     helpCtrlCmd: '開啟指令面板',
@@ -13962,7 +14262,7 @@ const STRINGS = Object.freeze({
     hudCreative: 'ABOVE THE WORLD · Creative',
     hudSurvival: 'ABOVE THE WORLD · Survival',
     hudSpectator: 'ABOVE THE WORLD · Spectator',
-    hudHints: 'WASD Move   Q Drop   C Crouch   R Dodge   V Talk   J Quests   SPACE Jump   E Bag   M Map   Z Map Size   B Pins   LMB Break · RMB Use',
+    hudHints: 'WASD Move   Q Drop   C Crouch   R Dodge   X Relic   K Codex   H Beacons   V Talk   J Quests   SPACE Jump   E Bag   M Map   Z Size   B Pins',
     settingsTitle: 'Game & Graphics Settings',
     settingsDesc: 'Lightweight rendering for low-end hardware. Changes apply and save automatically.',
     radiusLabel: 'Chunk Radius',
@@ -14186,6 +14486,56 @@ const STRINGS = Object.freeze({
     helpCtrlPlace: 'Place / Interact',
     helpCtrlSlot: 'Switch hotbar slot',
     helpCtrlDrop: 'Drop 1 / full held stack',
+    helpCtrlV31: 'Relic skill / Codex & achievements / Sky beacons',
+    showViewmodelLabel: 'Show first-person 3D held item',
+    showBeaconsLabel: 'Show 3D sky waypoint beacons',
+    mapToggleBeacons: 'Beacons',
+    beaconsOnNotice: '3D sky waypoint beacons shown',
+    beaconsOffNotice: '3D sky waypoint beacons hidden',
+    beaconPinnedNotice: 'Waypoint beacon pinned to map',
+    farmWatered: 'Watered {n} farmland tile(s)',
+    ranchSuccess: 'Gathered ranching produce!',
+    ranchCooldown: 'Animal resting ({s}s left)',
+    enchantTitle: 'Enchanting Table',
+    enchantShelves: 'Bookshelves {n}/15',
+    enchantTierLabel: 'Tier {t}',
+    enchantSuccess: 'Enchantment infused!',
+    enchantNeedLapis: 'Not enough Lapis / Crystal Shards',
+    enchantLowLevel: 'Experience level too low',
+    anvilTitle: 'Anvil Combine',
+    anvilCombineBtn: 'Combine',
+    anvilSuccess: 'Anvil combine complete!',
+    vehicleDeployed: 'Deployed: {name}',
+    vehicleBoarded: 'Boarded: {name} (F to exit)',
+    vehicleDismounted: 'Exited vehicle',
+    vehicleCargoTitle: 'Vehicle Cargo Hold',
+    relicCastMsg: 'Relic Skill: {name}!',
+    relicCooldownMsg: 'Relic on cooldown ({s}s)',
+    relicNoneMsg: 'No Boss Relic equipped or in bag',
+    codexTitle: 'Codex, Achievements & Festivals',
+    codexCloseBtn: 'Done (K)',
+    codexTabSummary: 'Overview',
+    codexTabAch: 'Achievements',
+    codexTabFest: 'Festivals',
+    codexBiomes: 'Biomes',
+    codexBlocks: 'Blocks',
+    codexMobs: 'Mobs',
+    codexBosses: 'Bosses',
+    codexAchCount: 'Achievements',
+    codexStatMined: 'Blocks Mined',
+    codexStatHarvest: 'Crops Harvested',
+    codexStatEnchants: 'Enchants Done',
+    codexStatRelics: 'Relic Uses',
+    codexStatVehicles: 'Vehicles Built',
+    codexStatDishes: 'Dishes Brewed',
+    achievementUnlocked: 'Achievement: {name} (+{xp} XP)',
+    festivalStarted: 'Festival Begun: {name}!',
+    buffHaste: 'Haste',
+    buffSwift: 'Swift',
+    buffStrength: 'Strength',
+    buffRegen: 'Regen',
+    buffLotus: 'Balance',
+    buffAegis: 'Aegis',
     helpCtrlFn: 'HUD / Shot / Stats',
     helpCtrlEsc: 'Pause / Unlock cursor',
     helpCtrlCmd: 'Command panel',
@@ -15216,6 +15566,10 @@ function serialize(state) {
     reputation: sanitizeReputation(rawRep),
     companion: sanitizeCompanion(rawComp),
     npcStates: sanitizeNpcStates(rawNpcStates),
+    xp: Math.max(0, Math.floor(finite(state.xp, 0))),
+    xpLevel: Math.max(0, Math.floor(finite(state.xpLevel, 0))),
+    codex: state.codex?.toJSON ? state.codex.toJSON() : (state.codex && typeof state.codex === 'object' ? state.codex : null),
+    vehicles: state.vehicles?.toJSON ? state.vehicles.toJSON() : (Array.isArray(state.vehicles) ? state.vehicles : []),
   });
 }
 
@@ -15367,6 +15721,10 @@ function deserialize(json) {
       reputation: sanitizeReputation(data.reputation ?? data.quests?.reputation),
       companion: sanitizeCompanion(data.companion),
       npcStates: sanitizeNpcStates(data.npcStates),
+      xp: Math.max(0, Math.floor(finite(data.xp, 0))),
+      xpLevel: Math.max(0, Math.floor(finite(data.xpLevel, 0))),
+      codex: data.codex && typeof data.codex === 'object' && !Array.isArray(data.codex) ? data.codex : null,
+      vehicles: Array.isArray(data.vehicles) ? data.vehicles.slice(0, 24) : [],
     },
   };
 }
@@ -15813,6 +16171,12 @@ const I = {
   DiamondSword: 1098, DiamondHelm: 1099, DiamondChest: 1100, DiamondLegs: 1101, DiamondBoots: 1102,
   RawPoultry: 1103, RoastedPoultry: 1104, RawCamelMeat: 1105, SpicedRoast: 1106,
   RawFrogLegs: 1107, GrilledFrogLegs: 1108, HeartyStew: 1109, BlossomTart: 1110, GlowfishSkewer: 1111,
+  WoodHoe: 1117, IronHoe: 1118, WateringCan: 1119,
+  WheatSeeds: 1120, StarfruitSeeds: 1121, GlowTeaSeeds: 1122, SnowLotusSeeds: 1123,
+  GoldenWheat: 1124, Starfruit: 1125, GlowTeaLeaf: 1126, SnowLotus: 1127, FreshMilk: 1128,
+  GoldenBread: 1129, StarfruitCake: 1130, GlowTeaBrew: 1131, LotusElixir: 1132,
+  SwiftTonic: 1133, StrengthBrew: 1134, RegenNectar: 1135, LapisCrystal: 1136,
+  Sailboat: 1137, Skyship: 1138, FeedMix: 1140,
 };
 
 function compileRecipe(spec) {
@@ -15995,6 +16359,28 @@ const RAW_RECIPES = [
   { id: 'dimension_portal',category: 'dimensional', pattern: ['OGO', 'CSC', 'OGO'], key: { O: B.Obsidian, G: I.GoldIngot, C: B.GlowCrystal, S: I.StarEssence }, out: [B.DimensionPortal, 2] },
   { id: 'astral_core_ingot',category: 'dimensional', ingredients: [[I.Aetherium, 1], [I.Pyrite, 1], [I.Astralite, 1], [I.StarSteel, 1]], out: [I.AstralIngot, 2] },
   { id: 'nature_staff', category: 'tools', station: 'artisan', pattern: [' H ', ' C ', ' S '], key: { H: I.HeartOfTheGrove, C: I.CrystalShard, S: I.StarSteel }, out: [I.NatureStaff, 1] },
+
+  // ---- v3.1 農耕畜牧、進階烹飪釀造、附魔、信標與載具 ----
+  { id: 'wood_hoe',               category: 'tools',       pattern: ['PP', ' S', ' S'], key: { P: B.Planks, S: I.Stick }, out: [I.WoodHoe, 1] },
+  { id: 'iron_hoe',               category: 'tools',       pattern: ['II', ' S', ' S'], key: { I: I.IronIngot, S: I.Stick }, out: [I.IronHoe, 1] },
+  { id: 'watering_can',           category: 'tools',       pattern: ['I I', 'ICI', ' I '], key: { I: I.IronIngot, C: I.CrystalShard }, out: [I.WateringCan, 1] },
+  { id: 'wheat_seeds_wild',       category: 'alchemy',     ingredients: [[I.Fiber, 2]], out: [I.WheatSeeds, 3] },
+  { id: 'starfruit_seeds_craft',  category: 'alchemy',     ingredients: [[I.WheatSeeds, 1], [I.StarEssence, 1]], out: [I.StarfruitSeeds, 2] },
+  { id: 'glow_tea_seeds_craft',   category: 'alchemy',     ingredients: [[I.WheatSeeds, 1], [I.CrystalShard, 1]], out: [I.GlowTeaSeeds, 2] },
+  { id: 'snow_lotus_seeds_craft', category: 'alchemy',     ingredients: [[I.WheatSeeds, 1], [B.Snow, 1]], out: [I.SnowLotusSeeds, 2] },
+  { id: 'feed_trough_mix',        category: 'alchemy',     ingredients: [[I.GoldenWheat, 1], [I.Fiber, 2]], out: [I.FeedMix, 3] },
+  { id: 'golden_bread',           category: 'alchemy',     ingredients: [[I.GoldenWheat, 3]], out: [I.GoldenBread, 2] },
+  { id: 'starfruit_cake',         category: 'alchemy',     station: 'cauldron', ingredients: [[I.GoldenWheat, 2], [I.FreshMilk, 1], [I.Starfruit, 2]], out: [I.StarfruitCake, 1] },
+  { id: 'glow_tea_brew',          category: 'alchemy',     station: 'cauldron', ingredients: [[I.GlowTeaLeaf, 2], [I.GlassBottle, 1]], out: [I.GlowTeaBrew, 1] },
+  { id: 'lotus_elixir',           category: 'alchemy',     station: 'cauldron', ingredients: [[I.SnowLotus, 1], [I.CrystalShard, 1], [I.GlassBottle, 1]], out: [I.LotusElixir, 1] },
+  { id: 'swift_tonic',            category: 'alchemy',     station: 'cauldron', ingredients: [[I.Starfruit, 1], [I.Fiber, 1], [I.GlassBottle, 1]], out: [I.SwiftTonic, 1] },
+  { id: 'strength_brew',          category: 'alchemy',     station: 'cauldron', ingredients: [[I.GoldenWheat, 1], [I.Coal, 1], [I.GlassBottle, 1]], out: [I.StrengthBrew, 1] },
+  { id: 'regen_nectar',           category: 'alchemy',     station: 'cauldron', ingredients: [[I.SnowLotus, 1], [I.FreshMilk, 1], [I.GlassBottle, 1]], out: [I.RegenNectar, 1] },
+  { id: 'lapis_crystal_craft',    category: 'resonance',   ingredients: [[I.CrystalShard, 2], [I.GoldIngot, 1]], out: [I.LapisCrystal, 3] },
+  { id: 'enchant_table_craft',    category: 'resonance',   pattern: [' G ', 'DLD', 'OOO'], key: { G: I.Diamond, D: I.LapisCrystal, L: I.StarEssence, O: B.Obsidian }, out: [B.EnchantTable, 1] },
+  { id: 'waypoint_beacon_craft',  category: 'building',    pattern: ['GGG', 'GCG', 'SSS'], key: { G: B.Glass, C: B.GlowCrystal, S: B.Stone }, out: [B.WaypointBeacon, 1] },
+  { id: 'wooden_sailboat_craft',  category: 'tools',       pattern: [' F ', 'PFP', 'PPP'], key: { F: I.Fiber, P: B.Planks }, out: [I.Sailboat, 1] },
+  { id: 'resonance_skyship_craft',category: 'tools',       pattern: ['FFF', 'ISI', 'PGP'], key: { F: I.Fiber, I: I.IronIngot, S: I.StarSteel, P: B.Planks, G: B.GlowCrystal }, out: [I.Skyship, 1] },
 ];
 
 const CRAFTING_RECIPES = Object.freeze(RAW_RECIPES.map(compileRecipe));
@@ -16266,6 +16652,7 @@ const SMELT_MAP = Object.freeze({
   1103: { out: 1104, qty: 1, time: 2.5 },
   1105: { out: 1106, qty: 1, time: 2.5 },
   1107: { out: 1108, qty: 1, time: 2.5 },
+  1124: { out: 1129, qty: 1, time: 2.5 },
 });
 
 const FUEL_BURN = Object.freeze({
@@ -17204,7 +17591,10 @@ function materialOf(blockId) {
     case B.AmberBlock:
     case B.DimensionPortal:
     case B.AstralCrystalBlock:
+    case B.EnchantTable:
+    case B.WaypointBeacon:
       return 'glass';
+    case B.Farmland:
     case B.AetherGrass:
       return 'dirt';
     case B.Windmill:
@@ -17225,6 +17615,10 @@ function materialOf(blockId) {
     case B.CherryLeaves:
     case B.WildFlower:
     case B.SkyBlossom:
+    case B.CropWheat:
+    case B.CropStarfruit:
+    case B.CropGlowTea:
+    case B.CropSnowLotus:
       return 'leaves';
     case B.Snow:
       return 'snow';
@@ -17399,6 +17793,21 @@ class AudioEngine {
   playDrop() {
     this.emitNoise(640, 1.2, 0.08, 0.18, 1080);
     this.emitTone(320, 0.07, 0.12, 'sine', 480);
+  }
+
+  playEnchant() {
+    this.emitTone(523, 0.24, 0.20, 'sine', 784);
+    this.emitTone(659, 0.28, 0.18, 'triangle', 1046);
+  }
+
+  playRelicSkill() {
+    this.emitTone(340, 0.30, 0.24, 'triangle', 880);
+    this.emitNoise(920, 1.3, 0.24, 0.24, 420);
+  }
+
+  playAchievement() {
+    this.emitTone(587, 0.18, 0.18, 'sine', 587);
+    this.emitTone(880, 0.32, 0.20, 'sine', 1175);
   }
 
   playHurt() {
@@ -19649,6 +20058,31 @@ class Renderer {
       calls++;
     }
 
+    // 3b. 第一人稱 3D 手持裝備／挖掘揮臂（獨立清空深度緩衝避免穿牆）
+    const vm = extraGeom?.viewmodel;
+    if (vm && vm.positions && vm.colors && vm.positions.length >= 9) {
+      const vmPos = vm.positions instanceof Float32Array ? vm.positions : new Float32Array(vm.positions);
+      const vmCol = vm.colors instanceof Float32Array ? vm.colors : new Float32Array(vm.colors);
+      const vmVerts = Math.floor(Math.min(vmPos.length, vmCol.length) / 9) * 3;
+      if (vmVerts > 0) {
+        g.clear(g.DEPTH_BUFFER_BIT);
+        g.uniform3f(this.loc.origin, 0, 0, 0);
+        g.uniform1f(this.loc.posScale, 1);
+        g.uniform1i(this.loc.packUV, 0);
+        g.uniform1i(this.loc.mode, 5);
+        g.disable(g.CULL_FACE);
+        g.bindVertexArray(this.extraVao);
+        g.bindBuffer(g.ARRAY_BUFFER, this.extraPosBuf);
+        g.bufferData(g.ARRAY_BUFFER, vmPos, g.DYNAMIC_DRAW);
+        g.bindBuffer(g.ARRAY_BUFFER, this.extraColBuf);
+        g.bufferData(g.ARRAY_BUFFER, vmCol, g.DYNAMIC_DRAW);
+        g.drawArrays(g.TRIANGLES, 0, vmVerts);
+        g.enable(g.CULL_FACE);
+        calls++;
+        triangles += vmVerts / 3;
+      }
+    }
+
     // Ultra 後處理：1/4 解析度 Bloom 萃取 + 螢幕空間 God Rays + ACES 色調映射
     if (usePost) {
       g.disable(g.DEPTH_TEST);
@@ -21646,6 +22080,50 @@ function drawItemGlyph(ctx, it) {
     ctx.fillStyle = '#c44646'; ctx.fill();
     return;
   }
+  if (it.toolType === 'hoe') {
+    ctx.strokeStyle = wood; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(8, 26); ctx.lineTo(22, 10); ctx.stroke();
+    strokeOutlinedPoly(ctx, [[12, 6], [25, 7], [24, 12], [17, 11], [15, 13]], c, dark);
+    return;
+  }
+  if (it.key === 'WateringCan') {
+    strokeOutlinedPoly(ctx, [[8, 12], [20, 12], [20, 25], [8, 25]], c, dark);
+    ctx.strokeStyle = dark; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(20, 16); ctx.lineTo(27, 11); ctx.stroke();
+    ctx.beginPath(); ctx.arc(14, 11, 5, Math.PI, 0); ctx.stroke();
+    return;
+  }
+  if (it.key === 'WoodenSailboat') {
+    strokeOutlinedPoly(ctx, [[4, 19], [28, 19], [24, 26], [8, 26]], wood, dark);
+    ctx.fillStyle = wood; ctx.fillRect(15, 7, 2.5, 12);
+    strokeOutlinedPoly(ctx, [[17, 8], [26, 14], [17, 17]], '#f5f0e2', dark);
+    return;
+  }
+  if (it.key === 'ResonanceSkyship') {
+    strokeOutlinedPoly(ctx, [[7, 6], [25, 6], [27, 12], [25, 17], [7, 17], [5, 12]], '#e0eaf0', dark);
+    strokeOutlinedPoly(ctx, [[10, 20], [22, 20], [20, 26], [12, 26]], wood, dark);
+    ctx.fillStyle = c; ctx.fillRect(14, 21, 4, 4);
+    return;
+  }
+  if (it.key === 'EnchantedBook') {
+    strokeOutlinedPoly(ctx, [[7, 6], [24, 6], [26, 9], [26, 26], [9, 26], [7, 23]], '#6a38a8', dark);
+    ctx.fillStyle = '#f2e8d2'; ctx.fillRect(10, 9, 13, 14);
+    ctx.fillStyle = '#7bf8ff'; ctx.fillRect(13, 13, 7, 2.5); ctx.fillRect(13, 17, 5, 2.5);
+    return;
+  }
+  if (it.key === 'LapisCrystal') {
+    strokeOutlinedPoly(ctx, [[16, 4], [25, 13], [21, 26], [11, 26], [7, 13]], '#3b6ef6', '#162b66');
+    ctx.fillStyle = '#8cb4ff'; ctx.fillRect(14, 10, 4, 6);
+    return;
+  }
+  if (it.seedCrop || it.key === 'GoldenWheat' || it.key === 'GlowTeaLeaf' || it.key === 'FeedTroughMix') {
+    ctx.fillStyle = c;
+    for (const [ox, oy] of [[10, 14], [18, 12], [14, 20], [21, 21], [9, 21]]) {
+      ctx.beginPath(); ctx.ellipse(ox, oy, 3.6, 5, 0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.stroke();
+    }
+    return;
+  }
   if (it.key === 'StyleScroll') {
     strokeOutlinedPoly(ctx, [[6, 9], [26, 7], [24, 23], [8, 25]], c, dark);
     ctx.fillStyle = '#ffd86b'; ctx.fillRect(10, 13, 12, 3);
@@ -21782,15 +22260,699 @@ function createTooltipController() {
 return { createIconFactory, createTooltipController };
 })();
 
-// ---- hud.js ----
+// ---- enchanting.js ----
 const __m34 = (() => {
+const { B } = __s0;
+const { itemOf } = __m0;
+const { consumeItems, countItem } = __m1;
+// Minecraft 式多層級附魔系統（12 種附魔、書櫃共鳴加成、經驗等級、修補與鐵砧合併；純邏輯，不碰 DOM）。
+
+
+
+
+const ENCHANTMENTS = Object.freeze({
+  sharpness:       Object.freeze({ id: 'sharpness',       name: '鋒利',   enName: 'Sharpness',       maxLevel: 5, targets: Object.freeze(['weapon', 'axe']),   conflicts: Object.freeze([]) }),
+  fire_aspect:     Object.freeze({ id: 'fire_aspect',     name: '火焰附加', enName: 'Fire Aspect',   maxLevel: 2, targets: Object.freeze(['weapon']),          conflicts: Object.freeze([]) }),
+  looting:         Object.freeze({ id: 'looting',         name: '掠奪',   enName: 'Looting',         maxLevel: 3, targets: Object.freeze(['weapon']),          conflicts: Object.freeze([]) }),
+  power:           Object.freeze({ id: 'power',           name: '力量',   enName: 'Power',           maxLevel: 5, targets: Object.freeze(['bow']),             conflicts: Object.freeze([]) }),
+  efficiency:      Object.freeze({ id: 'efficiency',      name: '效率',   enName: 'Efficiency',      maxLevel: 5, targets: Object.freeze(['tool']),            conflicts: Object.freeze([]) }),
+  fortune:         Object.freeze({ id: 'fortune',         name: '時運',   enName: 'Fortune',         maxLevel: 3, targets: Object.freeze(['tool']),            conflicts: Object.freeze([]) }),
+  unbreaking:      Object.freeze({ id: 'unbreaking',      name: '耐久',   enName: 'Unbreaking',      maxLevel: 3, targets: Object.freeze(['any']),             conflicts: Object.freeze([]) }),
+  mending:         Object.freeze({ id: 'mending',         name: '經驗修補', enName: 'Mending',       maxLevel: 1, targets: Object.freeze(['any']),             conflicts: Object.freeze([]) }),
+  protection:      Object.freeze({ id: 'protection',      name: '保護',   enName: 'Protection',      maxLevel: 4, targets: Object.freeze(['armor']),           conflicts: Object.freeze([]) }),
+  feather_falling: Object.freeze({ id: 'feather_falling', name: '摔落緩衝', enName: 'Feather Falling', maxLevel: 4, targets: Object.freeze(['boots']),         conflicts: Object.freeze([]) }),
+  depth_strider:   Object.freeze({ id: 'depth_strider',   name: '深海探索者', enName: 'Depth Strider', maxLevel: 3, targets: Object.freeze(['boots']),         conflicts: Object.freeze([]) }),
+  thorns:          Object.freeze({ id: 'thorns',          name: '荊棘',   enName: 'Thorns',          maxLevel: 3, targets: Object.freeze(['armor']),           conflicts: Object.freeze([]) }),
+});
+
+const BOOKSHELF_BLOCKS = new Set([B.Planks, B.AmberBlock, B.StarMonument, B.AstralCrystalBlock]);
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+
+function toRoman(n) {
+  const k = Math.max(0, Math.floor(Number(n) || 0));
+  return ROMAN[k] || String(k);
+}
+
+function xpForNextLevel(level = 0) {
+  const lv = Math.max(0, Math.floor(Number(level) || 0));
+  return 7 + lv * 4;
+}
+
+function getEnchantLevel(slot, enchantId) {
+  if (!slot?.enchants || typeof slot.enchants !== 'object') return 0;
+  return Math.max(0, Math.floor(Number(slot.enchants[enchantId]) || 0));
+}
+
+function formatEnchants(slot, lang = 'zh-Hant') {
+  if (!slot?.enchants || typeof slot.enchants !== 'object') return [];
+  const isEn = lang === 'en';
+  const out = [];
+  for (const [id, lvl] of Object.entries(slot.enchants)) {
+    const def = ENCHANTMENTS[id];
+    if (!def || lvl <= 0) continue;
+    out.push(`${isEn ? def.enName : def.name} ${toRoman(lvl)}`);
+  }
+  return out;
+}
+
+function grantXp(state, amount = 0) {
+  const raw = Math.max(0, Math.floor(Number(amount) || 0));
+  if (!state || raw <= 0) return { gained: 0, leveledUp: false, repaired: 0 };
+
+  let rem = raw;
+  let repaired = 0;
+  const candidates = [];
+  if (state.equipment) {
+    for (const k of ['head', 'chest', 'legs', 'feet']) {
+      if (state.equipment[k]) candidates.push(state.equipment[k]);
+    }
+  }
+  const selSlot = state.inventory?.[Math.max(0, (state.selected || 1) - 1)];
+  if (selSlot && !candidates.includes(selSlot)) candidates.push(selSlot);
+
+  for (const s of candidates) {
+    if (rem <= 0) break;
+    if (getEnchantLevel(s, 'mending') <= 0) continue;
+    const it = itemOf(s.id);
+    const maxDur = s.maxDur || it?.maxDurability || 0;
+    const curDur = typeof s.dur === 'number' ? s.dur : maxDur;
+    if (maxDur > 0 && curDur < maxDur) {
+      const needXp = Math.ceil((maxDur - curDur) / 2);
+      const spend = Math.min(rem, needXp);
+      s.dur = Math.min(maxDur, curDur + spend * 2);
+      s.maxDur = maxDur;
+      rem -= spend;
+      repaired += spend * 2;
+    }
+  }
+
+  state.xp = Math.max(0, Math.floor(Number(state.xp) || 0)) + rem;
+  state.xpLevel = Math.max(0, Math.floor(Number(state.xpLevel) || 0));
+  let leveledUp = false;
+  while (state.xp >= xpForNextLevel(state.xpLevel)) {
+    state.xp -= xpForNextLevel(state.xpLevel);
+    state.xpLevel += 1;
+    leveledUp = true;
+  }
+  return { gained: raw, leveledUp, repaired };
+}
+
+function countNearbyBookshelves(world, x, y, z) {
+  if (!world || typeof world.get !== 'function') return 0;
+  let count = 0;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (Math.abs(dx) < 2 && Math.abs(dz) < 2) continue;
+        if (BOOKSHELF_BLOCKS.has(world.get(x + dx, y + dy, z + dz))) {
+          count++;
+          if (count >= 15) return 15;
+        }
+      }
+    }
+  }
+  return count;
+}
+
+function getCompatibleEnchants(slot) {
+  if (!slot || !slot.id) return [];
+  const it = itemOf(slot.id);
+  if (!it) return [];
+  const isBook = it.key === 'EnchantedBook';
+  const isWeapon = it.cat === 'weapon' && it.key !== 'RecurveBow';
+  const isBow = it.key === 'RecurveBow';
+  const isAxe = it.toolType === 'axe';
+  const isTool = it.cat === 'tool' && Boolean(it.toolType);
+  const isArmor = it.cat === 'armor';
+  const isBoots = it.armorSlot === 'feet';
+  if (!isBook && !isWeapon && !isBow && !isTool && !isArmor) return [];
+
+  return Object.values(ENCHANTMENTS).filter((def) => {
+    if (isBook) return true;
+    for (const t of def.targets) {
+      if (t === 'any') return true;
+      if (t === 'weapon' && isWeapon) return true;
+      if (t === 'axe' && isAxe) return true;
+      if (t === 'bow' && isBow) return true;
+      if (t === 'tool' && isTool) return true;
+      if (t === 'armor' && isArmor) return true;
+      if (t === 'boots' && isBoots) return true;
+    }
+    return false;
+  });
+}
+
+function seededRand(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function generateEnchantOffers(slot, shelfCount = 0, tableSeed = 1337) {
+  const pool = getCompatibleEnchants(slot);
+  if (!pool.length) return [];
+  const shelves = Math.max(0, Math.min(15, Math.floor(Number(shelfCount) || 0)));
+  const rng = seededRand(((slot.id * 73856093) ^ ((tableSeed >>> 0) * 19349663) ^ (shelves * 83492791)) >>> 0);
+  const tiers = [1, 2, 3];
+  const offers = [];
+
+  for (const tier of tiers) {
+    const minLevel = tier === 1
+      ? Math.max(1, Math.round(1 + shelves * 0.35))
+      : tier === 2
+        ? Math.max(4, Math.round(4 + shelves * 0.70))
+        : Math.max(8, Math.round(8 + shelves * 1.45));
+    const powerRatio = Math.min(1, (minLevel + rng() * 4) / 30);
+    const primary = pool[Math.floor(rng() * pool.length)];
+    const pLvl = Math.max(1, Math.min(primary.maxLevel, Math.ceil(primary.maxLevel * Math.max(0.28, powerRatio))));
+    const enchants = { [primary.id]: pLvl };
+
+    if ((tier >= 2 && rng() < 0.45 + shelves * 0.02) || (tier === 3 && rng() < 0.85)) {
+      const sec = pool[Math.floor(rng() * pool.length)];
+      if (sec.id !== primary.id && !primary.conflicts.includes(sec.id)) {
+        enchants[sec.id] = Math.max(1, Math.min(sec.maxLevel, Math.ceil(sec.maxLevel * Math.max(0.30, powerRatio * 0.85))));
+      }
+    }
+    if (tier === 3 && shelves >= 10 && rng() < 0.35 && !enchants.mending && pool.some(p => p.id === 'mending')) {
+      enchants.mending = 1;
+    }
+
+    offers.push({
+      tier,
+      minLevel,
+      levelCost: tier,
+      lapisCost: tier,
+      previewId: primary.id,
+      previewLevel: pLvl,
+      enchants,
+    });
+  }
+  return offers;
+}
+
+function applyEnchantOffer(slot, offer, inv, state, discount = 0) {
+  if (!slot || !offer || !state) return { ok: false, reason: 'invalid' };
+  const isCreative = state.mode === 'creative';
+  const reqLevel = Math.max(1, Math.floor(offer.minLevel * (1 - Math.max(0, Math.min(0.5, discount)))));
+  const lvlCost = Math.max(1, offer.levelCost - (discount >= 0.25 ? 1 : 0));
+
+  if (!isCreative) {
+    if ((state.xpLevel || 0) < reqLevel) return { ok: false, reason: 'low_level', required: reqLevel };
+    const lapisHave = countItem(inv, 1136);
+    const shardHave = countItem(inv, 1006);
+    if (lapisHave >= offer.lapisCost) {
+      consumeItems(inv, [[1136, offer.lapisCost]]);
+    } else if (shardHave >= offer.lapisCost * 2) {
+      consumeItems(inv, [[1006, offer.lapisCost * 2]]);
+    } else {
+      return { ok: false, reason: 'need_lapis', required: offer.lapisCost };
+    }
+    state.xpLevel = Math.max(0, (state.xpLevel || 0) - lvlCost);
+  }
+
+  const nextEnch = { ...(slot.enchants || {}) };
+  for (const [eid, lvl] of Object.entries(offer.enchants || {})) {
+    const def = ENCHANTMENTS[eid];
+    if (!def) continue;
+    nextEnch[eid] = Math.min(def.maxLevel, Math.max(nextEnch[eid] || 0, lvl));
+  }
+  slot.enchants = nextEnch;
+  state.enchantSeed = ((state.enchantSeed || 1337) * 1103515245 + 12345) >>> 0;
+  return { ok: true, slot, enchants: nextEnch };
+}
+
+function combineEnchantedItems(baseSlot, sacrificeSlot) {
+  if (!baseSlot || !sacrificeSlot) return { ok: false, reason: 'missing' };
+  const bIt = itemOf(baseSlot.id);
+  const sIt = itemOf(sacrificeSlot.id);
+  if (!bIt || !sIt) return { ok: false, reason: 'invalid' };
+  const isBook = sIt.key === 'EnchantedBook';
+  if (!isBook && baseSlot.id !== sacrificeSlot.id) return { ok: false, reason: 'mismatch' };
+
+  const compat = new Set(getCompatibleEnchants(baseSlot).map(e => e.id));
+  const merged = { ...(baseSlot.enchants || {}) };
+  let cost = 0;
+
+  for (const [eid, sLvl] of Object.entries(sacrificeSlot.enchants || {})) {
+    const def = ENCHANTMENTS[eid];
+    if (!def || !compat.has(eid) || sLvl <= 0) continue;
+    const bLvl = merged[eid] || 0;
+    const nextLvl = bLvl === sLvl ? Math.min(def.maxLevel, bLvl + 1) : Math.max(bLvl, sLvl);
+    if (nextLvl > bLvl) {
+      merged[eid] = nextLvl;
+      cost += Math.max(1, nextLvl - (bLvl ? 1 : 0));
+    }
+  }
+
+  const out = {
+    ...baseSlot,
+    ...(Object.keys(merged).length > 0 ? { enchants: merged } : {}),
+  };
+  if (Array.isArray(baseSlot.affixes)) out.affixes = [...baseSlot.affixes];
+  if (!isBook && bIt.maxDurability) {
+    const maxD = bIt.maxDurability;
+    const dA = typeof baseSlot.dur === 'number' ? baseSlot.dur : maxD;
+    const dB = typeof sacrificeSlot.dur === 'number' ? sacrificeSlot.dur : maxD;
+    out.dur = Math.min(maxD, Math.round(dA + dB * 0.45 + maxD * 0.12));
+    out.maxDur = maxD;
+    cost = Math.max(1, cost);
+  }
+  if (cost <= 0) return { ok: false, reason: 'no_effect' };
+  return { ok: true, result: out, levelCost: Math.min(12, Math.max(1, cost)) };
+}
+
+return { ENCHANTMENTS, toRoman, xpForNextLevel, getEnchantLevel, formatEnchants, grantXp, countNearbyBookshelves, getCompatibleEnchants, generateEnchantOffers, applyEnchantOffer, combineEnchantedItems };
+})();
+
+// ---- relics.js ----
+const __m35 = (() => {
+const { isSolid } = __s1;
+// 七大 Boss 傳奇遺物主動技能系統（按 X 施放、獨立冷卻與 3D 特效；純邏輯，不碰 DOM）。
+
+
+const RELIC_SKILLS = Object.freeze({
+  1090: Object.freeze({ id: 'grove_bloom',      name: '古林綻放',   enName: 'Grove Bloom',      cooldown: 16, color: [0.34, 0.90, 0.50], desc: '回復 +8 生命並震退周圍敵人', enDesc: 'Heal +8 HP and push back nearby foes' }),
+  1091: Object.freeze({ id: 'grove_bloom',      name: '古林綻放',   enName: 'Grove Bloom',      cooldown: 14, color: [0.34, 0.90, 0.50], desc: '回復 +8 生命並震退周圍敵人', enDesc: 'Heal +8 HP and push back nearby foes' }),
+  1092: Object.freeze({ id: 'tidal_dash',       name: '幽海突進',   enName: 'Tidal Surge',      cooldown: 10, color: [0.24, 0.84, 1.0],  desc: '向前高速水浪衝刺並擊傷路徑敵人', enDesc: 'Hydro-surge forward damaging foes in path' }),
+  1093: Object.freeze({ id: 'forge_burst',      name: '熾核爆轟',   enName: 'Forge Burst',      cooldown: 14, color: [1.0, 0.44, 0.14],  desc: '釋放火焰衝擊波重創周圍敵怪', enDesc: 'Unleash molten shockwave blasting nearby foes' }),
+  1094: Object.freeze({ id: 'astral_blink',     name: '星穹折躍',   enName: 'Astral Blink',     cooldown: 9,  color: [0.76, 0.48, 1.0],  desc: '朝準心方向安全瞬移最多 14 格', enDesc: 'Teleport safely up to 14 blocks ahead' }),
+  1095: Object.freeze({ id: 'zephyr_gale',      name: '御風旋嵐',   enName: 'Zephyr Gale',      cooldown: 11, color: [0.64, 0.96, 0.94], desc: '捲起上升氣流躍空並吹飛敵人', enDesc: 'Launch upward on a gale and knock foes away' }),
+  1096: Object.freeze({ id: 'prism_aegis',      name: '稜鏡護盾',   enName: 'Prism Aegis',      cooldown: 18, color: [0.46, 0.98, 0.96], desc: '獲得 6 秒 55% 減傷晶盾並射出 6 道晶束', enDesc: '6s 55% damage shield and 6 prism shards' }),
+  1097: Object.freeze({ id: 'obsidian_quake',   name: '黑曜震碎',   enName: 'Obsidian Quake',   cooldown: 16, color: [0.84, 0.36, 0.24], desc: '大地重擊暈眩周圍敵怪並造成高額傷害', enDesc: 'Seismic slam stunning and damaging nearby foes' }),
+});
+
+function pushBox(pos, col, cx, cy, cz, hx, hy, hz, rgb) {
+  const faces = [
+    [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],
+    [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
+    [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
+    [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
+    [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
+    [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
+  ];
+  for (const fc of faces) {
+    const q = fc.map(c => [cx + c[0] * hx, cy + c[1] * hy, cz + c[2] * hz]);
+    pos.push(
+      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
+      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
+    );
+    for (let v = 0; v < 6; v++) col.push(rgb[0], rgb[1], rgb[2]);
+  }
+}
+
+function findEquippedRelic(state) {
+  if (!state) return null;
+  const selSlot = state.mode === 'survival' ? state.inventory?.[Math.max(0, (state.selected || 1) - 1)] : null;
+  const selId = state.mode === 'survival' ? (selSlot?.id || 0) : (state.hotbar?.[Math.max(0, (state.selected || 1) - 1)] || 0);
+  if (RELIC_SKILLS[selId]) return { itemId: selId, skill: RELIC_SKILLS[selId] };
+
+  for (const k of ['acc1', 'acc2']) {
+    const id = state.equipment?.[k]?.id || 0;
+    if (RELIC_SKILLS[id]) return { itemId: id, skill: RELIC_SKILLS[id] };
+  }
+  if (Array.isArray(state.inventory)) {
+    for (const s of state.inventory) {
+      if (s?.id && RELIC_SKILLS[s.id]) return { itemId: s.id, skill: RELIC_SKILLS[s.id] };
+    }
+  }
+  if (state.mode === 'creative' && Array.isArray(state.hotbar)) {
+    for (const id of state.hotbar) {
+      if (RELIC_SKILLS[id]) return { itemId: id, skill: RELIC_SKILLS[id] };
+    }
+  }
+  return null;
+}
+
+class RelicSystem {
+  cooldowns = new Map();
+  vfx = [];
+  prismAegisUntil = 0;
+  clock = 0;
+
+  clear() {
+    this.cooldowns.clear();
+    this.vfx.length = 0;
+    this.prismAegisUntil = 0;
+  }
+
+  getCooldown(skillId) {
+    return Math.max(0, this.cooldowns.get(skillId) || 0);
+  }
+
+  step(dt) {
+    const safeDt = Math.min(0.05, Math.max(0, Number(dt) || 0));
+    this.clock += safeDt;
+    for (const [k, v] of this.cooldowns) {
+      const next = v - safeDt;
+      if (next <= 0) this.cooldowns.delete(k);
+      else this.cooldowns.set(k, next);
+    }
+    for (let i = this.vfx.length - 1; i >= 0; i--) {
+      this.vfx[i].age += safeDt;
+      if (this.vfx[i].age >= this.vfx[i].duration) this.vfx.splice(i, 1);
+    }
+  }
+
+  trigger(state, world, mobSystem = null, bossManager = null, opts = null) {
+    const found = findEquippedRelic(state);
+    if (!found) return { ok: false, reason: 'no_relic' };
+    const { itemId, skill } = found;
+    if (this.getCooldown(skill.id) > 0) {
+      return { ok: false, reason: 'cooldown', waitSec: Math.ceil(this.getCooldown(skill.id)), skill };
+    }
+    const cd = state.mode === 'creative' ? Math.min(2.5, skill.cooldown) : skill.cooldown;
+    this.cooldowns.set(skill.id, cd);
+
+    const p = state.player;
+    const pos = p?.pos || { x: 0, y: 65, z: 0 };
+    const dir = typeof p?.direction === 'function' ? p.direction() : { x: 0, y: 0, z: -1 };
+    const dim = world?.activeDim || 'overworld';
+    let hits = 0;
+
+    const dealAoE = (rad, dmg, knock = 6.0, stun = 0) => {
+      if (mobSystem?.mobs) {
+        for (const m of mobSystem.mobs) {
+          if (!m || m.dead || !m.hostile || (m.dim && m.dim !== dim)) continue;
+          const dist = Math.hypot(m.x - pos.x, m.z - pos.z);
+          if (dist <= rad) {
+            const dx = (m.x - pos.x) / Math.max(0.2, dist);
+            const dz = (m.z - pos.z) / Math.max(0.2, dist);
+            const res = mobSystem.damageMob(m, { damage: dmg }, { x: dx * knock, z: dz * knock });
+            if (stun > 0 && !res.killed) m.stunTimer = Math.max(m.stunTimer || 0, stun);
+            hits++;
+          }
+        }
+      }
+      const boss = bossManager?.getActiveBoss?.();
+      if (boss && !boss.dead && (!boss.dim || boss.dim === dim)) {
+        if (Math.hypot(boss.x - pos.x, boss.z - pos.z) <= rad + 1.5) {
+          const bRes = bossManager.damageBoss(dmg, { weaponId: itemId, precomputed: true }, pos, { defeatedBosses: state.defeatedBosses });
+          if (bRes.killed) opts?.onBossKilled?.(bRes);
+          hits++;
+        }
+      }
+    };
+
+    if (skill.id === 'grove_bloom') {
+      state.health = Math.min(20, (state.health || 0) + 8);
+      dealAoE(7.0, 12, 8.5, 0);
+    } else if (skill.id === 'tidal_dash') {
+      const hLen = Math.hypot(dir.x, dir.z) || 1;
+      p.vx = (dir.x / hLen) * 14.0;
+      p.vz = (dir.z / hLen) * 14.0;
+      p.vy = Math.max(p.vy || 0, 3.2);
+      dealAoE(6.5, 16, 7.0, 0);
+    } else if (skill.id === 'forge_burst') {
+      dealAoE(7.5, 22, 8.0, 0);
+    } else if (skill.id === 'astral_blink') {
+      let tx = pos.x, ty = pos.y, tz = pos.z;
+      for (let d = 1; d <= 14; d += 0.5) {
+        const cx = pos.x + dir.x * d;
+        const cy = pos.y + Math.max(-2, Math.min(6, dir.y * d));
+        const cz = pos.z + dir.z * d;
+        if (world && isSolid(world.get(Math.floor(cx), Math.floor(cy), Math.floor(cz)))) break;
+        if (world && isSolid(world.get(Math.floor(cx), Math.floor(cy + 1), Math.floor(cz)))) break;
+        tx = cx; ty = cy; tz = cz;
+      }
+      p.pos = { x: tx, y: ty, z: tz };
+      p.fallStartY = ty;
+    } else if (skill.id === 'zephyr_gale') {
+      p.vy = 11.5;
+      p.grounded = false;
+      p.fallStartY = pos.y + 4;
+      dealAoE(7.5, 10, 11.0, 0);
+    } else if (skill.id === 'prism_aegis') {
+      this.prismAegisUntil = this.clock + 6.0;
+      state.prismAegisUntil = (opts?.nowSec || this.clock) + 6.0;
+      dealAoE(8.0, 14, 5.5, 0);
+    } else if (skill.id === 'obsidian_quake') {
+      dealAoE(8.0, 24, 9.0, 2.2);
+    }
+
+    this.vfx.push({
+      id: skill.id,
+      dim,
+      x: p.pos.x,
+      y: p.pos.y,
+      z: p.pos.z,
+      color: skill.color,
+      age: 0,
+      duration: skill.id === 'prism_aegis' ? 1.1 : 0.85,
+    });
+    if (this.vfx.length > 8) this.vfx.shift();
+    return { ok: true, itemId, skill, hits };
+  }
+
+  buildGeometry(activeDim = 'overworld') {
+    const pos = [];
+    const col = [];
+    for (const e of this.vfx) {
+      if (activeDim && e.dim && e.dim !== activeDim) continue;
+      const t = Math.max(0, Math.min(1, e.age / Math.max(0.05, e.duration)));
+      const fade = 1 - t;
+      const rad = 1.2 + t * 6.5;
+      const segs = 10;
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2 + t * 4;
+        const px = e.x + Math.cos(a) * rad;
+        const pz = e.z + Math.sin(a) * rad;
+        const py = e.y + (e.id === 'zephyr_gale' ? t * 3.5 : 0.4 + Math.sin(t * Math.PI) * 1.1);
+        pushBox(pos, col, px, py, pz, 0.24 * fade + 0.08, 0.24 * fade + 0.08, 0.24 * fade + 0.08, e.color);
+      }
+    }
+    return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+  }
+}
+
+return { RELIC_SKILLS, findEquippedRelic, RelicSystem };
+})();
+
+// ---- codex.js ----
+const __m36 = (() => {
+const { BLOCKS } = __s1;
+const { BOSS_DEFS } = __m16;
+// 探索圖鑑、16 項成就里程碑與 4 大季節慶典系統（純邏輯，不碰 DOM）。
+
+
+
+const ACHIEVEMENT_DEFS = Object.freeze([
+  Object.freeze({ id: 'first_harvest',  name: '初嘗豐收',   enName: 'First Harvest',     desc: '收穫第一株成熟農作物',     enDesc: 'Harvest your first mature crop',          xpReward: 10 }),
+  Object.freeze({ id: 'farm_master',    name: '四季農師',   enName: 'Seasonal Farmer',   desc: '累計收穫 12 株作物',       enDesc: 'Harvest 12 mature crops',                 xpReward: 25 }),
+  Object.freeze({ id: 'first_cook',     name: '星夜主廚',   enName: 'Campfire Chef',     desc: '烹調或釀造 1 道進階料理',  enDesc: 'Cook or brew an advanced dish/elixir',    xpReward: 12 }),
+  Object.freeze({ id: 'first_enchant',  name: '符文初啟',   enName: 'Arcane Initiate',   desc: '於星紋附魔台完成首次附魔', enDesc: 'Enchant an item at an Enchanting Table',  xpReward: 18 }),
+  Object.freeze({ id: 'enchant_master', name: '附魔宗師',   enName: 'Master Enchanter',  desc: '累計完成 5 次附魔',        enDesc: 'Complete 5 enchantments',                 xpReward: 35 }),
+  Object.freeze({ id: 'relic_awakened', name: '遺物覺醒',   enName: 'Relic Awakened',    desc: '施放一次 Boss 遺物主動技', enDesc: 'Trigger a Boss Relic active skill',       xpReward: 20 }),
+  Object.freeze({ id: 'set_sail',       name: '乘風破浪',   enName: 'Maiden Voyage',     desc: '建造並部署一艘載具',       enDesc: 'Craft and deploy a Sailboat or Skyship',  xpReward: 20 }),
+  Object.freeze({ id: 'biome_5',        name: '山海旅人',   enName: 'Wanderer (5)',      desc: '探索 5 種不同生態系',      enDesc: 'Discover 5 distinct biomes',              xpReward: 15 }),
+  Object.freeze({ id: 'biome_12',       name: '穹頂測繪師', enName: 'Cartographer (12)', desc: '探索 12 種不同生態系',     enDesc: 'Discover 12 distinct biomes',             xpReward: 30 }),
+  Object.freeze({ id: 'block_20',       name: '博物採集者', enName: 'Collector (20)',    desc: '記錄 20 種不同方塊',       enDesc: 'Catalog 20 distinct blocks',              xpReward: 15 }),
+  Object.freeze({ id: 'block_50',       name: '萬物圖鑑',   enName: 'Archivist (50)',    desc: '記錄 50 種不同方塊',       enDesc: 'Catalog 50 distinct blocks',              xpReward: 35 }),
+  Object.freeze({ id: 'miner_100',      name: '地心掘進者', enName: 'Deep Excavator',    desc: '累計開採 100 個方塊',      enDesc: 'Break 100 blocks',                        xpReward: 20 }),
+  Object.freeze({ id: 'first_boss',     name: '首領討伐者', enName: 'Boss Slayer',       desc: '擊敗任意 1 位世界首領',    enDesc: 'Defeat any World Boss',                   xpReward: 40 }),
+  Object.freeze({ id: 'boss_3',         name: '傳奇獵手',   enName: 'Mythic Hunter',     desc: '累計擊敗 3 位不同首領',    enDesc: 'Defeat 3 distinct World Bosses',          xpReward: 65 }),
+  Object.freeze({ id: 'festival_guest', name: '慶典旅者',   enName: 'Festival Guest',    desc: '參與一次世界季節慶典',     enDesc: 'Witness a seasonal world festival',       xpReward: 15 }),
+  Object.freeze({ id: 'mob_5',          name: '生態學者',   enName: 'Naturalist',        desc: '記錄 5 種以上生物',        enDesc: 'Encounter 5 distinct creatures',          xpReward: 18 }),
+]);
+
+const SEASONAL_FESTIVALS = Object.freeze([
+  Object.freeze({ id: 'blossom_starlight', dayMod: 2,  season: 'spring', name: '春櫻星燈祭', enName: 'Blossom Lantern Fest', color: '#ffb8d4', desc: '春季作物生長 +50% · 天燈升空',         enDesc: '+50% crop growth · floating lanterns',  cropMult: 1.5, vehicleMult: 1.0, harvestDouble: false, enchantDiscount: 0,    xpMult: 1.25 }),
+  Object.freeze({ id: 'azure_regatta',     dayMod: 5,  season: 'summer', name: '蔚海揚帆節', enName: 'Azure Regatta',        color: '#6ce8ff', desc: '載具航速 +25% · 經驗 +25%',           enDesc: '+25% vehicle speed · +25% XP',          cropMult: 1.0, vehicleMult: 1.25, harvestDouble: false, enchantDiscount: 0,   xpMult: 1.25 }),
+  Object.freeze({ id: 'golden_harvest',    dayMod: 8,  season: 'autumn', name: '金穗豐收祭', enName: 'Golden Harvest Fest',  color: '#ffd26b', desc: '成熟農作物收穫雙倍產量！',             enDesc: 'Double mature crop harvest yields!',    cropMult: 1.25, vehicleMult: 1.0, harvestDouble: true, enchantDiscount: 0,    xpMult: 1.25 }),
+  Object.freeze({ id: 'aurora_solstice',   dayMod: 11, season: 'winter', name: '極光冬至典', enName: 'Aurora Solstice',      color: '#a896ff', desc: '附魔台等級門檻 -25% · 經驗 +50%',     enDesc: '-25% enchant level req · +50% XP',      cropMult: 1.0, vehicleMult: 1.0, harvestDouble: false, enchantDiscount: 0.25, xpMult: 1.5 }),
+]);
+
+function getActiveFestival(dayCount = 0, seasonId = null) {
+  const mod = ((Math.floor(Number(dayCount) || 0) % 12) + 12) % 12;
+  for (const f of SEASONAL_FESTIVALS) {
+    if (mod === f.dayMod || (seasonId && mod % 3 === 2 && f.season === seasonId)) return f;
+  }
+  return null;
+}
+
+function buildFestivalGeometry(playerPos, festival, clock = 0) {
+  if (!playerPos || !festival) return { positions: new Float32Array(0), colors: new Float32Array(0) };
+  const hex = festival.color || '#ffd26b';
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const pos = [];
+  const col = [];
+  const count = 14;
+  for (let i = 0; i < count; i++) {
+    const ang = (i / count) * Math.PI * 2 + clock * 0.08;
+    const rad = 14 + (i % 4) * 7;
+    const rise = ((clock * 0.9 + i * 2.7) % 18);
+    const lx = playerPos.x + Math.cos(ang) * rad;
+    const ly = playerPos.y + 4 + rise;
+    const lz = playerPos.z + Math.sin(ang) * rad;
+    const s = 0.22;
+    pos.push(
+      lx - s, ly - s, lz, lx + s, ly - s, lz, lx, ly + s * 1.4, lz,
+      lx, ly - s, lz - s, lx, ly - s, lz + s, lx, ly + s * 1.4, lz,
+    );
+    for (let v = 0; v < 6; v++) col.push(r, g, b);
+  }
+  return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+}
+
+class CodexSystem {
+  biomes = new Set();
+  blocks = new Set();
+  mobs = new Set();
+  bosses = new Set();
+  crops = new Set();
+  unlocked = new Set();
+  counters = {
+    blocksBroken: 0,
+    cropsHarvested: 0,
+    enchantsDone: 0,
+    relicUses: 0,
+    vehiclesBuilt: 0,
+    dishesCooked: 0,
+    festivalsJoined: 0,
+  };
+
+  _unlock(id, newly) {
+    if (this.unlocked.has(id)) return;
+    const def = ACHIEVEMENT_DEFS.find(a => a.id === id);
+    if (!def) return;
+    this.unlocked.add(id);
+    newly.push(def);
+  }
+
+  _checkAll() {
+    const newly = [];
+    if (this.counters.cropsHarvested >= 1) this._unlock('first_harvest', newly);
+    if (this.counters.cropsHarvested >= 12) this._unlock('farm_master', newly);
+    if (this.counters.dishesCooked >= 1) this._unlock('first_cook', newly);
+    if (this.counters.enchantsDone >= 1) this._unlock('first_enchant', newly);
+    if (this.counters.enchantsDone >= 5) this._unlock('enchant_master', newly);
+    if (this.counters.relicUses >= 1) this._unlock('relic_awakened', newly);
+    if (this.counters.vehiclesBuilt >= 1) this._unlock('set_sail', newly);
+    if (this.biomes.size >= 5) this._unlock('biome_5', newly);
+    if (this.biomes.size >= 12) this._unlock('biome_12', newly);
+    if (this.blocks.size >= 20) this._unlock('block_20', newly);
+    if (this.blocks.size >= 50) this._unlock('block_50', newly);
+    if (this.counters.blocksBroken >= 100) this._unlock('miner_100', newly);
+    if (this.bosses.size >= 1) this._unlock('first_boss', newly);
+    if (this.bosses.size >= 3) this._unlock('boss_3', newly);
+    if (this.counters.festivalsJoined >= 1) this._unlock('festival_guest', newly);
+    if (this.mobs.size >= 5) this._unlock('mob_5', newly);
+    return newly;
+  }
+
+  recordBiome(biomeId) {
+    if (!biomeId) return [];
+    this.biomes.add(String(biomeId));
+    return this._checkAll();
+  }
+
+  recordBlock(blockId, broken = false) {
+    if (Number.isInteger(blockId) && blockId > 0) this.blocks.add(blockId);
+    if (broken) this.counters.blocksBroken += 1;
+    return this._checkAll();
+  }
+
+  recordMob(mobType) {
+    if (mobType) this.mobs.add(String(mobType));
+    return this._checkAll();
+  }
+
+  recordBoss(bossId) {
+    if (bossId) this.bosses.add(String(bossId));
+    return this._checkAll();
+  }
+
+  recordCrop(cropId) {
+    if (cropId) this.crops.add(cropId);
+    this.counters.cropsHarvested += 1;
+    return this._checkAll();
+  }
+
+  recordEnchant() {
+    this.counters.enchantsDone += 1;
+    return this._checkAll();
+  }
+
+  recordRelicUse() {
+    this.counters.relicUses += 1;
+    return this._checkAll();
+  }
+
+  recordVehicle() {
+    this.counters.vehiclesBuilt += 1;
+    return this._checkAll();
+  }
+
+  recordCook() {
+    this.counters.dishesCooked += 1;
+    return this._checkAll();
+  }
+
+  recordFestival(festId) {
+    if (!festId) return [];
+    this.counters.festivalsJoined = Math.max(1, this.counters.festivalsJoined);
+    return this._checkAll();
+  }
+
+  getSummary() {
+    return {
+      biomes: this.biomes.size,
+      biomesTotal: 21,
+      blocks: this.blocks.size,
+      blocksTotal: BLOCKS.length - 1,
+      mobs: this.mobs.size,
+      mobsTotal: 23,
+      bosses: this.bosses.size,
+      bossesTotal: Object.keys(BOSS_DEFS).length,
+      achievements: this.unlocked.size,
+      achievementsTotal: ACHIEVEMENT_DEFS.length,
+    };
+  }
+
+  toJSON() {
+    return {
+      biomes: [...this.biomes],
+      blocks: [...this.blocks],
+      mobs: [...this.mobs],
+      bosses: [...this.bosses],
+      crops: [...this.crops],
+      unlocked: [...this.unlocked],
+      counters: { ...this.counters },
+    };
+  }
+
+  fromJSON(raw) {
+    if (!raw || typeof raw !== 'object') return;
+    this.biomes = new Set(Array.isArray(raw.biomes) ? raw.biomes : []);
+    this.blocks = new Set(Array.isArray(raw.blocks) ? raw.blocks : []);
+    this.mobs = new Set(Array.isArray(raw.mobs) ? raw.mobs : []);
+    this.bosses = new Set(Array.isArray(raw.bosses) ? raw.bosses : []);
+    this.crops = new Set(Array.isArray(raw.crops) ? raw.crops : []);
+    this.unlocked = new Set(Array.isArray(raw.unlocked) ? raw.unlocked : []);
+    if (raw.counters && typeof raw.counters === 'object') {
+      for (const k of Object.keys(this.counters)) {
+        const v = Number(raw.counters[k]);
+        if (Number.isFinite(v) && v >= 0) this.counters[k] = Math.floor(v);
+      }
+    }
+  }
+}
+
+return { ACHIEVEMENT_DEFS, SEASONAL_FESTIVALS, getActiveFestival, buildFestivalGeometry, CodexSystem };
+})();
+
+// ---- hud.js ----
+const __m37 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockOf, blockTile } = __s1;
 const { biomeAt, sampleColumn } = __s5;
 const { DIMENSION_IDS, getDimension } = __s6;
 const { createIconFactory, createTooltipController } = __m33;
 const { ITEM_LIST, AFFIXES, itemOf, entryMaxStack } = __m0;
-const { addItem, removeItem, countItem, MAX_STACK, canStackMerge, applyDragDistribute, normalizeSlot } = __m1;
+const { addItem, removeItem, MAX_STACK, canStackMerge, applyDragDistribute, normalizeSlot } = __m1;
 const { getCommandSuggestions } = __m18;
 const { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } = __m21;
 const { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } = __m22;
@@ -21800,7 +22962,15 @@ const { DIALOGUE_TREES, QUEST_DEFS, QUEST_MAP, QUEST_STATUS, MAX_ACTIVE_QUESTS }
 const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m17;
 const { MAX_WAYPOINTS, WAYPOINT_COLORS, addWaypoint, removeWaypoint, waypointBearing } = __m11;
 const { MAP_ZOOM_SPANS, CORNER_MAP_MODES } = __m31;
+const { ENCHANTMENTS, toRoman, xpForNextLevel, countNearbyBookshelves, generateEnchantOffers, applyEnchantOffer, combineEnchantedItems } = __m34;
+const { findEquippedRelic } = __m35;
+const { ACHIEVEMENT_DEFS, SEASONAL_FESTIVALS } = __m36;
+const { countItem } = __m1;
 // HUD、熱鍵列、背包、3×3 自由合成與配方書、五大工藝站視窗、生理條與地標管理（DOM 層）。
+
+
+
+
 
 
 
@@ -21903,6 +23073,7 @@ function createHud(state, settings, callbacks) {
     const prevSelected = state.selected;
     state.selected = ((n - 1 + 9) % 9) + 1;
     if (state.selected !== prevSelected) {
+      state.equipDip = 1.0;
       const nextSlot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
       const nextId = state.mode === 'survival' ? (nextSlot ? nextSlot.id : 0) : state.hotbar[state.selected - 1];
       const nextIt = nextId >= 1000 ? itemOf(nextId) : null;
@@ -22063,11 +23234,22 @@ function createHud(state, settings, callbacks) {
     return mob.saddlebag;
   }
 
+  function activeStationVehicleCargo() {
+    const st = state.activeStation;
+    if (st?.kind !== 'vehicle_cargo') return null;
+    const v = callbacks.getVehicleById?.(st.vehicleId);
+    return v?.cargo || null;
+  }
+
   function getSlotRef(group, idx) {
     if (group === 'inv') return state.inventory[Number(idx)] ?? null;
     if (group === 'craft') return state.craftGrid[Number(idx)] ?? null;
     if (group === 'equip') return state.equipment[idx] ?? null;
     if (group === 'altar') return state.altarItem ?? null;
+    if (group === 'enchant') return state.enchantSlot ?? null;
+    if (group === 'anvilBase') return state.anvilBase ?? null;
+    if (group === 'anvilSac') return state.anvilSacrifice ?? null;
+    if (group === 'vehicleCargo') return activeStationVehicleCargo()?.[Number(idx)] ?? null;
     if (group === 'creativeStore') {
       if (!Array.isArray(state.creativeStorage) || state.creativeStorage.length !== 27) state.creativeStorage = Array(27).fill(null);
       return state.creativeStorage[Number(idx)] ?? null;
@@ -22092,6 +23274,13 @@ function createHud(state, settings, callbacks) {
     else if (group === 'craft') state.craftGrid[Number(idx)] = val;
     else if (group === 'equip') state.equipment[idx] = val;
     else if (group === 'altar') state.altarItem = val;
+    else if (group === 'enchant') state.enchantSlot = val;
+    else if (group === 'anvilBase') state.anvilBase = val;
+    else if (group === 'anvilSac') state.anvilSacrifice = val;
+    else if (group === 'vehicleCargo') {
+      const vc = activeStationVehicleCargo();
+      if (vc) vc[Number(idx)] = val;
+    }
     else if (group === 'creativeStore') {
       if (!Array.isArray(state.creativeStorage) || state.creativeStorage.length !== 27) state.creativeStorage = Array(27).fill(null);
       state.creativeStorage[Number(idx)] = val;
@@ -22118,7 +23307,11 @@ function createHud(state, settings, callbacks) {
 
   function canAcceptSlot(group, idx, item) {
     if (!item) return false;
-    if (group === 'inv' || group === 'craft' || group === 'chest' || group === 'saddlebag' || group === 'creativeStore' || group === 'creativeHotbar') return true;
+    if (group === 'inv' || group === 'craft' || group === 'chest' || group === 'saddlebag' || group === 'vehicleCargo' || group === 'creativeStore' || group === 'creativeHotbar') return true;
+    if (group === 'enchant' || group === 'anvilBase' || group === 'anvilSac') {
+      const it = itemOf(item.id);
+      return Boolean(it && (it.cat === 'tool' || it.cat === 'weapon' || it.cat === 'armor' || it.key === 'EnchantedBook'));
+    }
     if (group === 'kiln') return Number(idx) === 0 ? Boolean(SMELT_MAP[item.id]) : Boolean(FUEL_BURN[item.id]);
     if (group === 'equip') {
       const it = itemOf(item.id);
@@ -22565,6 +23758,123 @@ function createHud(state, settings, callbacks) {
         closeInventory(true);
       };
       box.append(saveBtn);
+    } else if (st.kind === 'enchant_table') {
+      const shelves = countNearbyBookshelves(state.world, st.x, st.y, st.z);
+      const fest = callbacks.getActiveFestival?.() || null;
+      const discount = fest?.enchantDiscount || 0;
+      const lapisCount = countItem(state.inventory, 1136) + Math.floor(countItem(state.inventory, 1006) / 2);
+
+      const h = document.createElement('div');
+      h.className = 'inv-sep';
+      h.textContent = `${tr('enchantTitle')} · ${tr('enchantShelves', { n: shelves })} · Lv.${state.xpLevel || 0} · ✦${lapisCount}`;
+      box.append(h);
+
+      const targetRow = document.createElement('div');
+      targetRow.className = 'equip-row';
+      const eBtn = document.createElement('button');
+      eBtn.className = 'inv-slot';
+      eBtn.style.width = '54px';
+      eBtn.dataset.slotGroup = 'enchant';
+      eBtn.dataset.slotIdx = '0';
+      slotEls.set('enchant:0', eBtn);
+      if (state.enchantSlot) decorateSlot(eBtn, state.enchantSlot, 26);
+      else {
+        const sp = document.createElement('span');
+        sp.className = 'equip-empty';
+        sp.textContent = settings.language === 'en' ? 'Gear' : '裝備';
+        eBtn.append(sp);
+      }
+      targetRow.append(eBtn);
+      box.append(targetRow);
+
+      const offersDiv = document.createElement('div');
+      offersDiv.className = 'enchant-offers';
+      const offers = state.enchantSlot ? generateEnchantOffers(state.enchantSlot, shelves, state.enchantSeed || 1337) : [];
+      for (const off of offers) {
+        const ob = document.createElement('button');
+        ob.type = 'button';
+        ob.className = 'enchant-btn';
+        const pDef = ENCHANTMENTS[off.previewId];
+        const pName = settings.language === 'en' ? pDef?.enName : pDef?.name;
+        const reqLv = Math.max(1, Math.floor(off.minLevel * (1 - discount)));
+        ob.textContent = `${tr('enchantTierLabel', { t: off.tier })} · ${pName} ${toRoman(off.previewLevel)}?  [Lv.${reqLv} · ${off.lapisCost}✦]`;
+        ob.disabled = state.mode !== 'creative' && ((state.xpLevel || 0) < reqLv || lapisCount < off.lapisCost);
+        ob.onclick = () => {
+          const res = applyEnchantOffer(state.enchantSlot, off, state.inventory, state, discount);
+          if (res.ok) {
+            callbacks.onEnchantDone?.();
+            renderHotbar();
+            renderInvModal();
+            show(tr('enchantSuccess'));
+          } else {
+            show(tr(res.reason === 'need_lapis' ? 'enchantNeedLapis' : 'enchantLowLevel'));
+          }
+        };
+        offersDiv.append(ob);
+      }
+      box.append(offersDiv);
+
+      const ah = document.createElement('div');
+      ah.className = 'inv-sep';
+      ah.textContent = tr('anvilTitle');
+      const aRow = document.createElement('div');
+      aRow.className = 'equip-row';
+      for (const [grp, val, lbl] of [
+        ['anvilBase', state.anvilBase, settings.language === 'en' ? 'Base' : '主裝'],
+        ['anvilSac', state.anvilSacrifice, settings.language === 'en' ? 'Sac' : '副裝'],
+      ]) {
+        const sb = document.createElement('button');
+        sb.className = 'inv-slot';
+        sb.style.width = '54px';
+        sb.dataset.slotGroup = grp;
+        sb.dataset.slotIdx = '0';
+        slotEls.set(`${grp}:0`, sb);
+        if (val) decorateSlot(sb, val, 24);
+        else {
+          const sp = document.createElement('span');
+          sp.className = 'equip-empty';
+          sp.textContent = lbl;
+          sb.append(sp);
+        }
+        aRow.append(sb);
+      }
+      const combBtn = document.createElement('button');
+      combBtn.type = 'button';
+      combBtn.className = 'mini';
+      const previewComb = (state.anvilBase && state.anvilSacrifice) ? combineEnchantedItems(state.anvilBase, state.anvilSacrifice) : null;
+      combBtn.textContent = previewComb?.ok ? `${tr('anvilCombineBtn')} (Lv.${previewComb.levelCost})` : tr('anvilCombineBtn');
+      combBtn.disabled = !previewComb?.ok || (state.mode !== 'creative' && (state.xpLevel || 0) < previewComb.levelCost);
+      combBtn.onclick = () => {
+        if (!previewComb?.ok) return;
+        if (state.mode !== 'creative') state.xpLevel = Math.max(0, (state.xpLevel || 0) - previewComb.levelCost);
+        state.anvilBase = previewComb.result;
+        state.anvilSacrifice = null;
+        callbacks.onEnchantDone?.();
+        renderHotbar();
+        renderInvModal();
+        show(tr('anvilSuccess'));
+      };
+      aRow.append(combBtn);
+      box.append(ah, aRow);
+    } else if (st.kind === 'vehicle_cargo') {
+      const vc = activeStationVehicleCargo();
+      if (vc) {
+        const h = document.createElement('div');
+        h.className = 'inv-sep';
+        h.textContent = tr('vehicleCargoTitle');
+        const grid = document.createElement('div');
+        grid.className = 'saddlebag-grid';
+        for (let i = 0; i < vc.length; i++) {
+          const sb = document.createElement('button');
+          sb.className = 'inv-slot';
+          sb.dataset.slotGroup = 'vehicleCargo';
+          sb.dataset.slotIdx = String(i);
+          slotEls.set(`vehicleCargo:${i}`, sb);
+          if (vc[i]) decorateSlot(sb, vc[i], 24);
+          grid.append(sb);
+        }
+        box.append(h, grid);
+      }
     }
     body.append(box);
   }
@@ -23261,6 +24571,13 @@ function createHud(state, settings, callbacks) {
         const rem = addItem(state.inventory, state.altarItem.id, state.altarItem.count || 1, state.altarItem);
         if (rem > 0) callbacks.onOverflowDrop?.({ ...state.altarItem, count: rem });
         state.altarItem = null;
+      }
+      for (const field of ['enchantSlot', 'anvilBase', 'anvilSacrifice']) {
+        if (state[field]) {
+          const rem = addItem(state.inventory, state[field].id, state[field].count || 1, state[field]);
+          if (rem > 0) callbacks.onOverflowDrop?.({ ...state[field], count: rem });
+          state[field] = null;
+        }
       }
       returnCraftGridToInv();
       state.quests?.syncInventoryCounts?.(state.inventory);
@@ -24876,6 +26193,9 @@ function createHud(state, settings, callbacks) {
       openWpDialog();
     };
   }
+  if ($('mapBeaconBtn')) {
+    $('mapBeaconBtn').onclick = () => callbacks.toggleBeacons?.();
+  }
   const mapDlgEl = $('mapDialog');
   if (mapDlgEl) {
     mapDlgEl.addEventListener('cancel', (e) => {
@@ -24976,6 +26296,202 @@ function createHud(state, settings, callbacks) {
     st.textContent = cue;
   }
 
+  let codexTab = 'summary';
+
+  function renderCodexModal() {
+    const body = $('codexBody');
+    const cx = state.codex;
+    if (!body || !cx) return;
+    body.innerHTML = '';
+
+    const tabs = document.createElement('div');
+    tabs.className = 'craft-tabs';
+    for (const [tid, lbl] of [
+      ['summary', tr('codexTabSummary')],
+      ['ach', tr('codexTabAch')],
+      ['fest', tr('codexTabFest')],
+    ]) {
+      const tb = document.createElement('button');
+      tb.type = 'button';
+      tb.className = 'tab-btn' + (codexTab === tid ? ' active' : '');
+      tb.textContent = lbl;
+      tb.onclick = () => { codexTab = tid; renderCodexModal(); };
+      tabs.append(tb);
+    }
+    body.append(tabs);
+
+    const sum = cx.getSummary();
+    if (codexTab === 'summary') {
+      const stats = document.createElement('div');
+      stats.className = 'codex-stats';
+      stats.innerHTML = '';
+      for (const line of [
+        `${tr('codexBiomes')}: ${sum.biomes}/${sum.biomesTotal}`,
+        `${tr('codexBlocks')}: ${sum.blocks}/${sum.blocksTotal}`,
+        `${tr('codexMobs')}: ${sum.mobs}/${sum.mobsTotal}`,
+        `${tr('codexBosses')}: ${sum.bosses}/${sum.bossesTotal}`,
+        `${tr('codexAchCount')}: ${sum.achievements}/${sum.achievementsTotal}`,
+      ]) {
+        const sp = document.createElement('span');
+        sp.className = 'rep-pill';
+        sp.textContent = line;
+        stats.append(sp);
+      }
+      body.append(stats);
+      const grid = document.createElement('div');
+      grid.className = 'codex-grid';
+      for (const [lbl, cnt] of [
+        [tr('codexStatMined'), cx.counters.blocksBroken],
+        [tr('codexStatHarvest'), cx.counters.cropsHarvested],
+        [tr('codexStatEnchants'), cx.counters.enchantsDone],
+        [tr('codexStatRelics'), cx.counters.relicUses],
+        [tr('codexStatVehicles'), cx.counters.vehiclesBuilt],
+        [tr('codexStatDishes'), cx.counters.dishesCooked],
+      ]) {
+        const card = document.createElement('div');
+        card.className = 'codex-card unlocked';
+        const stEl = document.createElement('strong');
+        stEl.textContent = lbl;
+        const val = document.createElement('span');
+        val.textContent = String(cnt);
+        card.append(stEl, val);
+        grid.append(card);
+      }
+      body.append(grid);
+    } else if (codexTab === 'ach') {
+      const grid = document.createElement('div');
+      grid.className = 'codex-grid';
+      for (const a of ACHIEVEMENT_DEFS) {
+        const done = cx.unlocked.has(a.id);
+        const card = document.createElement('div');
+        card.className = 'codex-card' + (done ? ' unlocked' : '');
+        const stEl = document.createElement('strong');
+        stEl.textContent = `${done ? '✓ ' : '○ '}${settings.language === 'en' ? a.enName : a.name}`;
+        const dEl = document.createElement('div');
+        dEl.textContent = `${settings.language === 'en' ? a.enDesc : a.desc} (+${a.xpReward} XP)`;
+        card.append(stEl, dEl);
+        grid.append(card);
+      }
+      body.append(grid);
+    } else {
+      const grid = document.createElement('div');
+      grid.className = 'codex-grid';
+      const activeFest = callbacks.getActiveFestival?.() || null;
+      for (const f of SEASONAL_FESTIVALS) {
+        const isNow = activeFest?.id === f.id;
+        const card = document.createElement('div');
+        card.className = 'codex-card' + (isNow ? ' unlocked' : '');
+        const stEl = document.createElement('strong');
+        stEl.textContent = `${isNow ? '★ ' : ''}${settings.language === 'en' ? f.enName : f.name}`;
+        const dEl = document.createElement('div');
+        dEl.textContent = settings.language === 'en' ? f.enDesc : f.desc;
+        card.append(stEl, dEl);
+        grid.append(card);
+      }
+      body.append(grid);
+    }
+  }
+
+  function openCodexModal() {
+    const dlg = $('codexDialog');
+    if (!dlg) return;
+    state.modalMode = 'codex';
+    state.playing = false;
+    state.keys.clear();
+    state.mouseHeld = false;
+    resetMining();
+    renderCodexModal();
+    if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
+    callbacks.openDialog(dlg);
+  }
+
+  function closeCodexModal(resume = true) {
+    state.modalMode = null;
+    if ($('codexDialog')?.open) $('codexDialog').close();
+    if (resume && state.started && !state.dead) callbacks.enterPlay(true);
+  }
+
+  if ($('codexClose')) $('codexClose').onclick = () => closeCodexModal(true);
+  if ($('codexDialog')) {
+    $('codexDialog').addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeCodexModal(true);
+    });
+  }
+
+  function updateXpAndBuffs() {
+    const xb = $('xpBar');
+    if (xb) {
+      xb.hidden = state.mode !== 'survival';
+      if (!xb.hidden) {
+        const lv = Math.max(0, Math.floor(Number(state.xpLevel) || 0));
+        const need = xpForNextLevel(lv);
+        const pct = Math.max(0, Math.min(100, ((state.xp || 0) / Math.max(1, need)) * 100));
+        const lvEl = $('xpLevelText');
+        const fillEl = $('xpFill');
+        if (lvEl) lvEl.textContent = String(lv);
+        if (fillEl) fillEl.style.width = `${pct.toFixed(1)}%`;
+      }
+    }
+    const bb = $('buffBar');
+    if (bb && state.buffs) {
+      const nowSec = performance.now() / 1000;
+      const items = [];
+      for (const [k, lbl] of [
+        ['hasteUntil', tr('buffHaste')],
+        ['swiftUntil', tr('buffSwift')],
+        ['strengthUntil', tr('buffStrength')],
+        ['regenUntil', tr('buffRegen')],
+        ['lotusUntil', tr('buffLotus')],
+      ]) {
+        const left = Math.ceil((state.buffs[k] || 0) - nowSec);
+        if (left > 0) items.push(`${lbl} ${left}s`);
+      }
+      if ((state.prismAegisUntil || 0) > nowSec) {
+        items.push(`${tr('buffAegis')} ${Math.ceil(state.prismAegisUntil - nowSec)}s`);
+      }
+      bb.hidden = items.length === 0;
+      bb.innerHTML = '';
+      for (const txt of items) {
+        const ch = document.createElement('div');
+        ch.className = 'buff-chip';
+        ch.textContent = txt;
+        bb.append(ch);
+      }
+    }
+  }
+
+  function updateRelicHud() {
+    const el = $('relicSkillHud');
+    if (!el) return;
+    const found = findEquippedRelic(state);
+    if (!found || !state.playing) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    const cd = state.relics?.getCooldown?.(found.skill.id) || 0;
+    const nm = settings.language === 'en' ? found.skill.enName : found.skill.name;
+    el.textContent = cd > 0 ? `[X] ${nm} (${Math.ceil(cd)}s)` : `[X] ${nm}`;
+  }
+
+  function updateFestivalBadge(fest) {
+    const el = $('festivalBadge');
+    if (!el) return;
+    if (!fest) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.textContent = `★ ${settings.language === 'en' ? fest.enName : fest.name}`;
+  }
+
+  function showAchievementToast(ach) {
+    if (!ach) return;
+    const nm = settings.language === 'en' ? ach.enName : ach.name;
+    show(tr('achievementUnlocked', { name: nm, xp: ach.xpReward || 0 }));
+  }
+
   return {
     setAtlasCanvas,
     show,
@@ -25012,6 +26528,13 @@ function createHud(state, settings, callbacks) {
     closeNpcModal,
     openCompanionModal,
     closeCompanionModal,
+    openCodexModal,
+    closeCodexModal,
+    renderCodexModal,
+    updateXpAndBuffs,
+    updateRelicHud,
+    updateFestivalBadge,
+    showAchievementToast,
     openCommandPanel,
     closeCommandPanel,
     appendChatMessage,
@@ -25024,7 +26547,7 @@ return { createHud };
 })();
 
 // ---- menu.js ----
-const __m35 = (() => {
+const __m38 = (() => {
 const { DEFAULT_HOTBAR } = __s1;
 const { isValidEntryId } = __m0;
 const { seedOf, generateRandomSeed } = __s2;
@@ -26002,6 +27525,8 @@ function createMenu(state, settings, storage, callbacks) {
     $('looseCaveCeiling').checked = settings.looseCaveCeiling;
     $('directPickup').checked = settings.directPickup;
     $('musicEnabled').checked = settings.musicEnabled;
+    if ($('showBeacons')) $('showBeacons').checked = settings.showBeacons !== false;
+    if ($('showViewmodel')) $('showViewmodel').checked = settings.showViewmodel !== false;
     $('invertY').checked = settings.invertY;
     $('reducedMotion').checked = settings.reducedMotion;
     document.body.classList.toggle('reduced-motion', !!settings.reducedMotion);
@@ -26134,6 +27659,18 @@ function createMenu(state, settings, storage, callbacks) {
       callbacks.setMusicEnabled?.(settings.musicEnabled);
       saveSettings(settings);
     };
+    if ($('showBeacons')) {
+      $('showBeacons').onchange = () => {
+        settings.showBeacons = $('showBeacons').checked;
+        saveSettings(settings);
+      };
+    }
+    if ($('showViewmodel')) {
+      $('showViewmodel').onchange = () => {
+        settings.showViewmodel = $('showViewmodel').checked;
+        saveSettings(settings);
+      };
+    }
     $('invertY').onchange = () => {
       settings.invertY = $('invertY').checked;
       saveSettings(settings);
@@ -26169,7 +27706,7 @@ return { createMenu };
 })();
 
 // ---- touch.js ----
-const __m36 = (() => {
+const __m39 = (() => {
 
 // 觸控虛擬搖桿、觸控視角與行動裝置按鈕（需要 DOM）。
 function initTouch(handlers) {
@@ -26284,12 +27821,12 @@ return { initTouch };
 })();
 
 // ---- input.js ----
-const __m37 = (() => {
+const __m40 = (() => {
 const { blockOf } = __s1;
 const { ray } = __m8;
 const { saveSettings } = __m10;
 const { t, localizedBlockName } = __m17;
-const { initTouch } = __m36;
+const { initTouch } = __m39;
 // 輸入系統：鍵盤、滑鼠、指標鎖定、觸控橋接與視窗焦點事件。
 
 
@@ -26388,6 +27925,7 @@ function createInput(canvas, state, settings, callbacks) {
     if (touch.enabled) {
       if ($('invDialog').open) $('invDialog').close();
       if ($('mapDialog')?.open) $('mapDialog').close();
+      if ($('codexDialog')?.open) $('codexDialog').close();
       if ($('wpDialog').open) $('wpDialog').close();
       if ($('questDialog')?.open) $('questDialog').close();
       if ($('npcDialog')?.open) $('npcDialog').close();
@@ -26474,6 +28012,13 @@ function createInput(canvas, state, settings, callbacks) {
         } else if (e.code === 'KeyQ' && !typing) {
           e.preventDefault();
           callbacks.dropCursorItem?.(e.ctrlKey || e.metaKey);
+        }
+        return;
+      }
+      if ($('codexDialog')?.open) {
+        if ((e.code === 'KeyK' || e.code === 'Escape') && !typing) {
+          e.preventDefault();
+          callbacks.closeCodexModal?.(true);
         }
         return;
       }
@@ -26619,11 +28164,27 @@ function createInput(canvas, state, settings, callbacks) {
         callbacks.openQuestModal?.();
         return;
       }
+      if (e.code === 'KeyK') {
+        e.preventDefault();
+        callbacks.openCodexModal?.();
+        return;
+      }
+      if (e.code === 'KeyH') {
+        e.preventDefault();
+        callbacks.toggleBeacons?.();
+        return;
+      }
+      if (e.code === 'KeyX' && !e.repeat && state.mode !== 'spectator') {
+        e.preventDefault();
+        callbacks.useRelicSkill?.();
+        return;
+      }
       if (e.code === 'KeyR' && state.mode !== 'spectator') {
         callbacks.onDodgeRoll?.();
         return;
       }
       if (e.code === 'KeyF') {
+        if (callbacks.toggleVehiclePilot?.()) return;
         if (state.mountedMobId && callbacks.onDismount?.()) return;
         if (state.mode === 'creative') {
           state.player.flying = !state.player.flying;
@@ -26703,7 +28264,7 @@ return { createInput };
 })();
 
 // ---- workerPool.js ----
-const __m38 = (() => {
+const __m41 = (() => {
 const { key, chunkCoord } = __s0;
 const { computeChunkLight } = __s9;
 const { meshChunk } = __s10;
@@ -27004,8 +28565,186 @@ function createWorkerPool(state, renderer, callbacks = {}) {
 return { createWorkerPool };
 })();
 
+// ---- farming.js ----
+const __m42 = (() => {
+const { B, HEIGHT } = __s0;
+// 農耕畜牧系統：開墾耕地、灌溉濕潤度、四季作物生長、收穫時運與馴服動物採集（純邏輯，不碰 DOM）。
+
+
+const CROP_DEFS = Object.freeze({
+  [B.CropWheat]:     Object.freeze({ blockId: B.CropWheat,     seedId: 1120, yieldId: 1124, season: 'autumn', baseGrowthSec: 22 }),
+  [B.CropStarfruit]: Object.freeze({ blockId: B.CropStarfruit, seedId: 1121, yieldId: 1125, season: 'summer', baseGrowthSec: 28 }),
+  [B.CropGlowTea]:   Object.freeze({ blockId: B.CropGlowTea,   seedId: 1122, yieldId: 1126, season: 'spring', baseGrowthSec: 24 }),
+  [B.CropSnowLotus]: Object.freeze({ blockId: B.CropSnowLotus, seedId: 1123, yieldId: 1127, season: 'winter', baseGrowthSec: 30 }),
+});
+
+const SEED_TO_CROP = Object.freeze({
+  1120: B.CropWheat,
+  1121: B.CropStarfruit,
+  1122: B.CropGlowTea,
+  1123: B.CropSnowLotus,
+});
+
+const isFarmCrop = (blockId) => CROP_DEFS[blockId] !== undefined;
+
+function tillGround(world, x, y, z) {
+  if (!world || typeof world.get !== 'function') return false;
+  const b = world.get(x, y, z);
+  if (b !== B.Grass && b !== B.Dirt && b !== B.SavannaGrass && b !== B.AetherGrass) return false;
+  if (world.get(x, y + 1, z) !== B.Air) return false;
+  if (!world.set(x, y, z, B.Farmland)) return false;
+  const wet = hasNearbyWater(world, x, y, z, 4) ? 1 : 0;
+  world.setMeta(x, y, z, wet);
+  return true;
+}
+
+function hasNearbyWater(world, x, y, z, r = 4) {
+  if (!world || typeof world.get !== 'function') return false;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dz = -r; dz <= r; dz++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const b = world.get(x + dx, y + dy, z + dz);
+        if (b === B.Water || b === B.HotSpring) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function waterFarmlandArea(world, x, y, z, radius = 1) {
+  if (!world || typeof world.get !== 'function') return [];
+  const changed = [];
+  for (let dz = -radius; dz <= radius; dz++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const fx = x + dx, fz = z + dz;
+      for (const fy of [y, y - 1]) {
+        if (world.get(fx, fy, fz) === B.Farmland) {
+          if ((world.getMeta(fx, fy, fz) & 1) === 0) {
+            world.setMeta(fx, fy, fz, 1);
+            changed.push({ x: fx, y: fy, z: fz, block: B.Farmland, meta: 1 });
+          }
+          const above = world.get(fx, fy + 1, fz);
+          if (isFarmCrop(above)) {
+            const st = world.getMeta(fx, fy + 1, fz) & 3;
+            if (st < 3 && Math.random() < 0.35) {
+              world.setMeta(fx, fy + 1, fz, st + 1);
+              changed.push({ x: fx, y: fy + 1, z: fz, block: above, meta: st + 1 });
+            }
+          }
+        }
+      }
+    }
+  }
+  return changed;
+}
+
+function plantCrop(world, x, y, z, seedItemId) {
+  const cropId = SEED_TO_CROP[seedItemId];
+  if (!cropId || !world || typeof world.get !== 'function') return false;
+  if (world.get(x, y, z) !== B.Air) return false;
+  if (world.get(x, y - 1, z) !== B.Farmland) return false;
+  if (!world.set(x, y, z, cropId)) return false;
+  world.setMeta(x, y, z, 0);
+  return true;
+}
+
+let farmTickAcc = 0;
+
+function stepFarming(world, dt, playerPos, seasonId = 'spring', weatherType = 'clear', opts = null) {
+  if (!world || !playerPos || dt <= 0) return [];
+  const stepSec = Number.isFinite(opts?.interval) ? opts.interval : 2.0;
+  farmTickAcc += Math.min(0.25, dt);
+  if (!opts?.force && farmTickAcc < stepSec) return [];
+  if (!opts?.force) farmTickAcc -= stepSec;
+
+  const r = Math.min(28, Number(opts?.radius) || 20);
+  const px = Math.floor(playerPos.x);
+  const py = Math.floor(playerPos.y);
+  const pz = Math.floor(playerPos.z);
+  const y0 = Math.max(1, py - 8);
+  const y1 = Math.min(HEIGHT - 2, py + 8);
+  const isRaining = weatherType === 'rain' || weatherType === 'storm';
+  const festMult = Number(opts?.cropMult) || 1.0;
+  const rng = opts?.rng || Math.random;
+  const updates = [];
+
+  for (let y = y0; y <= y1; y++) {
+    for (let z = pz - r; z <= pz + r; z++) {
+      for (let x = px - r; x <= px + r; x++) {
+        const b = world.get(x, y, z);
+        if (b === B.Farmland) {
+          const curWet = world.getMeta(x, y, z) & 1;
+          const shouldWet = isRaining || hasNearbyWater(world, x, y, z, 4);
+          if (shouldWet && curWet === 0) {
+            world.setMeta(x, y, z, 1);
+            updates.push({ x, y, z, block: b, meta: 1 });
+          }
+          continue;
+        }
+        const def = CROP_DEFS[b];
+        if (!def) continue;
+        const stage = world.getMeta(x, y, z) & 3;
+        if (stage >= 3) continue;
+        const wet = world.get(x, y - 1, z) === B.Farmland && (world.getMeta(x, y - 1, z) & 1) === 1;
+        let rate = wet ? 1.0 : 0.35;
+        if (def.season === seasonId) rate *= 1.65;
+        rate *= festMult;
+        const chance = Math.min(0.95, (stepSec / (def.baseGrowthSec / 3)) * rate);
+        if (rng() < chance) {
+          const nextStage = stage + 1;
+          world.setMeta(x, y, z, nextStage);
+          updates.push({ x, y, z, block: b, meta: nextStage });
+        }
+      }
+    }
+  }
+  return updates;
+}
+
+function harvestCrop(world, x, y, z, fortuneLevel = 0, festivalDouble = false, rng = Math.random) {
+  const b = world?.get?.(x, y, z);
+  const def = CROP_DEFS[b];
+  if (!def) return null;
+  const stage = world.getMeta(x, y, z) & 3;
+  if (stage < 3) {
+    return { mature: false, cropId: b, drops: [[def.seedId, 1]], xp: 0 };
+  }
+  let yieldQty = 1 + (fortuneLevel > 0 ? Math.floor(rng() * (fortuneLevel + 1)) : 0);
+  if (festivalDouble) yieldQty *= 2;
+  const seedQty = 1 + (rng() < 0.65 + fortuneLevel * 0.12 ? 1 : 0);
+  return {
+    mature: true,
+    cropId: b,
+    drops: [[def.yieldId, yieldQty], [def.seedId, seedQty]],
+    xp: 2,
+  };
+}
+
+function ranchInteract(mob, heldItemId, nowSec = 0) {
+  if (!mob || mob.dead || mob.hostile || !mob.tamed) return { ok: false, reason: 'not_tamed' };
+  const last = Number(mob._ranchCooldownUntil) || 0;
+  if (nowSec < last) return { ok: false, reason: 'cooldown', waitSec: Math.ceil(last - nowSec) };
+
+  if (heldItemId === 1009) {
+    mob._ranchCooldownUntil = nowSec + 45;
+    return { ok: true, consume: false, drops: [[1128, 1]], xp: 2 };
+  }
+  if (heldItemId === 1140) {
+    mob._ranchCooldownUntil = nowSec + 45;
+    let drops;
+    if (mob.type === 'crystal_fox') drops = [[1006, 2], [1013, 1]];
+    else if (mob.type === 'skywing') drops = [[1010, 3], [1013, 1]];
+    else drops = [[1128, 1], [1011, 1]];
+    return { ok: true, consume: true, drops, xp: 3 };
+  }
+  return { ok: false, reason: 'wrong_item' };
+}
+
+return { CROP_DEFS, SEED_TO_CROP, isFarmCrop, tillGround, hasNearbyWater, waterFarmlandArea, plantCrop, stepFarming, harvestCrop, ranchInteract };
+})();
+
 // ---- actions.js ----
-const __m39 = (() => {
+const __m43 = (() => {
 const { HEIGHT, B, chunkCoord } = __s0;
 const { blockOf, blockShape } = __s1;
 const { elevation, findSpawn, sampleColumn } = __s5;
@@ -27023,8 +28762,14 @@ const { addItem, removeItem, consumeItems } = __m1;
 const { unlockRecipesForItem } = __m21;
 const { computeAstrolabeClue } = __m22;
 const { WAYPOINT_COLORS, addWaypoint, normalizeWaypoints } = __m11;
+const { tillGround, waterFarmlandArea, plantCrop, harvestCrop, isFarmCrop, ranchInteract } = __m42;
+const { grantXp, getEnchantLevel } = __m34;
+const { getActiveFestival } = __m36;
 const { t, localizedBlockName } = __m17;
 // 玩家互動動作、世界重置、多維度切換、存檔套用與重生控制（從 game.js 抽出）。
+
+
+
 
 
 
@@ -27047,7 +28792,7 @@ const { t, localizedBlockName } = __m17;
 const $ = (id) => document.getElementById(id);
 
 function createActions(state, settings, systems, callbacks) {
-  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, npcSystem, bossManager, glider, resonance, hud, workerPool } = systems;
+  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, npcSystem, bossManager, glider, resonance, hud, workerPool, relics, vehicles, codex } = systems;
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -27457,17 +29202,43 @@ function createActions(state, settings, systems, callbacks) {
 
       const drop = blockOf(tb.b).drop;
       if (state.mode === 'survival' && harvested && drop > 0) {
-        if (settings.directPickup) {
-          const rem = addItem(state.inventory, drop, 1);
-          if (rem > 0) entities.spawnDrop(drop, rem, tb.x + 0.5, tb.y + 0.4, tb.z + 0.5);
+        const fortuneLvl = getEnchantLevel(heldSlot, 'fortune');
+        const activeFest = getActiveFestival(state.dayCount || 0, weather?.getSeason?.()?.id);
+        let dropsToGive = [];
+        if (isFarmCrop(tb.b)) {
+          const ch = harvestCrop(state.world, tb.x, tb.y, tb.z, fortuneLvl, Boolean(activeFest?.harvestDouble));
+          if (ch) {
+            dropsToGive = ch.drops;
+            if (ch.mature) {
+              if (ch.xp > 0) grantXp(state, Math.round(ch.xp * (activeFest?.xpMult || 1)));
+              if (codex) grantCodexAchievements(codex.recordCrop(tb.b));
+            }
+          }
         } else {
-          entities.spawnDrop(drop, 1, tb.x + 0.5, tb.y + 0.4, tb.z + 0.5);
+          let qty = 1;
+          const isOre = tb.b === B.CoalOre || tb.b === B.DiamondOre || tb.b === B.GlowCrystal || tb.b === B.AetheriumOre || tb.b === B.PyriteOre || tb.b === B.AstraliteOre;
+          if (isOre && fortuneLvl > 0) {
+            qty += Math.floor(Math.random() * (fortuneLvl + 1));
+          }
+          dropsToGive.push([drop, qty]);
+          if (tb.b === B.WildFlower && Math.random() < 0.45) dropsToGive.push([1120, 1]);
+          else if ((tb.b === B.Leaves || tb.b === B.CherryLeaves) && Math.random() < 0.08) dropsToGive.push([1122, 1]);
+          if (isOre) grantXp(state, Math.round(2 * (activeFest?.xpMult || 1)));
         }
-        const unlocked = unlockRecipesForItem(state.discoveredRecipes, drop);
-        if (!settings.showAllRecipes && unlocked.length > 0) {
-          hud.show(tr('blueprintFound', { name: bName(unlocked[0].out[0]) }));
+        for (const [dId, dQty] of dropsToGive) {
+          if (settings.directPickup) {
+            const rem = addItem(state.inventory, dId, dQty);
+            if (rem > 0) entities.spawnDrop(dId, rem, tb.x + 0.5, tb.y + 0.4, tb.z + 0.5);
+          } else {
+            entities.spawnDrop(dId, dQty, tb.x + 0.5, tb.y + 0.4, tb.z + 0.5);
+          }
+          const unlocked = unlockRecipesForItem(state.discoveredRecipes, dId);
+          if (!settings.showAllRecipes && unlocked.length > 0) {
+            hud.show(tr('blueprintFound', { name: bName(unlocked[0].out[0]) }));
+          }
         }
       }
+      if (codex) grantCodexAchievements(codex.recordBlock(tb.b, true));
     }
     if (!anyBroke) return false;
     audio.playBreak(h.block);
@@ -27643,6 +29414,32 @@ function createActions(state, settings, systems, callbacks) {
           return true;
         }
       }
+      if (heldId > 0 && (heldId === 1009 || heldId === 1140) && targetMob.tamed) {
+        const rRes = ranchInteract(targetMob, heldId, performance.now() / 1000);
+        if (rRes.ok) {
+          if (rRes.consume && state.mode === 'survival') {
+            removeItem(state.inventory, state.selected - 1, 1);
+            hud.renderHotbar();
+          }
+          for (const [dId, dQty] of rRes.drops) {
+            if (state.mode === 'survival') {
+              const rem = addItem(state.inventory, dId, dQty);
+              if (rem > 0) entities.spawnDrop(dId, rem, targetMob.x, targetMob.y + 0.6, targetMob.z);
+            } else {
+              entities.spawnDrop(dId, dQty, targetMob.x, targetMob.y + 0.6, targetMob.z);
+            }
+          }
+          if (rRes.xp) grantXp(state, rRes.xp);
+          audio.playSplash();
+          hud.renderHotbar();
+          hud.show(tr('ranchSuccess'));
+          return true;
+        }
+        if (rRes.reason === 'cooldown') {
+          hud.show(tr('ranchCooldown', { s: rRes.waitSec }));
+          return true;
+        }
+      }
       if (heldId > 0 && mobSystem.feedMob(targetMob, heldId)) {
         if (state.mode === 'survival') {
           removeItem(state.inventory, state.selected - 1, 1);
@@ -27683,6 +29480,38 @@ function createActions(state, settings, systems, callbacks) {
       }
       travelToDimension(nextDim);
       return true;
+    }
+
+    if (heldItem && heldItem.vehicleKind && vehicles) {
+      const hitVeh = ray(state.world, state.player.eye(), state.player.direction());
+      const spawnPos = hitVeh
+        ? { x: hitVeh.prev.x + 0.5, y: hitVeh.prev.y + 0.4, z: hitVeh.prev.z + 0.5 }
+        : { x: state.player.pos.x - Math.sin(state.player.yaw) * 2.5, y: state.player.pos.y + 0.8, z: state.player.pos.z - Math.cos(state.player.yaw) * 2.5 };
+      const v = vehicles.spawnVehicle(heldItem.vehicleKind, spawnPos, state.world.activeDim, state.player.yaw);
+      if (v) {
+        if (state.mode === 'survival') {
+          removeItem(state.inventory, state.selected - 1, 1);
+          hud.renderHotbar();
+        }
+        audio.playPlace(B.Planks);
+        hud.show(tr('vehicleDeployed', { name: bName(heldId) }));
+        if (codex) grantCodexAchievements(codex.recordVehicle());
+        return true;
+      }
+    }
+
+    if (vehicles) {
+      const nearVeh = vehicles.findNearest(state.player.pos, state.world.activeDim, 4.2);
+      if (nearVeh && !vehicles.getPiloted()) {
+        if (state.player.crouching) {
+          hud.openInventory({ kind: 'vehicle_cargo', vehicleId: nearVeh.id });
+          return true;
+        }
+        vehicles.board(nearVeh.id);
+        state.pilotedVehicleId = nearVeh.id;
+        hud.show(tr('vehicleBoarded', { name: settings.language === 'en' ? (nearVeh.kind === 'skyship' ? 'Skyship' : 'Sailboat') : (nearVeh.kind === 'skyship' ? '浮空飛艇' : '遠航帆船') }));
+        return true;
+      }
     }
 
     if (heldItem && (heldItem.key === 'HomeRecallScroll' || heldItem.key === 'AstrolabeMapScroll')) {
@@ -27742,7 +29571,7 @@ function createActions(state, settings, systems, callbacks) {
       return true;
     }
 
-    if (heldItem && state.mode === 'survival' && (heldItem.food || heldItem.heal || heldItem.heatBuff || heldItem.coldBuff)) {
+    if (heldItem && state.mode === 'survival' && (heldItem.food || heldItem.heal || heldItem.heatBuff || heldItem.coldBuff || heldItem.buff)) {
       if (heldItem.food) state.hunger = Math.min(20, (state.hunger ?? 20) + heldItem.food);
       if (heldItem.heal) state.health = Math.min(20, state.health + heldItem.heal);
       if (heldItem.heatBuff) {
@@ -27753,18 +29582,75 @@ function createActions(state, settings, systems, callbacks) {
         const cur = Math.max(0, Math.min(100, state.temperature ?? 50));
         state.temperature = cur < 60 ? Math.min(60, cur + heldItem.coldBuff) : cur;
       }
+      if (heldItem.buff && state.buffs) {
+        const nowSec = performance.now() / 1000;
+        const dur = Number(heldItem.buffSec) || 120;
+        state.buffs[`${heldItem.buff}Until`] = Math.max(state.buffs[`${heldItem.buff}Until`] || 0, nowSec + dur);
+        if (codex) grantCodexAchievements(codex.recordCook());
+      }
       state.temperature = Math.max(0, Math.min(100, state.temperature ?? 50));
       removeItem(state.inventory, state.selected - 1, 1);
       audio.playSplash();
       hud.renderHotbar();
       hud.renderVitals();
+      hud.updateXpAndBuffs?.();
       return true;
     }
 
     state.hit = ray(state.world, state.player.eye(), state.player.direction());
     if (!state.hit) return false;
 
+    if (heldItem?.toolType === 'hoe') {
+      if (tillGround(state.world, state.hit.x, state.hit.y, state.hit.z)) {
+        onWorldBlockChanged(state.hit.x, state.hit.y, state.hit.z, B.Farmland);
+        if (state.mode === 'survival' && slot) {
+          state.inventory[state.selected - 1] = damageTool(slot, 1);
+          hud.renderHotbar();
+        }
+        audio.playPlace(B.Dirt);
+        return true;
+      }
+    }
+    if (heldItem?.toolType === 'watering') {
+      const watered = waterFarmlandArea(state.world, state.hit.x, state.hit.y, state.hit.z, 1);
+      if (watered.length > 0) {
+        for (const u of watered) {
+          workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: u.x, y: u.y, z: u.z, v: u.meta });
+        }
+        state.ready = false;
+        particles.spawnSplash(state.hit.x + 0.5, state.hit.y + 1.0, state.hit.z + 0.5);
+        audio.playSplash();
+        hud.show(tr('farmWatered', { n: watered.length }));
+        return true;
+      }
+    }
+    if (heldItem?.seedCrop) {
+      if (plantCrop(state.world, state.hit.prev.x, state.hit.prev.y, state.hit.prev.z, heldId)) {
+        onWorldBlockChanged(state.hit.prev.x, state.hit.prev.y, state.hit.prev.z, heldItem.seedCrop);
+        if (state.mode === 'survival') {
+          removeItem(state.inventory, state.selected - 1, 1);
+          hud.renderHotbar();
+        }
+        audio.playPlace(B.Grass);
+        return true;
+      }
+    }
+
     const hitInfo = blockOf(state.hit.block);
+    if (hitInfo.station === 'beacon') {
+      state.waypoints = addWaypoint(state.waypoints, {
+        name: bName(B.WaypointBeacon),
+        x: state.hit.x + 0.5,
+        y: state.hit.y + 1,
+        z: state.hit.z + 0.5,
+        color: '#86fae8',
+        dim: state.world.activeDim,
+      });
+      minimap.reset();
+      audio.playEnchant?.();
+      hud.show(tr('beaconPinnedNotice'));
+      return true;
+    }
     if (hitInfo.station === 'prism') {
       if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
       const nextMode = ((state.world.getMeta(state.hit.x, state.hit.y, state.hit.z) & 3) + 1) & 3;
@@ -28034,6 +29920,10 @@ function createActions(state, settings, systems, callbacks) {
     cancelSleep();
     state.modalMode = null;
     state.waypoints = normalizeWaypoints(data.waypoints);
+    state.xp = Math.max(0, Math.floor(Number(data.xp) || 0));
+    state.xpLevel = Math.max(0, Math.floor(Number(data.xpLevel) || 0));
+    codex?.fromJSON?.(data.codex);
+    vehicles?.fromJSON?.(data.vehicles);
     particles.clear();
     wildlife.reset();
     falling.clear();
@@ -28109,6 +29999,37 @@ function createActions(state, settings, systems, callbacks) {
     callbacks.enterPlay?.(true);
   }
 
+  function grantCodexAchievements(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    for (const ach of list) {
+      grantXp(state, ach.xpReward || 10);
+      audio?.playAchievement?.();
+      hud.showAchievementToast?.(ach);
+    }
+    hud.updateXpAndBuffs?.();
+  }
+
+  function useRelicSkill() {
+    if (!relics || state.dead || state.mode === 'spectator') return false;
+    const res = relics.trigger(state, state.world, mobSystem, bossManager, {
+      nowSec: performance.now() / 1000,
+      onBossKilled: (bRes) => handleBossDefeated(bRes),
+    });
+    if (!res.ok) {
+      if (res.reason === 'cooldown') hud.show(tr('relicCooldownMsg', { s: res.waitSec }));
+      else hud.show(tr('relicNoneMsg'));
+      return false;
+    }
+    audio.playRelicSkill?.();
+    particles.spawnBurst?.(state.player.pos.x, state.player.pos.y + 0.8, state.player.pos.z, [res.skill.color], 20, 'ring');
+    const nm = settings.language === 'en' ? res.skill.enName : res.skill.name;
+    hud.show(tr('relicCastMsg', { name: nm }));
+    if (codex) grantCodexAchievements(codex.recordRelicUse());
+    hud.renderVitals();
+    hud.updateRelicHud?.();
+    return true;
+  }
+
   function dropHeldItem(dropAll = false) {
     if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0) return false;
     if (state.mode === 'survival') {
@@ -28146,6 +30067,8 @@ function createActions(state, settings, systems, callbacks) {
     breakBlock,
     placeBlock,
     dropHeldItem,
+    useRelicSkill,
+    grantCodexAchievements,
     attackMelee,
     triggerMissSwing,
     interactNpcOrCompanion,
@@ -28165,7 +30088,7 @@ return { createActions };
 })();
 
 // ---- protocol.js ----
-const __m40 = (() => {
+const __m44 = (() => {
 const { SIZE, HEIGHT, B, key, chunkCoord, index } = __s0;
 const { BLOCKS, blockOf, isSolid } = __s1;
 const { DIMENSION_IDS } = __s6;
@@ -28576,7 +30499,7 @@ return { PROTOCOL_VERSION, MAX_REACH_DIST, DEFAULT_AOI_RADIUS, MAGIC_PLAYER_STAT
 })();
 
 // ---- net.js ----
-const __m41 = (() => {
+const __m45 = (() => {
 const { B, SIZE, HEIGHT, chunkCoord, key } = __s0;
 const { blockTile } = __s1;
 const { itemOf } = __m0;
@@ -28584,7 +30507,7 @@ const { DEFAULT_TILES_RGB } = __m6;
 const { sampleAnimationPose, appendRigGeometry } = __m2;
 const { collides, blockCollisionBox, collectPlayerBoxes, BODY, CROUCH_BODY } = __m8;
 const { DEFAULT_PLAYER_SKIN, normalizePlayerSkin, skinFromId, skinToRigPalette, skinToOverlayBoxes, skinSwatchColor, hexToRgb01 } = __m9;
-const { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } = __m40;
+const { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } = __m44;
 const { normalizeWaypoints } = __m11;
 const { serialize } = __m19;
 // WebRTC P2P 雙軌連線層（Track A 零伺服器邀請碼 / Track B 邊緣 6 碼房間）、100ms 插值、AOI、遠端玩家與雙層影子建置（純邏輯，不碰 DOM）。
@@ -30289,8 +32212,517 @@ function projectNameplates(remotePlayers, activeDim, vp, viewW, viewH, eyePos) {
 return { INTERP_DELAY_MS, DEFAULT_STUN_URLS, MockLoopbackTransport, createMockNetwork, RemotePlayerInterpolator, MultiplayerSession, buildHeldItemDescriptor, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates };
 })();
 
+// ---- vehicles.js ----
+const __m46 = (() => {
+const { B, SEA, HEIGHT } = __s0;
+const { isSolid } = __s1;
+// 可建造載具系統：木質遠航帆船（9 格貨艙／水上浮航）與共鳴浮空飛艇（18 格貨艙／3D 自由飛行；純邏輯，不碰 DOM）。
+
+
+
+const VEHICLE_DEFS = Object.freeze({
+  sailboat: Object.freeze({
+    kind: 'sailboat',
+    itemId: 1137,
+    name: '木質遠航帆船',
+    enName: 'Wooden Sailboat',
+    maxSpeed: 11.5,
+    cargoSize: 9,
+    flying: false,
+  }),
+  skyship: Object.freeze({
+    kind: 'skyship',
+    itemId: 1138,
+    name: '共鳴浮空飛艇',
+    enName: 'Resonance Skyship',
+    maxSpeed: 13.5,
+    cargoSize: 18,
+    flying: true,
+  }),
+});
+
+const SHADES = [0.85, 0.72, 1.0, 0.58, 0.90, 0.78];
+const FACES = [
+  [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],
+  [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
+  [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
+  [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
+  [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
+  [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
+];
+
+function pushRotBox(pos, col, wx, wy, wz, yaw, lx, ly, lz, hx, hy, hz, rgb) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  for (let f = 0; f < 6; f++) {
+    const sh = SHADES[f];
+    const r = rgb[0] * sh, g = rgb[1] * sh, b = rgb[2] * sh;
+    const q = FACES[f].map(c => {
+      const px = lx + c[0] * hx;
+      const py = ly + c[1] * hy;
+      const pz = lz + c[2] * hz;
+      return [wx + px * cy - pz * sy, wy + py, wz + px * sy + pz * cy];
+    });
+    pos.push(
+      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
+      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
+    );
+    for (let v = 0; v < 6; v++) col.push(r, g, b);
+  }
+}
+
+class VehicleSystem {
+  vehicles = [];
+  pilotedId = null;
+
+  clear() {
+    this.vehicles.length = 0;
+    this.pilotedId = null;
+  }
+
+  spawnVehicle(kind, pos, dim = 'overworld', yaw = 0) {
+    const def = VEHICLE_DEFS[kind];
+    if (!def || !pos) return null;
+    if (this.vehicles.length >= 24) this.vehicles.shift();
+    const v = {
+      id: `veh_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      kind: def.kind,
+      dim: dim || 'overworld',
+      x: Number(pos.x) || 0,
+      y: Number(pos.y) || SEA + 1,
+      z: Number(pos.z) || 0,
+      yaw: Number(yaw) || 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      cargo: Array(def.cargoSize).fill(null),
+    };
+    this.vehicles.push(v);
+    return v;
+  }
+
+  getById(id) {
+    return this.vehicles.find(v => v.id === id) || null;
+  }
+
+  getPiloted() {
+    if (!this.pilotedId) return null;
+    const v = this.getById(this.pilotedId);
+    if (!v) this.pilotedId = null;
+    return v;
+  }
+
+  findNearest(pos, dim = 'overworld', maxDist = 4.2) {
+    if (!pos) return null;
+    let best = null, bestD = maxDist;
+    for (const v of this.vehicles) {
+      if (v.dim !== dim) continue;
+      const d = Math.hypot(v.x - pos.x, v.y - pos.y, v.z - pos.z);
+      if (d <= bestD) { best = v; bestD = d; }
+    }
+    return best;
+  }
+
+  board(vehicleId) {
+    const v = this.getById(vehicleId);
+    if (!v) return null;
+    this.pilotedId = v.id;
+    return v;
+  }
+
+  dismount(player = null) {
+    const v = this.getPiloted();
+    this.pilotedId = null;
+    if (v && player?.pos) {
+      player.pos.y = v.y + 0.55;
+      player.vy = 0;
+      player.fallStartY = player.pos.y;
+    }
+    return Boolean(v);
+  }
+
+  packVehicle(vehicleId) {
+    const idx = this.vehicles.findIndex(v => v.id === vehicleId);
+    if (idx < 0) return null;
+    const v = this.vehicles[idx];
+    if (this.pilotedId === v.id) this.pilotedId = null;
+    this.vehicles.splice(idx, 1);
+    const def = VEHICLE_DEFS[v.kind];
+    return { itemId: def?.itemId || 1137, cargo: v.cargo.filter(Boolean), x: v.x, y: v.y, z: v.z };
+  }
+
+  step(world, dt, activeDim, player = null, keys = null, speedMult = 1.0) {
+    const safeDt = Math.min(0.05, Math.max(0, Number(dt) || 0));
+    if (safeDt <= 0) return;
+
+    for (const v of this.vehicles) {
+      if (v.dim !== activeDim) continue;
+      const def = VEHICLE_DEFS[v.kind];
+      const isPiloted = v.id === this.pilotedId && Boolean(player);
+
+      if (!def.flying) {
+        // 帆船水面浮力
+        const bx = Math.floor(v.x), bz = Math.floor(v.z);
+        let waterY = null;
+        if (world && typeof world.get === 'function') {
+          for (let wy = Math.min(HEIGHT - 1, Math.floor(v.y + 2)); wy >= Math.max(0, Math.floor(v.y - 3)); wy--) {
+            const b = world.get(bx, wy, bz);
+            if (b === B.Water || b === B.HotSpring) {
+              waterY = wy;
+              break;
+            }
+          }
+        }
+        if (waterY !== null) {
+          const targetY = waterY + 0.55;
+          v.y += (targetY - v.y) * Math.min(1, safeDt * 8);
+          v.vy = 0;
+        } else if (world && !isSolid(world.get(bx, Math.floor(v.y - 0.15), bz))) {
+          v.vy = Math.max(-14, v.vy - 18 * safeDt);
+          v.y += v.vy * safeDt;
+        } else {
+          v.vy = 0;
+        }
+      }
+
+      if (isPiloted && keys) {
+        const steer = (keys.has('KeyA') ? 1 : 0) - (keys.has('KeyD') ? 1 : 0);
+        const throttle = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
+        v.yaw += steer * 2.0 * safeDt;
+        const maxSpd = def.maxSpeed * Math.max(0.5, speedMult);
+        const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw);
+        if (throttle !== 0) {
+          const accel = def.flying ? 18 : 14;
+          v.vx += fx * throttle * accel * safeDt;
+          v.vz += fz * throttle * accel * safeDt;
+        } else {
+          const drag = Math.max(0, 1 - (def.flying ? 3.2 : 2.6) * safeDt);
+          v.vx *= drag;
+          v.vz *= drag;
+        }
+        const hSpd = Math.hypot(v.vx, v.vz);
+        if (hSpd > maxSpd) {
+          v.vx = (v.vx / hSpd) * maxSpd;
+          v.vz = (v.vz / hSpd) * maxSpd;
+        }
+        if (def.flying) {
+          const lift = (keys.has('Space') ? 1 : 0) - ((keys.has('ShiftLeft') || keys.has('KeyC')) ? 1 : 0);
+          v.vy += (lift * 8.5 - v.vy) * Math.min(1, safeDt * 5);
+        }
+      } else {
+        const drag = Math.max(0, 1 - 4.0 * safeDt);
+        v.vx *= drag;
+        v.vz *= drag;
+        if (def.flying) v.vy *= drag;
+      }
+
+      const nx = v.x + v.vx * safeDt;
+      const ny = v.y + v.vy * safeDt;
+      const nz = v.z + v.vz * safeDt;
+      if (!world || !isSolid(world.get(Math.floor(nx), Math.floor(v.y + 0.5), Math.floor(v.z)))) v.x = nx;
+      else v.vx *= -0.25;
+      if (!world || !isSolid(world.get(Math.floor(v.x), Math.floor(v.y + 0.5), Math.floor(nz)))) v.z = nz;
+      else v.vz *= -0.25;
+      if (def.flying && (!world || !isSolid(world.get(Math.floor(v.x), Math.floor(ny + 0.2), Math.floor(v.z))))) {
+        v.y = Math.max(2, Math.min(HEIGHT - 4, ny));
+      }
+
+      if (isPiloted) {
+        player.pos.x = v.x;
+        player.pos.y = v.y + (def.flying ? 0.55 : 0.42);
+        player.pos.z = v.z;
+        player.vx = v.vx;
+        player.vy = 0;
+        player.vz = v.vz;
+        player.fallStartY = player.pos.y;
+        player.grounded = true;
+      }
+    }
+  }
+
+  buildGeometry(activeDim = 'overworld', clock = 0) {
+    const pos = [];
+    const col = [];
+    for (const v of this.vehicles) {
+      if (v.dim !== activeDim) continue;
+      const bob = Math.sin(clock * 2.4 + v.x * 0.5) * 0.06;
+      const y = v.y + bob;
+      if (v.kind === 'sailboat') {
+        const wood = [0.64, 0.42, 0.22];
+        const dark = [0.42, 0.26, 0.14];
+        const sail = [0.95, 0.92, 0.84];
+        pushRotBox(pos, col, v.x, y + 0.18, v.z, v.yaw, 0, 0, 0, 0.78, 0.20, 1.35, wood);
+        pushRotBox(pos, col, v.x, y + 0.42, v.z, v.yaw, -0.72, 0, 0, 0.10, 0.18, 1.32, dark);
+        pushRotBox(pos, col, v.x, y + 0.42, v.z, v.yaw, 0.72, 0, 0, 0.10, 0.18, 1.32, dark);
+        pushRotBox(pos, col, v.x, y + 0.42, v.z, v.yaw, 0, 0, -1.30, 0.68, 0.20, 0.18, dark);
+        pushRotBox(pos, col, v.x, y + 0.42, v.z, v.yaw, 0, 0, 1.28, 0.70, 0.20, 0.12, dark);
+        // 桅杆與揚帆
+        pushRotBox(pos, col, v.x, y + 1.55, v.z, v.yaw, 0, 0, -0.25, 0.09, 1.35, 0.09, dark);
+        pushRotBox(pos, col, v.x, y + 1.80, v.z, v.yaw, 0, 0, -0.38, 0.95, 0.72, 0.07, sail);
+      } else {
+        const hull = [0.56, 0.38, 0.24];
+        const trim = [0.90, 0.74, 0.36];
+        const crystal = [0.46, 0.96, 0.96];
+        const balloon = [0.84, 0.90, 0.94];
+        // 船艙與雙側浮筒
+        pushRotBox(pos, col, v.x, y + 0.25, v.z, v.yaw, 0, 0, 0, 0.92, 0.28, 1.65, hull);
+        pushRotBox(pos, col, v.x, y + 0.48, v.z, v.yaw, -1.25, 0, 0, 0.26, 0.22, 1.35, trim);
+        pushRotBox(pos, col, v.x, y + 0.48, v.z, v.yaw, 1.25, 0, 0, 0.26, 0.22, 1.35, trim);
+        // 共鳴浮力核心
+        pushRotBox(pos, col, v.x, y + 0.65, v.z, v.yaw, 0, 0, 1.55, 0.32, 0.32, 0.32, crystal);
+        // 頂部飛艇氣囊與旋轉槳葉
+        pushRotBox(pos, col, v.x, y + 2.45, v.z, v.yaw, 0, 0, 0, 1.12, 0.78, 2.05, balloon);
+        pushRotBox(pos, col, v.x, y + 2.45, v.z, v.yaw, 0, 0, 0, 1.16, 0.14, 2.08, trim);
+        pushRotBox(pos, col, v.x, y + 1.50, v.z, v.yaw, -0.82, 0, 0, 0.06, 0.85, 0.06, hull);
+        pushRotBox(pos, col, v.x, y + 1.50, v.z, v.yaw, 0.82, 0, 0, 0.06, 0.85, 0.06, hull);
+        const spinYaw = clock * 9.0;
+        pushRotBox(pos, col, v.x, y + 3.38, v.z, spinYaw, 0, 0, 0, 1.45, 0.05, 0.14, trim);
+      }
+    }
+    return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+  }
+
+  toJSON() {
+    return this.vehicles.map(v => ({
+      id: v.id,
+      kind: v.kind,
+      dim: v.dim,
+      x: v.x,
+      y: v.y,
+      z: v.z,
+      yaw: v.yaw,
+      cargo: Array.isArray(v.cargo) ? v.cargo.slice(0, VEHICLE_DEFS[v.kind]?.cargoSize || 9) : [],
+    }));
+  }
+
+  fromJSON(arr) {
+    this.clear();
+    if (!Array.isArray(arr)) return;
+    for (const raw of arr.slice(0, 24)) {
+      const def = raw && VEHICLE_DEFS[raw.kind];
+      if (!def || !Number.isFinite(raw.x) || !Number.isFinite(raw.z)) continue;
+      const cargo = Array(def.cargoSize).fill(null);
+      if (Array.isArray(raw.cargo)) {
+        for (let i = 0; i < def.cargoSize && i < raw.cargo.length; i++) cargo[i] = raw.cargo[i] || null;
+      }
+      this.vehicles.push({
+        id: String(raw.id || `veh_${this.vehicles.length}`),
+        kind: def.kind,
+        dim: typeof raw.dim === 'string' && raw.dim ? raw.dim : 'overworld',
+        x: Number(raw.x),
+        y: Number.isFinite(raw.y) ? Number(raw.y) : SEA + 1,
+        z: Number(raw.z),
+        yaw: Number.isFinite(raw.yaw) ? Number(raw.yaw) : 0,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        cargo,
+      });
+    }
+  }
+}
+
+return { VEHICLE_DEFS, VehicleSystem };
+})();
+
+// ---- viewmodel.js ----
+const __m47 = (() => {
+const { B, HEIGHT } = __s0;
+const { blockTile } = __s1;
+const { itemOf } = __m0;
+const { DEFAULT_TILES_RGB } = __m6;
+const { hexToRgb01, DEFAULT_PLAYER_SKIN } = __m9;
+// 第一人稱 3D 手持裝備／空手手臂／挖掘揮擊動畫與 3D 地圖光柱信標（純邏輯，不碰 DOM）。
+
+
+
+
+
+
+const SHADES = [0.88, 0.72, 1.0, 0.58, 0.92, 0.78];
+const FACES = [
+  [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],
+  [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
+  [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
+  [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
+  [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
+  [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
+];
+
+function camBasis(dir) {
+  const fl = Math.hypot(dir.x, dir.y, dir.z) || 1;
+  const fx = dir.x / fl, fy = dir.y / fl, fz = dir.z / fl;
+  // right = normalize(forward x worldUp)
+  let rx = -fz, ry = 0, rz = fx;
+  const rl = Math.hypot(rx, rz);
+  if (rl < 1e-4) { rx = 1; rz = 0; }
+  else { rx /= rl; rz /= rl; }
+  // up = right x forward
+  const ux = ry * fz - rz * fy;
+  const uy = rz * fx - rx * fz;
+  const uz = rx * fy - ry * fx;
+  return { fx, fy, fz, rx, ry, rz, ux, uy, uz };
+}
+
+function pushLocalBox(pos, col, eye, basis, ox, oy, oz, hx, hy, hz, tiltPitch, rgb, faceRgbs = null) {
+  const cp = Math.cos(tiltPitch), sp = Math.sin(tiltPitch);
+  for (let f = 0; f < 6; f++) {
+    const sh = SHADES[f];
+    const baseRgb = faceRgbs ? (f === 2 ? faceRgbs.top : f === 3 ? faceRgbs.bottom : faceRgbs.side) : rgb;
+    const r = baseRgb[0] * sh, g = baseRgb[1] * sh, b = baseRgb[2] * sh;
+    const q = FACES[f].map(c => {
+      const lx = c[0] * hx;
+      const ly0 = c[1] * hy;
+      const lz0 = c[2] * hz;
+      const ly = ly0 * cp - lz0 * sp;
+      const lz = ly0 * sp + lz0 * cp;
+      const cx = ox + lx, cy = oy + ly, cz = oz + lz;
+      return [
+        eye.x + basis.rx * cx + basis.ux * cy + basis.fx * cz,
+        eye.y + basis.ry * cx + basis.uy * cy + basis.fy * cz,
+        eye.z + basis.rz * cx + basis.uz * cy + basis.fz * cz,
+      ];
+    });
+    pos.push(
+      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
+      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
+    );
+    for (let v = 0; v < 6; v++) col.push(r, g, b);
+  }
+}
+
+function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
+  if (!eye || !dir) return { positions: new Float32Array(0), colors: new Float32Array(0) };
+  void yaw; void pitch;
+  const basis = camBasis(dir);
+  const pos = [];
+  const col = [];
+
+  const skin = opts?.skin || DEFAULT_PLAYER_SKIN;
+  const skinCol = hexToRgb01(skin.skinColor, [0.92, 0.78, 0.68]);
+  const sleeveCol = hexToRgb01(skin.shirtColor, [0.22, 0.56, 0.54]);
+  const heldId = Number(opts?.heldId) || 0;
+  const swing = Math.max(0, Math.min(1, Number(opts?.swing) || 0));
+  const mineP = Math.max(0, Math.min(1, Number(opts?.mineProgress) || 0));
+  const dip = Math.max(0, Math.min(1, Number(opts?.equipDip) || 0));
+  const bobPhase = Number(opts?.bobPhase) || 0;
+  const moveSpeed = Math.min(1, (Number(opts?.moveSpeed) || 0) / 5.5);
+  const enchanted = Boolean(opts?.enchanted);
+  const shield = Boolean(opts?.shieldActive);
+
+  const swingArc = Math.sin(swing * Math.PI);
+  const mineBob = mineP > 0.01 ? Math.sin(mineP * Math.PI * 10) * 0.07 : 0;
+  const bx = Math.sin(bobPhase) * 0.018 * moveSpeed;
+  const by = Math.abs(Math.cos(bobPhase)) * -0.016 * moveSpeed;
+
+  const baseX = (shield ? 0.14 : 0.30) + bx - swingArc * 0.14;
+  const baseY = -0.26 + by - dip * 0.22 + swingArc * 0.06 + mineBob;
+  const baseZ = 0.50 + swingArc * 0.10;
+  const tilt = 0.22 - swingArc * 0.95 + (mineP > 0.01 ? Math.cos(mineP * Math.PI * 10) * 0.38 : 0);
+
+  if (!heldId) {
+    // 空手右手臂與袖口
+    pushLocalBox(pos, col, eye, basis, baseX + 0.03, baseY - 0.04, baseZ - 0.02, 0.055, 0.055, 0.13, tilt, skinCol);
+    pushLocalBox(pos, col, eye, basis, baseX + 0.05, baseY - 0.10, baseZ - 0.10, 0.062, 0.062, 0.08, tilt, sleeveCol);
+  } else if (heldId < 1000) {
+    // 手持 3D 方塊（使用真實頂/側/底色）
+    const toRgb = (tIdx) => {
+      const c = DEFAULT_TILES_RGB[tIdx];
+      return c ? [c[0] / 255, c[1] / 255, c[2] / 255] : [0.68, 0.72, 0.70];
+    };
+    const faceRgbs = {
+      top: toRgb(blockTile(heldId, 2)),
+      bottom: toRgb(blockTile(heldId, 3)),
+      side: toRgb(blockTile(heldId, 0)),
+    };
+    pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.02, baseZ + 0.04, 0.09, 0.09, 0.09, tilt, faceRgbs.side, faceRgbs);
+    pushLocalBox(pos, col, eye, basis, baseX + 0.04, baseY - 0.09, baseZ - 0.04, 0.048, 0.048, 0.09, tilt * 0.5, skinCol);
+  } else {
+    const it = itemOf(heldId);
+    const colRgb = hexToRgb01(it?.color, [0.76, 0.84, 0.90]);
+    const handle = [0.46, 0.30, 0.18];
+
+    if (it?.key === 'HorizonShield') {
+      pushLocalBox(pos, col, eye, basis, baseX - 0.04, baseY + 0.03, baseZ - 0.04, 0.14, 0.17, 0.025, tilt * 0.2, colRgb);
+      pushLocalBox(pos, col, eye, basis, baseX - 0.04, baseY + 0.03, baseZ - 0.015, 0.06, 0.06, 0.02, tilt * 0.2, [0.95, 0.84, 0.44]);
+    } else if (it?.cat === 'weapon' && it?.key !== 'RecurveBow') {
+      pushLocalBox(pos, col, eye, basis, baseX, baseY - 0.03, baseZ, 0.020, 0.065, 0.020, tilt, handle);
+      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.03, baseZ + 0.02, 0.055, 0.016, 0.020, tilt, [0.88, 0.74, 0.34]);
+      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.14, baseZ + 0.05, 0.024, 0.115, 0.014, tilt, colRgb);
+    } else if (it?.cat === 'tool') {
+      pushLocalBox(pos, col, eye, basis, baseX, baseY, baseZ, 0.018, 0.11, 0.018, tilt, handle);
+      if (it.toolType === 'pickaxe') {
+        pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.11, baseZ + 0.02, 0.11, 0.022, 0.022, tilt, colRgb);
+      } else if (it.toolType === 'axe') {
+        pushLocalBox(pos, col, eye, basis, baseX - 0.04, baseY + 0.09, baseZ + 0.02, 0.055, 0.048, 0.020, tilt, colRgb);
+      } else {
+        pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.10, baseZ + 0.02, 0.06, 0.045, 0.022, tilt, colRgb);
+      }
+    } else if (it?.key === 'RecurveBow') {
+      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.02, baseZ + 0.03, 0.022, 0.16, 0.024, tilt * 0.5, colRgb);
+      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.02, baseZ - 0.02, 0.008, 0.15, 0.008, tilt * 0.5, [0.92, 0.90, 0.84]);
+    } else {
+      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.02, baseZ + 0.02, 0.058, 0.068, 0.035, tilt, colRgb);
+    }
+
+    if (enchanted) {
+      const aura = [0.76, 0.44, 1.0];
+      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.12, baseZ + 0.03, 0.036, 0.036, 0.036, tilt + 0.6, aura);
+    }
+  }
+
+  return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+}
+
+function buildWaypointBeaconsGeometry(waypoints, activeDim = 'overworld', playerPos = null, clock = 0, enabled = true, beaconBlocks = null) {
+  if (!enabled) return { positions: new Float32Array(0), colors: new Float32Array(0) };
+  const list = [];
+  if (Array.isArray(waypoints)) {
+    for (const wp of waypoints) {
+      if (!wp || (wp.dim && wp.dim !== activeDim)) continue;
+      if (!Number.isFinite(wp.x) || !Number.isFinite(wp.z)) continue;
+      list.push({ x: wp.x, y: Number.isFinite(wp.y) ? wp.y : 64, z: wp.z, color: wp.color || '#86fae8' });
+    }
+  }
+  if (Array.isArray(beaconBlocks)) {
+    for (const bb of beaconBlocks) {
+      if (!bb || (bb.dim && bb.dim !== activeDim)) continue;
+      list.push({ x: bb.x + 0.5, y: bb.y + 1, z: bb.z + 0.5, color: bb.color || '#86fae8' });
+    }
+  }
+  if (!list.length) return { positions: new Float32Array(0), colors: new Float32Array(0) };
+
+  const pos = [];
+  const col = [];
+  for (const b of list) {
+    if (playerPos) {
+      const d = Math.hypot(b.x - playerPos.x, b.z - playerPos.z);
+      if (d < 5 || d > 260) continue;
+    }
+    const rgb = hexToRgb01(b.color, [0.52, 0.98, 0.92]);
+    const y0 = Math.max(0, b.y);
+    const y1 = HEIGHT + 24;
+    const pulse = 0.22 + 0.06 * Math.sin(clock * 4.0 + b.x);
+    const core = [Math.min(1, rgb[0] * 0.55 + 0.45), Math.min(1, rgb[1] * 0.55 + 0.45), Math.min(1, rgb[2] * 0.55 + 0.45)];
+    const pushCol = (ox, oz, w, c) => {
+      pos.push(
+        b.x + ox - w, y0, b.z + oz, b.x + ox + w, y0, b.z + oz, b.x + ox + w, y1, b.z + oz,
+        b.x + ox - w, y0, b.z + oz, b.x + ox + w, y1, b.z + oz, b.x + ox - w, y1, b.z + oz,
+        b.x + ox, y0, b.z + oz - w, b.x + ox, y0, b.z + oz + w, b.x + ox, y1, b.z + oz + w,
+        b.x + ox, y0, b.z + oz - w, b.x + ox, y1, b.z + oz + w, b.x + ox, y1, b.z + oz - w,
+      );
+      for (let v = 0; v < 12; v++) col.push(c[0], c[1], c[2]);
+    };
+    pushCol(0, 0, pulse * 1.4, rgb);
+    pushCol(0, 0, pulse * 0.55, core);
+  }
+  return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+}
+
+return { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry };
+})();
+
 // ---- game.js ----
-const __m42 = (() => {
+const __m48 = (() => {
 const { HEIGHT, SEA, B, key, chunkCoord } = __s0;
 const { blockOf } = __s1;
 const { biomeAt, sampleColumn } = __s5;
@@ -30325,13 +32757,23 @@ const { t } = __m17;
 const { Minimap } = __m31;
 const { ParticleSystem, WildlifeManager } = __m32;
 const { createGameState } = __m12;
-const { createHud } = __m34;
-const { createMenu } = __m35;
-const { createInput } = __m37;
-const { createWorkerPool } = __m38;
-const { createActions } = __m39;
-const { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } = __m41;
+const { createHud } = __m37;
+const { createMenu } = __m38;
+const { createInput } = __m40;
+const { createWorkerPool } = __m41;
+const { createActions } = __m43;
+const { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } = __m45;
+const { RelicSystem } = __m35;
+const { VehicleSystem } = __m46;
+const { CodexSystem, getActiveFestival, buildFestivalGeometry } = __m36;
+const { stepFarming } = __m42;
+const { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } = __m47;
 // 遊戲主迴圈與各模組協調器（串接 state / hud / menu / input / workerPool / actions / renderer）。
+
+
+
+
+
 
 
 
@@ -30409,8 +32851,16 @@ function start(factory) {
   const mobSystem = new MobSystem();
   const npcSystem = new NpcSystem();
   const bossManager = new BossManager();
+  const relics = new RelicSystem();
+  const vehicles = new VehicleSystem();
+  const codex = new CodexSystem();
   state.npcs = npcSystem;
   state.quests = new QuestSystem();
+  state.relics = relics;
+  state.vehicles = vehicles;
+  state.codex = codex;
+  let lastFestId = '';
+  let regenBuffAcc = 0;
   const glider = new GliderGrappleController();
   const resonance = new ResonanceNetwork();
   let resonanceAcc = 0;
@@ -30484,6 +32934,23 @@ function start(factory) {
     updateTargets: workerPool.updateTargets,
     resetMinimap() {
       minimap.reset();
+    },
+    getVehicleById(id) {
+      return vehicles.getById(id);
+    },
+    getActiveFestival() {
+      return getActiveFestival(state.dayCount || 0, weather.getSeason()?.id);
+    },
+    onEnchantDone() {
+      audio.playEnchant?.();
+      if (codex) actions.grantCodexAchievements?.(codex.recordEnchant());
+      hud.updateXpAndBuffs?.();
+    },
+    toggleBeacons() {
+      settings.showBeacons = !settings.showBeacons;
+      if ($('showBeacons')) $('showBeacons').checked = settings.showBeacons;
+      saveSettings(settings);
+      hud.show(tr(settings.showBeacons ? 'beaconsOnNotice' : 'beaconsOffNotice'));
     },
     renderBigMapCanvas(span, panX, panZ, force) {
       const remoteNow = net.isOnline ? net.getRemotePlayers(Date.now()) : [];
@@ -30573,6 +33040,9 @@ function start(factory) {
     hud,
     workerPool,
     net,
+    relics,
+    vehicles,
+    codex,
   }, {
     canvas,
     autosave: (n) => menu?.autosave(n) ?? false,
@@ -30769,8 +33239,33 @@ function start(factory) {
     attackMelee: actions.attackMelee,
     triggerMissSwing: actions.triggerMissSwing,
     interactNpcOrCompanion: actions.interactNpcOrCompanion,
+    useRelicSkill: actions.useRelicSkill,
     openQuestModal: hud.openQuestModal,
     closeQuestModal: hud.closeQuestModal,
+    openCodexModal: hud.openCodexModal,
+    closeCodexModal: hud.closeCodexModal,
+    toggleBeacons() {
+      settings.showBeacons = !settings.showBeacons;
+      if ($('showBeacons')) $('showBeacons').checked = settings.showBeacons;
+      saveSettings(settings);
+      hud.show(tr(settings.showBeacons ? 'beaconsOnNotice' : 'beaconsOffNotice'));
+    },
+    toggleVehiclePilot() {
+      if (vehicles.getPiloted()) {
+        vehicles.dismount(state.player);
+        state.pilotedVehicleId = null;
+        hud.show(tr('vehicleDismounted'));
+        return true;
+      }
+      const nearV = vehicles.findNearest(state.player.pos, state.world.activeDim, 4.2);
+      if (nearV) {
+        vehicles.board(nearV.id);
+        state.pilotedVehicleId = nearV.id;
+        hud.show(tr('vehicleBoarded', { name: settings.language === 'en' ? (nearV.kind === 'skyship' ? 'Skyship' : 'Sailboat') : (nearV.kind === 'skyship' ? '浮空飛艇' : '遠航帆船') }));
+        return true;
+      }
+      return false;
+    },
     closeNpcModal: hud.closeNpcModal,
     closeCompanionModal: hud.closeCompanionModal,
     onDodgeRoll: actions.dodgeRoll,
@@ -30942,6 +33437,35 @@ function start(factory) {
       state.worldTime = (state.worldTime + dt / 1200) % 1;
       state.attackCooldown = Math.max(0, (state.attackCooldown || 0) - dt);
       state.localSwingTimer = Math.max(0, (state.localSwingTimer || 0) - dt);
+      state.equipDip = Math.max(0, (state.equipDip || 0) - dt * 4.5);
+      relics.step(dt);
+      const activeFest = getActiveFestival(state.dayCount || 0, weather.getSeason()?.id);
+      if (activeFest && activeFest.id !== lastFestId) {
+        lastFestId = activeFest.id;
+        actions.grantCodexAchievements?.(codex.recordFestival(activeFest.id));
+        hud.show(tr('festivalStarted', { name: settings.language === 'en' ? activeFest.enName : activeFest.name }));
+      }
+      hud.updateFestivalBadge?.(activeFest);
+      if ((state.buffs?.regenUntil || 0) > nowSec && state.mode === 'survival') {
+        regenBuffAcc += dt;
+        if (regenBuffAcc >= 2.5) {
+          regenBuffAcc -= 2.5;
+          state.health = Math.min(20, state.health + 1);
+          hud.renderVitals();
+        }
+      }
+      if ((state.buffs?.lotusUntil || 0) > nowSec) {
+        state.temperature = 50;
+      }
+      const farmUpdates = stepFarming(state.world, dt, state.player.pos, weather.getSeason()?.id, weather.effectiveWeather(getCachedBiome(state.player.pos.x, state.player.pos.z), state.worldTime, settings.weatherMode), {
+        cropMult: activeFest?.cropMult || 1.0,
+      });
+      if (farmUpdates.length > 0) {
+        for (const fu of farmUpdates) {
+          workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: fu.x, y: fu.y, z: fu.z, v: fu.meta });
+        }
+        state.ready = false;
+      }
       hud.updateAttackCharge?.();
       const nowSec = now / 1000;
       const mobDimKey = `${state.world.seed}:${state.world.activeDim}`;
@@ -30980,6 +33504,7 @@ function start(factory) {
           const found = findNearestStructure(state.player.pos.x, state.player.pos.z, state.world.seed, sampleColumn, 'sunken_astrolabe');
           if (found) astQuest.target = { x: found.x, y: found.y, z: found.z, dim: 'overworld', type: found.type };
         }
+        actions.grantCodexAchievements?.(codex.recordBiome(getCachedBiome(state.player.pos.x, state.player.pos.z)));
         state.quests?.onExplore?.(state.player.pos, getCachedBiome(state.player.pos.x, state.player.pos.z), [], state.world.activeDim);
         const awakened = bossManager.checkAltarProximity(state.world, state.player.pos, state.world.activeDim, state.defeatedBosses, state.worldDifficulty);
         if (awakened) {
@@ -31013,14 +33538,25 @@ function start(factory) {
         if (state.sleeping <= 0) actions.completeSleep();
       } else {
         state.acc += dt;
+        const vehPiloted = vehicles.getPiloted();
+        if (vehPiloted) {
+          vehicles.step(state.world, dt, state.world.activeDim, state.player, state.keys, activeFest?.vehicleMult || 1.0);
+          state.acc = 0;
+        } else {
+          vehicles.step(state.world, dt, state.world.activeDim, null, null, 1.0);
+        }
         while (state.acc >= 1 / 120) {
           if (state.mode === 'spectator' || (!glider.stepGlide(state.world, state.player, 1 / 120) && !glider.stepGrapple(state.world, state.player, 1 / 120))) {
+            const swiftMult = (state.buffs?.swiftUntil || 0) > nowSec ? 1.35 : 1.0;
+            const depthMult = 1 + (frameArmor?.depthStrider || 0) * 0.25;
             state.player.step(state.world, 1 / 120, state.keys, {
               canSprint,
               pushVec,
               gravityScale: effGravScale,
               noclip: state.mode === 'spectator',
               flySpeedMult: state.mode === 'spectator' ? (state.spectatorSpeed || 1) : 1,
+              moveSpeedMult: swiftMult,
+              swimSpeedMult: swiftMult * depthMult,
               solidBoxes: remoteCollisionBoxes,
             });
             if (net.isOnline) {
@@ -31336,7 +33872,7 @@ function start(factory) {
             state.mineTarget = tk;
             state.mineProgress = 0;
           }
-          const spd = miningSpeed(state.hit.block, heldSlot);
+          const spd = miningSpeed(state.hit.block, heldSlot, (state.buffs?.hasteUntil || 0) > nowSec);
           state.mineProgress += (dt * spd) / Math.max(0.05, blockOf(state.hit.block).hardness);
           hud.updateMineRing();
           if (state.mineProgress >= 1) {
@@ -31435,7 +33971,7 @@ function start(factory) {
     const underwater = !state.preview && state.player.submerged(state.world);
     const playerSkyLight = unpackSky(state.world.getLight(Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z)));
     const activeBoss = bossManager.getActiveBoss();
-    const hudBoss = (state.started && !state.preview && !state.dead) ? bossManager.getHudBoss() : null;
+    const hudBoss = (state.started && !state.preview && !state.dead) ? bossManager.getHudBoss(state.player.pos, state.world.activeDim) : null;
     hud.updateBossBar(hudBoss);
     music.step(dt, state.playing && !state.dead, {
       eyeY: eye.y,
@@ -31462,6 +33998,11 @@ function start(factory) {
     const bGeom = bossManager.buildGeometry(state.world.activeDim);
     const gGeom = glider.buildGeometry(state.player.pos);
     const rGeom = resonance.buildGeometry(now / 1000);
+    const vGeom = vehicles.buildGeometry(state.world.activeDim, now / 1000);
+    const relGeom = relics.buildGeometry(state.world.activeDim);
+    const festNow = getActiveFestival(state.dayCount || 0, weather.getSeason()?.id);
+    const festGeom = festNow ? buildFestivalGeometry(state.player.pos, festNow, now / 1000) : null;
+    const beaconGeom = buildWaypointBeaconsGeometry(state.waypoints, state.world.activeDim, state.player.pos, now / 1000, settings.showBeacons !== false);
 
     const hMoveSpeed = Math.hypot(state.player.pos.x - (state._prevPx ?? state.player.pos.x), state.player.pos.z - (state._prevPz ?? state.player.pos.z)) / Math.max(0.001, dt);
     state._prevPx = state.player.pos.x;
@@ -31482,7 +34023,7 @@ function start(factory) {
     const remotePlayers = net.isOnline ? net.getRemotePlayers(nowMs) : [];
     const remoteGeom = remotePlayers.length > 0 ? buildRemotePlayersGeometry(remotePlayers, state.world.activeDim, now / 1000) : null;
 
-    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom].filter(g => g && g.positions.length > 0);
+    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, relGeom, festGeom, beaconGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);
@@ -31532,6 +34073,22 @@ function start(factory) {
         shadowCasters,
         shadowDecals,
       };
+    }
+    if (settings.showViewmodel !== false && !state.preview && state.mode !== 'spectator' && !vehicles.getPiloted()) {
+      state.bobPhase = (state.bobPhase || 0) + dt * Math.min(10, hMoveSpeed * 1.45);
+      const vmSlot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+      const vmGeom = buildFirstPersonViewmodel(eye, dir, state.player.yaw, state.player.pitch, {
+        heldId: localHeldId,
+        skin: settings.playerSkin,
+        swing: Math.max(0, Math.min(1, (state.localSwingTimer || 0) / 0.28)),
+        mineProgress: state.mode === 'survival' && state.mouseHeld ? state.mineProgress : 0,
+        equipDip: state.equipDip || 0,
+        bobPhase: state.bobPhase,
+        moveSpeed: hMoveSpeed,
+        enchanted: Boolean(vmSlot?.enchants && Object.keys(vmSlot.enchants).length > 0),
+        shieldActive: (state.shieldUntil || 0) > now / 1000,
+      });
+      extraGeom = { ...extraGeom, viewmodel: vmGeom };
     }
     const dimInfo = getDimension(state.world.activeDim);
     const { passiveAcc: framePassive } = computeArmorStats(state.equipment);
@@ -31612,6 +34169,8 @@ function start(factory) {
       state.lastStat = now;
       hud.updateStats(renderer.name, workerPool.count, { online: net.isOnline, role: net.role, peers: net.peerCount, ping: net.pingMs });
       hud.updateMpBadge({ online: net.isOnline, role: net.role, peers: net.peerCount, ping: net.pingMs });
+      hud.updateXpAndBuffs?.();
+      hud.updateRelicHud?.();
       if (debugMode) debugpanel.textContent = JSON.stringify(diag());
     }
     if (state.playing) {
@@ -31666,8 +34225,8 @@ return { start };
 })();
 
 // ---- main.js ----
-const __m43 = (() => {
-const { start } = __m42;
+const __m49 = (() => {
+const { start } = __m48;
 const { Renderer } = __m30;
 
 

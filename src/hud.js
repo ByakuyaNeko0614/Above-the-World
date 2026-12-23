@@ -5,7 +5,7 @@ import { biomeAt, sampleColumn } from './worldgen.js';
 import { DIMENSION_IDS, getDimension } from './dimensions.js';
 import { createIconFactory, createTooltipController } from './icons.js';
 import { ITEM_LIST, AFFIXES, itemOf, entryMaxStack } from './items.js';
-import { addItem, removeItem, countItem, MAX_STACK, canStackMerge, applyDragDistribute, normalizeSlot } from './inventory.js';
+import { addItem, removeItem, MAX_STACK, canStackMerge, applyDragDistribute, normalizeSlot } from './inventory.js';
 import { getCommandSuggestions } from './commands.js';
 import { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } from './crafting.js';
 import { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } from './stations.js';
@@ -15,6 +15,10 @@ import { DIALOGUE_TREES, QUEST_DEFS, QUEST_MAP, QUEST_STATUS, MAX_ACTIVE_QUESTS 
 import { t, COMPASS, localizedBlockName, localizedBiomeName } from './i18n.js';
 import { MAX_WAYPOINTS, WAYPOINT_COLORS, addWaypoint, removeWaypoint, waypointBearing } from './waypoints.js';
 import { MAP_ZOOM_SPANS, CORNER_MAP_MODES } from './minimap.js';
+import { ENCHANTMENTS, toRoman, xpForNextLevel, countNearbyBookshelves, generateEnchantOffers, applyEnchantOffer, combineEnchantedItems } from './enchanting.js';
+import { findEquippedRelic } from './relics.js';
+import { ACHIEVEMENT_DEFS, SEASONAL_FESTIVALS } from './codex.js';
+import { countItem } from './inventory.js';
 
 const $ = (id) => document.getElementById(id);
 const RING_C = 87.96;
@@ -101,6 +105,7 @@ export function createHud(state, settings, callbacks) {
     const prevSelected = state.selected;
     state.selected = ((n - 1 + 9) % 9) + 1;
     if (state.selected !== prevSelected) {
+      state.equipDip = 1.0;
       const nextSlot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
       const nextId = state.mode === 'survival' ? (nextSlot ? nextSlot.id : 0) : state.hotbar[state.selected - 1];
       const nextIt = nextId >= 1000 ? itemOf(nextId) : null;
@@ -261,11 +266,22 @@ export function createHud(state, settings, callbacks) {
     return mob.saddlebag;
   }
 
+  function activeStationVehicleCargo() {
+    const st = state.activeStation;
+    if (st?.kind !== 'vehicle_cargo') return null;
+    const v = callbacks.getVehicleById?.(st.vehicleId);
+    return v?.cargo || null;
+  }
+
   function getSlotRef(group, idx) {
     if (group === 'inv') return state.inventory[Number(idx)] ?? null;
     if (group === 'craft') return state.craftGrid[Number(idx)] ?? null;
     if (group === 'equip') return state.equipment[idx] ?? null;
     if (group === 'altar') return state.altarItem ?? null;
+    if (group === 'enchant') return state.enchantSlot ?? null;
+    if (group === 'anvilBase') return state.anvilBase ?? null;
+    if (group === 'anvilSac') return state.anvilSacrifice ?? null;
+    if (group === 'vehicleCargo') return activeStationVehicleCargo()?.[Number(idx)] ?? null;
     if (group === 'creativeStore') {
       if (!Array.isArray(state.creativeStorage) || state.creativeStorage.length !== 27) state.creativeStorage = Array(27).fill(null);
       return state.creativeStorage[Number(idx)] ?? null;
@@ -290,6 +306,13 @@ export function createHud(state, settings, callbacks) {
     else if (group === 'craft') state.craftGrid[Number(idx)] = val;
     else if (group === 'equip') state.equipment[idx] = val;
     else if (group === 'altar') state.altarItem = val;
+    else if (group === 'enchant') state.enchantSlot = val;
+    else if (group === 'anvilBase') state.anvilBase = val;
+    else if (group === 'anvilSac') state.anvilSacrifice = val;
+    else if (group === 'vehicleCargo') {
+      const vc = activeStationVehicleCargo();
+      if (vc) vc[Number(idx)] = val;
+    }
     else if (group === 'creativeStore') {
       if (!Array.isArray(state.creativeStorage) || state.creativeStorage.length !== 27) state.creativeStorage = Array(27).fill(null);
       state.creativeStorage[Number(idx)] = val;
@@ -316,7 +339,11 @@ export function createHud(state, settings, callbacks) {
 
   function canAcceptSlot(group, idx, item) {
     if (!item) return false;
-    if (group === 'inv' || group === 'craft' || group === 'chest' || group === 'saddlebag' || group === 'creativeStore' || group === 'creativeHotbar') return true;
+    if (group === 'inv' || group === 'craft' || group === 'chest' || group === 'saddlebag' || group === 'vehicleCargo' || group === 'creativeStore' || group === 'creativeHotbar') return true;
+    if (group === 'enchant' || group === 'anvilBase' || group === 'anvilSac') {
+      const it = itemOf(item.id);
+      return Boolean(it && (it.cat === 'tool' || it.cat === 'weapon' || it.cat === 'armor' || it.key === 'EnchantedBook'));
+    }
     if (group === 'kiln') return Number(idx) === 0 ? Boolean(SMELT_MAP[item.id]) : Boolean(FUEL_BURN[item.id]);
     if (group === 'equip') {
       const it = itemOf(item.id);
@@ -763,6 +790,123 @@ export function createHud(state, settings, callbacks) {
         closeInventory(true);
       };
       box.append(saveBtn);
+    } else if (st.kind === 'enchant_table') {
+      const shelves = countNearbyBookshelves(state.world, st.x, st.y, st.z);
+      const fest = callbacks.getActiveFestival?.() || null;
+      const discount = fest?.enchantDiscount || 0;
+      const lapisCount = countItem(state.inventory, 1136) + Math.floor(countItem(state.inventory, 1006) / 2);
+
+      const h = document.createElement('div');
+      h.className = 'inv-sep';
+      h.textContent = `${tr('enchantTitle')} · ${tr('enchantShelves', { n: shelves })} · Lv.${state.xpLevel || 0} · ✦${lapisCount}`;
+      box.append(h);
+
+      const targetRow = document.createElement('div');
+      targetRow.className = 'equip-row';
+      const eBtn = document.createElement('button');
+      eBtn.className = 'inv-slot';
+      eBtn.style.width = '54px';
+      eBtn.dataset.slotGroup = 'enchant';
+      eBtn.dataset.slotIdx = '0';
+      slotEls.set('enchant:0', eBtn);
+      if (state.enchantSlot) decorateSlot(eBtn, state.enchantSlot, 26);
+      else {
+        const sp = document.createElement('span');
+        sp.className = 'equip-empty';
+        sp.textContent = settings.language === 'en' ? 'Gear' : '裝備';
+        eBtn.append(sp);
+      }
+      targetRow.append(eBtn);
+      box.append(targetRow);
+
+      const offersDiv = document.createElement('div');
+      offersDiv.className = 'enchant-offers';
+      const offers = state.enchantSlot ? generateEnchantOffers(state.enchantSlot, shelves, state.enchantSeed || 1337) : [];
+      for (const off of offers) {
+        const ob = document.createElement('button');
+        ob.type = 'button';
+        ob.className = 'enchant-btn';
+        const pDef = ENCHANTMENTS[off.previewId];
+        const pName = settings.language === 'en' ? pDef?.enName : pDef?.name;
+        const reqLv = Math.max(1, Math.floor(off.minLevel * (1 - discount)));
+        ob.textContent = `${tr('enchantTierLabel', { t: off.tier })} · ${pName} ${toRoman(off.previewLevel)}?  [Lv.${reqLv} · ${off.lapisCost}✦]`;
+        ob.disabled = state.mode !== 'creative' && ((state.xpLevel || 0) < reqLv || lapisCount < off.lapisCost);
+        ob.onclick = () => {
+          const res = applyEnchantOffer(state.enchantSlot, off, state.inventory, state, discount);
+          if (res.ok) {
+            callbacks.onEnchantDone?.();
+            renderHotbar();
+            renderInvModal();
+            show(tr('enchantSuccess'));
+          } else {
+            show(tr(res.reason === 'need_lapis' ? 'enchantNeedLapis' : 'enchantLowLevel'));
+          }
+        };
+        offersDiv.append(ob);
+      }
+      box.append(offersDiv);
+
+      const ah = document.createElement('div');
+      ah.className = 'inv-sep';
+      ah.textContent = tr('anvilTitle');
+      const aRow = document.createElement('div');
+      aRow.className = 'equip-row';
+      for (const [grp, val, lbl] of [
+        ['anvilBase', state.anvilBase, settings.language === 'en' ? 'Base' : '主裝'],
+        ['anvilSac', state.anvilSacrifice, settings.language === 'en' ? 'Sac' : '副裝'],
+      ]) {
+        const sb = document.createElement('button');
+        sb.className = 'inv-slot';
+        sb.style.width = '54px';
+        sb.dataset.slotGroup = grp;
+        sb.dataset.slotIdx = '0';
+        slotEls.set(`${grp}:0`, sb);
+        if (val) decorateSlot(sb, val, 24);
+        else {
+          const sp = document.createElement('span');
+          sp.className = 'equip-empty';
+          sp.textContent = lbl;
+          sb.append(sp);
+        }
+        aRow.append(sb);
+      }
+      const combBtn = document.createElement('button');
+      combBtn.type = 'button';
+      combBtn.className = 'mini';
+      const previewComb = (state.anvilBase && state.anvilSacrifice) ? combineEnchantedItems(state.anvilBase, state.anvilSacrifice) : null;
+      combBtn.textContent = previewComb?.ok ? `${tr('anvilCombineBtn')} (Lv.${previewComb.levelCost})` : tr('anvilCombineBtn');
+      combBtn.disabled = !previewComb?.ok || (state.mode !== 'creative' && (state.xpLevel || 0) < previewComb.levelCost);
+      combBtn.onclick = () => {
+        if (!previewComb?.ok) return;
+        if (state.mode !== 'creative') state.xpLevel = Math.max(0, (state.xpLevel || 0) - previewComb.levelCost);
+        state.anvilBase = previewComb.result;
+        state.anvilSacrifice = null;
+        callbacks.onEnchantDone?.();
+        renderHotbar();
+        renderInvModal();
+        show(tr('anvilSuccess'));
+      };
+      aRow.append(combBtn);
+      box.append(ah, aRow);
+    } else if (st.kind === 'vehicle_cargo') {
+      const vc = activeStationVehicleCargo();
+      if (vc) {
+        const h = document.createElement('div');
+        h.className = 'inv-sep';
+        h.textContent = tr('vehicleCargoTitle');
+        const grid = document.createElement('div');
+        grid.className = 'saddlebag-grid';
+        for (let i = 0; i < vc.length; i++) {
+          const sb = document.createElement('button');
+          sb.className = 'inv-slot';
+          sb.dataset.slotGroup = 'vehicleCargo';
+          sb.dataset.slotIdx = String(i);
+          slotEls.set(`vehicleCargo:${i}`, sb);
+          if (vc[i]) decorateSlot(sb, vc[i], 24);
+          grid.append(sb);
+        }
+        box.append(h, grid);
+      }
     }
     body.append(box);
   }
@@ -1459,6 +1603,13 @@ export function createHud(state, settings, callbacks) {
         const rem = addItem(state.inventory, state.altarItem.id, state.altarItem.count || 1, state.altarItem);
         if (rem > 0) callbacks.onOverflowDrop?.({ ...state.altarItem, count: rem });
         state.altarItem = null;
+      }
+      for (const field of ['enchantSlot', 'anvilBase', 'anvilSacrifice']) {
+        if (state[field]) {
+          const rem = addItem(state.inventory, state[field].id, state[field].count || 1, state[field]);
+          if (rem > 0) callbacks.onOverflowDrop?.({ ...state[field], count: rem });
+          state[field] = null;
+        }
       }
       returnCraftGridToInv();
       state.quests?.syncInventoryCounts?.(state.inventory);
@@ -3074,6 +3225,9 @@ export function createHud(state, settings, callbacks) {
       openWpDialog();
     };
   }
+  if ($('mapBeaconBtn')) {
+    $('mapBeaconBtn').onclick = () => callbacks.toggleBeacons?.();
+  }
   const mapDlgEl = $('mapDialog');
   if (mapDlgEl) {
     mapDlgEl.addEventListener('cancel', (e) => {
@@ -3174,6 +3328,202 @@ export function createHud(state, settings, callbacks) {
     st.textContent = cue;
   }
 
+  let codexTab = 'summary';
+
+  function renderCodexModal() {
+    const body = $('codexBody');
+    const cx = state.codex;
+    if (!body || !cx) return;
+    body.innerHTML = '';
+
+    const tabs = document.createElement('div');
+    tabs.className = 'craft-tabs';
+    for (const [tid, lbl] of [
+      ['summary', tr('codexTabSummary')],
+      ['ach', tr('codexTabAch')],
+      ['fest', tr('codexTabFest')],
+    ]) {
+      const tb = document.createElement('button');
+      tb.type = 'button';
+      tb.className = 'tab-btn' + (codexTab === tid ? ' active' : '');
+      tb.textContent = lbl;
+      tb.onclick = () => { codexTab = tid; renderCodexModal(); };
+      tabs.append(tb);
+    }
+    body.append(tabs);
+
+    const sum = cx.getSummary();
+    if (codexTab === 'summary') {
+      const stats = document.createElement('div');
+      stats.className = 'codex-stats';
+      stats.innerHTML = '';
+      for (const line of [
+        `${tr('codexBiomes')}: ${sum.biomes}/${sum.biomesTotal}`,
+        `${tr('codexBlocks')}: ${sum.blocks}/${sum.blocksTotal}`,
+        `${tr('codexMobs')}: ${sum.mobs}/${sum.mobsTotal}`,
+        `${tr('codexBosses')}: ${sum.bosses}/${sum.bossesTotal}`,
+        `${tr('codexAchCount')}: ${sum.achievements}/${sum.achievementsTotal}`,
+      ]) {
+        const sp = document.createElement('span');
+        sp.className = 'rep-pill';
+        sp.textContent = line;
+        stats.append(sp);
+      }
+      body.append(stats);
+      const grid = document.createElement('div');
+      grid.className = 'codex-grid';
+      for (const [lbl, cnt] of [
+        [tr('codexStatMined'), cx.counters.blocksBroken],
+        [tr('codexStatHarvest'), cx.counters.cropsHarvested],
+        [tr('codexStatEnchants'), cx.counters.enchantsDone],
+        [tr('codexStatRelics'), cx.counters.relicUses],
+        [tr('codexStatVehicles'), cx.counters.vehiclesBuilt],
+        [tr('codexStatDishes'), cx.counters.dishesCooked],
+      ]) {
+        const card = document.createElement('div');
+        card.className = 'codex-card unlocked';
+        const stEl = document.createElement('strong');
+        stEl.textContent = lbl;
+        const val = document.createElement('span');
+        val.textContent = String(cnt);
+        card.append(stEl, val);
+        grid.append(card);
+      }
+      body.append(grid);
+    } else if (codexTab === 'ach') {
+      const grid = document.createElement('div');
+      grid.className = 'codex-grid';
+      for (const a of ACHIEVEMENT_DEFS) {
+        const done = cx.unlocked.has(a.id);
+        const card = document.createElement('div');
+        card.className = 'codex-card' + (done ? ' unlocked' : '');
+        const stEl = document.createElement('strong');
+        stEl.textContent = `${done ? '✓ ' : '○ '}${settings.language === 'en' ? a.enName : a.name}`;
+        const dEl = document.createElement('div');
+        dEl.textContent = `${settings.language === 'en' ? a.enDesc : a.desc} (+${a.xpReward} XP)`;
+        card.append(stEl, dEl);
+        grid.append(card);
+      }
+      body.append(grid);
+    } else {
+      const grid = document.createElement('div');
+      grid.className = 'codex-grid';
+      const activeFest = callbacks.getActiveFestival?.() || null;
+      for (const f of SEASONAL_FESTIVALS) {
+        const isNow = activeFest?.id === f.id;
+        const card = document.createElement('div');
+        card.className = 'codex-card' + (isNow ? ' unlocked' : '');
+        const stEl = document.createElement('strong');
+        stEl.textContent = `${isNow ? '★ ' : ''}${settings.language === 'en' ? f.enName : f.name}`;
+        const dEl = document.createElement('div');
+        dEl.textContent = settings.language === 'en' ? f.enDesc : f.desc;
+        card.append(stEl, dEl);
+        grid.append(card);
+      }
+      body.append(grid);
+    }
+  }
+
+  function openCodexModal() {
+    const dlg = $('codexDialog');
+    if (!dlg) return;
+    state.modalMode = 'codex';
+    state.playing = false;
+    state.keys.clear();
+    state.mouseHeld = false;
+    resetMining();
+    renderCodexModal();
+    if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
+    callbacks.openDialog(dlg);
+  }
+
+  function closeCodexModal(resume = true) {
+    state.modalMode = null;
+    if ($('codexDialog')?.open) $('codexDialog').close();
+    if (resume && state.started && !state.dead) callbacks.enterPlay(true);
+  }
+
+  if ($('codexClose')) $('codexClose').onclick = () => closeCodexModal(true);
+  if ($('codexDialog')) {
+    $('codexDialog').addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeCodexModal(true);
+    });
+  }
+
+  function updateXpAndBuffs() {
+    const xb = $('xpBar');
+    if (xb) {
+      xb.hidden = state.mode !== 'survival';
+      if (!xb.hidden) {
+        const lv = Math.max(0, Math.floor(Number(state.xpLevel) || 0));
+        const need = xpForNextLevel(lv);
+        const pct = Math.max(0, Math.min(100, ((state.xp || 0) / Math.max(1, need)) * 100));
+        const lvEl = $('xpLevelText');
+        const fillEl = $('xpFill');
+        if (lvEl) lvEl.textContent = String(lv);
+        if (fillEl) fillEl.style.width = `${pct.toFixed(1)}%`;
+      }
+    }
+    const bb = $('buffBar');
+    if (bb && state.buffs) {
+      const nowSec = performance.now() / 1000;
+      const items = [];
+      for (const [k, lbl] of [
+        ['hasteUntil', tr('buffHaste')],
+        ['swiftUntil', tr('buffSwift')],
+        ['strengthUntil', tr('buffStrength')],
+        ['regenUntil', tr('buffRegen')],
+        ['lotusUntil', tr('buffLotus')],
+      ]) {
+        const left = Math.ceil((state.buffs[k] || 0) - nowSec);
+        if (left > 0) items.push(`${lbl} ${left}s`);
+      }
+      if ((state.prismAegisUntil || 0) > nowSec) {
+        items.push(`${tr('buffAegis')} ${Math.ceil(state.prismAegisUntil - nowSec)}s`);
+      }
+      bb.hidden = items.length === 0;
+      bb.innerHTML = '';
+      for (const txt of items) {
+        const ch = document.createElement('div');
+        ch.className = 'buff-chip';
+        ch.textContent = txt;
+        bb.append(ch);
+      }
+    }
+  }
+
+  function updateRelicHud() {
+    const el = $('relicSkillHud');
+    if (!el) return;
+    const found = findEquippedRelic(state);
+    if (!found || !state.playing) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    const cd = state.relics?.getCooldown?.(found.skill.id) || 0;
+    const nm = settings.language === 'en' ? found.skill.enName : found.skill.name;
+    el.textContent = cd > 0 ? `[X] ${nm} (${Math.ceil(cd)}s)` : `[X] ${nm}`;
+  }
+
+  function updateFestivalBadge(fest) {
+    const el = $('festivalBadge');
+    if (!el) return;
+    if (!fest) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.textContent = `★ ${settings.language === 'en' ? fest.enName : fest.name}`;
+  }
+
+  function showAchievementToast(ach) {
+    if (!ach) return;
+    const nm = settings.language === 'en' ? ach.enName : ach.name;
+    show(tr('achievementUnlocked', { name: nm, xp: ach.xpReward || 0 }));
+  }
+
   return {
     setAtlasCanvas,
     show,
@@ -3210,6 +3560,13 @@ export function createHud(state, settings, callbacks) {
     closeNpcModal,
     openCompanionModal,
     closeCompanionModal,
+    openCodexModal,
+    closeCodexModal,
+    renderCodexModal,
+    updateXpAndBuffs,
+    updateRelicHud,
+    updateFestivalBadge,
+    showAchievementToast,
     openCommandPanel,
     closeCommandPanel,
     appendChatMessage,

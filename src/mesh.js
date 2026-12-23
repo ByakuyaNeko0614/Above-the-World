@@ -16,6 +16,7 @@ const ROTATE_ALL_FACES = new Set([
 
 const SWAY_BLOCKS = new Set([
   B.Leaves, B.SpruceLeaves, B.JungleLeaves, B.BirchLeaves, B.CherryLeaves, B.WildFlower, B.CrimsonLeaves, B.SkyBlossom,
+  B.CropWheat, B.CropStarfruit, B.CropGlowTea, B.CropSnowLotus,
 ]);
 
 // CCW as viewed from the exterior; four vertices per visible face.
@@ -85,7 +86,7 @@ function pushSubBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, blkId, shadeSeed
   }
 }
 
-function pushCrossQuad(bucket, bx, by, bz, blkId, shadeSeed, packedLight, hi4 = 1) {
+function pushCrossQuad(bucket, bx, by, bz, blkId, shadeSeed, packedLight, hi4 = 1, heightScale = 1.0) {
   const t = blockTile(blkId, 0);
   const cByte = Math.max(0, Math.min(255, Math.round(0.95 * shadeSeed * 255)));
   const ltBytes = packedLight === null
@@ -96,9 +97,10 @@ function pushCrossQuad(bucket, bx, by, bz, blkId, shadeSeed, packedLight, hi4 = 
         Math.min(255, Math.round(unpackG(packedLight) * 17)),
         Math.min(255, Math.round(unpackB(packedLight) * 17)),
       ];
+  const topH = Math.max(0.2, Math.min(1.0, 0.9 * heightScale));
   const quads = [
-    [[0.15, 0, 0.15], [0.85, 0, 0.85], [0.85, 0.9, 0.85], [0.15, 0.9, 0.15]],
-    [[0.85, 0, 0.15], [0.15, 0, 0.85], [0.15, 0.9, 0.85], [0.85, 0.9, 0.15]],
+    [[0.15, 0, 0.15], [0.85, 0, 0.85], [0.85, topH, 0.85], [0.15, topH, 0.15]],
+    [[0.85, 0, 0.15], [0.15, 0, 0.85], [0.15, topH, 0.85], [0.85, topH, 0.15]],
   ];
   for (const pts of quads) {
     for (const rev of [false, true]) {
@@ -233,6 +235,20 @@ export function meshChunk(w, c) {
             else pushSubBox(bucket, x, y, z, 0, 0, 0, 1.0, 0.18, 1.0, b, shadeSeed, cellLt, selfEm);
           } else if (shape === 'cross_plant') {
             pushCrossQuad(bucket, x, y, z, b, shadeSeed, cellLt, 1);
+          } else if (shape === 'farmland') {
+            pushSubBox(bucket, x, y, z, 0, 0, 0, 1, 0.94, 1, b, (meta & 1) ? shadeSeed * 0.68 : shadeSeed, cellLt, selfEm);
+          } else if (shape === 'crop') {
+            const stage = meta & 3;
+            const hScale = 0.30 + stage * 0.24;
+            pushCrossQuad(bucket, x, y, z, b, stage === 3 ? shadeSeed * 1.12 : shadeSeed, cellLt, 1, hScale);
+          } else if (shape === 'enchant_table') {
+            pushSubBox(bucket, x, y, z, 0, 0, 0, 1, 0.72, 1, B.ObsidianBrick, shadeSeed, cellLt, null);
+            pushSubBox(bucket, x, y, z, 0, 0.72, 0, 1, 0.78, 1, b, shadeSeed, cellLt, selfEm);
+            pushSubBox(bucket, x, y, z, 0.32, 0.84, 0.36, 0.68, 0.94, 0.64, B.GlowCrystal, shadeSeed, cellLt, [8, 12, 14]);
+          } else if (shape === 'beacon') {
+            pushSubBox(bucket, x, y, z, 0.1, 0, 0.1, 0.9, 0.24, 0.9, B.StarMonument, shadeSeed, cellLt, null);
+            pushSubBox(bucket, x, y, z, 0.22, 0.24, 0.22, 0.78, 0.88, 0.78, b, shadeSeed, 0xffd8, selfEm);
+            pushSubBox(bucket, x, y, z, 0.15, 0.88, 0.15, 0.85, 1.0, 0.85, B.Glass, shadeSeed, cellLt, null);
           } else if (shape === 'torch') {
             pushSubBox(bucket, x, y, z, 0.44, 0, 0.44, 0.56, 0.54, 0.56, B.Planks, shadeSeed, cellLt, null);
             pushSubBox(bucket, x, y, z, 0.43, 0.54, 0.43, 0.57, 0.72, 0.57, b, shadeSeed, 0xffb6, [15, 11, 6]);

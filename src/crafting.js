@@ -46,6 +46,12 @@ const I = {
   DiamondSword: 1098, DiamondHelm: 1099, DiamondChest: 1100, DiamondLegs: 1101, DiamondBoots: 1102,
   RawPoultry: 1103, RoastedPoultry: 1104, RawCamelMeat: 1105, SpicedRoast: 1106,
   RawFrogLegs: 1107, GrilledFrogLegs: 1108, HeartyStew: 1109, BlossomTart: 1110, GlowfishSkewer: 1111,
+  WoodHoe: 1117, IronHoe: 1118, WateringCan: 1119,
+  WheatSeeds: 1120, StarfruitSeeds: 1121, GlowTeaSeeds: 1122, SnowLotusSeeds: 1123,
+  GoldenWheat: 1124, Starfruit: 1125, GlowTeaLeaf: 1126, SnowLotus: 1127, FreshMilk: 1128,
+  GoldenBread: 1129, StarfruitCake: 1130, GlowTeaBrew: 1131, LotusElixir: 1132,
+  SwiftTonic: 1133, StrengthBrew: 1134, RegenNectar: 1135, LapisCrystal: 1136,
+  Sailboat: 1137, Skyship: 1138, FeedMix: 1140,
 };
 
 function compileRecipe(spec) {
@@ -228,6 +234,28 @@ const RAW_RECIPES = [
   { id: 'dimension_portal',category: 'dimensional', pattern: ['OGO', 'CSC', 'OGO'], key: { O: B.Obsidian, G: I.GoldIngot, C: B.GlowCrystal, S: I.StarEssence }, out: [B.DimensionPortal, 2] },
   { id: 'astral_core_ingot',category: 'dimensional', ingredients: [[I.Aetherium, 1], [I.Pyrite, 1], [I.Astralite, 1], [I.StarSteel, 1]], out: [I.AstralIngot, 2] },
   { id: 'nature_staff', category: 'tools', station: 'artisan', pattern: [' H ', ' C ', ' S '], key: { H: I.HeartOfTheGrove, C: I.CrystalShard, S: I.StarSteel }, out: [I.NatureStaff, 1] },
+
+  // ---- v3.1 農耕畜牧、進階烹飪釀造、附魔、信標與載具 ----
+  { id: 'wood_hoe',               category: 'tools',       pattern: ['PP', ' S', ' S'], key: { P: B.Planks, S: I.Stick }, out: [I.WoodHoe, 1] },
+  { id: 'iron_hoe',               category: 'tools',       pattern: ['II', ' S', ' S'], key: { I: I.IronIngot, S: I.Stick }, out: [I.IronHoe, 1] },
+  { id: 'watering_can',           category: 'tools',       pattern: ['I I', 'ICI', ' I '], key: { I: I.IronIngot, C: I.CrystalShard }, out: [I.WateringCan, 1] },
+  { id: 'wheat_seeds_wild',       category: 'alchemy',     ingredients: [[I.Fiber, 2]], out: [I.WheatSeeds, 3] },
+  { id: 'starfruit_seeds_craft',  category: 'alchemy',     ingredients: [[I.WheatSeeds, 1], [I.StarEssence, 1]], out: [I.StarfruitSeeds, 2] },
+  { id: 'glow_tea_seeds_craft',   category: 'alchemy',     ingredients: [[I.WheatSeeds, 1], [I.CrystalShard, 1]], out: [I.GlowTeaSeeds, 2] },
+  { id: 'snow_lotus_seeds_craft', category: 'alchemy',     ingredients: [[I.WheatSeeds, 1], [B.Snow, 1]], out: [I.SnowLotusSeeds, 2] },
+  { id: 'feed_trough_mix',        category: 'alchemy',     ingredients: [[I.GoldenWheat, 1], [I.Fiber, 2]], out: [I.FeedMix, 3] },
+  { id: 'golden_bread',           category: 'alchemy',     ingredients: [[I.GoldenWheat, 3]], out: [I.GoldenBread, 2] },
+  { id: 'starfruit_cake',         category: 'alchemy',     station: 'cauldron', ingredients: [[I.GoldenWheat, 2], [I.FreshMilk, 1], [I.Starfruit, 2]], out: [I.StarfruitCake, 1] },
+  { id: 'glow_tea_brew',          category: 'alchemy',     station: 'cauldron', ingredients: [[I.GlowTeaLeaf, 2], [I.GlassBottle, 1]], out: [I.GlowTeaBrew, 1] },
+  { id: 'lotus_elixir',           category: 'alchemy',     station: 'cauldron', ingredients: [[I.SnowLotus, 1], [I.CrystalShard, 1], [I.GlassBottle, 1]], out: [I.LotusElixir, 1] },
+  { id: 'swift_tonic',            category: 'alchemy',     station: 'cauldron', ingredients: [[I.Starfruit, 1], [I.Fiber, 1], [I.GlassBottle, 1]], out: [I.SwiftTonic, 1] },
+  { id: 'strength_brew',          category: 'alchemy',     station: 'cauldron', ingredients: [[I.GoldenWheat, 1], [I.Coal, 1], [I.GlassBottle, 1]], out: [I.StrengthBrew, 1] },
+  { id: 'regen_nectar',           category: 'alchemy',     station: 'cauldron', ingredients: [[I.SnowLotus, 1], [I.FreshMilk, 1], [I.GlassBottle, 1]], out: [I.RegenNectar, 1] },
+  { id: 'lapis_crystal_craft',    category: 'resonance',   ingredients: [[I.CrystalShard, 2], [I.GoldIngot, 1]], out: [I.LapisCrystal, 3] },
+  { id: 'enchant_table_craft',    category: 'resonance',   pattern: [' G ', 'DLD', 'OOO'], key: { G: I.Diamond, D: I.LapisCrystal, L: I.StarEssence, O: B.Obsidian }, out: [B.EnchantTable, 1] },
+  { id: 'waypoint_beacon_craft',  category: 'building',    pattern: ['GGG', 'GCG', 'SSS'], key: { G: B.Glass, C: B.GlowCrystal, S: B.Stone }, out: [B.WaypointBeacon, 1] },
+  { id: 'wooden_sailboat_craft',  category: 'tools',       pattern: [' F ', 'PFP', 'PPP'], key: { F: I.Fiber, P: B.Planks }, out: [I.Sailboat, 1] },
+  { id: 'resonance_skyship_craft',category: 'tools',       pattern: ['FFF', 'ISI', 'PGP'], key: { F: I.Fiber, I: I.IronIngot, S: I.StarSteel, P: B.Planks, G: B.GlowCrystal }, out: [I.Skyship, 1] },
 ];
 
 export const CRAFTING_RECIPES = Object.freeze(RAW_RECIPES.map(compileRecipe));

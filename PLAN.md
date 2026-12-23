@@ -503,6 +503,14 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 - **第一人稱 3D 手持裝備／挖掘揮臂動畫與地圖信標**：在主畫面右下角顯示手持工具／方塊與揮擊動畫，以及可放置的 3D 衝天光柱信標方便遠距集合。
 - **圖鑑系統、成就里程碑與季節慶典**：收錄已發現的 21 種生態系、90 種方塊、23 種生物與 7 位首領卡片，解鎖稱號與皮膚配件。
 
+### 下一階段可擴充構想（v3.2+ Backlog）
+- **地下礦車軌道與自動化搬運系統**：可鋪設軌道、動力加速軌與儲物礦車，串聯自動農場與熔煉窯。
+- **紅石／共鳴邏輯進階元件**：加入計時中繼器、壓力板、聲音感測晶與機關活塞門，打造完整密室與自動燈塔。
+- **多人合作深度強化**：隊伍交易視窗、領地權限保護、依人數動態調整 Boss 血量與掉落（Boss Scaling）、好友表情動作輪盤。
+- **建築師藍圖魔杖**：兩點選區匯出 `.atw-bp.json`，支援半透明預覽一鍵建造。
+- **自訂樂器與音符方塊**：五聲音階晶石音磚，可演奏並在多人房間內同步合奏。
+- **天氣事件與隨機商隊奇遇**：流星雨（掉落星塵碎片）、極光湧潮（強化附魔）與沙漠綠洲限時黑市。
+
 ## 8. 進度紀錄（只追加，新紀錄寫在最下面）
 | 日期 | 執行者 | 完成內容 | 下一步／備註 |
 |---|---|---|---|
@@ -538,3 +546,4 @@ node tools/serve.mjs               # 開發伺服器（背景執行），開啟�
 | 2026-12-17 | Executor (v2.2.1 — Ocean Optics & Soft Shadows) | 針對玩家回報海面與樹影馬賽克感全面重寫 WebGL 2 水體與陰影管線（`shaders.js`、`renderer.js`、`textures.js`）：(1) **硬體 PCF 柔影**：將 `SHADOW_RES` 升至 `2048×2048`（緊湊 `half=44` 視錐與 texel snapping）、改用 `sampler2DShadow` + `LINEAR` + `COMPARE_REF_TO_TEXTURE` 搭配法線偏移世界投影、IGN 旋轉 16-tap Poisson 圓盤取樣與專用 `1×1` `dummyShadowTex`；(2) **樹葉柔化陰影**：將樹葉貼圖改為雙八度有機雜訊（消除規律菱格點陣），並於陰影着色器替樹葉方塊採用 `alpha < 0.12` 門檻產生連貫樹冠陰影，雲層紋理改用 `LINEAR` 濾波；(3) **擬真海面光學**：移除棋盤狀 `sin(x)*cos(z)` 波紋與全海白塊泡沬，改用多向浪湧＋3-octave FBM 法線、Beer-Lambert 水深吸收漸變、Schlick Fresnel 天空倒影、雙層太陽／月亮高光閃爍、波峰次表面散射、有機邊緣碎浪泡沬（僅限岸邊 `vCtm < 1.5`）、Voronoi 感焦散與水下陰影調制，並替樹葉加入逆光透射與自然 ACES 色調壓縮；通過 **166/166** 測試、`node tools/build.mjs`（`1097.3 KiB`）、真實瀏覽器 `low`/`medium`/`high`/`ultra` 全四階編譯與運行（0 console/WebGL 錯誤，128–136 FPS）及更新 `docs/preview.png`。 | 已提交推送至 `origin/main` |
 | 2026-12-18 | Executor (Phase 21 / v3.0 — WebRTC P2P Multiplayer, Skins, Collision & Shadows) | 完成 Phase 21.1–21.6（v3.0.0）並實作每位玩家獨立皮膚、實體碰撞與影子：(1) **獨立玩家皮膚系統（`skins.js`、`models.js`、`settings.js`、`menu.js`）**：內建 8 套原創造型預設、6 種 3D 髮型／頭飾（短髮／長髮／馬尾／兜帽／冠冕／探險帽）、5 種披風背飾（圍巾／披風／背包／摺疊滑翔翼）、8 項色票自訂器與即時 2D 造型預覽室（`#mpSkinCanvas`），並透過 `skinFromId` 為每位玩家自動賦予差異化外觀；(2) **玩家實體碰撞（`physics.js`、`actions.js`、`protocol.js`）**：支援 `solidBoxes` 掃掠軸向 AABB 碰撞（水平阻擋、踩頭站立、蹲伏縮減高度、旁觀者無視碰撞）、`resolvePlayerOverlap` 防穿牆重疊推離與禁止在玩家位置放置實心方塊；(3) **玩家雙層影子（`shaders.js`、`renderer.js`、`net.js`）**：`High`/`Ultra` 啟用本地與遠端玩家 3D 骨骼動態投射至 2048px 太陽陰影貼圖（並替 `mode == 5` 遠端玩家加入環境陰影接收），全 4 階光影與室內皆渲染 `mode == 9` 接地柔和接觸圓盤陰影（依地形碰撞盒與高度衰減）；(4) **P2P 連線與跨維度同步（`protocol.js`、`net.js`、`world.js`、`server/signaling-worker.js`）**：實作 44-byte 二進位 `PLAYER_STATE`、節省 >98% 頻寬的 Chunk Delta 同步、房主權威裁決＋客端回滾、Track A 零伺服器邀請碼（`ATW1:`）＋Track B 6 碼邊緣信令（81 行，不入包）、100ms 插值緩衝、AOI 維度隔離與切換即時通知、聊天室／地標分享／頭頂名牌／小地圖隊友箭頭、房主治理指令（`/kick`、`/perm`、`/mute`、`/tp <player>`）與客端離線副本下載；通過 **172/172** 測試、`node tools/build.mjs`（`1246.0 KiB`）及打包版／開發版瀏覽器實機驗證（0 console/WebGL 錯誤，81–119 FPS）。 | 全路線圖主要階段已完成（9.4 LICENSE 依 §7 留待使用者決定） |
 | 2026-12-24 | Executor (v3.0.1 Polish) | 完成玩家 4 項體驗回饋優化（`v3.0.1`）：(1) `Q`/`Ctrl+Q` 丟棄手持或背包游標物品（`EntitySystem.throwDrop` 遠距拋擲＋防穿牆＋`1.65s` 拾取冷卻防立即吸回＋`playDrop` 音效）；(2) 可放大互動式世界地圖 `#mapDialog`（`M` 或點擊小地圖，6 段縮放 `48–256m`／拖曳平移／滾輪縮放／格線與圖例標籤）及 `Z` 循環切換右上角小地圖（標準／放大／廣域／隱藏）；(3) Boss 血條進入交戰範圍（`28` 格）後持續常駐於畫面上方（含精確 HP 數字與主題色條），直到擊殺 Boss 或玩家死亡（`onPlayerDeath` 重置星壇）；(4) 為 7 大 Boss 設計 14 種完全不重複的專屬 3D 攻擊特效、蓄力預警、粒子爆發（`spawnBurst`）與差異化 WebAudio 音效。併補充 `v3.1+` 未來擴充構想清單於 §7。 | 已提交推送至 `origin/main` |
+| 2026-12-24 | Executor (v3.1.0 Major Expansion) | 修正 Boss 血條離開 `>40` 格自動隱藏（遲滯邊界 `28–40` 格），並實作六大系統（新增方塊 `90..96`、道具 `1117..1141`、模組 `enchanting.js`/`farming.js`/`relics.js`/`vehicles.js`/`codex.js`/`viewmodel.js`）：農耕畜牧與進階烹飪釀造、Minecraft 式 12 種多層級附魔台＋鐵砧＋XP 等級、七大 Boss 遺物主動技（`X`）、木質帆船與浮空飛艇載具（`F`＋貨艙存檔）、第一人稱 3D 手持裝備／挖掘揮臂與 3D 地標光柱信標（`H`）、探索圖鑑／16 項成就／4 大季節慶典（`K`）。 | 已提交推送至 `origin/main` |

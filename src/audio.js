@@ -45,7 +45,10 @@ export function materialOf(blockId) {
     case B.AmberBlock:
     case B.DimensionPortal:
     case B.AstralCrystalBlock:
+    case B.EnchantTable:
+    case B.WaypointBeacon:
       return 'glass';
+    case B.Farmland:
     case B.AetherGrass:
       return 'dirt';
     case B.Windmill:
@@ -66,6 +69,10 @@ export function materialOf(blockId) {
     case B.CherryLeaves:
     case B.WildFlower:
     case B.SkyBlossom:
+    case B.CropWheat:
+    case B.CropStarfruit:
+    case B.CropGlowTea:
+    case B.CropSnowLotus:
       return 'leaves';
     case B.Snow:
       return 'snow';
@@ -240,6 +247,21 @@ export class AudioEngine {
   playDrop() {
     this.emitNoise(640, 1.2, 0.08, 0.18, 1080);
     this.emitTone(320, 0.07, 0.12, 'sine', 480);
+  }
+
+  playEnchant() {
+    this.emitTone(523, 0.24, 0.20, 'sine', 784);
+    this.emitTone(659, 0.28, 0.18, 'triangle', 1046);
+  }
+
+  playRelicSkill() {
+    this.emitTone(340, 0.30, 0.24, 'triangle', 880);
+    this.emitNoise(920, 1.3, 0.24, 0.24, 420);
+  }
+
+  playAchievement() {
+    this.emitTone(587, 0.18, 0.18, 'sine', 587);
+    this.emitTone(880, 0.32, 0.20, 'sine', 1175);
   }
 
   playHurt() {

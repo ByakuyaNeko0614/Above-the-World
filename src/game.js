@@ -39,6 +39,11 @@ import { createInput } from './input.js';
 import { createWorkerPool } from './workerPool.js';
 import { createActions } from './actions.js';
 import { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } from './net.js';
+import { RelicSystem } from './relics.js';
+import { VehicleSystem } from './vehicles.js';
+import { CodexSystem, getActiveFestival, buildFestivalGeometry } from './codex.js';
+import { stepFarming } from './farming.js';
+import { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } from './viewmodel.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -76,8 +81,16 @@ export function start(factory) {
   const mobSystem = new MobSystem();
   const npcSystem = new NpcSystem();
   const bossManager = new BossManager();
+  const relics = new RelicSystem();
+  const vehicles = new VehicleSystem();
+  const codex = new CodexSystem();
   state.npcs = npcSystem;
   state.quests = new QuestSystem();
+  state.relics = relics;
+  state.vehicles = vehicles;
+  state.codex = codex;
+  let lastFestId = '';
+  let regenBuffAcc = 0;
   const glider = new GliderGrappleController();
   const resonance = new ResonanceNetwork();
   let resonanceAcc = 0;
@@ -151,6 +164,23 @@ export function start(factory) {
     updateTargets: workerPool.updateTargets,
     resetMinimap() {
       minimap.reset();
+    },
+    getVehicleById(id) {
+      return vehicles.getById(id);
+    },
+    getActiveFestival() {
+      return getActiveFestival(state.dayCount || 0, weather.getSeason()?.id);
+    },
+    onEnchantDone() {
+      audio.playEnchant?.();
+      if (codex) actions.grantCodexAchievements?.(codex.recordEnchant());
+      hud.updateXpAndBuffs?.();
+    },
+    toggleBeacons() {
+      settings.showBeacons = !settings.showBeacons;
+      if ($('showBeacons')) $('showBeacons').checked = settings.showBeacons;
+      saveSettings(settings);
+      hud.show(tr(settings.showBeacons ? 'beaconsOnNotice' : 'beaconsOffNotice'));
     },
     renderBigMapCanvas(span, panX, panZ, force) {
       const remoteNow = net.isOnline ? net.getRemotePlayers(Date.now()) : [];
@@ -240,6 +270,9 @@ export function start(factory) {
     hud,
     workerPool,
     net,
+    relics,
+    vehicles,
+    codex,
   }, {
     canvas,
     autosave: (n) => menu?.autosave(n) ?? false,
@@ -436,8 +469,33 @@ export function start(factory) {
     attackMelee: actions.attackMelee,
     triggerMissSwing: actions.triggerMissSwing,
     interactNpcOrCompanion: actions.interactNpcOrCompanion,
+    useRelicSkill: actions.useRelicSkill,
     openQuestModal: hud.openQuestModal,
     closeQuestModal: hud.closeQuestModal,
+    openCodexModal: hud.openCodexModal,
+    closeCodexModal: hud.closeCodexModal,
+    toggleBeacons() {
+      settings.showBeacons = !settings.showBeacons;
+      if ($('showBeacons')) $('showBeacons').checked = settings.showBeacons;
+      saveSettings(settings);
+      hud.show(tr(settings.showBeacons ? 'beaconsOnNotice' : 'beaconsOffNotice'));
+    },
+    toggleVehiclePilot() {
+      if (vehicles.getPiloted()) {
+        vehicles.dismount(state.player);
+        state.pilotedVehicleId = null;
+        hud.show(tr('vehicleDismounted'));
+        return true;
+      }
+      const nearV = vehicles.findNearest(state.player.pos, state.world.activeDim, 4.2);
+      if (nearV) {
+        vehicles.board(nearV.id);
+        state.pilotedVehicleId = nearV.id;
+        hud.show(tr('vehicleBoarded', { name: settings.language === 'en' ? (nearV.kind === 'skyship' ? 'Skyship' : 'Sailboat') : (nearV.kind === 'skyship' ? '浮空飛艇' : '遠航帆船') }));
+        return true;
+      }
+      return false;
+    },
     closeNpcModal: hud.closeNpcModal,
     closeCompanionModal: hud.closeCompanionModal,
     onDodgeRoll: actions.dodgeRoll,
@@ -609,6 +667,35 @@ export function start(factory) {
       state.worldTime = (state.worldTime + dt / 1200) % 1;
       state.attackCooldown = Math.max(0, (state.attackCooldown || 0) - dt);
       state.localSwingTimer = Math.max(0, (state.localSwingTimer || 0) - dt);
+      state.equipDip = Math.max(0, (state.equipDip || 0) - dt * 4.5);
+      relics.step(dt);
+      const activeFest = getActiveFestival(state.dayCount || 0, weather.getSeason()?.id);
+      if (activeFest && activeFest.id !== lastFestId) {
+        lastFestId = activeFest.id;
+        actions.grantCodexAchievements?.(codex.recordFestival(activeFest.id));
+        hud.show(tr('festivalStarted', { name: settings.language === 'en' ? activeFest.enName : activeFest.name }));
+      }
+      hud.updateFestivalBadge?.(activeFest);
+      if ((state.buffs?.regenUntil || 0) > nowSec && state.mode === 'survival') {
+        regenBuffAcc += dt;
+        if (regenBuffAcc >= 2.5) {
+          regenBuffAcc -= 2.5;
+          state.health = Math.min(20, state.health + 1);
+          hud.renderVitals();
+        }
+      }
+      if ((state.buffs?.lotusUntil || 0) > nowSec) {
+        state.temperature = 50;
+      }
+      const farmUpdates = stepFarming(state.world, dt, state.player.pos, weather.getSeason()?.id, weather.effectiveWeather(getCachedBiome(state.player.pos.x, state.player.pos.z), state.worldTime, settings.weatherMode), {
+        cropMult: activeFest?.cropMult || 1.0,
+      });
+      if (farmUpdates.length > 0) {
+        for (const fu of farmUpdates) {
+          workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: fu.x, y: fu.y, z: fu.z, v: fu.meta });
+        }
+        state.ready = false;
+      }
       hud.updateAttackCharge?.();
       const nowSec = now / 1000;
       const mobDimKey = `${state.world.seed}:${state.world.activeDim}`;
@@ -647,6 +734,7 @@ export function start(factory) {
           const found = findNearestStructure(state.player.pos.x, state.player.pos.z, state.world.seed, sampleColumn, 'sunken_astrolabe');
           if (found) astQuest.target = { x: found.x, y: found.y, z: found.z, dim: 'overworld', type: found.type };
         }
+        actions.grantCodexAchievements?.(codex.recordBiome(getCachedBiome(state.player.pos.x, state.player.pos.z)));
         state.quests?.onExplore?.(state.player.pos, getCachedBiome(state.player.pos.x, state.player.pos.z), [], state.world.activeDim);
         const awakened = bossManager.checkAltarProximity(state.world, state.player.pos, state.world.activeDim, state.defeatedBosses, state.worldDifficulty);
         if (awakened) {
@@ -680,14 +768,25 @@ export function start(factory) {
         if (state.sleeping <= 0) actions.completeSleep();
       } else {
         state.acc += dt;
+        const vehPiloted = vehicles.getPiloted();
+        if (vehPiloted) {
+          vehicles.step(state.world, dt, state.world.activeDim, state.player, state.keys, activeFest?.vehicleMult || 1.0);
+          state.acc = 0;
+        } else {
+          vehicles.step(state.world, dt, state.world.activeDim, null, null, 1.0);
+        }
         while (state.acc >= 1 / 120) {
           if (state.mode === 'spectator' || (!glider.stepGlide(state.world, state.player, 1 / 120) && !glider.stepGrapple(state.world, state.player, 1 / 120))) {
+            const swiftMult = (state.buffs?.swiftUntil || 0) > nowSec ? 1.35 : 1.0;
+            const depthMult = 1 + (frameArmor?.depthStrider || 0) * 0.25;
             state.player.step(state.world, 1 / 120, state.keys, {
               canSprint,
               pushVec,
               gravityScale: effGravScale,
               noclip: state.mode === 'spectator',
               flySpeedMult: state.mode === 'spectator' ? (state.spectatorSpeed || 1) : 1,
+              moveSpeedMult: swiftMult,
+              swimSpeedMult: swiftMult * depthMult,
               solidBoxes: remoteCollisionBoxes,
             });
             if (net.isOnline) {
@@ -1003,7 +1102,7 @@ export function start(factory) {
             state.mineTarget = tk;
             state.mineProgress = 0;
           }
-          const spd = miningSpeed(state.hit.block, heldSlot);
+          const spd = miningSpeed(state.hit.block, heldSlot, (state.buffs?.hasteUntil || 0) > nowSec);
           state.mineProgress += (dt * spd) / Math.max(0.05, blockOf(state.hit.block).hardness);
           hud.updateMineRing();
           if (state.mineProgress >= 1) {
@@ -1102,7 +1201,7 @@ export function start(factory) {
     const underwater = !state.preview && state.player.submerged(state.world);
     const playerSkyLight = unpackSky(state.world.getLight(Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z)));
     const activeBoss = bossManager.getActiveBoss();
-    const hudBoss = (state.started && !state.preview && !state.dead) ? bossManager.getHudBoss() : null;
+    const hudBoss = (state.started && !state.preview && !state.dead) ? bossManager.getHudBoss(state.player.pos, state.world.activeDim) : null;
     hud.updateBossBar(hudBoss);
     music.step(dt, state.playing && !state.dead, {
       eyeY: eye.y,
@@ -1129,6 +1228,11 @@ export function start(factory) {
     const bGeom = bossManager.buildGeometry(state.world.activeDim);
     const gGeom = glider.buildGeometry(state.player.pos);
     const rGeom = resonance.buildGeometry(now / 1000);
+    const vGeom = vehicles.buildGeometry(state.world.activeDim, now / 1000);
+    const relGeom = relics.buildGeometry(state.world.activeDim);
+    const festNow = getActiveFestival(state.dayCount || 0, weather.getSeason()?.id);
+    const festGeom = festNow ? buildFestivalGeometry(state.player.pos, festNow, now / 1000) : null;
+    const beaconGeom = buildWaypointBeaconsGeometry(state.waypoints, state.world.activeDim, state.player.pos, now / 1000, settings.showBeacons !== false);
 
     const hMoveSpeed = Math.hypot(state.player.pos.x - (state._prevPx ?? state.player.pos.x), state.player.pos.z - (state._prevPz ?? state.player.pos.z)) / Math.max(0.001, dt);
     state._prevPx = state.player.pos.x;
@@ -1149,7 +1253,7 @@ export function start(factory) {
     const remotePlayers = net.isOnline ? net.getRemotePlayers(nowMs) : [];
     const remoteGeom = remotePlayers.length > 0 ? buildRemotePlayersGeometry(remotePlayers, state.world.activeDim, now / 1000) : null;
 
-    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom].filter(g => g && g.positions.length > 0);
+    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, relGeom, festGeom, beaconGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);
@@ -1199,6 +1303,22 @@ export function start(factory) {
         shadowCasters,
         shadowDecals,
       };
+    }
+    if (settings.showViewmodel !== false && !state.preview && state.mode !== 'spectator' && !vehicles.getPiloted()) {
+      state.bobPhase = (state.bobPhase || 0) + dt * Math.min(10, hMoveSpeed * 1.45);
+      const vmSlot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+      const vmGeom = buildFirstPersonViewmodel(eye, dir, state.player.yaw, state.player.pitch, {
+        heldId: localHeldId,
+        skin: settings.playerSkin,
+        swing: Math.max(0, Math.min(1, (state.localSwingTimer || 0) / 0.28)),
+        mineProgress: state.mode === 'survival' && state.mouseHeld ? state.mineProgress : 0,
+        equipDip: state.equipDip || 0,
+        bobPhase: state.bobPhase,
+        moveSpeed: hMoveSpeed,
+        enchanted: Boolean(vmSlot?.enchants && Object.keys(vmSlot.enchants).length > 0),
+        shieldActive: (state.shieldUntil || 0) > now / 1000,
+      });
+      extraGeom = { ...extraGeom, viewmodel: vmGeom };
     }
     const dimInfo = getDimension(state.world.activeDim);
     const { passiveAcc: framePassive } = computeArmorStats(state.equipment);
@@ -1279,6 +1399,8 @@ export function start(factory) {
       state.lastStat = now;
       hud.updateStats(renderer.name, workerPool.count, { online: net.isOnline, role: net.role, peers: net.peerCount, ping: net.pingMs });
       hud.updateMpBadge({ online: net.isOnline, role: net.role, peers: net.peerCount, ping: net.pingMs });
+      hud.updateXpAndBuffs?.();
+      hud.updateRelicHud?.();
       if (debugMode) debugpanel.textContent = JSON.stringify(diag());
     }
     if (state.playing) {

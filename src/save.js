@@ -222,6 +222,10 @@ export function serialize(state) {
     reputation: sanitizeReputation(rawRep),
     companion: sanitizeCompanion(rawComp),
     npcStates: sanitizeNpcStates(rawNpcStates),
+    xp: Math.max(0, Math.floor(finite(state.xp, 0))),
+    xpLevel: Math.max(0, Math.floor(finite(state.xpLevel, 0))),
+    codex: state.codex?.toJSON ? state.codex.toJSON() : (state.codex && typeof state.codex === 'object' ? state.codex : null),
+    vehicles: state.vehicles?.toJSON ? state.vehicles.toJSON() : (Array.isArray(state.vehicles) ? state.vehicles : []),
   });
 }
 
@@ -373,6 +377,10 @@ export function deserialize(json) {
       reputation: sanitizeReputation(data.reputation ?? data.quests?.reputation),
       companion: sanitizeCompanion(data.companion),
       npcStates: sanitizeNpcStates(data.npcStates),
+      xp: Math.max(0, Math.floor(finite(data.xp, 0))),
+      xpLevel: Math.max(0, Math.floor(finite(data.xpLevel, 0))),
+      codex: data.codex && typeof data.codex === 'object' && !Array.isArray(data.codex) ? data.codex : null,
+      vehicles: Array.isArray(data.vehicles) ? data.vehicles.slice(0, 24) : [],
     },
   };
 }

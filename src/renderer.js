@@ -1267,6 +1267,31 @@ export class Renderer {
       calls++;
     }
 
+    // 3b. 第一人稱 3D 手持裝備／挖掘揮臂（獨立清空深度緩衝避免穿牆）
+    const vm = extraGeom?.viewmodel;
+    if (vm && vm.positions && vm.colors && vm.positions.length >= 9) {
+      const vmPos = vm.positions instanceof Float32Array ? vm.positions : new Float32Array(vm.positions);
+      const vmCol = vm.colors instanceof Float32Array ? vm.colors : new Float32Array(vm.colors);
+      const vmVerts = Math.floor(Math.min(vmPos.length, vmCol.length) / 9) * 3;
+      if (vmVerts > 0) {
+        g.clear(g.DEPTH_BUFFER_BIT);
+        g.uniform3f(this.loc.origin, 0, 0, 0);
+        g.uniform1f(this.loc.posScale, 1);
+        g.uniform1i(this.loc.packUV, 0);
+        g.uniform1i(this.loc.mode, 5);
+        g.disable(g.CULL_FACE);
+        g.bindVertexArray(this.extraVao);
+        g.bindBuffer(g.ARRAY_BUFFER, this.extraPosBuf);
+        g.bufferData(g.ARRAY_BUFFER, vmPos, g.DYNAMIC_DRAW);
+        g.bindBuffer(g.ARRAY_BUFFER, this.extraColBuf);
+        g.bufferData(g.ARRAY_BUFFER, vmCol, g.DYNAMIC_DRAW);
+        g.drawArrays(g.TRIANGLES, 0, vmVerts);
+        g.enable(g.CULL_FACE);
+        calls++;
+        triangles += vmVerts / 3;
+      }
+    }
+
     // Ultra 後處理：1/4 解析度 Bloom 萃取 + 螢幕空間 God Rays + ACES 色調映射
     if (usePost) {
       g.disable(g.DEPTH_TEST);

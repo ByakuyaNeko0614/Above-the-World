@@ -579,6 +579,50 @@ function drawItemGlyph(ctx, it) {
     ctx.fillStyle = '#c44646'; ctx.fill();
     return;
   }
+  if (it.toolType === 'hoe') {
+    ctx.strokeStyle = wood; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(8, 26); ctx.lineTo(22, 10); ctx.stroke();
+    strokeOutlinedPoly(ctx, [[12, 6], [25, 7], [24, 12], [17, 11], [15, 13]], c, dark);
+    return;
+  }
+  if (it.key === 'WateringCan') {
+    strokeOutlinedPoly(ctx, [[8, 12], [20, 12], [20, 25], [8, 25]], c, dark);
+    ctx.strokeStyle = dark; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(20, 16); ctx.lineTo(27, 11); ctx.stroke();
+    ctx.beginPath(); ctx.arc(14, 11, 5, Math.PI, 0); ctx.stroke();
+    return;
+  }
+  if (it.key === 'WoodenSailboat') {
+    strokeOutlinedPoly(ctx, [[4, 19], [28, 19], [24, 26], [8, 26]], wood, dark);
+    ctx.fillStyle = wood; ctx.fillRect(15, 7, 2.5, 12);
+    strokeOutlinedPoly(ctx, [[17, 8], [26, 14], [17, 17]], '#f5f0e2', dark);
+    return;
+  }
+  if (it.key === 'ResonanceSkyship') {
+    strokeOutlinedPoly(ctx, [[7, 6], [25, 6], [27, 12], [25, 17], [7, 17], [5, 12]], '#e0eaf0', dark);
+    strokeOutlinedPoly(ctx, [[10, 20], [22, 20], [20, 26], [12, 26]], wood, dark);
+    ctx.fillStyle = c; ctx.fillRect(14, 21, 4, 4);
+    return;
+  }
+  if (it.key === 'EnchantedBook') {
+    strokeOutlinedPoly(ctx, [[7, 6], [24, 6], [26, 9], [26, 26], [9, 26], [7, 23]], '#6a38a8', dark);
+    ctx.fillStyle = '#f2e8d2'; ctx.fillRect(10, 9, 13, 14);
+    ctx.fillStyle = '#7bf8ff'; ctx.fillRect(13, 13, 7, 2.5); ctx.fillRect(13, 17, 5, 2.5);
+    return;
+  }
+  if (it.key === 'LapisCrystal') {
+    strokeOutlinedPoly(ctx, [[16, 4], [25, 13], [21, 26], [11, 26], [7, 13]], '#3b6ef6', '#162b66');
+    ctx.fillStyle = '#8cb4ff'; ctx.fillRect(14, 10, 4, 6);
+    return;
+  }
+  if (it.seedCrop || it.key === 'GoldenWheat' || it.key === 'GlowTeaLeaf' || it.key === 'FeedTroughMix') {
+    ctx.fillStyle = c;
+    for (const [ox, oy] of [[10, 14], [18, 12], [14, 20], [21, 21], [9, 21]]) {
+      ctx.beginPath(); ctx.ellipse(ox, oy, 3.6, 5, 0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.stroke();
+    }
+    return;
+  }
   if (it.key === 'StyleScroll') {
     strokeOutlinedPoly(ctx, [[6, 9], [26, 7], [24, 23], [8, 25]], c, dark);
     ctx.fillStyle = '#ffd86b'; ctx.fillRect(10, 13, 12, 3);

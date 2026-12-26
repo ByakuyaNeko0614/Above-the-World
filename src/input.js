@@ -94,6 +94,7 @@ export function createInput(canvas, state, settings, callbacks) {
 
   function enterPlay(fallbackPause = false) {
     if (touch.enabled) {
+      if ($('jeiDialog')?.open) $('jeiDialog').close();
       if ($('invDialog').open) $('invDialog').close();
       if ($('mapDialog')?.open) $('mapDialog').close();
       if ($('codexDialog')?.open) $('codexDialog').close();
@@ -119,6 +120,7 @@ export function createInput(canvas, state, settings, callbacks) {
   function bindEvents() {
     document.addEventListener('pointerlockchange', () => {
       if (document.pointerLockElement === canvas) {
+        if ($('jeiDialog')?.open) callbacks.closeJeiModal?.(false);
         if ($('invDialog').open) callbacks.closeInventory?.(false);
         if ($('mapDialog')?.open) callbacks.closeMapModal?.(false);
         if ($('codexDialog')?.open) callbacks.closeCodexModal?.(false);
@@ -179,13 +181,64 @@ export function createInput(canvas, state, settings, callbacks) {
       callbacks.unlockAudio();
       const el = document.activeElement;
       const typing = Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT'));
+      const hasAnyMod = e.ctrlKey || e.metaKey || e.altKey;
+      if ($('jeiDialog')?.open) {
+        if (typing) {
+          if (e.code === 'Escape') {
+            e.preventDefault();
+            el.blur?.();
+          }
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.code === 'KeyF') {
+          e.preventDefault();
+          const s = $('jeiSearch');
+          s?.focus?.();
+          s?.select?.();
+          return;
+        }
+        if (e.code === 'Escape') {
+          e.preventDefault();
+          callbacks.closeJeiModal?.(true);
+        } else if (e.code === 'KeyE' && !hasAnyMod) {
+          e.preventDefault();
+          if ($('invDialog')?.open) {
+            callbacks.closeJeiModal?.(false);
+            callbacks.closeInventory?.(true);
+          } else {
+            callbacks.closeJeiModal?.(true);
+          }
+        } else if (e.code === 'Backspace' && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.jeiBack?.();
+        } else if (e.code === 'KeyR' && !e.repeat && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('all');
+        } else if (e.code === 'KeyU' && !e.repeat && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('uses');
+        } else if (e.code === 'KeyA' && !e.repeat && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.toggleHoveredJeiBookmark?.();
+        }
+        return;
+      }
       if ($('invDialog').open) {
-        if (e.code === 'KeyE' && !typing) {
+        if (e.code === 'KeyE' && !typing && !hasAnyMod) {
           e.preventDefault();
           callbacks.closeInventory(true);
         } else if (e.code === 'KeyQ' && !typing) {
           e.preventDefault();
           callbacks.dropCursorItem?.(e.ctrlKey || e.metaKey);
+        } else if (e.code === 'KeyR' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('all');
+        } else if (e.code === 'KeyU' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('uses');
+        } else if (e.code === 'KeyA' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.toggleHoveredJeiBookmark?.();
         }
         return;
       }
@@ -193,6 +246,15 @@ export function createInput(canvas, state, settings, callbacks) {
         if ((e.code === 'KeyK' || e.code === 'Escape') && !typing) {
           e.preventDefault();
           callbacks.closeCodexModal?.(true);
+        } else if (e.code === 'KeyR' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('all');
+        } else if (e.code === 'KeyU' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('uses');
+        } else if (e.code === 'KeyA' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.toggleHoveredJeiBookmark?.();
         }
         return;
       }
@@ -230,6 +292,15 @@ export function createInput(canvas, state, settings, callbacks) {
         if (e.code === 'Escape' && !typing) {
           e.preventDefault();
           callbacks.closeNpcModal?.(true);
+        } else if (e.code === 'KeyR' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('all');
+        } else if (e.code === 'KeyU' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('uses');
+        } else if (e.code === 'KeyA' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.toggleHoveredJeiBookmark?.();
         }
         return;
       }
@@ -237,6 +308,15 @@ export function createInput(canvas, state, settings, callbacks) {
         if (e.code === 'Escape' && !typing) {
           e.preventDefault();
           callbacks.closeCompanionModal?.(true);
+        } else if (e.code === 'KeyR' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('all');
+        } else if (e.code === 'KeyU' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('uses');
+        } else if (e.code === 'KeyA' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.toggleHoveredJeiBookmark?.();
         }
         return;
       }
@@ -343,6 +423,11 @@ export function createInput(canvas, state, settings, callbacks) {
       if (e.code === 'KeyK') {
         e.preventDefault();
         callbacks.openCodexModal?.();
+        return;
+      }
+      if ((e.code === 'KeyU' || e.code === 'KeyI') && !e.repeat) {
+        e.preventDefault();
+        callbacks.openJeiFromWorld?.();
         return;
       }
       if (e.code === 'KeyH' && !e.repeat) {

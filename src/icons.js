@@ -767,7 +767,7 @@ export function createTooltipController() {
     el.style.top = `${Math.min(maxY, Math.max(8, y))}px`;
   }
 
-  function show(targetEl, entryId, slot = null, lang = 'zh-Hant', displayName = '', cx = 0, cy = 0) {
+  function show(targetEl, entryId, slot = null, lang = 'zh-Hant', displayName = '', cx = 0, cy = 0, opts = null) {
     if (!entryId) {
       hide();
       return;
@@ -802,11 +802,20 @@ export function createTooltipController() {
       afBox.textContent = (lang === 'en' ? 'Affixes: ' : '共鳴詞條：') + info.affixes.join(' · ');
       el.append(afBox);
     }
-    if (info.desc) {
+    const descText = (opts && typeof opts.overrideDesc === 'string' && opts.overrideDesc)
+      ? opts.overrideDesc
+      : info.desc;
+    if (descText) {
       const desc = document.createElement('div');
       desc.className = 'tt-desc';
-      desc.textContent = info.desc;
+      desc.textContent = descText;
       el.append(desc);
+    }
+    if (opts && typeof opts.jeiHint === 'string' && opts.jeiHint) {
+      const hint = document.createElement('div');
+      hint.className = 'tt-jei-hint';
+      hint.textContent = opts.jeiHint;
+      el.append(hint);
     }
     el.hidden = false;
     positionNear(targetEl, cx, cy);

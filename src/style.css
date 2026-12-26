@@ -409,3 +409,97 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 .help-footer-row{display:flex;gap:8px;align-items:center;margin-top:10px}
 .help-footer-row .primary{margin-top:0;flex:1}
 .help-footer-row .wiki-link-btn{flex:none;padding:11px 14px}
+.inv-head-acts{display:flex;align-items:center;gap:6px}
+.tt-jei-hint{margin-top:5px;padding-top:4px;border-top:1px dashed rgba(134,250,232,0.22);font-size:11px;color:#86fae8;letter-spacing:.2px}
+.jei-dialog{width:min(1060px,calc(100% - 22px));max-height:90vh;overflow:hidden;padding:16px 18px}
+.jei-dialog[open]{display:flex;flex-direction:column;gap:10px}
+.jei-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;border-bottom:1px solid rgba(215,232,209,0.14);padding-bottom:9px}
+.jei-head-left{display:flex;align-items:center;gap:7px;min-width:0;flex:1}
+.jei-head h2{margin:0;font-size:17px;white-space:nowrap}
+.jei-nav{display:flex;gap:4px;flex:none}
+.jei-nav .mini{padding:5px 9px;min-width:30px;font-weight:700}
+.jei-nav .mini:disabled{opacity:.35;cursor:not-allowed}
+.jei-trail{font-size:12px;color:#93d6c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.jei-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,0.95fr);gap:14px;flex:1;min-height:0;overflow:hidden}
+.jei-main{display:flex;flex-direction:column;gap:9px;min-width:0;min-height:0;overflow:hidden}
+.jei-hero{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-radius:10px;background:#10221d;border:1px solid rgba(134,250,232,0.22);flex:none}
+.jei-hero-ico{width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:9px;background:#091412;border:1px solid rgba(215,232,209,0.22)}
+.jei-hero-ico canvas{width:44px;height:44px;image-rendering:pixelated}
+.jei-hero-meta{flex:1;min-width:0}
+.jei-hero-title{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.jei-hero-title strong{font-size:16px;color:#f5e5a6}
+.jei-hero-id{font:11px/1 ui-monospace,monospace;color:#8faea2}
+.jei-hero-sub{font-size:12px;color:#99b8ac}
+.jei-hero-pills{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}
+.jei-pill{font-size:11px;padding:1px 7px;border-radius:999px;background:#18332d;border:1px solid rgba(143,210,191,0.28);color:#c9e8de}
+.jei-pill.accent{background:rgba(255,210,107,0.14);border-color:rgba(255,210,107,0.42);color:#ffd885}
+.jei-hero-desc{margin:4px 0 0;font-size:12px;color:#d6e9df;line-height:1.45}
+.jei-hero-acts{display:flex;flex-direction:column;gap:5px;flex:none}
+.jei-hero-acts .mini{white-space:nowrap;font-size:11px;padding:5px 9px}
+.jei-hero-acts .mini.bookmarked{background:rgba(255,210,107,0.2);border-color:rgba(255,210,107,0.6);color:#ffe4a0}
+.jei-tabs{display:flex;gap:5px;flex-wrap:wrap;flex:none}
+.jei-content{flex:1;min-height:0;overflow-y:auto;padding-right:4px;display:flex;flex-direction:column;gap:10px}
+.jei-sec{padding:10px 12px;border-radius:10px;background:#10221d;border:1px solid rgba(215,232,209,0.14);display:flex;flex-direction:column;gap:8px}
+.jei-sec h3{margin:0;font-size:13px;color:#e6bd80;display:flex;align-items:center;gap:6px}
+.jei-sub{font-size:11px;color:#93d6c4;font-weight:700;letter-spacing:.3px;margin-top:2px}
+.jei-empty{padding:18px 12px;text-align:center;color:#99b8ac;font-size:13px;background:#10221d;border-radius:10px;border:1px dashed rgba(215,232,209,0.2)}
+.jei-out-strip{display:flex;flex-wrap:wrap;gap:5px}
+.jei-rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.jei-rcard{display:flex;flex-direction:column;gap:7px;padding:9px;border-radius:9px;background:#132420;border:1px solid rgba(215,232,209,0.16)}
+.jei-rc-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.jei-rc-title{display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer;font-size:12px;color:#f4f8ed;font-weight:700}
+.jei-rc-title:hover{color:#86fae8}
+.jei-rc-title canvas{width:20px;height:20px;flex:none;image-rendering:pixelated}
+.jei-rc-title span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jei-rc-right{display:flex;align-items:center;gap:4px;flex:none}
+.jei-fill-btn{font-size:11px;padding:2px 7px;border-radius:5px;background:rgba(134,250,232,0.14);border:1px solid rgba(134,250,232,0.4);color:#86fae8;cursor:pointer}
+.jei-fill-btn:hover{background:rgba(134,250,232,0.25)}
+.jei-fill-btn:disabled{opacity:.38;cursor:not-allowed}
+.jei-rc-body{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px;border-radius:7px;background:#0a1614}
+.jei-grid-2{display:grid;grid-template-columns:repeat(2,36px);gap:3px}
+.jei-grid-3{display:grid;grid-template-columns:repeat(3,36px);gap:3px}
+.jei-row-slots{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.jei-arrow{font-size:14px;color:#e6bd80;font-weight:700;flex:none}
+.jei-slot{position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:5px;background:#132420;border:1px solid rgba(215,232,209,0.2);padding:2px;flex:none}
+.jei-slot.clickable{cursor:pointer;transition:border-color .1s,background .1s}
+.jei-slot.clickable:hover{border-color:#86fae8;background:#1b3831}
+.jei-slot.out{width:42px;height:42px;border:1px solid rgba(134,250,232,0.65);background:rgba(24,56,49,0.85)}
+.jei-slot.out:hover{border-color:#ffd26b}
+.jei-slot canvas{width:28px;height:28px;image-rendering:pixelated}
+.jei-slot.out canvas{width:32px;height:32px}
+.jei-slot .cnt{position:absolute;bottom:1px;right:3px;font:700 10px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
+.jei-rc-ings{display:flex;flex-wrap:wrap;gap:4px}
+.jei-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:6px;background:#0e1d1a;border:1px solid rgba(215,232,209,0.18);font-size:11px;color:#d6e9df;cursor:pointer;transition:border-color .1s,background .1s}
+.jei-chip:hover{border-color:#86fae8;background:#1a3630;color:#fff}
+.jei-chip canvas{width:16px;height:16px;flex:none;image-rendering:pixelated}
+.jei-chip.ok{border-color:rgba(134,232,164,0.45)}
+.jei-chip.miss{border-color:rgba(255,154,154,0.32);color:#e2c6c6}
+.jei-chip.tag-only{cursor:default}
+.jei-chip.tag-only:hover{border-color:rgba(215,232,209,0.18);background:#0e1d1a;color:#d6e9df}
+.jei-link-list{display:flex;flex-direction:column;gap:5px}
+.jei-link-row{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:7px;background:#132420;border:1px solid rgba(215,232,209,0.15);font-size:12px;color:#c9dec4;cursor:pointer;transition:border-color .1s,background .1s}
+.jei-link-row:hover{border-color:#86fae8;background:#1a352f}
+.jei-link-row canvas{width:22px;height:22px;flex:none;image-rendering:pixelated}
+.jei-link-row strong{color:#f5e5a6;flex:none}
+.jei-more-btn{align-self:center;font-size:12px;padding:6px 14px}
+.jei-sidebar{display:flex;flex-direction:column;gap:7px;min-width:0;min-height:0;overflow:hidden;padding:10px;border-radius:10px;background:#0b1815;border:1px solid rgba(215,232,209,0.16)}
+.jei-sidebar .field{padding:7px 9px;font-size:13px;flex:none}
+.jei-cats{display:flex;flex-wrap:wrap;gap:4px;flex:none}
+.jei-cats .tab-btn{font-size:11px;padding:3px 7px}
+.jei-bookmark-wrap{flex:none;padding:6px;border-radius:8px;background:rgba(255,210,107,0.06);border:1px solid rgba(255,210,107,0.28)}
+.jei-side-lbl{font-size:11px;color:#93d6c4;margin-bottom:4px;flex:none}
+.jei-bookmark-wrap .jei-side-lbl{color:#ffd885}
+.jei-item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;overflow-y:auto;padding-right:2px;align-content:start;flex:1;min-height:0}
+.jei-bm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:4px;max-height:84px;overflow-y:auto}
+.jei-tile{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#132420;border:1px solid rgba(215,232,209,0.16);padding:3px;cursor:pointer;transition:border-color .1s,background .1s}
+.jei-tile:hover{border-color:#86fae8;background:#1d3b34}
+.jei-tile.active{border-color:#ffd26b;background:rgba(255,210,107,0.2);box-shadow:0 0 0 1px rgba(255,210,107,0.45)}
+.jei-tile canvas{width:26px;height:26px;image-rendering:pixelated}
+.jei-footer-hint{flex:none;font-size:11px;color:#8faea2;text-align:center;border-top:1px solid rgba(215,232,209,0.1);padding-top:6px}
+@media(max-width:860px){
+  .jei-dialog{overflow-y:auto}
+  .jei-layout{grid-template-columns:1fr;overflow:visible}
+  .jei-main,.jei-content,.jei-sidebar,.jei-item-grid{overflow:visible;max-height:none}
+  .jei-item-grid{max-height:220px;overflow-y:auto}
+}
+

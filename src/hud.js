@@ -19,6 +19,7 @@ import { ENCHANTMENTS, toRoman, xpForNextLevel, countNearbyBookshelves, generate
 import { findEquippedRelic } from './relics.js';
 import { ACHIEVEMENT_DEFS, ACHIEVEMENT_CATEGORIES, SEASONAL_FESTIVALS } from './codex.js';
 import { countItem } from './inventory.js';
+import { JEI_CATEGORIES, getEntryDoc, getEntryGuide, searchEncyclopediaEntries } from './encyclopedia.js';
 
 const $ = (id) => document.getElementById(id);
 const RING_C = 87.96;
@@ -43,6 +44,8 @@ export function createHud(state, settings, callbacks) {
   let npcNodeId = 'greet';
   let npcView = 'talk';
   let trackerSig = '';
+  let hoveredEntryId = 0;
+  let hoveredEl = null;
   const slotTipData = new WeakMap();
   const slotTipBound = new WeakSet();
   const nameplateEls = new Map();
@@ -73,27 +76,81 @@ export function createHud(state, settings, callbacks) {
     state.noticeUntil = performance.now() + 2400;
   }
 
+  function tooltipOptsFor(entryId) {
+    return {
+      overrideDesc: entryId > 0 && entryId < 1000 ? getEntryDoc(entryId, settings.language) : '',
+      jeiHint: tr('jeiTooltipHint'),
+    };
+  }
+
   function bindTooltip(el, entryId, slot = null) {
     if (!entryId) {
       slotTipData.delete(el);
+      delete el.dataset.jeiId;
+      if (hoveredEl === el) {
+        hoveredEl = null;
+        hoveredEntryId = 0;
+      }
       return;
     }
     slotTipData.set(el, { entryId, slot });
+    el.dataset.jeiId = String(entryId);
     if (slotTipBound.has(el)) return;
     slotTipBound.add(el);
     el.addEventListener('pointerenter', (e) => {
       const d = slotTipData.get(el);
-      if (d) tooltip.show(el, d.entryId, d.slot, settings.language, bName(d.entryId), e.clientX, e.clientY);
+      if (d) {
+        hoveredEl = el;
+        hoveredEntryId = d.entryId;
+        tooltip.show(el, d.entryId, d.slot, settings.language, bName(d.entryId), e.clientX, e.clientY, tooltipOptsFor(d.entryId));
+      }
     });
     el.addEventListener('pointermove', (e) => {
       if (slotTipData.has(el)) tooltip.move(el, e.clientX, e.clientY);
     });
-    el.addEventListener('pointerleave', () => tooltip.hide());
+    el.addEventListener('pointerleave', () => {
+      if (hoveredEl === el) {
+        hoveredEl = null;
+        hoveredEntryId = 0;
+      }
+      tooltip.hide();
+    });
     el.addEventListener('focus', () => {
       const d = slotTipData.get(el);
-      if (d) tooltip.show(el, d.entryId, d.slot, settings.language, bName(d.entryId));
+      if (d) {
+        hoveredEl = el;
+        hoveredEntryId = d.entryId;
+        tooltip.show(el, d.entryId, d.slot, settings.language, bName(d.entryId), 0, 0, tooltipOptsFor(d.entryId));
+      }
     });
-    el.addEventListener('blur', () => tooltip.hide());
+    el.addEventListener('blur', () => {
+      if (hoveredEl === el) {
+        hoveredEl = null;
+        hoveredEntryId = 0;
+      }
+      tooltip.hide();
+    });
+  }
+
+  function getHoveredEntryId() {
+    const jeiOpen = Boolean($('jeiDialog')?.open);
+    try {
+      const scope = jeiOpen ? $('jeiDialog') : document;
+      const hits = scope.querySelectorAll('[data-jei-id]:hover');
+      for (let i = hits.length - 1; i >= 0; i--) {
+        const h = hits[i];
+        if (!h.isConnected) continue;
+        const id = Number(h.dataset.jeiId);
+        if (id > 0) return id;
+      }
+    } catch {}
+    if (hoveredEntryId > 0 && hoveredEl?.isConnected) {
+      if (!jeiOpen || $('jeiDialog').contains(hoveredEl)) return hoveredEntryId;
+    }
+    if (!jeiOpen && $('invDialog')?.open && state.heldCursor?.id) {
+      return state.heldCursor.id;
+    }
+    return 0;
   }
 
   function makeIcon(entryId, size = 24) {
@@ -1694,7 +1751,10 @@ export function createHud(state, settings, callbacks) {
   }
 
   function closeInventory(resume = true) {
+    if ($('jeiDialog')?.open) closeJeiModal(false);
     tooltip.hide();
+    hoveredEl = null;
+    hoveredEntryId = 0;
     finishActiveDrag(false);
     if (state.mode === 'creative' && !state.activeStation) {
       state.heldCursor = null;
@@ -2856,13 +2916,20 @@ export function createHud(state, settings, callbacks) {
         row.className = 'npc-trade-row';
         const info = document.createElement('div');
         info.className = 'npc-trade-info';
+        info.style.display = 'flex';
+        info.style.alignItems = 'center';
+        info.style.gap = '8px';
+        info.append(makeIcon(trd.reward[0], 22));
+        const textCol = document.createElement('div');
         const title = document.createElement('strong');
         title.textContent = `${bName(trd.reward[0])} ×${trd.reward[1]}`;
         const costTxt = document.createElement('span');
         costTxt.className = 'craft-cost';
         costTxt.textContent = trd.cost.map(([cid, q]) => `${bName(cid)} ×${q}`).join(' + ')
           + (trd.minRep > 0 ? ` · ${tr('npcRepReq', { rep: trd.minRep })}` : '');
-        info.append(title, costTxt);
+        textCol.append(title, costTxt);
+        info.append(textCol);
+        bindTooltip(info, trd.reward[0], null);
 
         const acts = document.createElement('div');
         acts.className = 'npc-trade-acts';
@@ -3791,6 +3858,875 @@ export function createHud(state, settings, callbacks) {
     show(tr('achievementUnlocked', { name: nm, xp: ach.xpReward || 0 }));
   }
 
+  // ---- v3.4 遊戲內 JEI 配方與用途查詢系統 ----
+  const JEI_BOOKMARK_KEY = 'atw.jei.bookmarks.v1';
+  let jeiHistory = [];
+  let jeiHistIdx = -1;
+  let jeiOpenedStandalone = false;
+  let jeiCurId = 0;
+  let jeiCurMode = 'all';
+  let jeiSideCat = 'all';
+  let jeiSideQuery = '';
+  let jeiShowAllUses = false;
+  let jeiBookmarks = (() => {
+    try {
+      const raw = globalThis.localStorage?.getItem(JEI_BOOKMARK_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter(n => Number.isInteger(n) && n > 0).slice(0, 48) : [];
+    } catch {
+      return [];
+    }
+  })();
+
+  function saveJeiBookmarks() {
+    try {
+      globalThis.localStorage?.setItem(JEI_BOOKMARK_KEY, JSON.stringify(jeiBookmarks));
+    } catch {}
+  }
+
+  function toggleJeiBookmark(id) {
+    const numId = Number(id);
+    if (!numId || numId <= 0) return false;
+    const idx = jeiBookmarks.indexOf(numId);
+    if (idx >= 0) {
+      jeiBookmarks.splice(idx, 1);
+      show(tr('jeiUnbookmarkedNotice', { name: bName(numId) }));
+    } else {
+      jeiBookmarks.unshift(numId);
+      if (jeiBookmarks.length > 48) jeiBookmarks.pop();
+      show(tr('jeiBookmarkedNotice', { name: bName(numId) }));
+    }
+    saveJeiBookmarks();
+    if ($('jeiDialog')?.open) {
+      renderJeiBookmarks();
+      if (jeiCurId === numId) {
+        const bmBtn = $('jeiHero')?.querySelector('[data-jei-bm-btn="1"]');
+        if (bmBtn) {
+          const active = jeiBookmarks.includes(numId);
+          bmBtn.classList.toggle('bookmarked', active);
+          bmBtn.textContent = tr(active ? 'jeiBookmarkedBtn' : 'jeiBookmarkBtn');
+        }
+      }
+    }
+    return true;
+  }
+
+  function jeiStationLabel(st) {
+    if (st === 'artisan') return tr('stationArtisan');
+    if (st === 'kiln') return tr('stationKiln');
+    if (st === 'cauldron') return tr('stationCauldron');
+    return tr('stationHand');
+  }
+
+  function makeJeiSlot(entryId, qty = 1, isOut = false) {
+    const slot = document.createElement('div');
+    slot.className = 'jei-slot' + (isOut ? ' out' : '') + (entryId ? ' clickable' : '');
+    if (!entryId) return slot;
+    slot.append(makeIcon(entryId, isOut ? 32 : 28));
+    if (qty > 1) {
+      const cnt = document.createElement('span');
+      cnt.className = 'cnt';
+      cnt.textContent = String(qty);
+      slot.append(cnt);
+    }
+    bindTooltip(slot, entryId, null);
+    slot.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openJeiModal(entryId, 'all', true);
+    });
+    slot.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openJeiModal(entryId, 'uses', true);
+    });
+    return slot;
+  }
+
+  function makeJeiChip(entryId, suffix = '', extraCls = '') {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'jei-chip' + (extraCls ? ` ${extraCls}` : '');
+    chip.append(makeIcon(entryId, 16));
+    const lbl = document.createElement('span');
+    lbl.textContent = `${bName(entryId)}${suffix}`;
+    chip.append(lbl);
+    bindTooltip(chip, entryId, null);
+    chip.addEventListener('click', (e) => {
+      e.preventDefault();
+      openJeiModal(entryId, 'all', true);
+    });
+    chip.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      openJeiModal(entryId, 'uses', true);
+    });
+    return chip;
+  }
+
+  function makeStaticTag(text) {
+    const sp = document.createElement('span');
+    sp.className = 'jei-chip tag-only';
+    sp.textContent = text;
+    return sp;
+  }
+
+  function makeJeiKilnCard(inId, outId, qty, timeSec) {
+    const card = document.createElement('div');
+    card.className = 'jei-rcard';
+    const head = document.createElement('div');
+    head.className = 'jei-rc-head';
+    const title = document.createElement('div');
+    title.className = 'jei-rc-title';
+    title.append(makeIcon(outId, 20));
+    const tSpan = document.createElement('span');
+    tSpan.textContent = `${bName(outId)} ×${qty}`;
+    title.append(tSpan);
+    bindTooltip(title, outId, null);
+    title.addEventListener('click', () => openJeiModal(outId, 'all', true));
+    const badge = document.createElement('span');
+    badge.className = 'station-badge req';
+    badge.textContent = tr('stationKiln');
+    head.append(title, badge);
+
+    const body = document.createElement('div');
+    body.className = 'jei-rc-body';
+    const arrow = document.createElement('span');
+    arrow.className = 'jei-arrow';
+    arrow.textContent = `🔥 ${timeSec}s →`;
+    body.append(makeJeiSlot(inId, 1, false), arrow, makeJeiSlot(outId, qty, true));
+
+    const ings = document.createElement('div');
+    ings.className = 'jei-rc-ings';
+    const have = state.mode === 'survival' ? ` (${countItem(state.inventory, inId)}/1)` : '';
+    const cls = state.mode === 'survival' ? (countItem(state.inventory, inId) >= 1 ? 'ok' : 'miss') : '';
+    ings.append(makeJeiChip(inId, `${have}`, cls));
+    card.append(head, body, ings);
+    return card;
+  }
+
+  function makeJeiRecipeCard(r) {
+    const outId = r.out[0];
+    const outQty = r.out[1];
+    const card = document.createElement('div');
+    card.className = 'jei-rcard';
+
+    const head = document.createElement('div');
+    head.className = 'jei-rc-head';
+    const title = document.createElement('div');
+    title.className = 'jei-rc-title';
+    title.append(makeIcon(outId, 20));
+    const tSpan = document.createElement('span');
+    tSpan.textContent = `${bName(outId)} ×${outQty}`;
+    title.append(tSpan);
+    bindTooltip(title, outId, null);
+    title.addEventListener('click', () => openJeiModal(outId, 'all', true));
+
+    const right = document.createElement('div');
+    right.className = 'jei-rc-right';
+    const stKind = state.activeStation?.kind || null;
+    const compat = r.station === 'pocket' || (r.station === 'artisan' && stKind === 'artisan');
+    if ($('invDialog')?.open && state.mode === 'survival' && compat) {
+      const fillBtn = document.createElement('button');
+      fillBtn.type = 'button';
+      fillBtn.className = 'jei-fill-btn';
+      fillBtn.textContent = tr('jeiFillBtn');
+      const can = canCraftRecipe(state.inventory, r);
+      fillBtn.disabled = !can;
+      fillBtn.onclick = () => {
+        const gSize = stKind === 'artisan' ? 3 : 2;
+        returnCraftGridToInv();
+        const filled = autoFillGrid(state.inventory, r, gSize);
+        if (filled.some(Boolean)) {
+          for (let i = 0; i < gSize * gSize; i++) {
+            state.craftGrid[i] = filled[i];
+            if (filled[i]) {
+              for (let k = 0; k < state.inventory.length; k++) {
+                if (state.inventory[k] && state.inventory[k].id === filled[i].id) {
+                  state.inventory[k].count--;
+                  if (state.inventory[k].count <= 0) state.inventory[k] = null;
+                  break;
+                }
+              }
+            }
+          }
+          renderHotbar();
+          renderInvModal();
+          closeJeiModal(false);
+        }
+      };
+      right.append(fillBtn);
+    }
+    const badge = document.createElement('span');
+    badge.className = 'station-badge' + ((r.station !== 'pocket' && r.station !== stKind) ? ' req' : '');
+    badge.textContent = jeiStationLabel(r.station);
+    right.append(badge);
+    head.append(title, right);
+
+    const body = document.createElement('div');
+    body.className = 'jei-rc-body';
+    if (r.grid && (r.gridSize === 2 || r.gridSize === 3)) {
+      const grid = document.createElement('div');
+      grid.className = r.gridSize === 3 ? 'jei-grid-3' : 'jei-grid-2';
+      for (const gid of r.grid) grid.append(makeJeiSlot(gid, 1, false));
+      body.append(grid);
+    } else {
+      const row = document.createElement('div');
+      row.className = 'jei-row-slots';
+      for (const [cid, cq] of (r.cost || [])) row.append(makeJeiSlot(cid, cq, false));
+      body.append(row);
+    }
+    const arrow = document.createElement('span');
+    arrow.className = 'jei-arrow';
+    arrow.textContent = '→';
+    body.append(arrow, makeJeiSlot(outId, outQty, true));
+
+    const ings = document.createElement('div');
+    ings.className = 'jei-rc-ings';
+    if (r.anyLog) ings.append(makeStaticTag(tr('jeiAnyLog')));
+    if (r.anyLeaf) ings.append(makeStaticTag(tr('jeiAnyLeaf')));
+    for (const [cid, cq] of (r.cost || [])) {
+      if (state.mode === 'survival') {
+        const have = countRecipeIngredient(state.inventory, cid, r);
+        ings.append(makeJeiChip(cid, ` ${have}/${cq}`, have >= cq ? 'ok' : 'miss'));
+      } else {
+        ings.append(makeJeiChip(cid, ` ×${cq}`));
+      }
+    }
+    card.append(head, body, ings);
+    return card;
+  }
+
+  function renderJeiBookmarks() {
+    const wrap = $('jeiBookmarkWrap');
+    const grid = $('jeiBookmarkGrid');
+    if (!wrap || !grid) return;
+    grid.innerHTML = '';
+    if (!jeiBookmarks.length) {
+      wrap.hidden = true;
+      return;
+    }
+    wrap.hidden = false;
+    for (const bid of jeiBookmarks) {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'jei-tile' + (bid === jeiCurId ? ' active' : '');
+      tile.setAttribute('aria-label', bName(bid));
+      tile.append(makeIcon(bid, 24));
+      bindTooltip(tile, bid, null);
+      tile.addEventListener('click', () => openJeiModal(bid, 'all', true));
+      tile.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        openJeiModal(bid, 'uses', true);
+      });
+      grid.append(tile);
+    }
+  }
+
+  function populateJeiItemGrid() {
+    const grid = $('jeiItemGrid');
+    const cntEl = $('jeiSideCount');
+    if (!grid || !cntEl) return;
+    grid.innerHTML = '';
+    const ids = searchEncyclopediaEntries(jeiSideQuery, settings.language, jeiSideCat);
+    const total = searchEncyclopediaEntries('', settings.language, jeiSideCat).length;
+    cntEl.textContent = tr('jeiSideCount', { shown: ids.length, total });
+    if (!ids.length) {
+      const empty = document.createElement('div');
+      empty.className = 'jei-empty';
+      empty.style.gridColumn = '1 / -1';
+      empty.textContent = tr('jeiNoMatch');
+      grid.append(empty);
+      return;
+    }
+    for (const id of ids) {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'jei-tile' + (id === jeiCurId ? ' active' : '');
+      tile.setAttribute('aria-label', bName(id));
+      tile.append(makeIcon(id, 26));
+      bindTooltip(tile, id, null);
+      tile.addEventListener('click', () => openJeiModal(id, 'all', true));
+      tile.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        openJeiModal(id, 'uses', true);
+      });
+      grid.append(tile);
+    }
+  }
+
+  function renderJeiSidebar() {
+    const sInp = $('jeiSearch');
+    if (sInp) {
+      sInp.placeholder = tr('jeiSearchPlaceholder');
+      if (sInp.value !== jeiSideQuery) sInp.value = jeiSideQuery;
+    }
+    const catsEl = $('jeiCats');
+    if (catsEl) {
+      catsEl.innerHTML = '';
+      for (const cat of JEI_CATEGORIES) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tab-btn' + (jeiSideCat === cat ? ' active' : '');
+        btn.textContent = tr(`jeiCat_${cat}`);
+        btn.onclick = () => {
+          jeiSideCat = cat;
+          renderJeiSidebar();
+        };
+        catsEl.append(btn);
+      }
+    }
+    renderJeiBookmarks();
+    populateJeiItemGrid();
+  }
+
+  function renderJeiNav() {
+    const backBtn = $('jeiBackBtn');
+    const fwdBtn = $('jeiFwdBtn');
+    const trailEl = $('jeiTrail');
+    if (backBtn) {
+      backBtn.disabled = jeiHistIdx <= 0;
+      backBtn.title = tr('jeiBackTitle');
+    }
+    if (fwdBtn) {
+      fwdBtn.disabled = jeiHistIdx < 0 || jeiHistIdx >= jeiHistory.length - 1;
+      fwdBtn.title = tr('jeiFwdTitle');
+    }
+    if (trailEl) {
+      const start = Math.max(0, jeiHistIdx - 3);
+      trailEl.textContent = jeiHistory
+        .slice(start, jeiHistIdx + 1)
+        .map(h => bName(h.id))
+        .join(' › ');
+    }
+  }
+
+  function renderJeiModal() {
+    const guide = getEntryGuide(jeiCurId);
+    if (!guide) return;
+    const isEn = settings.language === 'en';
+    const { id, isItem, block, item, rel } = guide;
+    renderJeiNav();
+
+    // Hero
+    const hero = $('jeiHero');
+    hero.innerHTML = '';
+    const icoWrap = document.createElement('div');
+    icoWrap.className = 'jei-hero-ico';
+    icoWrap.append(makeIcon(id, 44));
+    bindTooltip(icoWrap, id, null);
+
+    const meta = document.createElement('div');
+    meta.className = 'jei-hero-meta';
+    const titleRow = document.createElement('div');
+    titleRow.className = 'jei-hero-title';
+    const nameEl = document.createElement('strong');
+    nameEl.textContent = bName(id);
+    const idEl = document.createElement('span');
+    idEl.className = 'jei-hero-id';
+    idEl.textContent = `#${id}`;
+    const subEl = document.createElement('span');
+    subEl.className = 'jei-hero-sub';
+    subEl.textContent = localizedBlockName(id, isEn ? 'zh-Hant' : 'en');
+    titleRow.append(nameEl, idEl, subEl);
+
+    const pills = document.createElement('div');
+    pills.className = 'jei-hero-pills';
+    const addPill = (txt, accent = false) => {
+      const sp = document.createElement('span');
+      sp.className = 'jei-pill' + (accent ? ' accent' : '');
+      sp.textContent = txt;
+      pills.append(sp);
+    };
+    if (isItem && item) {
+      if (item.tier) addPill(`T${item.tier}`, true);
+      if (item.damage) addPill(`${isEn ? 'DMG' : '傷害'} ${item.damage}`);
+      if (item.defense) addPill(`${isEn ? 'DEF' : '防禦'} +${item.defense}`);
+      if (item.speed) addPill(`${isEn ? 'Speed' : '效率'} ${item.speed}×`);
+      if (item.maxDurability) addPill(`${isEn ? 'Dur' : '耐久'} ${item.maxDurability}`);
+      if (item.coldResist) addPill(tr('jeiColdResist', { val: item.coldResist }));
+      if (item.heatResist) addPill(tr('jeiHeatResist', { val: item.heatResist }));
+      if (item.food) addPill(`${isEn ? 'Food' : '飽食'} +${item.food}`);
+      if (item.heal) addPill(`${isEn ? 'Heal' : '回血'} +${item.heal}`);
+      if (item.buff) addPill(`${item.buff} ${item.buffSec || 0}s`, true);
+    } else if (block) {
+      addPill(tr('jeiHardness', { val: block.hardness ?? 0 }));
+      if (block.minTier) addPill(`T${block.minTier}+`, true);
+      if (block.tool && block.tool !== 'any') addPill(block.tool);
+      if (block.emit) addPill(tr('jeiLightEmit', { val: block.emit.join(',') }), true);
+    }
+
+    const desc = document.createElement('p');
+    desc.className = 'jei-hero-desc';
+    desc.textContent = getEntryDoc(id, settings.language);
+    meta.append(titleRow, pills, desc);
+
+    const acts = document.createElement('div');
+    acts.className = 'jei-hero-acts';
+    const bmBtn = document.createElement('button');
+    bmBtn.type = 'button';
+    bmBtn.className = 'mini' + (jeiBookmarks.includes(id) ? ' bookmarked' : '');
+    bmBtn.dataset.jeiBmBtn = '1';
+    bmBtn.textContent = tr(jeiBookmarks.includes(id) ? 'jeiBookmarkedBtn' : 'jeiBookmarkBtn');
+    bmBtn.onclick = () => toggleJeiBookmark(id);
+    acts.append(bmBtn);
+
+    if (state.mode === 'creative') {
+      const giveBtn = document.createElement('button');
+      giveBtn.type = 'button';
+      giveBtn.className = 'mini';
+      giveBtn.textContent = tr('jeiGiveStackBtn');
+      giveBtn.onclick = () => {
+        const count = entryMaxStack(id);
+        const emptyBar = state.hotbar.findIndex(x => !x);
+        if (emptyBar >= 0) {
+          state.hotbar[emptyBar] = id;
+        } else {
+          if (!Array.isArray(state.creativeStorage) || state.creativeStorage.length !== 27) {
+            state.creativeStorage = Array(27).fill(null);
+          }
+          const emptySto = state.creativeStorage.findIndex(x => !x);
+          if (emptySto >= 0) state.creativeStorage[emptySto] = { id, count };
+          else state.hotbar[state.selected - 1] = id;
+        }
+        renderHotbar();
+        if ($('invDialog')?.open) renderInvModal();
+        show(tr('jeiGaveStack', { name: bName(id), count }));
+      };
+      acts.append(giveBtn);
+    }
+    hero.append(icoWrap, meta, acts);
+
+    // Tabs
+    const tabsEl = $('jeiTabs');
+    tabsEl.innerHTML = '';
+    for (const [mode, lbl] of [
+      ['all', tr('jeiTabAll')],
+      ['recipes', tr('jeiTabRecipes', { n: guide.obtainCount })],
+      ['uses', tr('jeiTabUses', { n: guide.usesCount })],
+    ]) {
+      const tb = document.createElement('button');
+      tb.type = 'button';
+      tb.className = 'tab-btn' + (jeiCurMode === mode ? ' active' : '');
+      tb.textContent = lbl;
+      tb.onclick = () => {
+        jeiCurMode = mode;
+        renderJeiModal();
+      };
+      tabsEl.append(tb);
+    }
+
+    const content = $('jeiContent');
+    content.innerHTML = '';
+
+    const showObtain = jeiCurMode === 'all' || jeiCurMode === 'recipes';
+    const showUses = jeiCurMode === 'all' || jeiCurMode === 'uses';
+
+    if (showObtain) {
+      const sec = document.createElement('div');
+      sec.className = 'jei-sec';
+      const h3 = document.createElement('h3');
+      h3.textContent = `📥 ${tr('jeiSecObtain')}`;
+      sec.append(h3);
+      let anyObt = false;
+
+      if (guide.obtainRecipes.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubCraft');
+        const grid = document.createElement('div');
+        grid.className = 'jei-rcards';
+        for (const r of guide.obtainRecipes) grid.append(makeJeiRecipeCard(r));
+        sec.append(sub, grid);
+      }
+      if (guide.smeltFrom.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubSmeltFrom');
+        const grid = document.createElement('div');
+        grid.className = 'jei-rcards';
+        for (const s of guide.smeltFrom) grid.append(makeJeiKilnCard(s.id, id, s.qty, s.time));
+        sec.append(sub, grid);
+      }
+      if (rel.minedFrom?.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubMined');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const mid of rel.minedFrom) strip.append(makeJeiChip(mid));
+        sec.append(sub, strip);
+      }
+      if (rel.mobDrops?.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubMobDrops');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const m of rel.mobDrops) strip.append(makeStaticTag(isEn ? m.e : m.n));
+        sec.append(sub, strip);
+      }
+      if (rel.bossDrops?.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubBossDrops');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const b of rel.bossDrops) strip.append(makeStaticTag(`👑 ${isEn ? b.e : b.n}`));
+        sec.append(sub, strip);
+      }
+      if (rel.tradesBuy?.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubTradesBuy');
+        const list = document.createElement('div');
+        list.className = 'jei-out-strip';
+        for (const td of rel.tradesBuy) {
+          const costTxt = td.cost.map(([cid, cq]) => `${bName(cid)}×${cq}`).join('+');
+          list.append(makeStaticTag(`${isEn ? td.re : td.rn}: ${costTxt} → ×${td.qty}`));
+        }
+        sec.append(sub, list);
+      }
+      if (rel.loot?.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubLoot');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const l of rel.loot) strip.append(makeStaticTag(isEn ? l.e : l.n));
+        sec.append(sub, strip);
+      }
+      if (!anyObt) {
+        const emp = document.createElement('div');
+        emp.className = 'jei-empty';
+        emp.textContent = tr('jeiNoObtain');
+        sec.append(emp);
+      }
+      content.append(sec);
+    }
+
+    if (showUses) {
+      const sec = document.createElement('div');
+      sec.className = 'jei-sec';
+      const h3 = document.createElement('h3');
+      h3.textContent = `📤 ${tr('jeiSecUses')}`;
+      sec.append(h3);
+      let anyUse = false;
+
+      if (rel.breaksInto?.id) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubBreaksInto');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        strip.append(makeJeiChip(rel.breaksInto.id));
+        sec.append(sub, strip);
+      }
+      if (rel.smeltTo) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubSmeltTo');
+        const grid = document.createElement('div');
+        grid.className = 'jei-rcards';
+        grid.append(makeJeiKilnCard(id, rel.smeltTo.id, rel.smeltTo.qty, rel.smeltTo.time));
+        sec.append(sub, grid);
+      }
+      if (rel.fuelSec) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubFuel');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        strip.append(makeStaticTag(`🔥 ${tr('jeiFuelInfo', { sec: rel.fuelSec, ores: Math.max(1, Math.floor(rel.fuelSec / 4)) })}`));
+        sec.append(sub, strip);
+      }
+      if (guide.useOutputIds.length) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubQuickCraft');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const oid of guide.useOutputIds) strip.append(makeJeiChip(oid));
+        sec.append(sub, strip);
+      }
+      if (guide.useRecipes.length) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubUsedRecipes', { n: guide.useRecipes.length });
+        const grid = document.createElement('div');
+        grid.className = 'jei-rcards';
+        const limit = jeiShowAllUses ? guide.useRecipes.length : 12;
+        for (const r of guide.useRecipes.slice(0, limit)) grid.append(makeJeiRecipeCard(r));
+        sec.append(sub, grid);
+        if (guide.useRecipes.length > 12) {
+          const moreBtn = document.createElement('button');
+          moreBtn.type = 'button';
+          moreBtn.className = 'mini jei-more-btn';
+          moreBtn.textContent = jeiShowAllUses
+            ? tr('jeiShowLessRecipes')
+            : tr('jeiShowMoreRecipes', { n: guide.useRecipes.length - 12 });
+          moreBtn.onclick = () => {
+            jeiShowAllUses = !jeiShowAllUses;
+            renderJeiModal();
+          };
+          sec.append(moreBtn);
+        }
+      }
+      if (rel.affixes?.length) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubAffixes');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const a of rel.affixes) strip.append(makeStaticTag(`✦ ${isEn ? a.e : a.n}`));
+        sec.append(sub, strip);
+      }
+      if (rel.tradesSell?.length) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubTradesSell');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const td of rel.tradesSell.slice(0, 14)) {
+          strip.append(makeJeiChip(td.reward, ` ×${td.qty} (${isEn ? td.re : td.rn})`));
+        }
+        sec.append(sub, strip);
+      }
+      if (!anyUse) {
+        const emp = document.createElement('div');
+        emp.className = 'jei-empty';
+        emp.textContent = tr('jeiNoUses');
+        sec.append(emp);
+      }
+      content.append(sec);
+
+      // Cross-system relations section
+      const hasRel = Boolean(rel.crop || rel.tames?.length || rel.relicSkill || rel.links?.length);
+      if (hasRel) {
+        const rSec = document.createElement('div');
+        rSec.className = 'jei-sec';
+        const rh3 = document.createElement('h3');
+        rh3.textContent = `🔗 ${tr('jeiSecRelations')}`;
+        rSec.append(rh3);
+
+        if (rel.crop) {
+          const sub = document.createElement('div');
+          sub.className = 'jei-sub';
+          sub.textContent = tr('jeiSubCrop', { season: rel.crop.season });
+          const strip = document.createElement('div');
+          strip.className = 'jei-out-strip';
+          strip.append(makeJeiChip(rel.crop.seedId), makeJeiChip(rel.crop.blockId), makeJeiChip(rel.crop.yieldId));
+          rSec.append(sub, strip);
+        }
+        if (rel.tames?.length) {
+          const sub = document.createElement('div');
+          sub.className = 'jei-sub';
+          sub.textContent = tr('jeiSubTames');
+          const strip = document.createElement('div');
+          strip.className = 'jei-out-strip';
+          for (const m of rel.tames) strip.append(makeStaticTag(`♥ ${isEn ? m.e : m.n}`));
+          rSec.append(sub, strip);
+        }
+        if (rel.relicSkill) {
+          const sub = document.createElement('div');
+          sub.className = 'jei-sub';
+          sub.textContent = tr('jeiSubRelicSkill');
+          const box = document.createElement('div');
+          box.className = 'jei-link-row';
+          box.style.cursor = 'default';
+          const st = document.createElement('strong');
+          st.textContent = `${isEn ? rel.relicSkill.e : rel.relicSkill.n} (${rel.relicSkill.cd}s CD)`;
+          const dt = document.createElement('span');
+          dt.textContent = isEn ? rel.relicSkill.ed : rel.relicSkill.d;
+          box.append(st, dt);
+          rSec.append(sub, box);
+        }
+        if (rel.links?.length) {
+          const sub = document.createElement('div');
+          sub.className = 'jei-sub';
+          sub.textContent = tr('jeiSubLinks');
+          const list = document.createElement('div');
+          list.className = 'jei-link-list';
+          for (const lk of rel.links) {
+            const row = document.createElement('div');
+            row.className = 'jei-link-row';
+            row.append(makeIcon(lk.id, 22));
+            const st = document.createElement('strong');
+            st.textContent = bName(lk.id);
+            const why = document.createElement('span');
+            why.textContent = `— ${isEn ? lk.enWhy : lk.why}`;
+            row.append(st, why);
+            bindTooltip(row, lk.id, null);
+            row.addEventListener('click', () => openJeiModal(lk.id, 'all', true));
+            row.addEventListener('contextmenu', (e) => {
+              e.preventDefault();
+              openJeiModal(lk.id, 'uses', true);
+            });
+            list.append(row);
+          }
+          rSec.append(sub, list);
+        }
+        content.append(rSec);
+      }
+    }
+
+    content.scrollTop = 0;
+  }
+
+  function openJeiModal(id, mode = 'all', pushHist = true) {
+    const dlg = $('jeiDialog');
+    if (!dlg) return false;
+    const targetId = Number(id) || jeiCurId || B.Log;
+    const guide = getEntryGuide(targetId);
+    if (!guide) return false;
+
+    const wasOpen = dlg.open;
+    if (!wasOpen) {
+      jeiOpenedStandalone = !(
+        $('invDialog')?.open
+        || $('npcDialog')?.open
+        || $('companionDialog')?.open
+        || $('codexDialog')?.open
+      );
+    }
+
+    if (targetId !== jeiCurId) jeiShowAllUses = false;
+    jeiCurId = targetId;
+    jeiCurMode = mode === 'recipes' || mode === 'uses' ? mode : 'all';
+
+    if (pushHist) {
+      const cur = jeiHistory[jeiHistIdx];
+      if (!cur || cur.id !== jeiCurId || cur.mode !== jeiCurMode) {
+        jeiHistory = jeiHistory.slice(0, jeiHistIdx + 1);
+        jeiHistory.push({ id: jeiCurId, mode: jeiCurMode });
+        if (jeiHistory.length > 50) {
+          jeiHistory.shift();
+        }
+        jeiHistIdx = jeiHistory.length - 1;
+      }
+    }
+
+    tooltip.hide();
+    hoveredEl = null;
+    hoveredEntryId = 0;
+
+    renderJeiModal();
+    renderJeiSidebar();
+
+    if (!wasOpen) {
+      if (jeiOpenedStandalone) {
+        state.modalMode = 'jei';
+        state.playing = false;
+        state.keys.clear();
+        state.mouseHeld = false;
+        resetMining();
+        if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
+      }
+      dlg.showModal();
+      // Keep focus on close button so typing stays false and R/U/A/Backspace chaining works immediately.
+      $('jeiClose')?.focus?.({ preventScroll: true });
+    }
+    return true;
+  }
+
+  function closeJeiModal(resumeIfStandalone = true) {
+    const dlg = $('jeiDialog');
+    tooltip.hide();
+    hoveredEl = null;
+    hoveredEntryId = 0;
+    if (dlg?.open) dlg.close();
+    if (jeiOpenedStandalone) {
+      jeiOpenedStandalone = false;
+      state.modalMode = null;
+      if (resumeIfStandalone && state.started && !state.dead) callbacks.enterPlay(true);
+    }
+  }
+
+  function jeiBack() {
+    if (!$('jeiDialog')?.open || jeiHistIdx <= 0) return false;
+    jeiHistIdx--;
+    const prev = jeiHistory[jeiHistIdx];
+    return openJeiModal(prev.id, prev.mode, false);
+  }
+
+  function jeiForward() {
+    if (!$('jeiDialog')?.open || jeiHistIdx < 0 || jeiHistIdx >= jeiHistory.length - 1) return false;
+    jeiHistIdx++;
+    const next = jeiHistory[jeiHistIdx];
+    return openJeiModal(next.id, next.mode, false);
+  }
+
+  function inspectHoveredJei(mode = 'all') {
+    const hid = getHoveredEntryId();
+    if (hid > 0) return openJeiModal(hid, mode, true);
+    if ($('jeiDialog')?.open) {
+      show(tr('jeiNoHoverNotice'));
+      return false;
+    }
+    return false;
+  }
+
+  function toggleHoveredJeiBookmark() {
+    const hid = getHoveredEntryId() || ($('jeiDialog')?.open ? jeiCurId : 0);
+    if (hid > 0) return toggleJeiBookmark(hid);
+    return false;
+  }
+
+  function openJeiFromWorld() {
+    if (state.dead) return false;
+    let targetId = 0;
+    if (state.hit && Number.isFinite(state.hit.x)) {
+      const b = state.world.get(state.hit.x, state.hit.y, state.hit.z);
+      if (b > 0) targetId = b;
+    }
+    if (!targetId) {
+      const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+      targetId = state.mode === 'survival' ? (slot?.id || 0) : (state.hotbar[state.selected - 1] || 0);
+    }
+    return openJeiModal(targetId || B.Log, 'all', true);
+  }
+
+  if ($('invJeiBtn')) {
+    $('invJeiBtn').onclick = () => {
+      const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+      const fallback = state.heldCursor?.id
+        || (state.mode === 'survival' ? slot?.id : state.hotbar[state.selected - 1])
+        || B.Log;
+      openJeiModal(fallback, 'all', true);
+    };
+  }
+  if ($('jeiClose')) $('jeiClose').onclick = () => closeJeiModal(true);
+  if ($('jeiBackBtn')) $('jeiBackBtn').onclick = () => jeiBack();
+  if ($('jeiFwdBtn')) $('jeiFwdBtn').onclick = () => jeiForward();
+  if ($('jeiSearch')) {
+    $('jeiSearch').addEventListener('input', (e) => {
+      jeiSideQuery = e.target.value;
+      populateJeiItemGrid();
+    });
+  }
+  if ($('jeiDialog')) {
+    $('jeiDialog').addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeJeiModal(true);
+    });
+    $('jeiDialog').addEventListener('click', (e) => {
+      if (e.target.id === 'jeiDialog') closeJeiModal(true);
+    });
+  }
+
   return {
     setAtlasCanvas,
     show,
@@ -3840,5 +4776,11 @@ export function createHud(state, settings, callbacks) {
     appendChatMessage,
     updateNameplates,
     updateMpBadge,
+    openJeiModal,
+    closeJeiModal,
+    inspectHoveredJei,
+    toggleHoveredJeiBookmark,
+    jeiBack,
+    openJeiFromWorld,
   };
 }

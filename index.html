@@ -417,6 +417,100 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 .help-footer-row{display:flex;gap:8px;align-items:center;margin-top:10px}
 .help-footer-row .primary{margin-top:0;flex:1}
 .help-footer-row .wiki-link-btn{flex:none;padding:11px 14px}
+.inv-head-acts{display:flex;align-items:center;gap:6px}
+.tt-jei-hint{margin-top:5px;padding-top:4px;border-top:1px dashed rgba(134,250,232,0.22);font-size:11px;color:#86fae8;letter-spacing:.2px}
+.jei-dialog{width:min(1060px,calc(100% - 22px));max-height:90vh;overflow:hidden;padding:16px 18px}
+.jei-dialog[open]{display:flex;flex-direction:column;gap:10px}
+.jei-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;border-bottom:1px solid rgba(215,232,209,0.14);padding-bottom:9px}
+.jei-head-left{display:flex;align-items:center;gap:7px;min-width:0;flex:1}
+.jei-head h2{margin:0;font-size:17px;white-space:nowrap}
+.jei-nav{display:flex;gap:4px;flex:none}
+.jei-nav .mini{padding:5px 9px;min-width:30px;font-weight:700}
+.jei-nav .mini:disabled{opacity:.35;cursor:not-allowed}
+.jei-trail{font-size:12px;color:#93d6c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.jei-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,0.95fr);gap:14px;flex:1;min-height:0;overflow:hidden}
+.jei-main{display:flex;flex-direction:column;gap:9px;min-width:0;min-height:0;overflow:hidden}
+.jei-hero{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-radius:10px;background:#10221d;border:1px solid rgba(134,250,232,0.22);flex:none}
+.jei-hero-ico{width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:9px;background:#091412;border:1px solid rgba(215,232,209,0.22)}
+.jei-hero-ico canvas{width:44px;height:44px;image-rendering:pixelated}
+.jei-hero-meta{flex:1;min-width:0}
+.jei-hero-title{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.jei-hero-title strong{font-size:16px;color:#f5e5a6}
+.jei-hero-id{font:11px/1 ui-monospace,monospace;color:#8faea2}
+.jei-hero-sub{font-size:12px;color:#99b8ac}
+.jei-hero-pills{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}
+.jei-pill{font-size:11px;padding:1px 7px;border-radius:999px;background:#18332d;border:1px solid rgba(143,210,191,0.28);color:#c9e8de}
+.jei-pill.accent{background:rgba(255,210,107,0.14);border-color:rgba(255,210,107,0.42);color:#ffd885}
+.jei-hero-desc{margin:4px 0 0;font-size:12px;color:#d6e9df;line-height:1.45}
+.jei-hero-acts{display:flex;flex-direction:column;gap:5px;flex:none}
+.jei-hero-acts .mini{white-space:nowrap;font-size:11px;padding:5px 9px}
+.jei-hero-acts .mini.bookmarked{background:rgba(255,210,107,0.2);border-color:rgba(255,210,107,0.6);color:#ffe4a0}
+.jei-tabs{display:flex;gap:5px;flex-wrap:wrap;flex:none}
+.jei-content{flex:1;min-height:0;overflow-y:auto;padding-right:4px;display:flex;flex-direction:column;gap:10px}
+.jei-sec{padding:10px 12px;border-radius:10px;background:#10221d;border:1px solid rgba(215,232,209,0.14);display:flex;flex-direction:column;gap:8px}
+.jei-sec h3{margin:0;font-size:13px;color:#e6bd80;display:flex;align-items:center;gap:6px}
+.jei-sub{font-size:11px;color:#93d6c4;font-weight:700;letter-spacing:.3px;margin-top:2px}
+.jei-empty{padding:18px 12px;text-align:center;color:#99b8ac;font-size:13px;background:#10221d;border-radius:10px;border:1px dashed rgba(215,232,209,0.2)}
+.jei-out-strip{display:flex;flex-wrap:wrap;gap:5px}
+.jei-rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.jei-rcard{display:flex;flex-direction:column;gap:7px;padding:9px;border-radius:9px;background:#132420;border:1px solid rgba(215,232,209,0.16)}
+.jei-rc-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.jei-rc-title{display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer;font-size:12px;color:#f4f8ed;font-weight:700}
+.jei-rc-title:hover{color:#86fae8}
+.jei-rc-title canvas{width:20px;height:20px;flex:none;image-rendering:pixelated}
+.jei-rc-title span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jei-rc-right{display:flex;align-items:center;gap:4px;flex:none}
+.jei-fill-btn{font-size:11px;padding:2px 7px;border-radius:5px;background:rgba(134,250,232,0.14);border:1px solid rgba(134,250,232,0.4);color:#86fae8;cursor:pointer}
+.jei-fill-btn:hover{background:rgba(134,250,232,0.25)}
+.jei-fill-btn:disabled{opacity:.38;cursor:not-allowed}
+.jei-rc-body{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px;border-radius:7px;background:#0a1614}
+.jei-grid-2{display:grid;grid-template-columns:repeat(2,36px);gap:3px}
+.jei-grid-3{display:grid;grid-template-columns:repeat(3,36px);gap:3px}
+.jei-row-slots{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.jei-arrow{font-size:14px;color:#e6bd80;font-weight:700;flex:none}
+.jei-slot{position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:5px;background:#132420;border:1px solid rgba(215,232,209,0.2);padding:2px;flex:none}
+.jei-slot.clickable{cursor:pointer;transition:border-color .1s,background .1s}
+.jei-slot.clickable:hover{border-color:#86fae8;background:#1b3831}
+.jei-slot.out{width:42px;height:42px;border:1px solid rgba(134,250,232,0.65);background:rgba(24,56,49,0.85)}
+.jei-slot.out:hover{border-color:#ffd26b}
+.jei-slot canvas{width:28px;height:28px;image-rendering:pixelated}
+.jei-slot.out canvas{width:32px;height:32px}
+.jei-slot .cnt{position:absolute;bottom:1px;right:3px;font:700 10px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000}
+.jei-rc-ings{display:flex;flex-wrap:wrap;gap:4px}
+.jei-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:6px;background:#0e1d1a;border:1px solid rgba(215,232,209,0.18);font-size:11px;color:#d6e9df;cursor:pointer;transition:border-color .1s,background .1s}
+.jei-chip:hover{border-color:#86fae8;background:#1a3630;color:#fff}
+.jei-chip canvas{width:16px;height:16px;flex:none;image-rendering:pixelated}
+.jei-chip.ok{border-color:rgba(134,232,164,0.45)}
+.jei-chip.miss{border-color:rgba(255,154,154,0.32);color:#e2c6c6}
+.jei-chip.tag-only{cursor:default}
+.jei-chip.tag-only:hover{border-color:rgba(215,232,209,0.18);background:#0e1d1a;color:#d6e9df}
+.jei-link-list{display:flex;flex-direction:column;gap:5px}
+.jei-link-row{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:7px;background:#132420;border:1px solid rgba(215,232,209,0.15);font-size:12px;color:#c9dec4;cursor:pointer;transition:border-color .1s,background .1s}
+.jei-link-row:hover{border-color:#86fae8;background:#1a352f}
+.jei-link-row canvas{width:22px;height:22px;flex:none;image-rendering:pixelated}
+.jei-link-row strong{color:#f5e5a6;flex:none}
+.jei-more-btn{align-self:center;font-size:12px;padding:6px 14px}
+.jei-sidebar{display:flex;flex-direction:column;gap:7px;min-width:0;min-height:0;overflow:hidden;padding:10px;border-radius:10px;background:#0b1815;border:1px solid rgba(215,232,209,0.16)}
+.jei-sidebar .field{padding:7px 9px;font-size:13px;flex:none}
+.jei-cats{display:flex;flex-wrap:wrap;gap:4px;flex:none}
+.jei-cats .tab-btn{font-size:11px;padding:3px 7px}
+.jei-bookmark-wrap{flex:none;padding:6px;border-radius:8px;background:rgba(255,210,107,0.06);border:1px solid rgba(255,210,107,0.28)}
+.jei-side-lbl{font-size:11px;color:#93d6c4;margin-bottom:4px;flex:none}
+.jei-bookmark-wrap .jei-side-lbl{color:#ffd885}
+.jei-item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;overflow-y:auto;padding-right:2px;align-content:start;flex:1;min-height:0}
+.jei-bm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:4px;max-height:84px;overflow-y:auto}
+.jei-tile{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#132420;border:1px solid rgba(215,232,209,0.16);padding:3px;cursor:pointer;transition:border-color .1s,background .1s}
+.jei-tile:hover{border-color:#86fae8;background:#1d3b34}
+.jei-tile.active{border-color:#ffd26b;background:rgba(255,210,107,0.2);box-shadow:0 0 0 1px rgba(255,210,107,0.45)}
+.jei-tile canvas{width:26px;height:26px;image-rendering:pixelated}
+.jei-footer-hint{flex:none;font-size:11px;color:#8faea2;text-align:center;border-top:1px solid rgba(215,232,209,0.1);padding-top:6px}
+@media(max-width:860px){
+  .jei-dialog{overflow-y:auto}
+  .jei-layout{grid-template-columns:1fr;overflow:visible}
+  .jei-main,.jei-content,.jei-sidebar,.jei-item-grid{overflow:visible;max-height:none}
+  .jei-item-grid{max-height:220px;overflow-y:auto}
+}
+
 </style>
 </head>
 <body>
@@ -483,7 +577,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         </div>
         <div id="error" role="alert"></div>
       </section>
-      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.3.0</span></footer>
+      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.4.0</span></footer>
     </div>
     <section id="worldsWrap" class="panel worlds-panel">
       <div class="panel-title">
@@ -514,6 +608,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     <span><kbd>1 – 9</kbd> <span data-i18n="helpCtrlSlot">切換快捷欄</span></span>
     <span><kbd>Q / Ctrl+Q</kbd> <span data-i18n="helpCtrlDrop">丟棄 1 個／整組手持物品</span></span>
     <span><kbd>X / K / H</kbd> <span data-i18n="helpCtrlV31">遺物主動技 / 圖鑑成就 / 光柱信標</span></span>
+    <span><kbd>R / U / A</kbd> <span data-i18n="helpCtrlJei">懸停查配方／用途／收藏（背包內）</span></span>
     <span><kbd>M / Z / B</kbd> <span data-i18n="helpMapDesc">放大地圖 / 切換小地圖大小 / 地標管理</span></span>
     <span><kbd>/ / T</kbd> <span data-i18n="helpCtrlCmd">開啟指令面板</span></span>
     <span><kbd>F1 / F2 / F3</kbd> <span data-i18n="helpCtrlFn">隱藏 / 截圖 / 效能</span></span>
@@ -531,7 +626,38 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
     <button type="button" id="promptOk" class="primary" data-i18n="confirmBtn">確定</button>
   </div>
 </dialog>
-<dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><button id="invClose" class="mini" data-i18n="invClose">完成 (E)</button></div><div id="invBody"></div><div id="cursorItem" class="cursor-item" hidden></div></dialog>
+<dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><div class="inv-head-acts"><button type="button" id="invJeiBtn" class="mini" data-i18n="jeiOpenBtn">圖鑑 (R/U)</button><button id="invClose" class="mini" data-i18n="invClose">完成 (E)</button></div></div><div id="invBody"></div><div id="cursorItem" class="cursor-item" hidden></div></dialog>
+<dialog id="jeiDialog" class="jei-dialog">
+  <div class="jei-head">
+    <div class="jei-head-left">
+      <div class="jei-nav">
+        <button type="button" id="jeiBackBtn" class="mini" disabled aria-label="Back">←</button>
+        <button type="button" id="jeiFwdBtn" class="mini" disabled aria-label="Forward">→</button>
+      </div>
+      <h2 id="jeiTitle" data-i18n="jeiTitle">配方與用途查詢（JEI）</h2>
+      <span id="jeiTrail" class="jei-trail"></span>
+    </div>
+    <button type="button" id="jeiClose" class="mini" data-i18n="jeiCloseBtn">關閉 (Esc)</button>
+  </div>
+  <div class="jei-layout">
+    <section class="jei-main">
+      <div id="jeiHero" class="jei-hero"></div>
+      <div id="jeiTabs" class="jei-tabs"></div>
+      <div id="jeiContent" class="jei-content"></div>
+    </section>
+    <aside class="jei-sidebar">
+      <input id="jeiSearch" class="field" type="search" autocomplete="off" spellcheck="false" placeholder="搜尋名稱、用途或 #ID…">
+      <div id="jeiCats" class="jei-cats"></div>
+      <div id="jeiBookmarkWrap" class="jei-bookmark-wrap" hidden>
+        <div class="jei-side-lbl" data-i18n="jeiBookmarksLabel">收藏清單（按 A 切換）</div>
+        <div id="jeiBookmarkGrid" class="jei-bm-grid"></div>
+      </div>
+      <div id="jeiSideCount" class="jei-side-lbl"></div>
+      <div id="jeiItemGrid" class="jei-item-grid"></div>
+    </aside>
+  </div>
+  <div class="jei-footer-hint" data-i18n="jeiFooterHint">對任何方塊／道具懸停按 R 查配方與用途 · U 查用途 · A 收藏 · Backspace 返回 · 右鍵圖示直查用途 · Esc 關閉</div>
+</dialog>
 <dialog id="wpDialog" class="wp-dialog"><div class="inv-head"><h2 data-i18n="wpTitle">地標管理</h2><button id="wpClose" class="mini" data-i18n="wpCloseBtn">完成 (B)</button></div><label for="wpName" data-i18n="wpNameLabel">地標名稱</label><input id="wpName" class="field" maxlength="40" placeholder="例如：海岸基地（留空自動命名）" autocomplete="off"><label data-i18n="wpColorLabel">標記顏色</label><div id="wpColors" class="wp-colors" role="radiogroup"></div><button id="wpAdd" class="primary"><span data-i18n="wpAddBtn">新增目前位置標記</span><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button><p class="wp-hint" data-i18n="wpHint">地標會顯示於右上角小地圖（超出範圍以邊緣箭頭指示方向）；自由創造模式可點擊傳送。</p><div id="wpList" class="wp-list"></div></dialog>
 <dialog id="mapDialog" class="map-dialog">
   <div class="inv-head"><h2 data-i18n="mapTitle">世界地圖檢視</h2><button type="button" id="mapClose" class="mini" data-i18n="mapCloseBtn">完成 (M)</button></div>
@@ -16108,6 +16234,68 @@ const STRINGS = Object.freeze({
     bossAtk_obsidian_fissure: '黑曜裂谷波',
     bossAtk_meteor_crush: '灼星隕石墜擊',
     natureStaffCast: '森心自然法杖：恢復 +3 生命並發射翠綠晶彈',
+    helpCtrlJei: '懸停查配方／用途／收藏（背包內）',
+    jeiOpenBtn: '圖鑑 (R/U)',
+    jeiTitle: '配方與用途查詢（JEI）',
+    jeiCloseBtn: '關閉 (Esc)',
+    jeiBackTitle: '返回上一項 (Backspace)',
+    jeiFwdTitle: '前進下一項',
+    jeiTooltipHint: 'R 查配方／用途 · U 查用途 · A 收藏',
+    jeiFooterHint: '對任何方塊／道具懸停按 R 查配方與用途 · U 查用途 · A 收藏 · Backspace 返回 · 右鍵圖示直查用途 · Esc 關閉',
+    jeiTabAll: '總覽（全部）',
+    jeiTabRecipes: '合成／取得 ({n})',
+    jeiTabUses: '可用來／用途 ({n})',
+    jeiSearchPlaceholder: '搜尋名稱、用途或 #ID…',
+    jeiCat_all: '全部',
+    jeiCat_blocks: '方塊',
+    jeiCat_materials: '材料',
+    jeiCat_tools: '工具',
+    jeiCat_combat: '裝備',
+    jeiCat_farming: '農耕料理',
+    jeiCat_tech: '科技機關',
+    jeiBookmarksLabel: '收藏清單（按 A 切換）',
+    jeiBookmarkBtn: '☆ 收藏 (A)',
+    jeiBookmarkedBtn: '★ 已收藏 (A)',
+    jeiGiveStackBtn: '＋ 拿取 1 組',
+    jeiGaveStack: '已將 {name} ×{count} 放入背包／快捷欄',
+    jeiBookmarkedNotice: '已收藏：{name}',
+    jeiUnbookmarkedNotice: '已取消收藏：{name}',
+    jeiNoHoverNotice: '請先將滑鼠停在任一方塊或道具上，或直接從右側圖鑑選取',
+    jeiSecObtain: '如何合成／取得',
+    jeiSecUses: '可用來合成・熔煉・用途',
+    jeiSecRelations: '系統與其他物品關聯',
+    jeiSubCraft: '合成／釀造配方',
+    jeiSubSmeltFrom: '風箱熔煉窯燒製來源',
+    jeiSubMined: '開採／採集來源方塊',
+    jeiSubMobDrops: '生物掉落',
+    jeiSubBossDrops: '世界首領掉落',
+    jeiSubTradesBuy: '聚落 NPC 販售',
+    jeiSubLoot: '探索寶箱戰利品',
+    jeiSubSmeltTo: '放入熔煉窯可燒製為',
+    jeiSubFuel: '熔煉窯燃料價值',
+    jeiSubBreaksInto: '破壞後掉落',
+    jeiSubQuickCraft: '可直接合成的目標（懸停可再按 R 查詢）',
+    jeiSubUsedRecipes: '作為材料的完整配方（共 {n} 條）',
+    jeiSubAffixes: '共鳴祭壇詞條強化',
+    jeiSubTradesSell: '可用於向以下 NPC 交易付款',
+    jeiSubCrop: '四季農耕循環（{season} 最佳加成）',
+    jeiSubTames: '可馴服／餵食的生物',
+    jeiSubRelicSkill: 'Boss 遺物主動技（按 X 施放）',
+    jeiSubLinks: '相關方塊、道具與系統連動',
+    jeiAnyLog: '任意原木',
+    jeiAnyLeaf: '任意樹葉',
+    jeiFillBtn: '＋ 填入',
+    jeiShowMoreRecipes: '展開全部配方（剩餘 {n} 條）',
+    jeiShowLessRecipes: '收合部分配方',
+    jeiSideCount: '顯示 {shown} / {total} 項（點擊左鍵查詢，右鍵查用途）',
+    jeiNoObtain: '此項目無額外合成配方，可透過探索、採集或交易取得。',
+    jeiNoUses: '目前沒有以此項目作為原料的進階合成或特殊連動。',
+    jeiNoMatch: '找不到符合條件的方塊或道具。',
+    jeiFuelInfo: '燃燒 {sec} 秒（約可燒製 {ores} 塊礦石）',
+    jeiHardness: '硬度 {val}',
+    jeiLightEmit: '發光 RGB({val})',
+    jeiColdResist: '抗寒 +{val}%',
+    jeiHeatResist: '抗熱 +{val}%',
     cancelBtn: '取消',
     confirmBtn: '確定',
     touchJump: '跳躍',
@@ -16687,6 +16875,68 @@ const STRINGS = Object.freeze({
     bossAtk_obsidian_fissure: 'Obsidian Fissure Wave',
     bossAtk_meteor_crush: 'Molten Meteor Crush',
     natureStaffCast: 'Verdant Nature Staff: healed +3 HP and fired emerald bolt',
+    helpCtrlJei: 'Inspect recipe / uses / bookmark (in bag)',
+    jeiOpenBtn: 'Recipes (R/U)',
+    jeiTitle: 'Recipe & Uses Guide (JEI)',
+    jeiCloseBtn: 'Close (Esc)',
+    jeiBackTitle: 'Back to previous item (Backspace)',
+    jeiFwdTitle: 'Forward to next item',
+    jeiTooltipHint: 'R Recipes & Uses · U Uses · A Bookmark',
+    jeiFooterHint: 'Hover any block/item and press R for recipes & uses · U for uses · A to bookmark · Backspace back · RMB icon for uses · Esc close',
+    jeiTabAll: 'All (Overview)',
+    jeiTabRecipes: 'Obtain / Craft ({n})',
+    jeiTabUses: 'Uses ({n})',
+    jeiSearchPlaceholder: 'Search name, use, or #ID…',
+    jeiCat_all: 'All',
+    jeiCat_blocks: 'Blocks',
+    jeiCat_materials: 'Materials',
+    jeiCat_tools: 'Tools',
+    jeiCat_combat: 'Gear',
+    jeiCat_farming: 'Farm & Brew',
+    jeiCat_tech: 'Tech & Logic',
+    jeiBookmarksLabel: 'Bookmarks (press A)',
+    jeiBookmarkBtn: '☆ Bookmark (A)',
+    jeiBookmarkedBtn: '★ Bookmarked (A)',
+    jeiGiveStackBtn: '+ Give Stack',
+    jeiGaveStack: 'Added {name} ×{count} to inventory / hotbar',
+    jeiBookmarkedNotice: 'Bookmarked: {name}',
+    jeiUnbookmarkedNotice: 'Removed bookmark: {name}',
+    jeiNoHoverNotice: 'Hover over any block or item first, or pick one on the right panel',
+    jeiSecObtain: 'How to Craft / Obtain',
+    jeiSecUses: 'Used In / Conversions / Uses',
+    jeiSecRelations: 'Cross-System Relations',
+    jeiSubCraft: 'Crafting / Brewing Recipes',
+    jeiSubSmeltFrom: 'Smelted in Blast Kiln from',
+    jeiSubMined: 'Mined / Gathered from',
+    jeiSubMobDrops: 'Dropped by Creatures',
+    jeiSubBossDrops: 'Dropped by World Bosses',
+    jeiSubTradesBuy: 'Sold by Settlement NPCs',
+    jeiSubLoot: 'Found in Treasure Chests',
+    jeiSubSmeltTo: 'Smelts in Blast Kiln into',
+    jeiSubFuel: 'Blast Kiln Fuel Value',
+    jeiSubBreaksInto: 'Breaks Into',
+    jeiSubQuickCraft: 'Craftable Results (hover & press R to chain)',
+    jeiSubUsedRecipes: 'Full Recipes Using This ({n})',
+    jeiSubAffixes: 'Resonance Altar Affixes',
+    jeiSubTradesSell: 'Accepted as Payment by NPCs',
+    jeiSubCrop: 'Seasonal Farming Cycle ({season} boost)',
+    jeiSubTames: 'Tames / Feeds Creatures',
+    jeiSubRelicSkill: 'Boss Relic Skill (press X)',
+    jeiSubLinks: 'Related Blocks, Items & Mechanics',
+    jeiAnyLog: 'Any Log',
+    jeiAnyLeaf: 'Any Leaf',
+    jeiFillBtn: '+ Fill',
+    jeiShowMoreRecipes: 'Show all recipes ({n} more)',
+    jeiShowLessRecipes: 'Show fewer recipes',
+    jeiSideCount: 'Showing {shown} / {total} (LMB inspect, RMB uses)',
+    jeiNoObtain: 'No crafting recipe; obtain via exploration, gathering, or trading.',
+    jeiNoUses: 'Not used as an ingredient in further crafting or special links yet.',
+    jeiNoMatch: 'No matching blocks or items found.',
+    jeiFuelInfo: 'Burns {sec}s (~{ores} ores)',
+    jeiHardness: 'Hardness {val}',
+    jeiLightEmit: 'Light RGB({val})',
+    jeiColdResist: 'Cold +{val}%',
+    jeiHeatResist: 'Heat +{val}%',
     cancelBtn: 'Cancel',
     confirmBtn: 'Confirm',
     touchJump: 'Jump',
@@ -24933,7 +25183,7 @@ function createTooltipController() {
     el.style.top = `${Math.min(maxY, Math.max(8, y))}px`;
   }
 
-  function show(targetEl, entryId, slot = null, lang = 'zh-Hant', displayName = '', cx = 0, cy = 0) {
+  function show(targetEl, entryId, slot = null, lang = 'zh-Hant', displayName = '', cx = 0, cy = 0, opts = null) {
     if (!entryId) {
       hide();
       return;
@@ -24968,11 +25218,20 @@ function createTooltipController() {
       afBox.textContent = (lang === 'en' ? 'Affixes: ' : '共鳴詞條：') + info.affixes.join(' · ');
       el.append(afBox);
     }
-    if (info.desc) {
+    const descText = (opts && typeof opts.overrideDesc === 'string' && opts.overrideDesc)
+      ? opts.overrideDesc
+      : info.desc;
+    if (descText) {
       const desc = document.createElement('div');
       desc.className = 'tt-desc';
-      desc.textContent = info.desc;
+      desc.textContent = descText;
       el.append(desc);
+    }
+    if (opts && typeof opts.jeiHint === 'string' && opts.jeiHint) {
+      const hint = document.createElement('div');
+      hint.className = 'tt-jei-hint';
+      hint.textContent = opts.jeiHint;
+      el.append(hint);
     }
     el.hidden = false;
     positionNear(targetEl, cx, cy);
@@ -25195,8 +25454,819 @@ class RelicSystem {
 return { RELIC_SKILLS, findEquippedRelic, RelicSystem };
 })();
 
-// ---- hud.js ----
+// ---- farming.js ----
 const __m39 = (() => {
+const { B, SIZE, HEIGHT, chunkCoord, key, index } = __s0;
+// 農耕畜牧系統：開墾耕地、灌溉濕潤度、四季作物生長、收穫時運與馴服動物採集（純邏輯，不碰 DOM）。
+
+
+const CROP_DEFS = Object.freeze({
+  [B.CropWheat]:     Object.freeze({ blockId: B.CropWheat,     seedId: 1120, yieldId: 1124, season: 'autumn', baseGrowthSec: 22 }),
+  [B.CropStarfruit]: Object.freeze({ blockId: B.CropStarfruit, seedId: 1121, yieldId: 1125, season: 'summer', baseGrowthSec: 28 }),
+  [B.CropGlowTea]:   Object.freeze({ blockId: B.CropGlowTea,   seedId: 1122, yieldId: 1126, season: 'spring', baseGrowthSec: 24 }),
+  [B.CropSnowLotus]: Object.freeze({ blockId: B.CropSnowLotus, seedId: 1123, yieldId: 1127, season: 'winter', baseGrowthSec: 30 }),
+});
+
+const SEED_TO_CROP = Object.freeze({
+  1120: B.CropWheat,
+  1121: B.CropStarfruit,
+  1122: B.CropGlowTea,
+  1123: B.CropSnowLotus,
+});
+
+const isFarmCrop = (blockId) => CROP_DEFS[blockId] !== undefined;
+
+function tillGround(world, x, y, z) {
+  if (!world || typeof world.get !== 'function') return false;
+  const b = world.get(x, y, z);
+  if (b !== B.Grass && b !== B.Dirt && b !== B.SavannaGrass && b !== B.AetherGrass) return false;
+  if (world.get(x, y + 1, z) !== B.Air) return false;
+  if (!world.set(x, y, z, B.Farmland)) return false;
+  const wet = hasNearbyWater(world, x, y, z, 4) ? 1 : 0;
+  world.setMeta(x, y, z, wet);
+  return true;
+}
+
+function hasNearbyWater(world, x, y, z, r = 4) {
+  if (!world || typeof world.get !== 'function') return false;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dz = -r; dz <= r; dz++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const b = world.get(x + dx, y + dy, z + dz);
+        if (b === B.Water || b === B.HotSpring) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function waterFarmlandArea(world, x, y, z, radius = 1) {
+  if (!world || typeof world.get !== 'function') return [];
+  const changed = [];
+  for (let dz = -radius; dz <= radius; dz++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const fx = x + dx, fz = z + dz;
+      for (const fy of [y, y - 1]) {
+        if (world.get(fx, fy, fz) === B.Farmland) {
+          if ((world.getMeta(fx, fy, fz) & 1) === 0) {
+            world.setMeta(fx, fy, fz, 1);
+            changed.push({ x: fx, y: fy, z: fz, block: B.Farmland, meta: 1 });
+          }
+          const above = world.get(fx, fy + 1, fz);
+          if (isFarmCrop(above)) {
+            const st = world.getMeta(fx, fy + 1, fz) & 3;
+            if (st < 3 && Math.random() < 0.35) {
+              world.setMeta(fx, fy + 1, fz, st + 1);
+              changed.push({ x: fx, y: fy + 1, z: fz, block: above, meta: st + 1 });
+            }
+          }
+        }
+      }
+    }
+  }
+  return changed;
+}
+
+function plantCrop(world, x, y, z, seedItemId) {
+  const cropId = SEED_TO_CROP[seedItemId];
+  if (!cropId || !world || typeof world.get !== 'function') return false;
+  if (world.get(x, y, z) !== B.Air) return false;
+  if (world.get(x, y - 1, z) !== B.Farmland) return false;
+  if (!world.set(x, y, z, cropId)) return false;
+  world.setMeta(x, y, z, 0);
+  return true;
+}
+
+let farmTickAcc = 0;
+
+function getChunkFarmCells(c) {
+  const rev = c.changeRev ?? 0;
+  if (c._farmCells && c._farmRev === rev) return c._farmCells;
+  const cells = [];
+  const blocks = c.blocks;
+  if (blocks) {
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b === B.Farmland || CROP_DEFS[b] !== undefined) {
+        const lx = i & (SIZE - 1);
+        const lz = (i >> 4) & (SIZE - 1);
+        const y = i >> 8;
+        cells.push({ lx, y, lz, b });
+      }
+    }
+  }
+  c._farmCells = cells;
+  c._farmRev = rev;
+  return cells;
+}
+
+function processFarmCell(world, x, y, z, b, isRaining, seasonId, stepSec, festMult, rng, updates) {
+  if (b === B.Farmland) {
+    const curWet = world.getMeta(x, y, z) & 1;
+    const shouldWet = isRaining || hasNearbyWater(world, x, y, z, 4);
+    if (shouldWet && curWet === 0) {
+      world.setMeta(x, y, z, 1);
+      updates.push({ x, y, z, block: b, meta: 1 });
+    }
+    return;
+  }
+  const def = CROP_DEFS[b];
+  if (!def) return;
+  const stage = world.getMeta(x, y, z) & 3;
+  if (stage >= 3) return;
+  const wet = world.get(x, y - 1, z) === B.Farmland && (world.getMeta(x, y - 1, z) & 1) === 1;
+  let rate = wet ? 1.0 : 0.35;
+  if (def.season === seasonId) rate *= 1.65;
+  rate *= festMult;
+  const chance = Math.min(0.95, (stepSec / (def.baseGrowthSec / 3)) * rate);
+  if (rng() < chance) {
+    const nextStage = stage + 1;
+    world.setMeta(x, y, z, nextStage);
+    updates.push({ x, y, z, block: b, meta: nextStage });
+  }
+}
+
+function stepFarming(world, dt, playerPos, seasonId = 'spring', weatherType = 'clear', opts = null) {
+  if (!world || !playerPos || dt <= 0) return [];
+  const stepSec = Number.isFinite(opts?.interval) ? opts.interval : 2.0;
+  farmTickAcc += Math.min(0.25, dt);
+  if (!opts?.force && farmTickAcc < stepSec) return [];
+  if (!opts?.force) farmTickAcc -= stepSec;
+
+  const r = Math.min(28, Number(opts?.radius) || 20);
+  const px = Math.floor(playerPos.x);
+  const py = Math.floor(playerPos.y);
+  const pz = Math.floor(playerPos.z);
+  const y0 = Math.max(1, py - 8);
+  const y1 = Math.min(HEIGHT - 2, py + 8);
+  const isRaining = weatherType === 'rain' || weatherType === 'storm';
+  const festMult = Number(opts?.cropMult) || 1.0;
+  const rng = opts?.rng || Math.random;
+  const updates = [];
+
+  if (world.chunks && typeof world.chunks.get === 'function') {
+    const cx0 = chunkCoord(px - r), cx1 = chunkCoord(px + r);
+    const cz0 = chunkCoord(pz - r), cz1 = chunkCoord(pz + r);
+    for (let cz = cz0; cz <= cz1; cz++) {
+      for (let cx = cx0; cx <= cx1; cx++) {
+        const c = world.chunks.get(key(cx, cz));
+        if (!c || !c.blocks) continue;
+        const cells = getChunkFarmCells(c);
+        if (cells.length === 0) continue;
+        const ox = cx * SIZE, oz = cz * SIZE;
+        for (let i = 0; i < cells.length; i++) {
+          const cell = cells[i];
+          if (cell.y < y0 || cell.y > y1) continue;
+          const x = ox + cell.lx, z = oz + cell.lz;
+          if (Math.abs(x - px) > r || Math.abs(z - pz) > r) continue;
+          processFarmCell(world, x, cell.y, z, cell.b, isRaining, seasonId, stepSec, festMult, rng, updates);
+        }
+      }
+    }
+    return updates;
+  }
+
+  for (let y = y0; y <= y1; y++) {
+    for (let z = pz - r; z <= pz + r; z++) {
+      for (let x = px - r; x <= px + r; x++) {
+        const b = world.get(x, y, z);
+        if (b === B.Farmland || CROP_DEFS[b] !== undefined) {
+          processFarmCell(world, x, y, z, b, isRaining, seasonId, stepSec, festMult, rng, updates);
+        }
+      }
+    }
+  }
+  return updates;
+}
+
+function harvestCrop(world, x, y, z, fortuneLevel = 0, festivalDouble = false, rng = Math.random) {
+  const b = world?.get?.(x, y, z);
+  const def = CROP_DEFS[b];
+  if (!def) return null;
+  const stage = world.getMeta(x, y, z) & 3;
+  if (stage < 3) {
+    return { mature: false, cropId: b, drops: [[def.seedId, 1]], xp: 0 };
+  }
+  let yieldQty = 1 + (fortuneLevel > 0 ? Math.floor(rng() * (fortuneLevel + 1)) : 0);
+  if (festivalDouble) yieldQty *= 2;
+  const seedQty = 1 + (rng() < 0.65 + fortuneLevel * 0.12 ? 1 : 0);
+  return {
+    mature: true,
+    cropId: b,
+    drops: [[def.yieldId, yieldQty], [def.seedId, seedQty]],
+    xp: 2,
+  };
+}
+
+function ranchInteract(mob, heldItemId, nowSec = 0) {
+  if (!mob || mob.dead || mob.hostile || !mob.tamed) return { ok: false, reason: 'not_tamed' };
+  const last = Number(mob._ranchCooldownUntil) || 0;
+  if (nowSec < last) return { ok: false, reason: 'cooldown', waitSec: Math.ceil(last - nowSec) };
+
+  if (heldItemId === 1009) {
+    mob._ranchCooldownUntil = nowSec + 45;
+    return { ok: true, consume: false, drops: [[1128, 1]], xp: 2 };
+  }
+  if (heldItemId === 1140) {
+    mob._ranchCooldownUntil = nowSec + 45;
+    let drops;
+    if (mob.type === 'crystal_fox') drops = [[1006, 2], [1013, 1]];
+    else if (mob.type === 'skywing') drops = [[1010, 3], [1013, 1]];
+    else drops = [[1128, 1], [1011, 1]];
+    return { ok: true, consume: true, drops, xp: 3 };
+  }
+  return { ok: false, reason: 'wrong_item' };
+}
+
+return { CROP_DEFS, SEED_TO_CROP, isFarmCrop, tillGround, hasNearbyWater, waterFarmlandArea, plantCrop, stepFarming, harvestCrop, ranchInteract };
+})();
+
+// ---- encyclopedia.js ----
+const __m40 = (() => {
+const { B } = __s0;
+const { BLOCKS, blockOf } = __s1;
+const { ITEMS, ITEM_LIST, AFFIXES, itemOf } = __m0;
+const { CRAFTING_RECIPES, LOG_GROUP, LEAF_GROUP } = __m25;
+const { SMELT_MAP, FUEL_BURN } = __m26;
+const { MOB_DEFS } = __m16;
+const { BOSS_DEFS } = __m17;
+const { NPC_ROLES, TRADES_BY_ROLE } = __m3;
+const { CROP_DEFS } = __m39;
+const { RELIC_SKILLS } = __m38;
+const { localizedBlockName } = __m21;
+// 遊戲內 JEI 配方／用途查詢引擎與 Wiki 共用圖鑑資料（純邏輯、不碰 DOM，遵守 PLAN.md §3.1）。
+
+
+
+
+
+
+
+
+
+
+
+
+const JEI_CATEGORIES = Object.freeze(['all', 'blocks', 'materials', 'tools', 'combat', 'farming', 'tech']);
+
+const MOB_NAMES = {
+  stag: ['荒原鹿', 'Wild Stag'],
+  fox: ['雪地赤狐', 'Snow Fox'],
+  frog: ['螢光樹蛙', 'Glow Frog'],
+  capybara: ['溫泉水豚', 'Hot Spring Capybara'],
+  camel: ['沙漠甲殼駝', 'Carapace Camel'],
+  jellyfish: ['幽海發光水母', 'Abyssal Jellyfish'],
+  whale: ['深海星鯨', 'Star Whale'],
+  skywing: ['雲穹天馬', 'Aether Skywing'],
+  amber_beetle: ['琥珀甲蟲', 'Amber Beetle'],
+  cloud_manta: ['雲海蝠鱝', 'Cloud Manta'],
+  magma_strider: ['熔岩行者', 'Magma Strider'],
+  star_moth: ['星淵光蛾', 'Star Moth'],
+  crystal_golem: ['晶石魔像', 'Crystal Golem'],
+  umbra_stalker: ['暗影潛行者', 'Umbra Stalker'],
+  dune_scarab: ['沙丘聖甲蟲', 'Dune Scarab'],
+  abyssal_wisp: ['深海幽靈', 'Abyssal Wisp'],
+  spore_stalker: ['菌絲潛行者', 'Spore Stalker'],
+  gale_elemental: ['疾風元素', 'Gale Elemental'],
+  aether_seraph: ['雲穹星使', 'Aether Seraph'],
+  pyrite_sentinel: ['熾核炎衛', 'Pyrite Sentinel'],
+  magma_hound: ['熔岩獵犬', 'Magma Hound'],
+  astral_shade: ['星淵暗影', 'Astral Shade'],
+  void_leech: ['虛空水蛭', 'Void Leech'],
+};
+
+const BLOCK_DOCS = {
+  1: ['主世界平原與森林的表層土壤；開採後會轉為泥土掉落。使用鋤頭右鍵可開墾為耕地以種植四季作物。', 'Surface soil of plains and forests; drops Dirt when broken. Right-click with a Hoe to till into Farmland.'],
+  2: ['基礎地形泥土方塊，常用於整地、填平地形或作為農田基底；使用鋤頭右鍵可開墾成耕地。', 'Core earth block for terraforming and farms; right-click with a Hoe to till into Farmland.'],
+  3: ['地底最常見的堅硬岩層；開採後掉落鵝卵石。可在風箱熔煉窯中將鵝卵石燒回平滑石頭用於建築與石質半磚。', 'Common underground rock; drops Cobblestone when mined. Smelt Cobblestone back into smooth Stone in a Blast Kiln.'],
+  4: ['常見於海灘與沙漠的重力方塊（下方懸空會下落）；放進風箱熔煉窯可燒製成透明玻璃。', 'Gravity-affected sand found on beaches and deserts; smelt in a Blast Kiln to craft Glass.'],
+  5: ['橡木樹幹原木，可作為所有木材配方的通用原木（分解為木板），也可投入熔煉窯當燃料或窯燒成木炭。', 'Oak trunk usable in any log recipe to craft Planks; also burns as kiln fuel or smelts into Charcoal.'],
+  6: ['橡木樹冠葉片，使用工藝修枝剪可完整剪下裝飾；普通破壞時有機率額外掉落螢光茶種。', 'Oak canopy leaves; shear cleanly for decoration, or break for a chance to drop Glow Tea Seeds.'],
+  7: ['可流動與游泳的水體，能濕潤周圍 4 格內的耕地加速作物生長；在熾核地淵會直接蒸發。', 'Flowing liquid for swimming and hydrating nearby Farmland (within 4 blocks); vaporizes in Pyroclasm.'],
+  8: ['世界最底層不可破壞的基石，防止玩家掉出地圖邊界，亦無法在生存或連線客端被覆蓋或敲除。', 'Indestructible bottom boundary of the world; cannot be mined or overwritten by visitors.'],
+  9: ['開採石頭所得的基礎建材；用來合成青石工具、風箱熔煉窯與石質階梯，也能燒回平滑石頭。', 'Mined from Stone; essential for Stone tools, Blast Kilns, Stone Stairs, or smelting back into Stone.'],
+  10: ['由任意原木合成的基礎木建材，是手藝台、木棒、木門、儲物箱、行軍床與帆船等配方的核心材料。', 'Versatile timber crafted from any Log; core ingredient for benches, Sticks, doors, Chests, Beds, and Sailboats.'],
+  11: ['由沙子在熔煉窯燒製的透明採光方塊，可用於建築窗戶、玻璃瓶與星光信標柱；普通敲碎不掉落本體。', 'Transparent block smelted from Sand; used for windows, Glass Phials, and Waypoint Beacons. Breaks without dropping.'],
+  12: ['雪原與高山峰頂的潔白積雪方塊，可作建築裝飾或與金穗麥種合成寒霜雪蓮種。', 'Frosty surface block from snowy peaks; use for decor or combine with Wheat Seeds to craft Snow Lotus Seeds.'],
+  13: ['受重力影響的松散礫石，常見於河床、海床與洞穴；適合快速鏟除或作為道路材質。', 'Gravity-affected loose gravel along rivers and caves; quick to excavate with a Shovel.'],
+  14: ['地下常見燃料礦脈，開採直接掉落精選煤炭（可燒 24 秒），用於熔煉窯燃料、火把與合成青金星晶。', 'Common underground fuel ore dropping Refined Coal for Blast Kilns, Torches, and Lapis Star Gems.'],
+  15: ['一階重要金屬礦脈，需用青石十字鎬以上開採；放入熔煉窯燒成精鐵錠後可鍛造二階工具、護甲、鐵軌與礦車。', 'Vital Tier 1 metal ore (Stone Pickaxe+); smelt into Iron Ingots for Tier 2 gear, rails, and Minecarts.'],
+  16: ['生長於沙漠的刺狀植物，可作為建築點綴或用來馴服與餵食沙漠甲殼駝。', 'Spiny desert flora used for decor and for feeding or taming Carapace Camels.'],
+  17: ['沙漠地層下方的堅固砂岩，適合建造神殿、沙漠堡壘與黃色系建築牆體。', 'Sturdy sedimentary rock beneath deserts; ideal for desert temples and warm-toned builds.'],
+  18: ['由精燒陶磚拼砌的高耐火建築方塊，適合用於工坊、壁爐與紅瓦屋頂裝飾。', 'Fired red masonry block assembled from Kiln Bricks; great for workshops and hearth walls.'],
+  19: ['寒冷生態域水面凍結而成的半透明滑面方塊，可作為冰上高速滑道或冬季裝飾；破壞不掉落。', 'Translucent frozen water block in cold biomes; great for ice bridges and winter builds. Drops nothing when broken.'],
+  20: ['針葉雪原常見的深色雲杉樹幹，與所有原木通用，可分解為木板、當燃料或燒成木炭。', 'Dark conifer log from snowy taiga; works in all universal log recipes, kiln fuel, and Charcoal smelting.'],
+  21: ['雲杉針葉方塊，適合搭配雪塊建造冬季林屋；使用修枝剪可完整採集。', 'Taiga spruce foliage; harvest intact with Artisan Shears for winter cabins and hedges.'],
+  22: ['深層洞窟堅固岩層（需精鐵十字鎬以上開採），用於合成晶石共鳴台與聲波感測晶體等深層裝置。', 'Dense deep-cave rock (Iron Pickaxe+); used for Resonance Altars, Sound Sensors, and dark stone builds.'],
+  23: ['稀有貴金屬礦脈（需精鐵十字鎬以上），熔煉成黃金錠後用於動力軌、計時延遲中繼器與共鳴裝置。', 'Precious ore (Iron Pickaxe+); smelt into Gold Ingots for Powered Rails, Timer Relays, and resonance tech.'],
+  24: ['深層極硬寶石礦脈（需精鐵十字鎬以上），開採直接掉落星淵鑽石，是三階星鑽裝備與星紋附魔台的關鍵來源。', 'Rare deep gem ore (Iron Pickaxe+) dropping Horizon Diamonds for Tier 3 gear and Enchanting Tables.'],
+  25: ['荒地與紅沙地帶的暖橘色陶土岩石，適合建造峽谷城市與異國風情牆面。', 'Warm terracotta rock from badlands; prized for canyon architecture and vibrant builds.'],
+  26: ['惡地與荒漠表面的紅橘色細沙，與一般沙子同樣會受重力下落並可作為特色地面。', 'Reddish-orange gravity sand found in badlands and red deserts; adds bold contrast to builds.'],
+  27: ['熱帶叢林的巨大樹幹，適用於所有通用原木合成配方、窯爐燃料與木炭燒製。', 'Tall jungle tree trunk compatible with all universal log recipes, fuel, and Charcoal smelting.'],
+  28: ['茂密的熱帶叢林樹葉，可搭出樹屋或遮蔽林冠，使用工藝修枝剪可完整剪下。', 'Lush jungle canopy leaves; shear cleanly with Artisan Shears for treehouses and gardens.'],
+  29: ['白樺林的銀白樹皮原木，適用於所有通用原木合成配方、木板分解與木炭燒製。', 'Pale-barked birch trunk usable in all universal log recipes, Plank crafting, and Charcoal smelting.'],
+  30: ['清翠明亮的白樺葉片，適合搭配白樺木打造庭園造景，用修枝剪可完整採收。', 'Bright birch foliage ideal for gardens; harvest intact with Artisan Shears.'],
+  31: ['櫻花谷的深色花樹原木，適用於所有通用原木合成配方、窯爐燃料與木炭燒製。', 'Dark cherry-grove trunk usable in all universal log recipes, kiln fuel, and Charcoal smelting.'],
+  32: ['粉嫩的櫻花花瓣樹葉，可用修枝剪採集裝飾；普通破壞時有機率額外掉落螢光茶種。', 'Blossom pink canopy leaves; shear for decor, or break for a chance to drop Glow Tea Seeds.'],
+  33: ['河岸與淺水底的濕潤黏土方塊，放進風箱熔煉窯可燒出 2 塊精燒陶磚用於製作紅磚。', 'Soft clay found along riverbanks and shallows; smelts into 2 Kiln Bricks for red Brick masonry.'],
+  34: ['熱帶莽原的暖黃色表層草地，開採後掉落泥土，非常適合搭配紅木與陶瓦建造莽原聚落。', 'Dry golden-green savanna turf; drops Dirt when broken and fits rustic savanna builds.'],
+  35: ['洞穴與地底常見的自發光晶石，可照亮環境，亦是合成共鳴晶粉、晶石燈籠、聲波感測與星光信標柱的重要素材。', 'Luminous cave crystal emitting bright aqua light; crafts Crystal Shards, Lanterns, Sound Sensors, and Beacons.'],
+  36: ['最核心的工作站！右鍵開啟 3×3 完整合成格與配方書，可製作高階工具、護甲、家具與共鳴機械。', 'Essential workstation! Right-click to open the 3×3 crafting grid and recipe book for advanced gear and tech.'],
+  37: ['右鍵放入礦石／沙子／黏土／生肉與燃料即可自動熔煉與烹煮；搭配上方或側面漏斗搬運槽還可全自動進卸料。', 'Right-click to smelt ores, sand, clay, and cook meat with fuel; pairs with Hopper Chutes for full automation.'],
+  38: ['進階強化工作站！右鍵消耗共鳴晶粉與材料，為工具或武器刻上礦脈連鎖、磁吸、迅捷、鋒銳等 7 種強力詞條。', 'Infusion station! Right-click to imbue tools and weapons with any of the 7 Resonance Affixes using Crystal Shards.'],
+  39: ['右鍵打開煉金釀造介面，能用季節作物、牧場鮮乳與玻璃瓶調配蛋糕、急掘茶、恆溫靈露與各式強化藥水。', 'Brewing station! Right-click to cook Starfruit Cake and brew Haste, Swift, Strength, Regen, and Lotus elixirs.'],
+  40: ['右鍵可推算最近星象遺跡方位，或搭配異界星門鑰匙開啟雲穹浮界、熾核地淵與星淵裂境的跨維度通道。', 'Right-click to locate Astrolabe ruins or travel across dimensions alongside Dimension Gate Keys.'],
+  41: ['擁有 27 格容量的個人／據點收納箱，右鍵開啟整理；可配合漏斗搬運槽自動收取礦車卸載或熔煉完成的物資。', '27-slot storage container; right-click to organize items, or attach Hopper Chutes for automated intake/output.'],
+  42: ['右鍵可編輯多行文字留言，用於標記倉庫分類、礦坑路線、地下鐵站名與基地提示。', 'Right-click to write custom multi-line labels for storage chests, tunnels, rail stations, and landmarks.'],
+  43: ['溫暖的雙層柴火照明方塊，同時可產生上升熱氣流，裝備地平線滑翔翼掠過上方時會被托舉抬升！', 'Warm outdoor light source that creates thermal updrafts to lift players flying with a Horizon Glider!'],
+  44: ['右鍵即可就寢跳過黑夜、恢復生命並清除周圍敵怪，同時將個人重生點綁定在此床鋪位置。', 'Right-click to sleep through the night, heal HP, clear nearby monsters, and set your personal respawn point.'],
+  45: ['柔和溫暖的精緻吊燈照明方塊，亮度達 14，適合作為室內、玄關與村落街道的高雅光源。', 'Decorative warm lantern casting level-14 light; perfect for interiors, porches, and settlement paths.'],
+  46: ['高度為半格的木質建築板，支援上下半格放置，適合製作屋簷、階梯過渡與細緻木造內裝。', 'Half-height timber slab supporting lower or upper placement for roofs, landings, and interiors.'],
+  47: ['高度為半格的石質建築板，適合打造石橋邊緣、堡壘平台與簡潔現代感地面。', 'Half-height stone slab for bridges, parapet walkways, and sleek flooring.'],
+  48: ['隨面向自動轉向的木質階梯方塊，可順暢上下樓層不必跳躍，亦能作為斜屋頂瓦片使用。', 'Directional wooden stairs for smooth climbing without jumping and sloped roof styling.'],
+  49: ['堅固的石質階梯方塊，適合用於城堡長階、地下礦道入口與神殿廣場台階。', 'Sturdy stone stairs ideal for castle staircases, mine entrances, and temple plazas.'],
+  50: ['細長直立的深灰玄武岩圓柱，具備古典神殿輪廓，適合支撐廊道、大廳與紀念建築。', 'Slender fluted basalt pillar crafted for temple colonnades, halls, and monuments.'],
+  51: ['自動與相鄰方塊連接的木質圍欄，高度可阻擋生物與玩家翻越，非常適合圍建牧場與庭院。', 'Auto-connecting wooden fence tall enough to keep mobs and livestock inside ranches and courtyards.'],
+  52: ['可開關的木質大門，右鍵切換開啟／關閉（亦會被聚落 NPC 進出屋舍時自動開關）。', 'Interactive hinged door (RMB to toggle open/close); settlement NPCs also open and close it automatically.'],
+  53: ['水平掀開式的活板門，右鍵可開關，適合作為地下密道蓋板、百葉窗與建築裝飾格柵。', 'Horizontal hinged hatch (RMB to toggle) for cellar entrances, shutters, and decorative grilles.'],
+  54: ['點綴草原的微光野花，破壞時有 45% 機率額外掉落金穗麥種，也可用來餵食馴服荒原鹿、螢光樹蛙與水豚！', 'Meadow blossom with a 45% bonus chance to drop Wheat Seeds; also tames Stags, Frogs, and Capybaras!'],
+  55: ['最強基礎照明工具（亮度 15）！支援地面直立或對實心牆面右鍵 22° 斜插，不可懸空放置，敲掉支撐方塊會自動掉落。', 'Essential light source (level 15)! Stands on floors or mounts diagonally at 22° onto solid walls; pops off if unsupported.'],
+  56: ['地下深層與熾核地淵的致命流動岩漿，會造成高溫灼傷與掉落傷害；接觸水流時可冷卻凝固為黑曜石。', 'Dangerous molten liquid causing burn damage in deep caves and Pyroclasm; cools into Obsidian near water.'],
+  57: ['散發溫熱療癒蒸氣的天然泉水，浸泡可維持體溫並舒緩傷害；掠過上方也能為滑翔翼提供上升熱氣流。', 'Healing geothermal water that warms players and creates rising thermal drafts for Horizon Gliders.'],
+  58: ['極為堅硬的深紫黑火山岩（需三階星鑽十字鎬以上開採），是打造星紋附魔台與黑曜磚的必備基礎材料。', 'Ultra-hard volcanic rock (Diamond Pickaxe+); required to craft Enchanting Tables and Obsidian Bricks.'],
+  59: ['共鳴供能裝置：在露天風勢充足處可產生無線共鳴信號，驅動 16 格內的浮力台、光束閘與活塞重型閘門。', 'Resonance power generator that emits wireless signals in open air to drive machines within 16 blocks.'],
+  60: ['共鳴供能裝置：白天受陽光照射時自動輸出共鳴能量，可與分束邏輯稜鏡或計時延遲中繼器串聯成光能系統。', 'Daylight-powered resonance emitter; chain with Prisms or Timer Relays to automate daytime doors and rails.'],
+  61: ['共鳴中樞與發光能量柱，能穩定收發並傳遞周邊 16 格內的無線共鳴光束，同時發出青藍輝光。', 'Glowing resonance conduit pillar that amplifies and relays wireless beams across 16 blocks.'],
+  62: ['無線共鳴邏輯節點：右鍵點擊可切換分束／轉折／邏輯模式，能將單道光束延伸轉向或組合條件控制門禁。', 'Wireless logic splitter (RMB to cycle modes) that bends, extends, or gates resonance beams.'],
+  63: ['通電後會將站立其上的玩家向上浮力托舉，適合取代爬梯建立高速垂直升降井與空中基地電梯。', 'Powered lift pad that levitates players upward when energized by a resonance beam.'],
+  64: ['受共鳴能量控制的能量柵門：未通電時緊閉封鎖通路，接收到共鳴信號後立即切換放行。', 'Resonance-controlled security barrier that toggles open when powered by a wireless beam.'],
+  65: ['高級共鳴傳送平台，接通能量後可協助玩家在基地與分據點之間快速躍遷（並重置摔落高度）。', 'High-tier resonance teleport pad that safely shifts players across linked points and resets fall height.'],
+  66: ['地底星螢菌林的發光菌毯表層，開採掉落泥土，微弱紫藍螢光為地底洞穴增添奇幻氛圍。', 'Bioluminescent subterranean mycelium surface; drops Dirt when broken and casts faint violet glow.'],
+  67: ['巨型星螢蘑菇的淡色蕈柄方塊，適合用來打造奇幻真菌屋、巨菇村落與異色木造建築。', 'Giant glowing mushroom stalk block great for fantasy cottages and subterranean fungal villages.'],
+  68: ['自發紫藍冷光的巨型星螢蕈蓋，可作為洞窟屋頂與特色照明裝飾方塊。', 'Bioluminescent mushroom cap radiating cool violet-blue light for cave roofs and glowing decor.'],
+  69: ['自然形成的六角柱狀玄武岩塊，極具幾何力量感，適合建造火山神殿與海岸懸崖地標。', 'Hexagonal volcanic rock column block with bold geometric texture for shrines and dark cliffs.'],
+  70: ['浮空磁晶群島核心的青輝岩石（需精鐵鎬以上），帶有天然微光，是高空建築與遺跡探索的標誌方塊。', 'Magnetic floating-island stone (Iron Pickaxe+) casting soft cyan light; iconic sky-biome building block.'],
+  71: ['鹽晶荒原的閃亮結晶表層，挖掘容易，適合鋪設明亮反射感強的廣場地板與鹽湖景觀。', 'Sparkling crystalline salt crust from salt flats; easy to mine and great for bright plazas.'],
+  72: ['沉沒星城與深海遺跡中的古老照明方塊（亮度 15），可在水下發出穩定冷青色強光。', 'Ancient underwater prism block emitting bright level-15 cyan light; found in sunken ruins chests.'],
+  73: ['細長緋紅竹幹，可用於裝飾東方庭園，亦可拿來餵食與馴服溫馴的溫泉水豚。', 'Slender crimson bamboo stalk for gardens and decor; also feeds and tames Hot Spring Capybaras.'],
+  74: ['豔麗的緋紅竹林葉片，可用修枝剪完整採下，亦是溫泉水豚偏愛的鮮嫩點心。', 'Vibrant crimson bamboo foliage; shear cleanly for decor or feed to Hot Spring Capybaras.'],
+  75: ['琥珀巨樹林的厚實古木原木，適用於所有通用原木配方，分解木板、窯燒木炭皆可。', 'Dense ancient amberwood trunk usable in all universal log recipes, kiln fuel, and Charcoal smelting.'],
+  76: ['散發溫暖金橘光的珍稀化石樹脂方塊，亮度 14；可用來裝飾神殿或餵食可愛的琥珀甲蟲！', 'Warm glowing ancient amber block (light 14); treasured decor and favorite food of Amber Beetles.'],
+  77: ['雲穹浮界空島表層的青金草皮，破壞後掉落雲穹白石，見證抵達第二維度的標誌方塊。', 'Turquoise-gold sky turf atop Aetheris islands; drops Aether Stone when mined.'],
+  78: ['雲穹浮界的潔白輕盈岩石，適合構築空中聖殿、純白長橋與天界風格建築。', 'Pure pale sky-stone of Aetheris; ideal for floating sanctuaries and gleaming bridges.'],
+  79: ['雲穹浮界專屬金屬礦脈（需精鐵十字鎬以上），熔煉成天穹秘銀錠後可打造熾核裂隙鑰匙與高階合金！', 'Aetheris-exclusive ore (Iron Pickaxe+); smelts into Aetherium Ingots for Pyroclasm Keys and endgame alloys.'],
+  80: ['熾核地淵的暗紅耐熱玄岩（需精鐵鎬以上），可作為地下熔岩堡壘的高強度建築石材。', 'Heat-forged dark rock of Pyroclasm (Iron Pickaxe+); sturdy material for molten strongholds.'],
+  81: ['熾核地淵專屬稀有礦脈（需三階星鑽十字鎬以上），熔煉成熾核炎鋼錠後用於星淵鑰匙與異界星核錠。', 'Pyroclasm-exclusive ore (Diamond Pickaxe+); smelts into Pyrite Core Ingots for Astral Keys and Tier 5 metal.'],
+  82: ['星淵裂境的星輝暗紫岩石（需精鐵鎬以上），構成終局浮空裂隙群島的基礎地貌。', 'Starlit deep-violet rock of Astral Rift (Iron Pickaxe+); forms the islands of the final dimension.'],
+  83: ['終局最強寶石礦脈（需四階星鋼共振鎬以上），熔煉成星界耀石晶後可鍛造五階異界星核神裝！', 'Apex endgame ore (Star-Steel Pickaxe+); smelts into Astralite Crystals for Tier 5 Astral Core gear.'],
+  84: ['跨維度傳送門方塊！右鍵點擊（或搭配各維度鑰匙）即可自由往返主世界、雲穹、熾核與星淵四大維度。', 'Interdimensional gateway! Right-click with Dimension Gate Keys to travel across all 4 realms.'],
+  85: ['世界首領的召喚與鎮守祭壇！靠近符合條件的星壇會喚醒對應 Boss，擊敗後掉落傳奇遺物。', 'World Boss summoning pillar! Approach an active altar to awaken its guardian and earn legendary relics.'],
+  86: ['蘊含星輝的紀念石柱，常立於重要遺跡與首領戰場旁，兼具亮度 15 照明與壯觀裝飾效果。', 'Luminous monument pillar marking ruins and boss arenas with level-15 astral light.'],
+  87: ['雲穹浮界綻放的微光星花，是馴服與餵食雲穹天馬和雲海蝠鱝的專屬珍貴花朵。', 'Glowing sky-meadow blossom in Aetheris; favorite treat to feed and tame Skywings and Cloud Mantas.'],
+  88: ['由黑曜石精雕的超高強度磚塊，耐爆耐熱，適合構築地下藏寶庫、附魔室與末日堡壘。', 'Chiseled volcanic brick with extreme durability; perfect for treasure vaults and enchanting halls.'],
+  89: ['星淵裂境中閃耀紫光的結晶岩柱，提供明亮奇幻光源與終局風格建築素材。', 'Radiant violet crystal block native to Astral Rift; illuminates builds with eerie starlight.'],
+  90: ['以鋤頭開墾草地或泥土而成的濕潤農田，可種植 4 種季節作物；保持鄰近水源或用水壺灌溉會加速生長。', 'Tilled soil created by right-clicking Grass or Dirt with a Hoe; hydrate via water or Watering Can for fast crops.'],
+  91: ['金穗麥種種植後生長 4 階段的作物，秋季享受 +65% 加倍加成！成熟採收掉落金穗小麥與額外麥種。', 'Golden Wheat crop with 4 growth stages; gains +65% Autumn Boost! Harvest for Wheat and extra seeds.'],
+  92: ['星光果種種植的微光作物，夏季生長加速 +50%；成熟收穫發光星光果以烘焙頂級星光鮮乳蛋糕。', 'Luminous Starfruit vine thriving in Summer (+50%); harvest Starfruit for cakes and Swiftness Tonics.'],
+  93: ['螢光茶種種植的清香茶叢，春季生長加速 +50%；成熟採收螢光茶葉可沖泡挖掘加速 +45% 的急掘茶。', 'Aromatic Glow Tea bush thriving in Spring (+50%); harvest leaves to brew Haste Glow Tea.'],
+  94: ['寒霜雪蓮種種植的耐寒靈草，冬季生長加速 +50%；成熟採收雪蓮花用於釀製恆溫靈露與再生蜜露。', 'Alpine Snow Lotus thriving in Winter (+50%); harvest blossoms for Balance Elixirs and Regen Nectar.'],
+  95: ['Minecraft 式多層級附魔台！右鍵打開附魔與鐵砧介面，外圍 2 格擺放最多 15 座書架可解鎖頂級附魔。', 'Multi-tier enchanting station! Place up to 15 bookshelves around a 1-block gap to unlock top-level enchants and anvil merges.'],
+  96: ['高亮度地標信標柱！右鍵可將目前座標釘選為衝天彩色光柱地標（按 H 可隨時切換顯示），永遠不迷路。', 'Sky-beam landmark! Right-click to pin a colored vertical beacon visible from afar (toggle with H).'],
+  97: ['鐵質鋪設軌道，會依相鄰軌道自動轉彎與銜接斜坡，供鐵軌礦車與貨運礦車順暢行駛。', 'Auto-connecting iron track that curves and climbs slopes for passenger and Cargo Minecarts.'],
+  98: ['通電後會強力加速經過的礦車，斷電時則會充當煞車減速；常搭配壓力板與礦車迴路實現自動化。', 'Accelerates passing Minecarts when powered by resonance, and brakes them smoothly when unpowered.'],
+  99: ['全自動物流核心！可從上方的儲物箱或貨運礦車抽取物品，自動填入風箱熔煉窯或下方儲物箱中。', 'Automation funnel! Extracts items from Chests or Cargo Minecarts above and feeds Blast Kilns or Chests below.'],
+  100: ['當玩家、生物或礦車經過時自動觸發無線共鳴信號，最適合搭配計時延遲中繼器製作感應自動門。', 'Triggers a wireless resonance pulse when stepped on by players, mobs, or carts; ideal for auto-doors.'],
+  101: ['右鍵點擊可循環切換延遲秒數（1 / 2 / 4 / 8 秒），用來延長壓力板或聲波感測晶體的輸出時間。', 'Right-click to cycle delay (1s / 2s / 4s / 8s); holds open doors and bridges after a pulse arrives.'],
+  102: ['偵測 8.5 格內的腳步、方塊挖掘、放置與礦車聲響並發射無線共鳴脈衝，打造免接觸聲控機關！', 'Detects footsteps, mining, building, and carts within 8.5 blocks to emit wireless resonance pulses.'],
+  103: ['重型強化金屬閘門，接收到共鳴能量（如壓力板／中繼器／聲波晶體）時會自動開啟放行，斷電後緊密閉合。', 'Heavy armored gate that opens automatically when powered by a resonance beam and seals tight when unpowered.'],
+};
+
+const LOOT_SOURCES = [
+  { pool: '常見探索寶箱', en: 'Common Ruins Chest', ids: [B.Planks, B.Torch, 1000, 1002, 1014, 1010] },
+  { pool: '進階探索寶箱', en: 'Uncommon Ruins Chest', ids: [1003, 1004, 1006, B.GlowCrystal, 1070, 1074, 1026, 1046] },
+  { pool: '稀有遺跡寶箱', en: 'Rare Relic Chest', ids: [1005, 1007, 1013, 1016, B.AmberBlock, 1076, 1077, 1062, 1065] },
+  { pool: '深海沉沒遺跡寶箱', en: 'Sunken Ruins Chest', ids: [B.SeaLanternBlock] },
+  { pool: '琥珀巨林寶箱', en: 'Amber Canopy Chest', ids: [B.AmberBlock] },
+  { pool: '風穹石塔寶箱', en: 'Wind Spires Chest', ids: [B.SkyBlossom] },
+  { pool: '惡地遺跡寶箱', en: 'Badlands Ruins Chest', ids: [B.ObsidianBrick] },
+  { pool: '星螢菌林寶箱', en: 'Mycelia Cavern Chest', ids: [B.AstralCrystalBlock] },
+];
+
+const SYNERGY_PAIRS = [
+  [1023, B.IronOre, '需青石十字鎬以上才能開採', 'Requires Stone Pickaxe+ to mine'],
+  [1026, B.GoldOre, '需精鐵十字鎬以上才能開採', 'Requires Iron Pickaxe+ to mine'],
+  [1026, B.DiamondOre, '需精鐵十字鎬以上才能開採', 'Requires Iron Pickaxe+ to mine'],
+  [1026, B.DeepSlate, '需精鐵十字鎬以上才能開採', 'Requires Iron Pickaxe+ to mine'],
+  [1026, B.AetheriumOre, '需精鐵十字鎬以上才能開採', 'Requires Iron Pickaxe+ to mine'],
+  [1029, B.Obsidian, '需星鑽十字鎬以上才能開採', 'Requires Diamond Pickaxe+ to mine'],
+  [1029, B.PyriteOre, '需星鑽十字鎬以上才能開採', 'Requires Diamond Pickaxe+ to mine'],
+  [1032, B.AstraliteOre, '需星鋼共振鎬以上才能開採', 'Requires Star-Steel Pickaxe+ to mine'],
+  [1038, B.Leaves, '可完整剪下樹葉方塊', 'Shears intact leaf blocks'],
+  [1038, B.CherryLeaves, '可完整剪下櫻花葉', 'Shears intact blossom leaves'],
+  [1038, B.CrimsonLeaves, '可完整剪下緋紅竹葉', 'Shears intact crimson leaves'],
+  [1117, B.Farmland, '右鍵開墾草地／泥土為耕地', 'Tills Grass/Dirt into Farmland'],
+  [1118, B.Farmland, '高耐久右鍵開墾大面積耕地', 'Durable hoe for tilling Farmland'],
+  [1119, B.Farmland, '右鍵灌溉 3×3 範圍並加速生長', 'Waters a 3×3 patch for faster growth'],
+  [1117, B.Grass, '右鍵可直接開墾為耕地', 'Right-click Grass to till'],
+  [1117, B.Dirt, '右鍵可直接開墾為耕地', 'Right-click Dirt to till'],
+  [B.ArtisanBench, B.Planks, '3×3 工作台核心建材來源', 'Core timber for 3×3 crafting'],
+  [B.Kiln, 1002, '高效燃料（可燒 24 秒）', 'High-yield fuel (24s burn)'],
+  [B.Kiln, 1001, '優質窯燒燃料（可燒 18 秒）', 'Strong kiln fuel (18s burn)'],
+  [B.Kiln, B.IronOre, '冶煉鐵礦產出精鐵錠', 'Smelts Iron Ore into ingots'],
+  [B.Kiln, B.HopperChute, '漏斗可自動進料並取出成品', 'Auto-loads ore & extracts output'],
+  [B.Cauldron, 1009, '所有藥水釀造皆需空玻璃瓶', 'Base phial for all elixirs'],
+  [B.Cauldron, 1074, '於煉金營火鍋調配瞬補精華', 'Brewed inside the Cauldron'],
+  [B.Cauldron, 1131, '於煉金營火鍋沖泡急掘茶', 'Brewed inside the Cauldron'],
+  [B.EnchantTable, 1136, '附魔時必備的催化結晶', 'Required enchanting catalyst'],
+  [B.EnchantTable, 1139, '於鐵砧區合併附魔星典', 'Combine Enchanted Tomes at anvil'],
+  [B.EnchantTable, B.Obsidian, '合成附魔台必需的硬石基底', 'Base material to craft table'],
+  [B.ResonanceAltar, 1006, '強化 7 種共鳴詞條的必備粉塵', 'Currency for all 7 Altar affixes'],
+  [B.AstrolabeTable, 1076, '搭配星象捲軸定位失落遺跡', 'Finds lost astrolabe ruins'],
+  [B.AstrolabeTable, 1078, '可配合鑰匙切換雲穹浮界', 'Travels to Aetheris with key'],
+  [B.DimensionPortal, 1078, '開啟前往「雲穹浮界」的通道', 'Opens gateway to Aetheris'],
+  [B.DimensionPortal, 1079, '開啟前往「熾核地淵」的通道', 'Opens gateway to Pyroclasm'],
+  [B.DimensionPortal, 1080, '開啟前往「星淵裂境」的通道', 'Opens gateway to Astral Rift'],
+  [B.BossAltar, B.StarMonument, '常並存於世界首領神壇遺址', 'Marks World Boss arenas'],
+  [B.Chest, B.HopperChute, '自動收取或輸出箱內物資', 'Auto-transfers stored items'],
+  [B.Chest, 1143, '合成貨運礦車並配合自動卸貨', 'Crafts & receives from Cargo Cart'],
+  [B.Windmill, B.ResonancePrism, '露天發電並以稜鏡轉向延長光束', 'Sends power beam through Prisms'],
+  [B.SolarCrystal, B.ResonancePrism, '白天供電串聯分束邏輯網路', 'Daytime power for Prism networks'],
+  [B.ResonancePillar, B.LevitationPad, '傳導無線能量驅動升降井', 'Powers vertical lift pads'],
+  [B.ResonancePillar, B.BeamGate, '通電控制光束門禁閘開關', 'Toggles Beam Gate barriers'],
+  [B.ResonancePillar, B.WarpPad, '啟動跨據點共鳴傳送陣', 'Energizes Warp Pads'],
+  [B.PressurePlate, B.TimerRelay, '自動門電路：觸發後延遲保持開啟', 'Triggers timed hold for auto-doors'],
+  [B.SoundSensor, B.TimerRelay, '聲控電路：感測腳步與開採聲波', 'Voice/sound trigger for timed gates'],
+  [B.TimerRelay, B.PistonDoor, '自動門輸出端：穩定控制重型閘門', 'Holds Piston Door open smoothly'],
+  [B.PressurePlate, B.PoweredRail, '經過時啟動動力軌加速礦車', 'Activates Powered Rails on pass'],
+  [B.Rail, 1142, '鋪設軌道供玩家按 F 搭乘移動', 'Track for rideable Minecarts'],
+  [B.Rail, 1143, '自動運輸礦石與燃料至漏斗', 'Track for automated Cargo Carts'],
+  [B.PoweredRail, 1142, '通電時強力加速／斷電煞車', 'Boosts or brakes Minecarts'],
+  [B.HopperChute, 1143, '礦車經過時自動裝卸 18 格貨艙', 'Auto-loads/unloads Cargo Carts'],
+  [1045, 1046, '射擊時自動消耗背包中的羽箭', 'Consumes Arrows from inventory'],
+  [1062, B.Campfire, '掠過營火上方可乘熱氣流抬升', 'Catches Campfire thermal updrafts'],
+  [1062, B.HotSpring, '掠過溫泉上方可獲得上升氣流', 'Catches Hot Spring thermal updrafts'],
+  [1086, 1093, '打斷熾核鍛爐霸主過熱護甲並暈眩', 'Stuns & breaks Forge-Lord overheat'],
+  [1009, 1128, '持空瓶右鍵馴服動物採集鮮乳', 'Milk tamed animals using phials'],
+  [1140, 1128, '餵食馴服動物加速產出牧場鮮乳', 'Feed animals for ranching produce'],
+  [1083, 1084, '駝獸裝備鞍袋後可用哨笛召回', 'Recall saddled camel with whistle'],
+  [1113, 1115, '可交給招募的冒險同伴手提照明', 'Hand to recruited companion for light'],
+  [B.Lava, B.Obsidian, '熔岩遇水冷卻凝固為黑曜石', 'Lava cools into Obsidian with water'],
+  [B.WaypointBeacon, 1077, '搭配返鄉捲軸建立清楚的地標網', 'Pair with Recall Scroll landmarks'],
+  [B.Torch, 1048, '照明晶球著地後自動點亮斜插火把', 'Flare Orb plants mounted Torches'],
+  [B.Water, B.Farmland, '濕潤 4 格內耕地加速作物成長', 'Hydrates Farmland within 4 blocks'],
+];
+
+function expandRecipeGrid(recipe) {
+  if (!recipe || !Array.isArray(recipe.pattern) || !recipe.key) return null;
+  const h = recipe.pattern.length;
+  const w = Math.max(...recipe.pattern.map(r => r.length));
+  const size = (h <= 2 && w <= 2) ? 2 : 3;
+  const grid = new Array(size * size).fill(0);
+  const offR = Math.floor((size - h) / 2);
+  const offC = Math.floor((size - w) / 2);
+  for (let r = 0; r < h; r++) {
+    const row = recipe.pattern[r];
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c];
+      if (ch === ' ') continue;
+      const id = recipe.key[ch];
+      if (id) grid[(r + offR) * size + (c + offC)] = id;
+    }
+  }
+  return { size, grid };
+}
+
+function getEntryDoc(id, lang = 'zh-Hant') {
+  const numId = Number(id);
+  const isEn = lang === 'en';
+  if (numId >= 1000) {
+    const it = itemOf(numId);
+    if (!it) return '';
+    return (isEn ? it.enDesc : it.desc) || '';
+  }
+  const doc = BLOCK_DOCS[numId];
+  if (doc) return isEn ? doc[1] : doc[0];
+  const b = blockOf(numId);
+  if (!b || !b.id) return '';
+  return isEn
+    ? `${localizedBlockName(numId, 'en')} block for exploration and building.`
+    : `${b.name}方塊，用於探索與建築配置。`;
+}
+
+function classifyEntry(id) {
+  const numId = Number(id);
+  if (numId >= 1000) {
+    const it = itemOf(numId);
+    if (!it) return 'materials';
+    if (it.cat === 'food' || it.cat === 'alchemy') return 'farming';
+    if (numId >= 1117 && numId <= 1135) return 'farming';
+    if (numId === 1140) return 'farming';
+    if (numId === 1142 || numId === 1143 || numId === 1062 || numId === 1065) return 'tools';
+    if (it.cat === 'tool') return 'tools';
+    if (it.cat === 'weapon' || it.cat === 'armor' || it.cat === 'acc' || it.cat === 'relic') return 'combat';
+    return 'materials';
+  }
+  if (numId >= 90 && numId <= 94) return 'farming';
+  if (
+    (numId >= 36 && numId <= 45)
+    || (numId >= 59 && numId <= 65)
+    || (numId >= 84 && numId <= 86)
+    || (numId >= 95 && numId <= 103)
+  ) return 'tech';
+  return 'blocks';
+}
+
+function ensureRel(rels, id) {
+  if (!rels[id]) {
+    rels[id] = {
+      craftIn: [], usedIn: [], smeltFrom: [], smeltTo: null, fuelSec: 0,
+      breaksInto: null, minedFrom: [], crop: null, mobDrops: [], tames: [],
+      bossDrops: [], relicSkill: null, affixes: [], tradesBuy: [], tradesSell: [],
+      loot: [], links: [],
+    };
+  }
+  return rels[id];
+}
+
+function pushUnique(arr, val) {
+  if (!arr.includes(val)) arr.push(val);
+}
+
+function buildRelationGraph() {
+  const rels = {};
+  for (const b of BLOCKS) {
+    if (b && b.id > 0) ensureRel(rels, b.id);
+  }
+  for (const it of ITEM_LIST) {
+    if (it && it.id >= 1000) ensureRel(rels, it.id);
+  }
+
+  for (const r of CRAFTING_RECIPES) {
+    const outId = r.out[0];
+    if (rels[outId]) pushUnique(rels[outId].craftIn, r.id);
+    const seen = new Set();
+    for (const [cid] of (r.cost || r.ingredients || [])) {
+      seen.add(cid);
+      if (r.anyLog && cid === B.Log) {
+        for (const lid of LOG_GROUP) seen.add(lid);
+      }
+      if (r.anyLeaf && cid === B.Leaves) {
+        for (const lid of LEAF_GROUP) seen.add(lid);
+      }
+    }
+    for (const cid of seen) {
+      if (rels[cid]) pushUnique(rels[cid].usedIn, r.id);
+    }
+  }
+
+  for (const [inStr, info] of Object.entries(SMELT_MAP)) {
+    const inId = Number(inStr);
+    if (rels[inId]) rels[inId].smeltTo = { id: info.out, qty: info.qty, time: info.time };
+    if (rels[info.out]) rels[info.out].smeltFrom.push({ id: inId, qty: info.qty, time: info.time });
+  }
+  for (const [idStr, sec] of Object.entries(FUEL_BURN)) {
+    const fid = Number(idStr);
+    if (rels[fid]) rels[fid].fuelSec = sec;
+  }
+
+  for (const b of BLOCKS) {
+    if (!b || b.id === 0) continue;
+    if (b.drop && b.drop !== b.id) {
+      if (rels[b.id]) rels[b.id].breaksInto = { id: b.drop };
+      if (rels[b.drop]) pushUnique(rels[b.drop].minedFrom, b.id);
+    }
+  }
+  if (rels[B.WildFlower] && rels[1120]) {
+    rels[B.WildFlower].links.push({ id: 1120, why: '破壞時有 45% 機率額外掉落', enWhy: '45% bonus drop when broken' });
+    pushUnique(rels[1120].minedFrom, B.WildFlower);
+  }
+  for (const leafId of [B.Leaves, B.CherryLeaves]) {
+    if (rels[leafId] && rels[1122]) {
+      rels[leafId].links.push({ id: 1122, why: '破壞時有 8% 機率額外掉落', enWhy: '8% bonus drop when broken' });
+      pushUnique(rels[1122].minedFrom, leafId);
+    }
+  }
+
+  for (const cd of Object.values(CROP_DEFS)) {
+    const info = { seedId: cd.seedId, blockId: cd.blockId, yieldId: cd.yieldId, season: cd.season };
+    if (rels[cd.seedId]) rels[cd.seedId].crop = info;
+    if (rels[cd.blockId]) rels[cd.blockId].crop = info;
+    if (rels[cd.yieldId]) rels[cd.yieldId].crop = info;
+    if (rels[B.Farmland]) {
+      rels[B.Farmland].links.push({ id: cd.blockId, why: `可於耕地上種植（${cd.season}最佳）`, enWhy: `Grows on Farmland (${cd.season} boost)` });
+    }
+  }
+
+  for (const m of Object.values(MOB_DEFS)) {
+    const [mn, me] = MOB_NAMES[m.id] || [m.id, m.id];
+    for (const [did] of (m.drops || [])) {
+      if (rels[did]) rels[did].mobDrops.push({ mob: m.id, n: mn, e: me, hostile: Boolean(m.hostile) });
+    }
+    if (!m.hostile && Array.isArray(m.preferredFood)) {
+      for (const fid of m.preferredFood) {
+        if (rels[fid]) rels[fid].tames.push({ mob: m.id, n: mn, e: me });
+      }
+    }
+  }
+
+  for (const b of Object.values(BOSS_DEFS)) {
+    for (const [did] of (b.drops || [])) {
+      if (rels[did]) rels[did].bossDrops.push({ bossId: b.id, n: b.name, e: b.enName });
+    }
+  }
+  for (const [idStr, sk] of Object.entries(RELIC_SKILLS)) {
+    const rid = Number(idStr);
+    if (rels[rid]) rels[rid].relicSkill = { n: sk.name, e: sk.enName, cd: sk.cooldown, d: sk.desc, ed: sk.enDesc };
+  }
+
+  for (const a of Object.values(AFFIXES)) {
+    if (rels[B.ResonanceAltar]) rels[B.ResonanceAltar].affixes.push({ id: a.id, n: a.name, e: a.enName });
+    for (const [cid] of (a.cost || [])) {
+      if (rels[cid]) rels[cid].affixes.push({ id: a.id, n: a.name, e: a.enName });
+    }
+  }
+
+  for (const [roleKey, trades] of Object.entries(TRADES_BY_ROLE)) {
+    const roleMeta = NPC_ROLES[roleKey] || { name: roleKey, enName: roleKey };
+    for (const tr of trades) {
+      const rewId = tr.reward[0];
+      if (rels[rewId]) {
+        rels[rewId].tradesBuy.push({ role: roleKey, rn: roleMeta.name, re: roleMeta.enName, cost: tr.cost, qty: tr.reward[1] });
+      }
+      for (const [cid] of (tr.cost || [])) {
+        if (rels[cid]) {
+          rels[cid].tradesSell.push({ role: roleKey, rn: roleMeta.name, re: roleMeta.enName, reward: tr.reward[0], qty: tr.reward[1] });
+        }
+      }
+    }
+  }
+
+  for (const lp of LOOT_SOURCES) {
+    for (const id of lp.ids) {
+      if (rels[id]) rels[id].loot.push({ n: lp.pool, e: lp.en });
+    }
+  }
+
+  for (const [a, b, zh, en] of SYNERGY_PAIRS) {
+    if (rels[a] && rels[b]) {
+      if (!rels[a].links.some(x => x.id === b)) rels[a].links.push({ id: b, why: zh, enWhy: en });
+      if (!rels[b].links.some(x => x.id === a)) rels[b].links.push({ id: a, why: zh, enWhy: en });
+    }
+  }
+
+  const compact = {};
+  for (const [id, r] of Object.entries(rels)) {
+    const out = {};
+    if (r.craftIn.length) out.craftIn = r.craftIn;
+    if (r.usedIn.length) out.usedIn = r.usedIn;
+    if (r.smeltFrom.length) out.smeltFrom = r.smeltFrom;
+    if (r.smeltTo) out.smeltTo = r.smeltTo;
+    if (r.fuelSec) out.fuelSec = r.fuelSec;
+    if (r.breaksInto) out.breaksInto = r.breaksInto;
+    if (r.minedFrom.length) out.minedFrom = r.minedFrom;
+    if (r.crop) out.crop = r.crop;
+    if (r.mobDrops.length) out.mobDrops = r.mobDrops;
+    if (r.tames.length) out.tames = r.tames;
+    if (r.bossDrops.length) out.bossDrops = r.bossDrops;
+    if (r.relicSkill) out.relicSkill = r.relicSkill;
+    if (r.affixes.length) out.affixes = r.affixes;
+    if (r.tradesBuy.length) out.tradesBuy = r.tradesBuy;
+    if (r.tradesSell.length) out.tradesSell = r.tradesSell;
+    if (r.loot.length) out.loot = r.loot;
+    if (r.links.length) out.links = r.links;
+    compact[id] = out;
+  }
+  return compact;
+}
+
+let cachedIndex = null;
+
+function getEncyclopediaIndex() {
+  if (cachedIndex) return cachedIndex;
+  const entries = [];
+  for (const b of BLOCKS) {
+    if (b && b.id > 0) entries.push(b.id);
+  }
+  for (const it of ITEM_LIST) {
+    if (it && it.id >= 1000) entries.push(it.id);
+  }
+  const entrySet = new Set(entries);
+  const recipeMap = new Map();
+  for (const r of CRAFTING_RECIPES) {
+    const g = expandRecipeGrid(r);
+    recipeMap.set(r.id, {
+      ...r,
+      cost: r.cost || r.ingredients || [],
+      grid: g ? g.grid : null,
+      gridSize: g ? g.size : 0,
+    });
+  }
+  const smeltList = Object.entries(SMELT_MAP).map(([inId, info]) => ({
+    inId: Number(inId),
+    outId: info.out,
+    qty: info.qty,
+    time: info.time,
+  }));
+  const rels = buildRelationGraph();
+  cachedIndex = { entries, entrySet, recipeMap, rels, smeltList };
+  return cachedIndex;
+}
+
+function getEntryGuide(id) {
+  const numId = Number(id);
+  const idx = getEncyclopediaIndex();
+  if (!idx.entrySet.has(numId)) return null;
+  const isItem = numId >= 1000;
+  const block = isItem ? null : (blockOf(numId) || null);
+  const item = isItem ? (itemOf(numId) || null) : null;
+  const rel = idx.rels[numId] || {};
+  const smeltFrom = rel.smeltFrom || [];
+  const smeltInSet = new Set(smeltFrom.map(s => s.id));
+
+  const obtainRecipes = (rel.craftIn || [])
+    .map(rid => idx.recipeMap.get(rid))
+    .filter(r => {
+      if (!r) return false;
+      if (r.station === 'kiln' && r.cost.length === 1 && smeltInSet.has(r.cost[0][0])) return false;
+      return true;
+    });
+
+  const useRecipes = (rel.usedIn || [])
+    .map(rid => idx.recipeMap.get(rid))
+    .filter(r => {
+      if (!r) return false;
+      if (r.station === 'kiln' && r.cost.length === 1 && rel.smeltTo && r.out[0] === rel.smeltTo.id) return false;
+      return true;
+    });
+
+  const useOutSet = new Set();
+  for (const r of useRecipes) useOutSet.add(r.out[0]);
+  if (rel.smeltTo?.id) useOutSet.add(rel.smeltTo.id);
+  const useOutputIds = [...useOutSet];
+
+  const obtainCount = obtainRecipes.length
+    + smeltFrom.length
+    + (rel.minedFrom?.length || 0)
+    + (rel.mobDrops?.length || 0)
+    + (rel.bossDrops?.length || 0)
+    + (rel.tradesBuy?.length || 0)
+    + (rel.loot?.length || 0);
+
+  const usesCount = useRecipes.length
+    + (rel.smeltTo ? 1 : 0)
+    + (rel.fuelSec ? 1 : 0)
+    + (rel.breaksInto ? 1 : 0)
+    + (rel.affixes?.length || 0)
+    + (rel.tradesSell?.length || 0)
+    + (rel.tames?.length || 0)
+    + (rel.crop ? 1 : 0)
+    + (rel.relicSkill ? 1 : 0)
+    + (rel.links?.length || 0);
+
+  return {
+    id: numId,
+    isItem,
+    block,
+    item,
+    rel,
+    obtainRecipes,
+    smeltFrom,
+    useRecipes,
+    useOutputIds,
+    obtainCount,
+    usesCount,
+  };
+}
+
+function searchEncyclopediaEntries(query = '', lang = 'zh-Hant', category = 'all') {
+  const idx = getEncyclopediaIndex();
+  const q = String(query || '').trim().toLowerCase();
+  const out = [];
+  for (const id of idx.entries) {
+    if (category && category !== 'all' && classifyEntry(id) !== category) continue;
+    if (!q) {
+      out.push(id);
+      continue;
+    }
+    const isItem = id >= 1000;
+    const it = isItem ? ITEMS[id] : null;
+    const blk = isItem ? null : blockOf(id);
+    const zhName = isItem ? (it?.name || '') : (blk?.name || '');
+    const enName = isItem ? (it?.enName || '') : localizedBlockName(id, 'en');
+    const keyName = isItem ? (it?.key || '') : (blk?.key || '');
+    const zhDoc = getEntryDoc(id, 'zh-Hant');
+    const enDoc = getEntryDoc(id, 'en');
+    const hay = `${zhName} ${enName} ${keyName} #${id} ${id} ${zhDoc} ${enDoc}`.toLowerCase();
+    if (hay.includes(q)) out.push(id);
+  }
+  return out;
+}
+
+return { JEI_CATEGORIES, MOB_NAMES, BLOCK_DOCS, LOOT_SOURCES, SYNERGY_PAIRS, expandRecipeGrid, getEntryDoc, classifyEntry, buildRelationGraph, getEncyclopediaIndex, getEntryGuide, searchEncyclopediaEntries };
+})();
+
+// ---- hud.js ----
+const __m41 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockOf, blockTile } = __s1;
 const { biomeAt, sampleColumn } = __s5;
@@ -25217,7 +26287,9 @@ const { ENCHANTMENTS, toRoman, xpForNextLevel, countNearbyBookshelves, generateE
 const { findEquippedRelic } = __m38;
 const { ACHIEVEMENT_DEFS, ACHIEVEMENT_CATEGORIES, SEASONAL_FESTIVALS } = __m20;
 const { countItem } = __m1;
+const { JEI_CATEGORIES, getEntryDoc, getEntryGuide, searchEncyclopediaEntries } = __m40;
 // HUD、熱鍵列、背包、3×3 自由合成與配方書、五大工藝站視窗、生理條與地標管理（DOM 層）。
+
 
 
 
@@ -25262,6 +26334,8 @@ function createHud(state, settings, callbacks) {
   let npcNodeId = 'greet';
   let npcView = 'talk';
   let trackerSig = '';
+  let hoveredEntryId = 0;
+  let hoveredEl = null;
   const slotTipData = new WeakMap();
   const slotTipBound = new WeakSet();
   const nameplateEls = new Map();
@@ -25292,27 +26366,81 @@ function createHud(state, settings, callbacks) {
     state.noticeUntil = performance.now() + 2400;
   }
 
+  function tooltipOptsFor(entryId) {
+    return {
+      overrideDesc: entryId > 0 && entryId < 1000 ? getEntryDoc(entryId, settings.language) : '',
+      jeiHint: tr('jeiTooltipHint'),
+    };
+  }
+
   function bindTooltip(el, entryId, slot = null) {
     if (!entryId) {
       slotTipData.delete(el);
+      delete el.dataset.jeiId;
+      if (hoveredEl === el) {
+        hoveredEl = null;
+        hoveredEntryId = 0;
+      }
       return;
     }
     slotTipData.set(el, { entryId, slot });
+    el.dataset.jeiId = String(entryId);
     if (slotTipBound.has(el)) return;
     slotTipBound.add(el);
     el.addEventListener('pointerenter', (e) => {
       const d = slotTipData.get(el);
-      if (d) tooltip.show(el, d.entryId, d.slot, settings.language, bName(d.entryId), e.clientX, e.clientY);
+      if (d) {
+        hoveredEl = el;
+        hoveredEntryId = d.entryId;
+        tooltip.show(el, d.entryId, d.slot, settings.language, bName(d.entryId), e.clientX, e.clientY, tooltipOptsFor(d.entryId));
+      }
     });
     el.addEventListener('pointermove', (e) => {
       if (slotTipData.has(el)) tooltip.move(el, e.clientX, e.clientY);
     });
-    el.addEventListener('pointerleave', () => tooltip.hide());
+    el.addEventListener('pointerleave', () => {
+      if (hoveredEl === el) {
+        hoveredEl = null;
+        hoveredEntryId = 0;
+      }
+      tooltip.hide();
+    });
     el.addEventListener('focus', () => {
       const d = slotTipData.get(el);
-      if (d) tooltip.show(el, d.entryId, d.slot, settings.language, bName(d.entryId));
+      if (d) {
+        hoveredEl = el;
+        hoveredEntryId = d.entryId;
+        tooltip.show(el, d.entryId, d.slot, settings.language, bName(d.entryId), 0, 0, tooltipOptsFor(d.entryId));
+      }
     });
-    el.addEventListener('blur', () => tooltip.hide());
+    el.addEventListener('blur', () => {
+      if (hoveredEl === el) {
+        hoveredEl = null;
+        hoveredEntryId = 0;
+      }
+      tooltip.hide();
+    });
+  }
+
+  function getHoveredEntryId() {
+    const jeiOpen = Boolean($('jeiDialog')?.open);
+    try {
+      const scope = jeiOpen ? $('jeiDialog') : document;
+      const hits = scope.querySelectorAll('[data-jei-id]:hover');
+      for (let i = hits.length - 1; i >= 0; i--) {
+        const h = hits[i];
+        if (!h.isConnected) continue;
+        const id = Number(h.dataset.jeiId);
+        if (id > 0) return id;
+      }
+    } catch {}
+    if (hoveredEntryId > 0 && hoveredEl?.isConnected) {
+      if (!jeiOpen || $('jeiDialog').contains(hoveredEl)) return hoveredEntryId;
+    }
+    if (!jeiOpen && $('invDialog')?.open && state.heldCursor?.id) {
+      return state.heldCursor.id;
+    }
+    return 0;
   }
 
   function makeIcon(entryId, size = 24) {
@@ -26913,7 +28041,10 @@ function createHud(state, settings, callbacks) {
   }
 
   function closeInventory(resume = true) {
+    if ($('jeiDialog')?.open) closeJeiModal(false);
     tooltip.hide();
+    hoveredEl = null;
+    hoveredEntryId = 0;
     finishActiveDrag(false);
     if (state.mode === 'creative' && !state.activeStation) {
       state.heldCursor = null;
@@ -28075,13 +29206,20 @@ function createHud(state, settings, callbacks) {
         row.className = 'npc-trade-row';
         const info = document.createElement('div');
         info.className = 'npc-trade-info';
+        info.style.display = 'flex';
+        info.style.alignItems = 'center';
+        info.style.gap = '8px';
+        info.append(makeIcon(trd.reward[0], 22));
+        const textCol = document.createElement('div');
         const title = document.createElement('strong');
         title.textContent = `${bName(trd.reward[0])} ×${trd.reward[1]}`;
         const costTxt = document.createElement('span');
         costTxt.className = 'craft-cost';
         costTxt.textContent = trd.cost.map(([cid, q]) => `${bName(cid)} ×${q}`).join(' + ')
           + (trd.minRep > 0 ? ` · ${tr('npcRepReq', { rep: trd.minRep })}` : '');
-        info.append(title, costTxt);
+        textCol.append(title, costTxt);
+        info.append(textCol);
+        bindTooltip(info, trd.reward[0], null);
 
         const acts = document.createElement('div');
         acts.className = 'npc-trade-acts';
@@ -29010,6 +30148,875 @@ function createHud(state, settings, callbacks) {
     show(tr('achievementUnlocked', { name: nm, xp: ach.xpReward || 0 }));
   }
 
+  // ---- v3.4 遊戲內 JEI 配方與用途查詢系統 ----
+  const JEI_BOOKMARK_KEY = 'atw.jei.bookmarks.v1';
+  let jeiHistory = [];
+  let jeiHistIdx = -1;
+  let jeiOpenedStandalone = false;
+  let jeiCurId = 0;
+  let jeiCurMode = 'all';
+  let jeiSideCat = 'all';
+  let jeiSideQuery = '';
+  let jeiShowAllUses = false;
+  let jeiBookmarks = (() => {
+    try {
+      const raw = globalThis.localStorage?.getItem(JEI_BOOKMARK_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter(n => Number.isInteger(n) && n > 0).slice(0, 48) : [];
+    } catch {
+      return [];
+    }
+  })();
+
+  function saveJeiBookmarks() {
+    try {
+      globalThis.localStorage?.setItem(JEI_BOOKMARK_KEY, JSON.stringify(jeiBookmarks));
+    } catch {}
+  }
+
+  function toggleJeiBookmark(id) {
+    const numId = Number(id);
+    if (!numId || numId <= 0) return false;
+    const idx = jeiBookmarks.indexOf(numId);
+    if (idx >= 0) {
+      jeiBookmarks.splice(idx, 1);
+      show(tr('jeiUnbookmarkedNotice', { name: bName(numId) }));
+    } else {
+      jeiBookmarks.unshift(numId);
+      if (jeiBookmarks.length > 48) jeiBookmarks.pop();
+      show(tr('jeiBookmarkedNotice', { name: bName(numId) }));
+    }
+    saveJeiBookmarks();
+    if ($('jeiDialog')?.open) {
+      renderJeiBookmarks();
+      if (jeiCurId === numId) {
+        const bmBtn = $('jeiHero')?.querySelector('[data-jei-bm-btn="1"]');
+        if (bmBtn) {
+          const active = jeiBookmarks.includes(numId);
+          bmBtn.classList.toggle('bookmarked', active);
+          bmBtn.textContent = tr(active ? 'jeiBookmarkedBtn' : 'jeiBookmarkBtn');
+        }
+      }
+    }
+    return true;
+  }
+
+  function jeiStationLabel(st) {
+    if (st === 'artisan') return tr('stationArtisan');
+    if (st === 'kiln') return tr('stationKiln');
+    if (st === 'cauldron') return tr('stationCauldron');
+    return tr('stationHand');
+  }
+
+  function makeJeiSlot(entryId, qty = 1, isOut = false) {
+    const slot = document.createElement('div');
+    slot.className = 'jei-slot' + (isOut ? ' out' : '') + (entryId ? ' clickable' : '');
+    if (!entryId) return slot;
+    slot.append(makeIcon(entryId, isOut ? 32 : 28));
+    if (qty > 1) {
+      const cnt = document.createElement('span');
+      cnt.className = 'cnt';
+      cnt.textContent = String(qty);
+      slot.append(cnt);
+    }
+    bindTooltip(slot, entryId, null);
+    slot.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openJeiModal(entryId, 'all', true);
+    });
+    slot.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openJeiModal(entryId, 'uses', true);
+    });
+    return slot;
+  }
+
+  function makeJeiChip(entryId, suffix = '', extraCls = '') {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'jei-chip' + (extraCls ? ` ${extraCls}` : '');
+    chip.append(makeIcon(entryId, 16));
+    const lbl = document.createElement('span');
+    lbl.textContent = `${bName(entryId)}${suffix}`;
+    chip.append(lbl);
+    bindTooltip(chip, entryId, null);
+    chip.addEventListener('click', (e) => {
+      e.preventDefault();
+      openJeiModal(entryId, 'all', true);
+    });
+    chip.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      openJeiModal(entryId, 'uses', true);
+    });
+    return chip;
+  }
+
+  function makeStaticTag(text) {
+    const sp = document.createElement('span');
+    sp.className = 'jei-chip tag-only';
+    sp.textContent = text;
+    return sp;
+  }
+
+  function makeJeiKilnCard(inId, outId, qty, timeSec) {
+    const card = document.createElement('div');
+    card.className = 'jei-rcard';
+    const head = document.createElement('div');
+    head.className = 'jei-rc-head';
+    const title = document.createElement('div');
+    title.className = 'jei-rc-title';
+    title.append(makeIcon(outId, 20));
+    const tSpan = document.createElement('span');
+    tSpan.textContent = `${bName(outId)} ×${qty}`;
+    title.append(tSpan);
+    bindTooltip(title, outId, null);
+    title.addEventListener('click', () => openJeiModal(outId, 'all', true));
+    const badge = document.createElement('span');
+    badge.className = 'station-badge req';
+    badge.textContent = tr('stationKiln');
+    head.append(title, badge);
+
+    const body = document.createElement('div');
+    body.className = 'jei-rc-body';
+    const arrow = document.createElement('span');
+    arrow.className = 'jei-arrow';
+    arrow.textContent = `🔥 ${timeSec}s →`;
+    body.append(makeJeiSlot(inId, 1, false), arrow, makeJeiSlot(outId, qty, true));
+
+    const ings = document.createElement('div');
+    ings.className = 'jei-rc-ings';
+    const have = state.mode === 'survival' ? ` (${countItem(state.inventory, inId)}/1)` : '';
+    const cls = state.mode === 'survival' ? (countItem(state.inventory, inId) >= 1 ? 'ok' : 'miss') : '';
+    ings.append(makeJeiChip(inId, `${have}`, cls));
+    card.append(head, body, ings);
+    return card;
+  }
+
+  function makeJeiRecipeCard(r) {
+    const outId = r.out[0];
+    const outQty = r.out[1];
+    const card = document.createElement('div');
+    card.className = 'jei-rcard';
+
+    const head = document.createElement('div');
+    head.className = 'jei-rc-head';
+    const title = document.createElement('div');
+    title.className = 'jei-rc-title';
+    title.append(makeIcon(outId, 20));
+    const tSpan = document.createElement('span');
+    tSpan.textContent = `${bName(outId)} ×${outQty}`;
+    title.append(tSpan);
+    bindTooltip(title, outId, null);
+    title.addEventListener('click', () => openJeiModal(outId, 'all', true));
+
+    const right = document.createElement('div');
+    right.className = 'jei-rc-right';
+    const stKind = state.activeStation?.kind || null;
+    const compat = r.station === 'pocket' || (r.station === 'artisan' && stKind === 'artisan');
+    if ($('invDialog')?.open && state.mode === 'survival' && compat) {
+      const fillBtn = document.createElement('button');
+      fillBtn.type = 'button';
+      fillBtn.className = 'jei-fill-btn';
+      fillBtn.textContent = tr('jeiFillBtn');
+      const can = canCraftRecipe(state.inventory, r);
+      fillBtn.disabled = !can;
+      fillBtn.onclick = () => {
+        const gSize = stKind === 'artisan' ? 3 : 2;
+        returnCraftGridToInv();
+        const filled = autoFillGrid(state.inventory, r, gSize);
+        if (filled.some(Boolean)) {
+          for (let i = 0; i < gSize * gSize; i++) {
+            state.craftGrid[i] = filled[i];
+            if (filled[i]) {
+              for (let k = 0; k < state.inventory.length; k++) {
+                if (state.inventory[k] && state.inventory[k].id === filled[i].id) {
+                  state.inventory[k].count--;
+                  if (state.inventory[k].count <= 0) state.inventory[k] = null;
+                  break;
+                }
+              }
+            }
+          }
+          renderHotbar();
+          renderInvModal();
+          closeJeiModal(false);
+        }
+      };
+      right.append(fillBtn);
+    }
+    const badge = document.createElement('span');
+    badge.className = 'station-badge' + ((r.station !== 'pocket' && r.station !== stKind) ? ' req' : '');
+    badge.textContent = jeiStationLabel(r.station);
+    right.append(badge);
+    head.append(title, right);
+
+    const body = document.createElement('div');
+    body.className = 'jei-rc-body';
+    if (r.grid && (r.gridSize === 2 || r.gridSize === 3)) {
+      const grid = document.createElement('div');
+      grid.className = r.gridSize === 3 ? 'jei-grid-3' : 'jei-grid-2';
+      for (const gid of r.grid) grid.append(makeJeiSlot(gid, 1, false));
+      body.append(grid);
+    } else {
+      const row = document.createElement('div');
+      row.className = 'jei-row-slots';
+      for (const [cid, cq] of (r.cost || [])) row.append(makeJeiSlot(cid, cq, false));
+      body.append(row);
+    }
+    const arrow = document.createElement('span');
+    arrow.className = 'jei-arrow';
+    arrow.textContent = '→';
+    body.append(arrow, makeJeiSlot(outId, outQty, true));
+
+    const ings = document.createElement('div');
+    ings.className = 'jei-rc-ings';
+    if (r.anyLog) ings.append(makeStaticTag(tr('jeiAnyLog')));
+    if (r.anyLeaf) ings.append(makeStaticTag(tr('jeiAnyLeaf')));
+    for (const [cid, cq] of (r.cost || [])) {
+      if (state.mode === 'survival') {
+        const have = countRecipeIngredient(state.inventory, cid, r);
+        ings.append(makeJeiChip(cid, ` ${have}/${cq}`, have >= cq ? 'ok' : 'miss'));
+      } else {
+        ings.append(makeJeiChip(cid, ` ×${cq}`));
+      }
+    }
+    card.append(head, body, ings);
+    return card;
+  }
+
+  function renderJeiBookmarks() {
+    const wrap = $('jeiBookmarkWrap');
+    const grid = $('jeiBookmarkGrid');
+    if (!wrap || !grid) return;
+    grid.innerHTML = '';
+    if (!jeiBookmarks.length) {
+      wrap.hidden = true;
+      return;
+    }
+    wrap.hidden = false;
+    for (const bid of jeiBookmarks) {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'jei-tile' + (bid === jeiCurId ? ' active' : '');
+      tile.setAttribute('aria-label', bName(bid));
+      tile.append(makeIcon(bid, 24));
+      bindTooltip(tile, bid, null);
+      tile.addEventListener('click', () => openJeiModal(bid, 'all', true));
+      tile.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        openJeiModal(bid, 'uses', true);
+      });
+      grid.append(tile);
+    }
+  }
+
+  function populateJeiItemGrid() {
+    const grid = $('jeiItemGrid');
+    const cntEl = $('jeiSideCount');
+    if (!grid || !cntEl) return;
+    grid.innerHTML = '';
+    const ids = searchEncyclopediaEntries(jeiSideQuery, settings.language, jeiSideCat);
+    const total = searchEncyclopediaEntries('', settings.language, jeiSideCat).length;
+    cntEl.textContent = tr('jeiSideCount', { shown: ids.length, total });
+    if (!ids.length) {
+      const empty = document.createElement('div');
+      empty.className = 'jei-empty';
+      empty.style.gridColumn = '1 / -1';
+      empty.textContent = tr('jeiNoMatch');
+      grid.append(empty);
+      return;
+    }
+    for (const id of ids) {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'jei-tile' + (id === jeiCurId ? ' active' : '');
+      tile.setAttribute('aria-label', bName(id));
+      tile.append(makeIcon(id, 26));
+      bindTooltip(tile, id, null);
+      tile.addEventListener('click', () => openJeiModal(id, 'all', true));
+      tile.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        openJeiModal(id, 'uses', true);
+      });
+      grid.append(tile);
+    }
+  }
+
+  function renderJeiSidebar() {
+    const sInp = $('jeiSearch');
+    if (sInp) {
+      sInp.placeholder = tr('jeiSearchPlaceholder');
+      if (sInp.value !== jeiSideQuery) sInp.value = jeiSideQuery;
+    }
+    const catsEl = $('jeiCats');
+    if (catsEl) {
+      catsEl.innerHTML = '';
+      for (const cat of JEI_CATEGORIES) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tab-btn' + (jeiSideCat === cat ? ' active' : '');
+        btn.textContent = tr(`jeiCat_${cat}`);
+        btn.onclick = () => {
+          jeiSideCat = cat;
+          renderJeiSidebar();
+        };
+        catsEl.append(btn);
+      }
+    }
+    renderJeiBookmarks();
+    populateJeiItemGrid();
+  }
+
+  function renderJeiNav() {
+    const backBtn = $('jeiBackBtn');
+    const fwdBtn = $('jeiFwdBtn');
+    const trailEl = $('jeiTrail');
+    if (backBtn) {
+      backBtn.disabled = jeiHistIdx <= 0;
+      backBtn.title = tr('jeiBackTitle');
+    }
+    if (fwdBtn) {
+      fwdBtn.disabled = jeiHistIdx < 0 || jeiHistIdx >= jeiHistory.length - 1;
+      fwdBtn.title = tr('jeiFwdTitle');
+    }
+    if (trailEl) {
+      const start = Math.max(0, jeiHistIdx - 3);
+      trailEl.textContent = jeiHistory
+        .slice(start, jeiHistIdx + 1)
+        .map(h => bName(h.id))
+        .join(' › ');
+    }
+  }
+
+  function renderJeiModal() {
+    const guide = getEntryGuide(jeiCurId);
+    if (!guide) return;
+    const isEn = settings.language === 'en';
+    const { id, isItem, block, item, rel } = guide;
+    renderJeiNav();
+
+    // Hero
+    const hero = $('jeiHero');
+    hero.innerHTML = '';
+    const icoWrap = document.createElement('div');
+    icoWrap.className = 'jei-hero-ico';
+    icoWrap.append(makeIcon(id, 44));
+    bindTooltip(icoWrap, id, null);
+
+    const meta = document.createElement('div');
+    meta.className = 'jei-hero-meta';
+    const titleRow = document.createElement('div');
+    titleRow.className = 'jei-hero-title';
+    const nameEl = document.createElement('strong');
+    nameEl.textContent = bName(id);
+    const idEl = document.createElement('span');
+    idEl.className = 'jei-hero-id';
+    idEl.textContent = `#${id}`;
+    const subEl = document.createElement('span');
+    subEl.className = 'jei-hero-sub';
+    subEl.textContent = localizedBlockName(id, isEn ? 'zh-Hant' : 'en');
+    titleRow.append(nameEl, idEl, subEl);
+
+    const pills = document.createElement('div');
+    pills.className = 'jei-hero-pills';
+    const addPill = (txt, accent = false) => {
+      const sp = document.createElement('span');
+      sp.className = 'jei-pill' + (accent ? ' accent' : '');
+      sp.textContent = txt;
+      pills.append(sp);
+    };
+    if (isItem && item) {
+      if (item.tier) addPill(`T${item.tier}`, true);
+      if (item.damage) addPill(`${isEn ? 'DMG' : '傷害'} ${item.damage}`);
+      if (item.defense) addPill(`${isEn ? 'DEF' : '防禦'} +${item.defense}`);
+      if (item.speed) addPill(`${isEn ? 'Speed' : '效率'} ${item.speed}×`);
+      if (item.maxDurability) addPill(`${isEn ? 'Dur' : '耐久'} ${item.maxDurability}`);
+      if (item.coldResist) addPill(tr('jeiColdResist', { val: item.coldResist }));
+      if (item.heatResist) addPill(tr('jeiHeatResist', { val: item.heatResist }));
+      if (item.food) addPill(`${isEn ? 'Food' : '飽食'} +${item.food}`);
+      if (item.heal) addPill(`${isEn ? 'Heal' : '回血'} +${item.heal}`);
+      if (item.buff) addPill(`${item.buff} ${item.buffSec || 0}s`, true);
+    } else if (block) {
+      addPill(tr('jeiHardness', { val: block.hardness ?? 0 }));
+      if (block.minTier) addPill(`T${block.minTier}+`, true);
+      if (block.tool && block.tool !== 'any') addPill(block.tool);
+      if (block.emit) addPill(tr('jeiLightEmit', { val: block.emit.join(',') }), true);
+    }
+
+    const desc = document.createElement('p');
+    desc.className = 'jei-hero-desc';
+    desc.textContent = getEntryDoc(id, settings.language);
+    meta.append(titleRow, pills, desc);
+
+    const acts = document.createElement('div');
+    acts.className = 'jei-hero-acts';
+    const bmBtn = document.createElement('button');
+    bmBtn.type = 'button';
+    bmBtn.className = 'mini' + (jeiBookmarks.includes(id) ? ' bookmarked' : '');
+    bmBtn.dataset.jeiBmBtn = '1';
+    bmBtn.textContent = tr(jeiBookmarks.includes(id) ? 'jeiBookmarkedBtn' : 'jeiBookmarkBtn');
+    bmBtn.onclick = () => toggleJeiBookmark(id);
+    acts.append(bmBtn);
+
+    if (state.mode === 'creative') {
+      const giveBtn = document.createElement('button');
+      giveBtn.type = 'button';
+      giveBtn.className = 'mini';
+      giveBtn.textContent = tr('jeiGiveStackBtn');
+      giveBtn.onclick = () => {
+        const count = entryMaxStack(id);
+        const emptyBar = state.hotbar.findIndex(x => !x);
+        if (emptyBar >= 0) {
+          state.hotbar[emptyBar] = id;
+        } else {
+          if (!Array.isArray(state.creativeStorage) || state.creativeStorage.length !== 27) {
+            state.creativeStorage = Array(27).fill(null);
+          }
+          const emptySto = state.creativeStorage.findIndex(x => !x);
+          if (emptySto >= 0) state.creativeStorage[emptySto] = { id, count };
+          else state.hotbar[state.selected - 1] = id;
+        }
+        renderHotbar();
+        if ($('invDialog')?.open) renderInvModal();
+        show(tr('jeiGaveStack', { name: bName(id), count }));
+      };
+      acts.append(giveBtn);
+    }
+    hero.append(icoWrap, meta, acts);
+
+    // Tabs
+    const tabsEl = $('jeiTabs');
+    tabsEl.innerHTML = '';
+    for (const [mode, lbl] of [
+      ['all', tr('jeiTabAll')],
+      ['recipes', tr('jeiTabRecipes', { n: guide.obtainCount })],
+      ['uses', tr('jeiTabUses', { n: guide.usesCount })],
+    ]) {
+      const tb = document.createElement('button');
+      tb.type = 'button';
+      tb.className = 'tab-btn' + (jeiCurMode === mode ? ' active' : '');
+      tb.textContent = lbl;
+      tb.onclick = () => {
+        jeiCurMode = mode;
+        renderJeiModal();
+      };
+      tabsEl.append(tb);
+    }
+
+    const content = $('jeiContent');
+    content.innerHTML = '';
+
+    const showObtain = jeiCurMode === 'all' || jeiCurMode === 'recipes';
+    const showUses = jeiCurMode === 'all' || jeiCurMode === 'uses';
+
+    if (showObtain) {
+      const sec = document.createElement('div');
+      sec.className = 'jei-sec';
+      const h3 = document.createElement('h3');
+      h3.textContent = `📥 ${tr('jeiSecObtain')}`;
+      sec.append(h3);
+      let anyObt = false;
+
+      if (guide.obtainRecipes.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubCraft');
+        const grid = document.createElement('div');
+        grid.className = 'jei-rcards';
+        for (const r of guide.obtainRecipes) grid.append(makeJeiRecipeCard(r));
+        sec.append(sub, grid);
+      }
+      if (guide.smeltFrom.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubSmeltFrom');
+        const grid = document.createElement('div');
+        grid.className = 'jei-rcards';
+        for (const s of guide.smeltFrom) grid.append(makeJeiKilnCard(s.id, id, s.qty, s.time));
+        sec.append(sub, grid);
+      }
+      if (rel.minedFrom?.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubMined');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const mid of rel.minedFrom) strip.append(makeJeiChip(mid));
+        sec.append(sub, strip);
+      }
+      if (rel.mobDrops?.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubMobDrops');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const m of rel.mobDrops) strip.append(makeStaticTag(isEn ? m.e : m.n));
+        sec.append(sub, strip);
+      }
+      if (rel.bossDrops?.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubBossDrops');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const b of rel.bossDrops) strip.append(makeStaticTag(`👑 ${isEn ? b.e : b.n}`));
+        sec.append(sub, strip);
+      }
+      if (rel.tradesBuy?.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubTradesBuy');
+        const list = document.createElement('div');
+        list.className = 'jei-out-strip';
+        for (const td of rel.tradesBuy) {
+          const costTxt = td.cost.map(([cid, cq]) => `${bName(cid)}×${cq}`).join('+');
+          list.append(makeStaticTag(`${isEn ? td.re : td.rn}: ${costTxt} → ×${td.qty}`));
+        }
+        sec.append(sub, list);
+      }
+      if (rel.loot?.length) {
+        anyObt = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubLoot');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const l of rel.loot) strip.append(makeStaticTag(isEn ? l.e : l.n));
+        sec.append(sub, strip);
+      }
+      if (!anyObt) {
+        const emp = document.createElement('div');
+        emp.className = 'jei-empty';
+        emp.textContent = tr('jeiNoObtain');
+        sec.append(emp);
+      }
+      content.append(sec);
+    }
+
+    if (showUses) {
+      const sec = document.createElement('div');
+      sec.className = 'jei-sec';
+      const h3 = document.createElement('h3');
+      h3.textContent = `📤 ${tr('jeiSecUses')}`;
+      sec.append(h3);
+      let anyUse = false;
+
+      if (rel.breaksInto?.id) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubBreaksInto');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        strip.append(makeJeiChip(rel.breaksInto.id));
+        sec.append(sub, strip);
+      }
+      if (rel.smeltTo) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubSmeltTo');
+        const grid = document.createElement('div');
+        grid.className = 'jei-rcards';
+        grid.append(makeJeiKilnCard(id, rel.smeltTo.id, rel.smeltTo.qty, rel.smeltTo.time));
+        sec.append(sub, grid);
+      }
+      if (rel.fuelSec) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubFuel');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        strip.append(makeStaticTag(`🔥 ${tr('jeiFuelInfo', { sec: rel.fuelSec, ores: Math.max(1, Math.floor(rel.fuelSec / 4)) })}`));
+        sec.append(sub, strip);
+      }
+      if (guide.useOutputIds.length) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubQuickCraft');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const oid of guide.useOutputIds) strip.append(makeJeiChip(oid));
+        sec.append(sub, strip);
+      }
+      if (guide.useRecipes.length) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubUsedRecipes', { n: guide.useRecipes.length });
+        const grid = document.createElement('div');
+        grid.className = 'jei-rcards';
+        const limit = jeiShowAllUses ? guide.useRecipes.length : 12;
+        for (const r of guide.useRecipes.slice(0, limit)) grid.append(makeJeiRecipeCard(r));
+        sec.append(sub, grid);
+        if (guide.useRecipes.length > 12) {
+          const moreBtn = document.createElement('button');
+          moreBtn.type = 'button';
+          moreBtn.className = 'mini jei-more-btn';
+          moreBtn.textContent = jeiShowAllUses
+            ? tr('jeiShowLessRecipes')
+            : tr('jeiShowMoreRecipes', { n: guide.useRecipes.length - 12 });
+          moreBtn.onclick = () => {
+            jeiShowAllUses = !jeiShowAllUses;
+            renderJeiModal();
+          };
+          sec.append(moreBtn);
+        }
+      }
+      if (rel.affixes?.length) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubAffixes');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const a of rel.affixes) strip.append(makeStaticTag(`✦ ${isEn ? a.e : a.n}`));
+        sec.append(sub, strip);
+      }
+      if (rel.tradesSell?.length) {
+        anyUse = true;
+        const sub = document.createElement('div');
+        sub.className = 'jei-sub';
+        sub.textContent = tr('jeiSubTradesSell');
+        const strip = document.createElement('div');
+        strip.className = 'jei-out-strip';
+        for (const td of rel.tradesSell.slice(0, 14)) {
+          strip.append(makeJeiChip(td.reward, ` ×${td.qty} (${isEn ? td.re : td.rn})`));
+        }
+        sec.append(sub, strip);
+      }
+      if (!anyUse) {
+        const emp = document.createElement('div');
+        emp.className = 'jei-empty';
+        emp.textContent = tr('jeiNoUses');
+        sec.append(emp);
+      }
+      content.append(sec);
+
+      // Cross-system relations section
+      const hasRel = Boolean(rel.crop || rel.tames?.length || rel.relicSkill || rel.links?.length);
+      if (hasRel) {
+        const rSec = document.createElement('div');
+        rSec.className = 'jei-sec';
+        const rh3 = document.createElement('h3');
+        rh3.textContent = `🔗 ${tr('jeiSecRelations')}`;
+        rSec.append(rh3);
+
+        if (rel.crop) {
+          const sub = document.createElement('div');
+          sub.className = 'jei-sub';
+          sub.textContent = tr('jeiSubCrop', { season: rel.crop.season });
+          const strip = document.createElement('div');
+          strip.className = 'jei-out-strip';
+          strip.append(makeJeiChip(rel.crop.seedId), makeJeiChip(rel.crop.blockId), makeJeiChip(rel.crop.yieldId));
+          rSec.append(sub, strip);
+        }
+        if (rel.tames?.length) {
+          const sub = document.createElement('div');
+          sub.className = 'jei-sub';
+          sub.textContent = tr('jeiSubTames');
+          const strip = document.createElement('div');
+          strip.className = 'jei-out-strip';
+          for (const m of rel.tames) strip.append(makeStaticTag(`♥ ${isEn ? m.e : m.n}`));
+          rSec.append(sub, strip);
+        }
+        if (rel.relicSkill) {
+          const sub = document.createElement('div');
+          sub.className = 'jei-sub';
+          sub.textContent = tr('jeiSubRelicSkill');
+          const box = document.createElement('div');
+          box.className = 'jei-link-row';
+          box.style.cursor = 'default';
+          const st = document.createElement('strong');
+          st.textContent = `${isEn ? rel.relicSkill.e : rel.relicSkill.n} (${rel.relicSkill.cd}s CD)`;
+          const dt = document.createElement('span');
+          dt.textContent = isEn ? rel.relicSkill.ed : rel.relicSkill.d;
+          box.append(st, dt);
+          rSec.append(sub, box);
+        }
+        if (rel.links?.length) {
+          const sub = document.createElement('div');
+          sub.className = 'jei-sub';
+          sub.textContent = tr('jeiSubLinks');
+          const list = document.createElement('div');
+          list.className = 'jei-link-list';
+          for (const lk of rel.links) {
+            const row = document.createElement('div');
+            row.className = 'jei-link-row';
+            row.append(makeIcon(lk.id, 22));
+            const st = document.createElement('strong');
+            st.textContent = bName(lk.id);
+            const why = document.createElement('span');
+            why.textContent = `— ${isEn ? lk.enWhy : lk.why}`;
+            row.append(st, why);
+            bindTooltip(row, lk.id, null);
+            row.addEventListener('click', () => openJeiModal(lk.id, 'all', true));
+            row.addEventListener('contextmenu', (e) => {
+              e.preventDefault();
+              openJeiModal(lk.id, 'uses', true);
+            });
+            list.append(row);
+          }
+          rSec.append(sub, list);
+        }
+        content.append(rSec);
+      }
+    }
+
+    content.scrollTop = 0;
+  }
+
+  function openJeiModal(id, mode = 'all', pushHist = true) {
+    const dlg = $('jeiDialog');
+    if (!dlg) return false;
+    const targetId = Number(id) || jeiCurId || B.Log;
+    const guide = getEntryGuide(targetId);
+    if (!guide) return false;
+
+    const wasOpen = dlg.open;
+    if (!wasOpen) {
+      jeiOpenedStandalone = !(
+        $('invDialog')?.open
+        || $('npcDialog')?.open
+        || $('companionDialog')?.open
+        || $('codexDialog')?.open
+      );
+    }
+
+    if (targetId !== jeiCurId) jeiShowAllUses = false;
+    jeiCurId = targetId;
+    jeiCurMode = mode === 'recipes' || mode === 'uses' ? mode : 'all';
+
+    if (pushHist) {
+      const cur = jeiHistory[jeiHistIdx];
+      if (!cur || cur.id !== jeiCurId || cur.mode !== jeiCurMode) {
+        jeiHistory = jeiHistory.slice(0, jeiHistIdx + 1);
+        jeiHistory.push({ id: jeiCurId, mode: jeiCurMode });
+        if (jeiHistory.length > 50) {
+          jeiHistory.shift();
+        }
+        jeiHistIdx = jeiHistory.length - 1;
+      }
+    }
+
+    tooltip.hide();
+    hoveredEl = null;
+    hoveredEntryId = 0;
+
+    renderJeiModal();
+    renderJeiSidebar();
+
+    if (!wasOpen) {
+      if (jeiOpenedStandalone) {
+        state.modalMode = 'jei';
+        state.playing = false;
+        state.keys.clear();
+        state.mouseHeld = false;
+        resetMining();
+        if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
+      }
+      dlg.showModal();
+      // Keep focus on close button so typing stays false and R/U/A/Backspace chaining works immediately.
+      $('jeiClose')?.focus?.({ preventScroll: true });
+    }
+    return true;
+  }
+
+  function closeJeiModal(resumeIfStandalone = true) {
+    const dlg = $('jeiDialog');
+    tooltip.hide();
+    hoveredEl = null;
+    hoveredEntryId = 0;
+    if (dlg?.open) dlg.close();
+    if (jeiOpenedStandalone) {
+      jeiOpenedStandalone = false;
+      state.modalMode = null;
+      if (resumeIfStandalone && state.started && !state.dead) callbacks.enterPlay(true);
+    }
+  }
+
+  function jeiBack() {
+    if (!$('jeiDialog')?.open || jeiHistIdx <= 0) return false;
+    jeiHistIdx--;
+    const prev = jeiHistory[jeiHistIdx];
+    return openJeiModal(prev.id, prev.mode, false);
+  }
+
+  function jeiForward() {
+    if (!$('jeiDialog')?.open || jeiHistIdx < 0 || jeiHistIdx >= jeiHistory.length - 1) return false;
+    jeiHistIdx++;
+    const next = jeiHistory[jeiHistIdx];
+    return openJeiModal(next.id, next.mode, false);
+  }
+
+  function inspectHoveredJei(mode = 'all') {
+    const hid = getHoveredEntryId();
+    if (hid > 0) return openJeiModal(hid, mode, true);
+    if ($('jeiDialog')?.open) {
+      show(tr('jeiNoHoverNotice'));
+      return false;
+    }
+    return false;
+  }
+
+  function toggleHoveredJeiBookmark() {
+    const hid = getHoveredEntryId() || ($('jeiDialog')?.open ? jeiCurId : 0);
+    if (hid > 0) return toggleJeiBookmark(hid);
+    return false;
+  }
+
+  function openJeiFromWorld() {
+    if (state.dead) return false;
+    let targetId = 0;
+    if (state.hit && Number.isFinite(state.hit.x)) {
+      const b = state.world.get(state.hit.x, state.hit.y, state.hit.z);
+      if (b > 0) targetId = b;
+    }
+    if (!targetId) {
+      const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+      targetId = state.mode === 'survival' ? (slot?.id || 0) : (state.hotbar[state.selected - 1] || 0);
+    }
+    return openJeiModal(targetId || B.Log, 'all', true);
+  }
+
+  if ($('invJeiBtn')) {
+    $('invJeiBtn').onclick = () => {
+      const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+      const fallback = state.heldCursor?.id
+        || (state.mode === 'survival' ? slot?.id : state.hotbar[state.selected - 1])
+        || B.Log;
+      openJeiModal(fallback, 'all', true);
+    };
+  }
+  if ($('jeiClose')) $('jeiClose').onclick = () => closeJeiModal(true);
+  if ($('jeiBackBtn')) $('jeiBackBtn').onclick = () => jeiBack();
+  if ($('jeiFwdBtn')) $('jeiFwdBtn').onclick = () => jeiForward();
+  if ($('jeiSearch')) {
+    $('jeiSearch').addEventListener('input', (e) => {
+      jeiSideQuery = e.target.value;
+      populateJeiItemGrid();
+    });
+  }
+  if ($('jeiDialog')) {
+    $('jeiDialog').addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeJeiModal(true);
+    });
+    $('jeiDialog').addEventListener('click', (e) => {
+      if (e.target.id === 'jeiDialog') closeJeiModal(true);
+    });
+  }
+
   return {
     setAtlasCanvas,
     show,
@@ -29059,6 +31066,12 @@ function createHud(state, settings, callbacks) {
     appendChatMessage,
     updateNameplates,
     updateMpBadge,
+    openJeiModal,
+    closeJeiModal,
+    inspectHoveredJei,
+    toggleHoveredJeiBookmark,
+    jeiBack,
+    openJeiFromWorld,
   };
 }
 
@@ -29066,7 +31079,7 @@ return { createHud };
 })();
 
 // ---- menu.js ----
-const __m40 = (() => {
+const __m42 = (() => {
 const { DEFAULT_HOTBAR } = __s1;
 const { isValidEntryId } = __m0;
 const { seedOf, generateRandomSeed } = __s2;
@@ -30235,7 +32248,7 @@ return { createMenu };
 })();
 
 // ---- touch.js ----
-const __m41 = (() => {
+const __m43 = (() => {
 
 // 觸控虛擬搖桿、觸控視角與行動裝置按鈕（需要 DOM）。
 function initTouch(handlers) {
@@ -30350,12 +32363,12 @@ return { initTouch };
 })();
 
 // ---- input.js ----
-const __m42 = (() => {
+const __m44 = (() => {
 const { blockOf } = __s1;
 const { ray } = __m8;
 const { saveSettings } = __m10;
 const { t, localizedBlockName } = __m21;
-const { initTouch } = __m41;
+const { initTouch } = __m43;
 // 輸入系統：鍵盤、滑鼠、指標鎖定、觸控橋接與視窗焦點事件。
 
 
@@ -30452,6 +32465,7 @@ function createInput(canvas, state, settings, callbacks) {
 
   function enterPlay(fallbackPause = false) {
     if (touch.enabled) {
+      if ($('jeiDialog')?.open) $('jeiDialog').close();
       if ($('invDialog').open) $('invDialog').close();
       if ($('mapDialog')?.open) $('mapDialog').close();
       if ($('codexDialog')?.open) $('codexDialog').close();
@@ -30477,6 +32491,7 @@ function createInput(canvas, state, settings, callbacks) {
   function bindEvents() {
     document.addEventListener('pointerlockchange', () => {
       if (document.pointerLockElement === canvas) {
+        if ($('jeiDialog')?.open) callbacks.closeJeiModal?.(false);
         if ($('invDialog').open) callbacks.closeInventory?.(false);
         if ($('mapDialog')?.open) callbacks.closeMapModal?.(false);
         if ($('codexDialog')?.open) callbacks.closeCodexModal?.(false);
@@ -30537,13 +32552,64 @@ function createInput(canvas, state, settings, callbacks) {
       callbacks.unlockAudio();
       const el = document.activeElement;
       const typing = Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT'));
+      const hasAnyMod = e.ctrlKey || e.metaKey || e.altKey;
+      if ($('jeiDialog')?.open) {
+        if (typing) {
+          if (e.code === 'Escape') {
+            e.preventDefault();
+            el.blur?.();
+          }
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.code === 'KeyF') {
+          e.preventDefault();
+          const s = $('jeiSearch');
+          s?.focus?.();
+          s?.select?.();
+          return;
+        }
+        if (e.code === 'Escape') {
+          e.preventDefault();
+          callbacks.closeJeiModal?.(true);
+        } else if (e.code === 'KeyE' && !hasAnyMod) {
+          e.preventDefault();
+          if ($('invDialog')?.open) {
+            callbacks.closeJeiModal?.(false);
+            callbacks.closeInventory?.(true);
+          } else {
+            callbacks.closeJeiModal?.(true);
+          }
+        } else if (e.code === 'Backspace' && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.jeiBack?.();
+        } else if (e.code === 'KeyR' && !e.repeat && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('all');
+        } else if (e.code === 'KeyU' && !e.repeat && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('uses');
+        } else if (e.code === 'KeyA' && !e.repeat && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.toggleHoveredJeiBookmark?.();
+        }
+        return;
+      }
       if ($('invDialog').open) {
-        if (e.code === 'KeyE' && !typing) {
+        if (e.code === 'KeyE' && !typing && !hasAnyMod) {
           e.preventDefault();
           callbacks.closeInventory(true);
         } else if (e.code === 'KeyQ' && !typing) {
           e.preventDefault();
           callbacks.dropCursorItem?.(e.ctrlKey || e.metaKey);
+        } else if (e.code === 'KeyR' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('all');
+        } else if (e.code === 'KeyU' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('uses');
+        } else if (e.code === 'KeyA' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.toggleHoveredJeiBookmark?.();
         }
         return;
       }
@@ -30551,6 +32617,15 @@ function createInput(canvas, state, settings, callbacks) {
         if ((e.code === 'KeyK' || e.code === 'Escape') && !typing) {
           e.preventDefault();
           callbacks.closeCodexModal?.(true);
+        } else if (e.code === 'KeyR' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('all');
+        } else if (e.code === 'KeyU' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('uses');
+        } else if (e.code === 'KeyA' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.toggleHoveredJeiBookmark?.();
         }
         return;
       }
@@ -30588,6 +32663,15 @@ function createInput(canvas, state, settings, callbacks) {
         if (e.code === 'Escape' && !typing) {
           e.preventDefault();
           callbacks.closeNpcModal?.(true);
+        } else if (e.code === 'KeyR' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('all');
+        } else if (e.code === 'KeyU' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('uses');
+        } else if (e.code === 'KeyA' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.toggleHoveredJeiBookmark?.();
         }
         return;
       }
@@ -30595,6 +32679,15 @@ function createInput(canvas, state, settings, callbacks) {
         if (e.code === 'Escape' && !typing) {
           e.preventDefault();
           callbacks.closeCompanionModal?.(true);
+        } else if (e.code === 'KeyR' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('all');
+        } else if (e.code === 'KeyU' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.inspectHoveredJei?.('uses');
+        } else if (e.code === 'KeyA' && !e.repeat && !typing && !hasAnyMod) {
+          e.preventDefault();
+          callbacks.toggleHoveredJeiBookmark?.();
         }
         return;
       }
@@ -30703,6 +32796,11 @@ function createInput(canvas, state, settings, callbacks) {
         callbacks.openCodexModal?.();
         return;
       }
+      if ((e.code === 'KeyU' || e.code === 'KeyI') && !e.repeat) {
+        e.preventDefault();
+        callbacks.openJeiFromWorld?.();
+        return;
+      }
       if (e.code === 'KeyH' && !e.repeat) {
         e.preventDefault();
         callbacks.toggleBeacons?.();
@@ -30798,7 +32896,7 @@ return { createInput };
 })();
 
 // ---- workerPool.js ----
-const __m43 = (() => {
+const __m45 = (() => {
 const { key, chunkCoord } = __s0;
 const { computeChunkLight } = __s9;
 const { meshChunk } = __s10;
@@ -31132,235 +33230,8 @@ function createWorkerPool(state, renderer, callbacks = {}) {
 return { createWorkerPool };
 })();
 
-// ---- farming.js ----
-const __m44 = (() => {
-const { B, SIZE, HEIGHT, chunkCoord, key, index } = __s0;
-// 農耕畜牧系統：開墾耕地、灌溉濕潤度、四季作物生長、收穫時運與馴服動物採集（純邏輯，不碰 DOM）。
-
-
-const CROP_DEFS = Object.freeze({
-  [B.CropWheat]:     Object.freeze({ blockId: B.CropWheat,     seedId: 1120, yieldId: 1124, season: 'autumn', baseGrowthSec: 22 }),
-  [B.CropStarfruit]: Object.freeze({ blockId: B.CropStarfruit, seedId: 1121, yieldId: 1125, season: 'summer', baseGrowthSec: 28 }),
-  [B.CropGlowTea]:   Object.freeze({ blockId: B.CropGlowTea,   seedId: 1122, yieldId: 1126, season: 'spring', baseGrowthSec: 24 }),
-  [B.CropSnowLotus]: Object.freeze({ blockId: B.CropSnowLotus, seedId: 1123, yieldId: 1127, season: 'winter', baseGrowthSec: 30 }),
-});
-
-const SEED_TO_CROP = Object.freeze({
-  1120: B.CropWheat,
-  1121: B.CropStarfruit,
-  1122: B.CropGlowTea,
-  1123: B.CropSnowLotus,
-});
-
-const isFarmCrop = (blockId) => CROP_DEFS[blockId] !== undefined;
-
-function tillGround(world, x, y, z) {
-  if (!world || typeof world.get !== 'function') return false;
-  const b = world.get(x, y, z);
-  if (b !== B.Grass && b !== B.Dirt && b !== B.SavannaGrass && b !== B.AetherGrass) return false;
-  if (world.get(x, y + 1, z) !== B.Air) return false;
-  if (!world.set(x, y, z, B.Farmland)) return false;
-  const wet = hasNearbyWater(world, x, y, z, 4) ? 1 : 0;
-  world.setMeta(x, y, z, wet);
-  return true;
-}
-
-function hasNearbyWater(world, x, y, z, r = 4) {
-  if (!world || typeof world.get !== 'function') return false;
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dz = -r; dz <= r; dz++) {
-      for (let dx = -r; dx <= r; dx++) {
-        const b = world.get(x + dx, y + dy, z + dz);
-        if (b === B.Water || b === B.HotSpring) return true;
-      }
-    }
-  }
-  return false;
-}
-
-function waterFarmlandArea(world, x, y, z, radius = 1) {
-  if (!world || typeof world.get !== 'function') return [];
-  const changed = [];
-  for (let dz = -radius; dz <= radius; dz++) {
-    for (let dx = -radius; dx <= radius; dx++) {
-      const fx = x + dx, fz = z + dz;
-      for (const fy of [y, y - 1]) {
-        if (world.get(fx, fy, fz) === B.Farmland) {
-          if ((world.getMeta(fx, fy, fz) & 1) === 0) {
-            world.setMeta(fx, fy, fz, 1);
-            changed.push({ x: fx, y: fy, z: fz, block: B.Farmland, meta: 1 });
-          }
-          const above = world.get(fx, fy + 1, fz);
-          if (isFarmCrop(above)) {
-            const st = world.getMeta(fx, fy + 1, fz) & 3;
-            if (st < 3 && Math.random() < 0.35) {
-              world.setMeta(fx, fy + 1, fz, st + 1);
-              changed.push({ x: fx, y: fy + 1, z: fz, block: above, meta: st + 1 });
-            }
-          }
-        }
-      }
-    }
-  }
-  return changed;
-}
-
-function plantCrop(world, x, y, z, seedItemId) {
-  const cropId = SEED_TO_CROP[seedItemId];
-  if (!cropId || !world || typeof world.get !== 'function') return false;
-  if (world.get(x, y, z) !== B.Air) return false;
-  if (world.get(x, y - 1, z) !== B.Farmland) return false;
-  if (!world.set(x, y, z, cropId)) return false;
-  world.setMeta(x, y, z, 0);
-  return true;
-}
-
-let farmTickAcc = 0;
-
-function getChunkFarmCells(c) {
-  const rev = c.changeRev ?? 0;
-  if (c._farmCells && c._farmRev === rev) return c._farmCells;
-  const cells = [];
-  const blocks = c.blocks;
-  if (blocks) {
-    for (let i = 0; i < blocks.length; i++) {
-      const b = blocks[i];
-      if (b === B.Farmland || CROP_DEFS[b] !== undefined) {
-        const lx = i & (SIZE - 1);
-        const lz = (i >> 4) & (SIZE - 1);
-        const y = i >> 8;
-        cells.push({ lx, y, lz, b });
-      }
-    }
-  }
-  c._farmCells = cells;
-  c._farmRev = rev;
-  return cells;
-}
-
-function processFarmCell(world, x, y, z, b, isRaining, seasonId, stepSec, festMult, rng, updates) {
-  if (b === B.Farmland) {
-    const curWet = world.getMeta(x, y, z) & 1;
-    const shouldWet = isRaining || hasNearbyWater(world, x, y, z, 4);
-    if (shouldWet && curWet === 0) {
-      world.setMeta(x, y, z, 1);
-      updates.push({ x, y, z, block: b, meta: 1 });
-    }
-    return;
-  }
-  const def = CROP_DEFS[b];
-  if (!def) return;
-  const stage = world.getMeta(x, y, z) & 3;
-  if (stage >= 3) return;
-  const wet = world.get(x, y - 1, z) === B.Farmland && (world.getMeta(x, y - 1, z) & 1) === 1;
-  let rate = wet ? 1.0 : 0.35;
-  if (def.season === seasonId) rate *= 1.65;
-  rate *= festMult;
-  const chance = Math.min(0.95, (stepSec / (def.baseGrowthSec / 3)) * rate);
-  if (rng() < chance) {
-    const nextStage = stage + 1;
-    world.setMeta(x, y, z, nextStage);
-    updates.push({ x, y, z, block: b, meta: nextStage });
-  }
-}
-
-function stepFarming(world, dt, playerPos, seasonId = 'spring', weatherType = 'clear', opts = null) {
-  if (!world || !playerPos || dt <= 0) return [];
-  const stepSec = Number.isFinite(opts?.interval) ? opts.interval : 2.0;
-  farmTickAcc += Math.min(0.25, dt);
-  if (!opts?.force && farmTickAcc < stepSec) return [];
-  if (!opts?.force) farmTickAcc -= stepSec;
-
-  const r = Math.min(28, Number(opts?.radius) || 20);
-  const px = Math.floor(playerPos.x);
-  const py = Math.floor(playerPos.y);
-  const pz = Math.floor(playerPos.z);
-  const y0 = Math.max(1, py - 8);
-  const y1 = Math.min(HEIGHT - 2, py + 8);
-  const isRaining = weatherType === 'rain' || weatherType === 'storm';
-  const festMult = Number(opts?.cropMult) || 1.0;
-  const rng = opts?.rng || Math.random;
-  const updates = [];
-
-  if (world.chunks && typeof world.chunks.get === 'function') {
-    const cx0 = chunkCoord(px - r), cx1 = chunkCoord(px + r);
-    const cz0 = chunkCoord(pz - r), cz1 = chunkCoord(pz + r);
-    for (let cz = cz0; cz <= cz1; cz++) {
-      for (let cx = cx0; cx <= cx1; cx++) {
-        const c = world.chunks.get(key(cx, cz));
-        if (!c || !c.blocks) continue;
-        const cells = getChunkFarmCells(c);
-        if (cells.length === 0) continue;
-        const ox = cx * SIZE, oz = cz * SIZE;
-        for (let i = 0; i < cells.length; i++) {
-          const cell = cells[i];
-          if (cell.y < y0 || cell.y > y1) continue;
-          const x = ox + cell.lx, z = oz + cell.lz;
-          if (Math.abs(x - px) > r || Math.abs(z - pz) > r) continue;
-          processFarmCell(world, x, cell.y, z, cell.b, isRaining, seasonId, stepSec, festMult, rng, updates);
-        }
-      }
-    }
-    return updates;
-  }
-
-  for (let y = y0; y <= y1; y++) {
-    for (let z = pz - r; z <= pz + r; z++) {
-      for (let x = px - r; x <= px + r; x++) {
-        const b = world.get(x, y, z);
-        if (b === B.Farmland || CROP_DEFS[b] !== undefined) {
-          processFarmCell(world, x, y, z, b, isRaining, seasonId, stepSec, festMult, rng, updates);
-        }
-      }
-    }
-  }
-  return updates;
-}
-
-function harvestCrop(world, x, y, z, fortuneLevel = 0, festivalDouble = false, rng = Math.random) {
-  const b = world?.get?.(x, y, z);
-  const def = CROP_DEFS[b];
-  if (!def) return null;
-  const stage = world.getMeta(x, y, z) & 3;
-  if (stage < 3) {
-    return { mature: false, cropId: b, drops: [[def.seedId, 1]], xp: 0 };
-  }
-  let yieldQty = 1 + (fortuneLevel > 0 ? Math.floor(rng() * (fortuneLevel + 1)) : 0);
-  if (festivalDouble) yieldQty *= 2;
-  const seedQty = 1 + (rng() < 0.65 + fortuneLevel * 0.12 ? 1 : 0);
-  return {
-    mature: true,
-    cropId: b,
-    drops: [[def.yieldId, yieldQty], [def.seedId, seedQty]],
-    xp: 2,
-  };
-}
-
-function ranchInteract(mob, heldItemId, nowSec = 0) {
-  if (!mob || mob.dead || mob.hostile || !mob.tamed) return { ok: false, reason: 'not_tamed' };
-  const last = Number(mob._ranchCooldownUntil) || 0;
-  if (nowSec < last) return { ok: false, reason: 'cooldown', waitSec: Math.ceil(last - nowSec) };
-
-  if (heldItemId === 1009) {
-    mob._ranchCooldownUntil = nowSec + 45;
-    return { ok: true, consume: false, drops: [[1128, 1]], xp: 2 };
-  }
-  if (heldItemId === 1140) {
-    mob._ranchCooldownUntil = nowSec + 45;
-    let drops;
-    if (mob.type === 'crystal_fox') drops = [[1006, 2], [1013, 1]];
-    else if (mob.type === 'skywing') drops = [[1010, 3], [1013, 1]];
-    else drops = [[1128, 1], [1011, 1]];
-    return { ok: true, consume: true, drops, xp: 3 };
-  }
-  return { ok: false, reason: 'wrong_item' };
-}
-
-return { CROP_DEFS, SEED_TO_CROP, isFarmCrop, tillGround, hasNearbyWater, waterFarmlandArea, plantCrop, stepFarming, harvestCrop, ranchInteract };
-})();
-
 // ---- actions.js ----
-const __m45 = (() => {
+const __m46 = (() => {
 const { HEIGHT, B, chunkCoord } = __s0;
 const { blockOf, blockShape, DEFAULT_HOTBAR } = __s1;
 const { elevation, findSpawn, sampleColumn } = __s5;
@@ -31378,7 +33249,7 @@ const { addItem, removeItem, consumeItems } = __m1;
 const { unlockRecipesForItem } = __m25;
 const { computeAstrolabeClue } = __m26;
 const { WAYPOINT_COLORS, addWaypoint, normalizeWaypoints } = __m11;
-const { tillGround, waterFarmlandArea, plantCrop, harvestCrop, isFarmCrop, ranchInteract } = __m44;
+const { tillGround, waterFarmlandArea, plantCrop, harvestCrop, isFarmCrop, ranchInteract } = __m39;
 const { grantXp, getEnchantLevel } = __m18;
 const { getActiveFestival } = __m20;
 const { t, localizedBlockName } = __m21;
@@ -32915,7 +34786,7 @@ return { createActions };
 })();
 
 // ---- protocol.js ----
-const __m46 = (() => {
+const __m47 = (() => {
 const { SIZE, HEIGHT, B, key, chunkCoord, index } = __s0;
 const { BLOCKS, blockOf, isSolid } = __s1;
 const { DIMENSION_IDS } = __s6;
@@ -33340,7 +35211,7 @@ return { PROTOCOL_VERSION, MAX_REACH_DIST, DEFAULT_AOI_RADIUS, MAGIC_PLAYER_STAT
 })();
 
 // ---- net.js ----
-const __m47 = (() => {
+const __m48 = (() => {
 const { B, SIZE, HEIGHT, chunkCoord, key } = __s0;
 const { DIMENSION_IDS } = __s6;
 const { blockTile } = __s1;
@@ -33349,7 +35220,7 @@ const { DEFAULT_TILES_RGB } = __m6;
 const { sampleAnimationPose, appendRigGeometry } = __m2;
 const { collides, blockCollisionBox, collectPlayerBoxes, BODY, CROUCH_BODY } = __m8;
 const { DEFAULT_PLAYER_SKIN, normalizePlayerSkin, skinFromId, skinToRigPalette, skinToOverlayBoxes, skinSwatchColor, hexToRgb01 } = __m9;
-const { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } = __m46;
+const { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } = __m47;
 const { normalizeWaypoints } = __m11;
 const { serialize } = __m23;
 // WebRTC P2P 雙軌連線層（Track A 零伺服器邀請碼 / Track B 邊緣 6 碼房間）、100ms 插值、AOI、遠端玩家與雙層影子建置（純邏輯，不碰 DOM）。
@@ -35202,7 +37073,7 @@ return { INTERP_DELAY_MS, DEFAULT_STUN_URLS, MockLoopbackTransport, createMockNe
 })();
 
 // ---- vehicles.js ----
-const __m48 = (() => {
+const __m49 = (() => {
 const { B, SEA, HEIGHT } = __s0;
 const { isSolid } = __s1;
 // 可建造載具系統：木質遠航帆船（9 格貨艙／水上浮航）與共鳴浮空飛艇（18 格貨艙／3D 自由飛行；純邏輯，不碰 DOM）。
@@ -35514,7 +37385,7 @@ return { VEHICLE_DEFS, VehicleSystem };
 })();
 
 // ---- viewmodel.js ----
-const __m49 = (() => {
+const __m50 = (() => {
 const { HEIGHT } = __s0;
 const { blockTile } = __s1;
 const { itemOf } = __m0;
@@ -35796,7 +37667,7 @@ return { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry };
 })();
 
 // ---- rails.js ----
-const __m50 = (() => {
+const __m51 = (() => {
 const { B, HEIGHT } = __s0;
 const { isSolid } = __s1;
 const { entryMaxStack } = __m0;
@@ -36380,7 +38251,7 @@ return { CART_DEFS, isRailBlock, RailSystem };
 })();
 
 // ---- game.js ----
-const __m51 = (() => {
+const __m52 = (() => {
 const { HEIGHT, SEA, B, key, chunkCoord } = __s0;
 const { blockOf } = __s1;
 const { biomeAt, sampleColumn } = __s5;
@@ -36415,18 +38286,18 @@ const { t } = __m21;
 const { Minimap } = __m35;
 const { ParticleSystem, WildlifeManager } = __m36;
 const { createGameState } = __m12;
-const { createHud } = __m39;
-const { createMenu } = __m40;
-const { createInput } = __m42;
-const { createWorkerPool } = __m43;
-const { createActions } = __m45;
-const { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } = __m47;
+const { createHud } = __m41;
+const { createMenu } = __m42;
+const { createInput } = __m44;
+const { createWorkerPool } = __m45;
+const { createActions } = __m46;
+const { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } = __m48;
 const { RelicSystem } = __m38;
-const { VehicleSystem } = __m48;
+const { VehicleSystem } = __m49;
 const { CodexSystem, getActiveFestival, buildFestivalGeometry } = __m20;
-const { stepFarming } = __m44;
-const { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } = __m49;
-const { RailSystem } = __m50;
+const { stepFarming } = __m39;
+const { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } = __m50;
+const { RailSystem } = __m51;
 const { WorldEventSystem } = __m19;
 const { grantXp, getEnchantLevel } = __m18;
 // 遊戲主迴圈與各模組協調器（串接 state / hud / menu / input / workerPool / actions / renderer）。
@@ -37015,6 +38886,12 @@ function start(factory) {
     show: hud.show,
     openInventory: hud.openInventory,
     closeInventory: hud.closeInventory,
+    openJeiModal: hud.openJeiModal,
+    closeJeiModal: hud.closeJeiModal,
+    inspectHoveredJei: hud.inspectHoveredJei,
+    toggleHoveredJeiBookmark: hud.toggleHoveredJeiBookmark,
+    jeiBack: hud.jeiBack,
+    openJeiFromWorld: hud.openJeiFromWorld,
     openWpDialog: hud.openWpDialog,
     closeWpDialog: hud.closeWpDialog,
     openMapModal: hud.openMapModal,
@@ -37158,6 +39035,13 @@ function start(factory) {
       },
       save() {
         return menu.autosave(true);
+      },
+      openInventory(stationKind = null) {
+        hud.openInventory(stationKind ? { kind: stationKind } : null);
+        return Boolean($('invDialog')?.open);
+      },
+      openJei(id, mode = 'all') {
+        return hud.openJeiModal(id, mode, true);
       },
       state() {
         return { ...diag(), worldId: state.currentWorldId, worldName: state.currentWorldName, time: state.worldTime };
@@ -38024,8 +39908,8 @@ return { start };
 })();
 
 // ---- main.js ----
-const __m52 = (() => {
-const { start } = __m51;
+const __m53 = (() => {
+const { start } = __m52;
 const { Renderer } = __m34;
 
 

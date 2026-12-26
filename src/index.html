@@ -71,7 +71,7 @@
         </div>
         <div id="error" role="alert"></div>
       </section>
-      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.3.0</span></footer>
+      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.4.0</span></footer>
     </div>
     <section id="worldsWrap" class="panel worlds-panel">
       <div class="panel-title">
@@ -102,6 +102,7 @@
     <span><kbd>1 – 9</kbd> <span data-i18n="helpCtrlSlot">切換快捷欄</span></span>
     <span><kbd>Q / Ctrl+Q</kbd> <span data-i18n="helpCtrlDrop">丟棄 1 個／整組手持物品</span></span>
     <span><kbd>X / K / H</kbd> <span data-i18n="helpCtrlV31">遺物主動技 / 圖鑑成就 / 光柱信標</span></span>
+    <span><kbd>R / U / A</kbd> <span data-i18n="helpCtrlJei">懸停查配方／用途／收藏（背包內）</span></span>
     <span><kbd>M / Z / B</kbd> <span data-i18n="helpMapDesc">放大地圖 / 切換小地圖大小 / 地標管理</span></span>
     <span><kbd>/ / T</kbd> <span data-i18n="helpCtrlCmd">開啟指令面板</span></span>
     <span><kbd>F1 / F2 / F3</kbd> <span data-i18n="helpCtrlFn">隱藏 / 截圖 / 效能</span></span>
@@ -119,7 +120,38 @@
     <button type="button" id="promptOk" class="primary" data-i18n="confirmBtn">確定</button>
   </div>
 </dialog>
-<dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><button id="invClose" class="mini" data-i18n="invClose">完成 (E)</button></div><div id="invBody"></div><div id="cursorItem" class="cursor-item" hidden></div></dialog>
+<dialog id="invDialog" class="inv-dialog"><div class="inv-head"><h2 id="invTitle">物品欄</h2><div class="inv-head-acts"><button type="button" id="invJeiBtn" class="mini" data-i18n="jeiOpenBtn">圖鑑 (R/U)</button><button id="invClose" class="mini" data-i18n="invClose">完成 (E)</button></div></div><div id="invBody"></div><div id="cursorItem" class="cursor-item" hidden></div></dialog>
+<dialog id="jeiDialog" class="jei-dialog">
+  <div class="jei-head">
+    <div class="jei-head-left">
+      <div class="jei-nav">
+        <button type="button" id="jeiBackBtn" class="mini" disabled aria-label="Back">←</button>
+        <button type="button" id="jeiFwdBtn" class="mini" disabled aria-label="Forward">→</button>
+      </div>
+      <h2 id="jeiTitle" data-i18n="jeiTitle">配方與用途查詢（JEI）</h2>
+      <span id="jeiTrail" class="jei-trail"></span>
+    </div>
+    <button type="button" id="jeiClose" class="mini" data-i18n="jeiCloseBtn">關閉 (Esc)</button>
+  </div>
+  <div class="jei-layout">
+    <section class="jei-main">
+      <div id="jeiHero" class="jei-hero"></div>
+      <div id="jeiTabs" class="jei-tabs"></div>
+      <div id="jeiContent" class="jei-content"></div>
+    </section>
+    <aside class="jei-sidebar">
+      <input id="jeiSearch" class="field" type="search" autocomplete="off" spellcheck="false" placeholder="搜尋名稱、用途或 #ID…">
+      <div id="jeiCats" class="jei-cats"></div>
+      <div id="jeiBookmarkWrap" class="jei-bookmark-wrap" hidden>
+        <div class="jei-side-lbl" data-i18n="jeiBookmarksLabel">收藏清單（按 A 切換）</div>
+        <div id="jeiBookmarkGrid" class="jei-bm-grid"></div>
+      </div>
+      <div id="jeiSideCount" class="jei-side-lbl"></div>
+      <div id="jeiItemGrid" class="jei-item-grid"></div>
+    </aside>
+  </div>
+  <div class="jei-footer-hint" data-i18n="jeiFooterHint">對任何方塊／道具懸停按 R 查配方與用途 · U 查用途 · A 收藏 · Backspace 返回 · 右鍵圖示直查用途 · Esc 關閉</div>
+</dialog>
 <dialog id="wpDialog" class="wp-dialog"><div class="inv-head"><h2 data-i18n="wpTitle">地標管理</h2><button id="wpClose" class="mini" data-i18n="wpCloseBtn">完成 (B)</button></div><label for="wpName" data-i18n="wpNameLabel">地標名稱</label><input id="wpName" class="field" maxlength="40" placeholder="例如：海岸基地（留空自動命名）" autocomplete="off"><label data-i18n="wpColorLabel">標記顏色</label><div id="wpColors" class="wp-colors" role="radiogroup"></div><button id="wpAdd" class="primary"><span data-i18n="wpAddBtn">新增目前位置標記</span><svg class="ui-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button><p class="wp-hint" data-i18n="wpHint">地標會顯示於右上角小地圖（超出範圍以邊緣箭頭指示方向）；自由創造模式可點擊傳送。</p><div id="wpList" class="wp-list"></div></dialog>
 <dialog id="mapDialog" class="map-dialog">
   <div class="inv-head"><h2 data-i18n="mapTitle">世界地圖檢視</h2><button type="button" id="mapClose" class="mini" data-i18n="mapCloseBtn">完成 (M)</button></div>

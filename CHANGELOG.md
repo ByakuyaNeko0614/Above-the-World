@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.4.0 — 遊戲內 JEI 配方與用途查詢系統（支援 R／U／A／Backspace 連續追查）
+- **共用純邏輯圖鑑與關聯核心（`src/encyclopedia.js`、`tools/sync_wiki_data.mjs`）**：抽出全部 103 種方塊與 136 項道具（共 239 項）的雙語具體用途（`BLOCK_DOCS`）、23 種生物名稱對照（`MOB_NAMES`）、寶箱戰利品（`LOOT_SOURCES`）、跨系統連動（`SYNERGY_PAIRS`）與完整雙向關聯圖 `buildRelationGraph()` 成為零 DOM 共用模組，同時提供 `getEntryGuide()`（自動對熔煉窯重複單料配方去重）、`classifyEntry()` 與 `searchEncyclopediaEntries()`；`tools/sync_wiki_data.mjs` 改為直接重用該模組，消除資料重複維護。
+- **遊戲內 JEI 雙欄查詢視窗與連續追查（`src/hud.js`、`src/index.html`、`src/style.css`、`src/i18n.js`）**：
+  - 在背包、NPC 商店、同伴與圖鑑中將滑鼠停於任何方塊／道具上，按 **`R`** 查看合成配方與用途（總覽）、**`U`** 直開用途分頁、**`A`** 加入／取消收藏清單（`localStorage` 持久化），並可於 JEI 視窗內對任何成品、材料、窯爐原料或系統關聯列再次按 **`R`／`U`** 無限追查、`Backspace` 或 `←`/`→` 瀏覽歷史、`Ctrl+F` 聚焦搜尋、`Esc` 關閉返回背包而不誤關背包；野外遊玩中亦可按 **`U`／`I`** 直接查詢準心目標方塊或手持物品（保留 **`R`** 翻滾閃避）。
+  - 內建右側 239 項圖鑑瀏覽列（即時搜尋名稱／用途／`#ID`、7 大分類篩選、收藏清單區）、2×2 / 3×3 視覺配方格、生存模式材料持有數量提示與兼容工作站一鍵 **`＋ 填入`** 合成格、風箱熔煉窯卡片、可點擊快速合成條，以及創造模式專屬 **`＋ 拿取 1 組`** 按鈕。
+  - 更新 `src/icons.js` 工具提示支援顯示完整方塊用途說明與 JEI 快捷提示（`R 查配方／用途 · U 查用途 · A 收藏`），並於背包標題列新增 `圖鑑 (R/U)` 按鈕、操作指南補齊快捷鍵說明與頁尾版本更新為 `v3.4.0`。
+- **測試與實機驗證（`tests/v34_jei.test.js`、`tests/build.test.js`）**：新增 `tests/v34_jei.test.js` 驗證全 239 項中英文用途與分類、`Log → Planks → Stick → Torch → FlareOrb` 與 `DiamondOre → Diamond → DiamondSword / EnchantTable` 連續追查、熔煉重複去重、搜尋篩選與 `#jeiDialog` 堆疊按鍵順序；全套 **208/208** 測試通過，打包 `index.html` 成功。瀏覽器實機驗證 `?debug` 與 `/src/index.html?debug` 均 0 JS / WebGL 錯誤，完整實測 `R` 開窗與追查、`U` 切用途、`A` 收藏、`Backspace` 返回、`火把` 搜尋篩選與 `Esc` 關閉不影響底層背包，並檢視截圖 `final_step_40.png` 確認排版清晰無裁切。
+
 ## v3.3.1 — 方塊與道具全圖鑑（239 項用途說明＋雙向系統關聯網路）
 - **雙向關聯資料引擎（`tools/sync_wiki_data.mjs`）**：補齊全部 103 種方塊雙語用途說明（`BLOCK_DOCS`）、23 種生物名稱對照（`MOB_NAMES`）、寶箱戰利品來源（`LOOT_SOURCES`）與跨系統連動配對（`SYNERGY_PAIRS`）；直接從遊戲原始模組抽出並壓縮建立涵蓋全部 239 項條目的雙向關聯圖 `WIKI_DATA.rels`（`craftIn`、`usedIn` 含 `anyLog`/`anyLeaf` 展開、`smeltFrom`/`smeltTo`、`fuelSec`、`breaksInto`/`minedFrom` 含額外掉落、`crop` 四季農耕循環、`mobDrops`/`tames`、`bossDrops`/`relicSkill`、`affixes`、`tradesBuy`/`tradesSell`、`loot`、`links`），並補齊方塊硬度／掉落／透光與道具抗寒／抗熱／狀態 buff 屬性。
 - **第 04 章全圖鑑與雙向詳情視窗（`wiki.html`）**：新增 `#ch-encyclopedia`（239 項方塊與道具卡片、10 大分類篩選、即時搜尋與載入更多）及 `#jumpEncycBtn`；新增 `<dialog id="entryModal">` 詳情視窗，分區呈現「如何取得」、「可用來合成・熔煉・強化」與「系統與其他物品關聯」，點擊任何關聯標籤即可於視窗內無限跳轉並以 `← 返回` 回溯瀏覽歷史，同時支援從配方書成品標題與反查橫幅一鍵打開詳情。

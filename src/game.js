@@ -584,6 +584,12 @@ export function start(factory) {
     show: hud.show,
     openInventory: hud.openInventory,
     closeInventory: hud.closeInventory,
+    openJeiModal: hud.openJeiModal,
+    closeJeiModal: hud.closeJeiModal,
+    inspectHoveredJei: hud.inspectHoveredJei,
+    toggleHoveredJeiBookmark: hud.toggleHoveredJeiBookmark,
+    jeiBack: hud.jeiBack,
+    openJeiFromWorld: hud.openJeiFromWorld,
     openWpDialog: hud.openWpDialog,
     closeWpDialog: hud.closeWpDialog,
     openMapModal: hud.openMapModal,
@@ -727,6 +733,13 @@ export function start(factory) {
       },
       save() {
         return menu.autosave(true);
+      },
+      openInventory(stationKind = null) {
+        hud.openInventory(stationKind ? { kind: stationKind } : null);
+        return Boolean($('invDialog')?.open);
+      },
+      openJei(id, mode = 'all') {
+        return hud.openJeiModal(id, mode, true);
       },
       state() {
         return { ...diag(), worldId: state.currentWorldId, worldName: state.currentWorldName, time: state.worldTime };

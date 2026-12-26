@@ -249,11 +249,26 @@ kbd{display:inline-block;min-width:78px;background:#0d211c;border:1px solid rgba
 #hud:has(#touchUi:not([hidden])) #relicSkillHud{bottom:240px}
 #hud:has(#touchUi:not([hidden])) #buffBar{bottom:256px}
 #hud:has(#touchUi:not([hidden])) #chatFeed{bottom:282px}
-.codex-dialog{width:min(640px,calc(100% - 24px));max-height:86vh;overflow:auto}
-.codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;margin-top:8px}
-.codex-card{padding:9px 11px;border-radius:9px;background:rgba(14,26,26,0.75);border:1px solid rgba(215,232,209,0.2);font-size:12px;color:#d7e8d1}
-.codex-card.unlocked{border-color:rgba(134,250,232,0.55);background:rgba(24,54,48,0.72)}
-.codex-card strong{display:block;color:#f6e7c8;margin-bottom:3px}
+.codex-dialog{width:min(760px,calc(100% - 24px));max-height:86vh;overflow:auto}
+.codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;margin-top:8px}
+.codex-card{padding:9px 11px;border-radius:9px;background:rgba(14,26,26,0.78);border:1px solid rgba(215,232,209,0.2);font-size:12px;color:#d7e8d1;display:flex;flex-direction:column;gap:4px}
+.codex-card.unlocked{border-color:rgba(134,250,232,0.58);background:rgba(24,54,48,0.76)}
+.codex-card strong{display:block;color:#f6e7c8;margin-bottom:2px}
+.codex-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.codex-card-head strong{margin-bottom:0;line-height:1.25}
+.codex-xp-tag{flex:0 0 auto;font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(255,210,107,0.16);border:1px solid rgba(255,210,107,0.4);color:#ffd26b;font-weight:700}
+.codex-card-desc{font-size:11px;color:#bed4c4;line-height:1.35}
+.codex-prog-wrap{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:3px}
+.codex-prog-bar{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,0.10);overflow:hidden}
+.codex-prog-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#59c6b8,#86fae8)}
+.codex-card.unlocked .codex-prog-fill{background:linear-gradient(90deg,#ffd26b,#86fae8)}
+.codex-prog-txt{font-size:10px;color:#9cc2b8;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+.codex-ach-hero{padding:10px 12px;border-radius:10px;background:rgba(16,32,32,0.78);border:1px solid rgba(134,250,232,0.28);margin:8px 0}
+.codex-ach-hero-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;color:#e6f6ef;margin-bottom:6px}
+.codex-cat-bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.codex-cat-btn{padding:4px 10px;border-radius:999px;font-size:11px;background:rgba(14,26,26,0.72);border:1px solid rgba(215,232,209,0.22);color:#cfe4d8;cursor:pointer}
+.codex-cat-btn:hover{border-color:rgba(134,250,232,0.5)}
+.codex-cat-btn.active{background:rgba(46,120,108,0.48);border-color:#86fae8;color:#fff}
 .codex-stats{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font-size:12px;color:#86fae8}
 .enchant-offers{display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .enchant-btn{text-align:left;padding:8px 10px;border-radius:8px;border:1px solid rgba(165,110,255,0.45);background:rgba(34,22,56,0.78);color:#eee2ff;font-size:12px;cursor:pointer}

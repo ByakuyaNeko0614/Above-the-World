@@ -47,6 +47,51 @@ export function blockCollisionBox(b, meta = 0) {
   return [0, 0, 0, 1, 1, 1];
 }
 
+export function isTorchSupported(world, x, y, z, meta = 0) {
+  if (!world) return false;
+  const m = meta & 7;
+  if (m === 1) return isSolid(world.get(x + 1, y, z));
+  if (m === 2) return isSolid(world.get(x - 1, y, z));
+  if (m === 3) return isSolid(world.get(x, y, z + 1));
+  if (m === 4) return isSolid(world.get(x, y, z - 1));
+  return isSolid(world.get(x, y - 1, z));
+}
+
+export function resolveTorchMeta(world, px, py, pz, hit = null) {
+  if (!world) return -1;
+  if (hit && Number.isFinite(hit.x) && Number.isFinite(hit.y) && Number.isFinite(hit.z)) {
+    const nx = px - hit.x;
+    const ny = py - hit.y;
+    const nz = pz - hit.z;
+    if (ny === 1 && isTorchSupported(world, px, py, pz, 0)) return 0;
+    if (nx === -1 && isTorchSupported(world, px, py, pz, 1)) return 1;
+    if (nx === 1 && isTorchSupported(world, px, py, pz, 2)) return 2;
+    if (nz === -1 && isTorchSupported(world, px, py, pz, 3)) return 3;
+    if (nz === 1 && isTorchSupported(world, px, py, pz, 4)) return 4;
+  }
+  for (const m of [0, 1, 2, 3, 4]) {
+    if (isTorchSupported(world, px, py, pz, m)) return m;
+  }
+  return -1;
+}
+
+export function blockHighlightBox(b, meta = 0) {
+  if (isSolid(b)) return blockCollisionBox(b, meta);
+  const shape = blockShape(b);
+  if (shape === 'torch') {
+    const m = meta & 7;
+    if (m === 1) return [0.62, 0.18, 0.36, 1.0, 0.88, 0.64];
+    if (m === 2) return [0.0, 0.18, 0.36, 0.38, 0.88, 0.64];
+    if (m === 3) return [0.36, 0.18, 0.62, 0.64, 0.88, 1.0];
+    if (m === 4) return [0.36, 0.18, 0.0, 0.64, 0.88, 0.38];
+    return [0.36, 0.0, 0.36, 0.64, 0.74, 0.64];
+  }
+  if (shape === 'rail') return [0, 0, 0, 1, 0.14, 1];
+  if (shape === 'plate') return [0.1, 0, 0.1, 0.9, 0.12, 0.9];
+  if (shape === 'cross_plant' || shape === 'crop') return [0.15, 0, 0.15, 0.85, 0.85, 0.85];
+  return null;
+}
+
 function pushBlockWorldBoxes(out, b, meta, x, y, z) {
   if (!isSolid(b)) return;
   if (b !== B.Bed && blockShape(b) === 'stairs') {

@@ -8,7 +8,7 @@ import { QuestSystem } from './quests.js';
 import { seedOf } from './noise.js';
 import { World } from './world.js';
 import { updateLightAround } from './lighting.js';
-import { Player, BODY, CROUCH_BODY, collides, overlaps, collectPlayerBoxes, ray } from './physics.js';
+import { Player, BODY, CROUCH_BODY, collides, overlaps, collectPlayerBoxes, ray, isTorchSupported, resolveTorchMeta } from './physics.js';
 import { GAME_MODES } from './state.js';
 import { itemOf, isBlockId, canHarvest, damageTool, computeArmorStats as getArmorStats, entryMaxStack } from './items.js';
 import { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } from './combat.js';
@@ -120,7 +120,7 @@ export function createActions(state, settings, systems, callbacks) {
         if (thRes?.killed) {
           for (const [did, qty] of (thRes.drops || [])) entities.spawnDrop(did, qty, effOpts.attackerMob.x, effOpts.attackerMob.y + 0.5, effOpts.attackerMob.z);
           state.quests?.onKill?.(effOpts.attackerMob.type, 1);
-          if (codex) grantCodexAchievements(codex.recordMob(effOpts.attackerMob.type));
+          if (codex) grantCodexAchievements(codex.recordMob(effOpts.attackerMob.type, true));
           grantXp(state, effOpts.attackerMob.hostile ? 5 : 2);
         }
       }
@@ -307,7 +307,7 @@ export function createActions(state, settings, systems, callbacks) {
           entities.spawnDrop(dropId, qty + extra, mob.x, mob.y + 0.5, mob.z);
         }
         state.quests?.onKill?.(mob.type, 1);
-        if (codex) grantCodexAchievements(codex.recordMob(mob.type));
+        if (codex) grantCodexAchievements(codex.recordMob(mob.type, true));
         grantXp(state, mob.hostile ? 5 : 2);
       }
       hitSomething = true;
@@ -344,6 +344,31 @@ export function createActions(state, settings, systems, callbacks) {
     }
   }
 
+  function popUnsupportedTorches(bx, by, bz, allowDrop = true) {
+    const dim = state.world.activeDim;
+    const offsets = [[0, 1, 0], [-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1]];
+    for (const [dx, dy, dz] of offsets) {
+      const nx = bx + dx, ny = by + dy, nz = bz + dz;
+      if (state.world.get(nx, ny, nz) !== B.Torch) continue;
+      const tm = state.world.getMeta(nx, ny, nz);
+      if (!isTorchSupported(state.world, nx, ny, nz, tm)) {
+        state.world.set(nx, ny, nz, B.Air);
+        state.world.setMeta(nx, ny, nz, 0);
+        onWorldBlockChanged(nx, ny, nz, B.Air);
+        workerPool.broadcast({ type: 'meta', dim, x: nx, y: ny, z: nz, v: 0 });
+        if (allowDrop && state.mode === 'survival') {
+          if (settings.directPickup) {
+            const rem = addItem(state.inventory, B.Torch, 1);
+            if (rem > 0) entities.spawnDrop(B.Torch, rem, nx + 0.5, ny + 0.4, nz + 0.5);
+          } else {
+            entities.spawnDrop(B.Torch, 1, nx + 0.5, ny + 0.4, nz + 0.5);
+          }
+          particles.spawnBreak(nx, ny, nz, B.Torch);
+        }
+      }
+    }
+  }
+
   function applyRemoteBlockOp(op) {
     if (!op || !state.world) return false;
     const dim = op.dim || state.world.activeDim;
@@ -359,7 +384,10 @@ export function createActions(state, settings, systems, callbacks) {
     }
     state.world.setOrRecord(bx, by, bz, bv);
     state.world.setMetaOrRecord(bx, by, bz, mv);
-    if (bv === B.Air) state.world.blockEntities.delete(dim, bx, by, bz);
+    if (bv === B.Air) {
+      state.world.blockEntities.delete(dim, bx, by, bz);
+      popUnsupportedTorches(bx, by, bz, false);
+    }
     state.ready = false;
     updateLightAround(state.world, bx, by, bz);
     workerPool.broadcast({ type: 'edit', dim, x: bx, y: by, z: bz, b: bv });
@@ -464,6 +492,7 @@ export function createActions(state, settings, systems, callbacks) {
         state.world.blockEntities.delete(activeDim, tb.x, tb.y, tb.z);
       }
       falling.checkSupport(state.world, tb.x, tb.y + 1, tb.z, onWorldBlockChanged);
+      popUnsupportedTorches(tb.x, tb.y, tb.z, true);
       falling.triggerCaveCollapse(state.world, tb.x, tb.y, tb.z, settings.looseCaveCeiling);
       fluid.scheduleAround(tb.x, tb.y, tb.z);
 
@@ -586,6 +615,7 @@ export function createActions(state, settings, systems, callbacks) {
       prevBucket.dirty.clear();
     }
     state.world.setDimension(dest);
+    if (codex) grantCodexAchievements(codex.recordDimension(dest));
     if (!workerPool.count) {
       for (const k of state.world.chunks.keys()) state.world.dirty.add(k);
     }
@@ -740,6 +770,7 @@ export function createActions(state, settings, systems, callbacks) {
           removeItem(state.inventory, state.selected - 1, 1);
           hud.renderHotbar();
         }
+        if (targetMob.tamed && codex) grantCodexAchievements(codex.recordTame());
         audio.playSplash();
         hud.show(targetMob.tamed ? tr('petTamed', { name: targetMob.type }) : tr('petFed', { name: targetMob.type }));
         return true;
@@ -790,6 +821,7 @@ export function createActions(state, settings, systems, callbacks) {
           removeItem(state.inventory, state.selected - 1, 1);
           hud.renderHotbar();
         }
+        if (codex) grantCodexAchievements(codex.recordCart());
         audio.playPlace(B.Rail);
         hud.show(tr('cartDeployed', { name: bName(heldId) }));
         return true;
@@ -1089,7 +1121,14 @@ export function createActions(state, settings, systems, callbacks) {
     if (!blkId) return false;
     const blkShape = blockShape(blkId);
     let blkMeta = 0;
-    if (blkShape === 'stairs' || blkShape === 'door') {
+    if (blkId === B.Torch) {
+      const tm = resolveTorchMeta(state.world, p.x, p.y, p.z, state.hit);
+      if (tm < 0) {
+        hud.show(tr('torchNeedSupport'));
+        return false;
+      }
+      blkMeta = tm;
+    } else if (blkShape === 'stairs' || blkShape === 'door') {
       blkMeta = Math.floor(((-state.player.yaw * 2 / Math.PI) % 4 + 4) % 4) & 3;
     } else if (blkShape === 'slab' && blkId !== B.Bed) {
       const topHalf = p.y < state.hit.y || (p.y === state.hit.y && state.player.pitch > 0.15);
@@ -1123,16 +1162,17 @@ export function createActions(state, settings, systems, callbacks) {
       hud.show(tr('editLimit'));
       return false;
     }
-    if (blkMeta !== 0) {
+    if (blkMeta !== 0 || blkId === B.Torch) {
       state.world.setMeta(p.x, p.y, p.z, blkMeta);
     }
     onWorldBlockChanged(p.x, p.y, p.z, blkId);
-    if (blkMeta !== 0) {
+    if (blkMeta !== 0 || blkId === B.Torch) {
       workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: blkMeta });
     }
     resonance?.emitSound?.(p.x + 0.5, p.y + 0.5, p.z + 0.5, performance.now() / 1000);
     falling.checkSupport(state.world, p.x, p.y, p.z, onWorldBlockChanged);
     fluid.scheduleAround(p.x, p.y, p.z);
+    if (codex) grantCodexAchievements(codex.recordPlace(blkId));
     audio.playPlace(blkId);
     if (b === B.Water || blkId === B.Water) particles.spawnSplash(p.x + 0.5, p.y + 0.9, p.z + 0.5);
     minimap.reset();

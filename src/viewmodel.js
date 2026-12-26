@@ -1,60 +1,70 @@
 // 第一人稱 3D 手持裝備／空手手臂／挖掘揮擊動畫與 3D 地圖光柱信標（純邏輯，不碰 DOM）。
-import { B, HEIGHT } from './constants.js';
+import { HEIGHT } from './constants.js';
 import { blockTile } from './blocks.js';
 import { itemOf } from './items.js';
 import { DEFAULT_TILES_RGB } from './pack.js';
 import { hexToRgb01, DEFAULT_PLAYER_SKIN } from './skins.js';
-
-const SHADES = [0.88, 0.72, 1.0, 0.58, 0.92, 0.78];
-const FACES = [
-  [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],
-  [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
-  [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
-  [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
-  [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
-  [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
-];
+import { isNonCubeBlockDrop, getItemVoxelBoxes, pushVoxelBoxes } from './itemModels.js';
 
 function camBasis(dir) {
   const fl = Math.hypot(dir.x, dir.y, dir.z) || 1;
   const fx = dir.x / fl, fy = dir.y / fl, fz = dir.z / fl;
-  // right = normalize(forward x worldUp)
   let rx = -fz, ry = 0, rz = fx;
   const rl = Math.hypot(rx, rz);
   if (rl < 1e-4) { rx = 1; rz = 0; }
   else { rx /= rl; rz /= rl; }
-  // up = right x forward
   const ux = ry * fz - rz * fy;
   const uy = rz * fx - rx * fz;
   const uz = rx * fy - ry * fx;
   return { fx, fy, fz, rx, ry, rz, ux, uy, uz };
 }
 
-function pushLocalBox(pos, col, eye, basis, ox, oy, oz, hx, hy, hz, tiltPitch, rgb, faceRgbs = null) {
-  const cp = Math.cos(tiltPitch), sp = Math.sin(tiltPitch);
-  for (let f = 0; f < 6; f++) {
-    const sh = SHADES[f];
-    const baseRgb = faceRgbs ? (f === 2 ? faceRgbs.top : f === 3 ? faceRgbs.bottom : faceRgbs.side) : rgb;
-    const r = baseRgb[0] * sh, g = baseRgb[1] * sh, b = baseRgb[2] * sh;
-    const q = FACES[f].map(c => {
-      const lx = c[0] * hx;
-      const ly0 = c[1] * hy;
-      const lz0 = c[2] * hz;
-      const ly = ly0 * cp - lz0 * sp;
-      const lz = ly0 * sp + lz0 * cp;
-      const cx = ox + lx, cy = oy + ly, cz = oz + lz;
-      return [
-        eye.x + basis.rx * cx + basis.ux * cy + basis.fx * cz,
-        eye.y + basis.ry * cx + basis.uy * cy + basis.fy * cz,
-        eye.z + basis.rz * cx + basis.uz * cy + basis.fz * cz,
-      ];
-    });
-    pos.push(
-      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
-      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
-    );
-    for (let v = 0; v < 6; v++) col.push(r, g, b);
+function makeCameraPose(eye, basis, px, py, pz, pitch, yaw, roll, scale = 1) {
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  return (mx, my, mz) => {
+    const sx = mx * scale;
+    const sy0 = my * scale;
+    const sz = mz * scale;
+    // 1) Roll around local Z
+    const x1 = sx * cr - sy0 * sr;
+    const y1 = sx * sr + sy0 * cr;
+    const z1 = sz;
+    // 2) Pitch around local X (+pitch tilts +Y forward away from camera)
+    const x2 = x1;
+    const y2 = y1 * cp - z1 * sp;
+    const z2 = y1 * sp + z1 * cp;
+    // 3) Yaw around local Y (-yaw turns +Z inward toward crosshair)
+    const x3 = x2 * cy + z2 * sy;
+    const y3 = y2;
+    const z3 = -x2 * sy + z2 * cy;
+    // 4) Translate to camera space and transform to world space
+    const cx = px + x3;
+    const cy0 = py + y3;
+    const cz = pz + z3;
+    return [
+      eye.x + basis.rx * cx + basis.ux * cy0 + basis.fx * cz,
+      eye.y + basis.ry * cx + basis.uy * cy0 + basis.fy * cz,
+      eye.z + basis.rz * cx + basis.uz * cy0 + basis.fz * cz,
+    ];
+  };
+}
+
+function buildArmBoxes(skinCol, sleeveCol, compact = false) {
+  const cuff = [sleeveCol[0] * 0.85, sleeveCol[1] * 0.85, sleeveCol[2] * 0.85];
+  if (compact) {
+    return [
+      { x: 0.03, y: -0.08, z: -0.03, hx: 0.044, hy: 0.046, hz: 0.095, rgb: skinCol },
+      { x: 0.04, y: -0.10, z: -0.145, hx: 0.052, hy: 0.054, hz: 0.060, rgb: sleeveCol },
+      { x: 0.04, y: -0.10, z: -0.095, hx: 0.054, hy: 0.056, hz: 0.012, rgb: cuff },
+    ];
   }
+  return [
+    { x: 0.0, y: 0.02, z: 0.02, hx: 0.056, hy: 0.056, hz: 0.145, rgb: skinCol },
+    { x: 0.0, y: 0.0, z: -0.14, hx: 0.064, hy: 0.064, hz: 0.085, rgb: sleeveCol },
+    { x: 0.0, y: 0.0, z: -0.065, hx: 0.066, hy: 0.066, hz: 0.014, rgb: cuff },
+  ];
 }
 
 export function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
@@ -65,7 +75,7 @@ export function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
   const col = [];
 
   const skin = opts?.skin || DEFAULT_PLAYER_SKIN;
-  const skinCol = hexToRgb01(skin.skinColor, [0.92, 0.78, 0.68]);
+  const skinCol = hexToRgb01(skin.skinTone || skin.skinColor, [0.92, 0.78, 0.68]);
   const sleeveCol = hexToRgb01(skin.shirtColor, [0.22, 0.56, 0.54]);
   const heldId = Number(opts?.heldId) || 0;
   const swing = Math.max(0, Math.min(1, Number(opts?.swing) || 0));
@@ -75,23 +85,34 @@ export function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
   const moveSpeed = Math.min(1, (Number(opts?.moveSpeed) || 0) / 5.5);
   const enchanted = Boolean(opts?.enchanted);
   const shield = Boolean(opts?.shieldActive);
+  const clock = Number(opts?.clock) || bobPhase;
 
   const swingArc = Math.sin(swing * Math.PI);
-  const mineBob = mineP > 0.01 ? Math.sin(mineP * Math.PI * 10) * 0.07 : 0;
-  const bx = Math.sin(bobPhase) * 0.018 * moveSpeed;
-  const by = Math.abs(Math.cos(bobPhase)) * -0.016 * moveSpeed;
+  const mineOsc = mineP > 0.01 ? Math.sin(mineP * Math.PI * 10) : 0;
+  const bobX = Math.sin(bobPhase) * 0.016 * moveSpeed;
+  const bobY = -Math.abs(Math.cos(bobPhase)) * 0.014 * moveSpeed;
+  const dipY = -dip * 0.24;
 
-  const baseX = (shield ? 0.14 : 0.30) + bx - swingArc * 0.14;
-  const baseY = -0.26 + by - dip * 0.22 + swingArc * 0.06 + mineBob;
-  const baseZ = 0.50 + swingArc * 0.10;
-  const tilt = 0.22 - swingArc * 0.95 + (mineP > 0.01 ? Math.cos(mineP * Math.PI * 10) * 0.38 : 0);
+  const swPitch = swingArc * 0.85 + mineOsc * 0.34;
+  const swYaw = -swingArc * 0.42 - mineOsc * 0.14;
+  const swRoll = swingArc * 0.28;
+  const swX = -swingArc * 0.13;
+  const swY = -swingArc * 0.06 + mineOsc * 0.03;
+  const swZ = swingArc * 0.05;
 
   if (!heldId) {
-    // 空手右手臂與袖口
-    pushLocalBox(pos, col, eye, basis, baseX + 0.03, baseY - 0.04, baseZ - 0.02, 0.055, 0.055, 0.13, tilt, skinCol);
-    pushLocalBox(pos, col, eye, basis, baseX + 0.05, baseY - 0.10, baseZ - 0.10, 0.062, 0.062, 0.08, tilt, sleeveCol);
-  } else if (heldId < 1000) {
-    // 手持 3D 方塊（使用真實頂/側/底色）
+    const armPose = makeCameraPose(
+      eye, basis,
+      0.36 + bobX + swX,
+      -0.32 + bobY + dipY + swY,
+      0.50 + swZ,
+      0.44 + swPitch,
+      -0.36 + swYaw,
+      -0.24 + swRoll,
+      1.0,
+    );
+    pushVoxelBoxes(pos, col, buildArmBoxes(skinCol, sleeveCol, false), armPose);
+  } else if (heldId < 1000 && !isNonCubeBlockDrop(heldId)) {
     const toRgb = (tIdx) => {
       const c = DEFAULT_TILES_RGB[tIdx];
       return c ? [c[0] / 255, c[1] / 255, c[2] / 255] : [0.68, 0.72, 0.70];
@@ -101,40 +122,103 @@ export function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
       bottom: toRgb(blockTile(heldId, 3)),
       side: toRgb(blockTile(heldId, 0)),
     };
-    pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.02, baseZ + 0.04, 0.09, 0.09, 0.09, tilt, faceRgbs.side, faceRgbs);
-    pushLocalBox(pos, col, eye, basis, baseX + 0.04, baseY - 0.09, baseZ - 0.04, 0.048, 0.048, 0.09, tilt * 0.5, skinCol);
+    const blockPose = makeCameraPose(
+      eye, basis,
+      0.32 + bobX + swX,
+      -0.24 + bobY + dipY + swY,
+      0.58 + swZ,
+      0.14 + swPitch * 0.7,
+      -0.68 + swYaw * 0.5,
+      0.06 + swRoll * 0.4,
+      0.22,
+    );
+    pushVoxelBoxes(pos, col, [
+      { x: 0, y: 0, z: 0, hx: 0.5, hy: 0.5, hz: 0.5, rgb: faceRgbs.side, faceRgbs },
+    ], blockPose);
+    const armPose = makeCameraPose(
+      eye, basis,
+      0.40 + bobX + swX,
+      -0.36 + bobY + dipY + swY,
+      0.46 + swZ,
+      0.36 + swPitch * 0.5,
+      -0.32 + swYaw * 0.4,
+      -0.20 + swRoll * 0.3,
+      1.0,
+    );
+    pushVoxelBoxes(pos, col, buildArmBoxes(skinCol, sleeveCol, true), armPose);
   } else {
     const it = itemOf(heldId);
-    const colRgb = hexToRgb01(it?.color, [0.76, 0.84, 0.90]);
-    const handle = [0.46, 0.30, 0.18];
+    const isShield = it?.key === 'HorizonShield';
+    const isBow = it?.key === 'RecurveBow';
+    const isTorchLike = heldId === 55 || heldId === 56 || it?.key === 'StarlightLantern' || it?.key === 'FestivalLantern';
+    const isToolOrWeapon = Boolean(it && (it.cat === 'weapon' || it.cat === 'tool') && !isShield && !isBow && !it.vehicleKind && !it.cartKind);
 
-    if (it?.key === 'HorizonShield') {
-      pushLocalBox(pos, col, eye, basis, baseX - 0.04, baseY + 0.03, baseZ - 0.04, 0.14, 0.17, 0.025, tilt * 0.2, colRgb);
-      pushLocalBox(pos, col, eye, basis, baseX - 0.04, baseY + 0.03, baseZ - 0.015, 0.06, 0.06, 0.02, tilt * 0.2, [0.95, 0.84, 0.44]);
-    } else if (it?.cat === 'weapon' && it?.key !== 'RecurveBow') {
-      pushLocalBox(pos, col, eye, basis, baseX, baseY - 0.03, baseZ, 0.020, 0.065, 0.020, tilt, handle);
-      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.03, baseZ + 0.02, 0.055, 0.016, 0.020, tilt, [0.88, 0.74, 0.34]);
-      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.14, baseZ + 0.05, 0.024, 0.115, 0.014, tilt, colRgb);
-    } else if (it?.cat === 'tool') {
-      pushLocalBox(pos, col, eye, basis, baseX, baseY, baseZ, 0.018, 0.11, 0.018, tilt, handle);
-      if (it.toolType === 'pickaxe') {
-        pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.11, baseZ + 0.02, 0.11, 0.022, 0.022, tilt, colRgb);
-      } else if (it.toolType === 'axe') {
-        pushLocalBox(pos, col, eye, basis, baseX - 0.04, baseY + 0.09, baseZ + 0.02, 0.055, 0.048, 0.020, tilt, colRgb);
-      } else {
-        pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.10, baseZ + 0.02, 0.06, 0.045, 0.022, tilt, colRgb);
-      }
-    } else if (it?.key === 'RecurveBow') {
-      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.02, baseZ + 0.03, 0.022, 0.16, 0.024, tilt * 0.5, colRgb);
-      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.02, baseZ - 0.02, 0.008, 0.15, 0.008, tilt * 0.5, [0.92, 0.90, 0.84]);
+    let px, py, pz, rx, ry, rz, itemScale, itemOffsetY;
+    if (isShield) {
+      px = (shield ? 0.06 : 0.30) + bobX * 0.5;
+      py = (shield ? -0.16 : -0.26) + bobY + dipY;
+      pz = (shield ? 0.46 : 0.52);
+      rx = shield ? 0.04 : 0.12 + swPitch * 0.3;
+      ry = shield ? -0.08 : -0.25 + swYaw * 0.3;
+      rz = shield ? 0.0 : -0.04;
+      itemScale = 0.44;
+      itemOffsetY = 0.08;
+    } else if (isBow) {
+      px = 0.33 + bobX + swX * 0.5;
+      py = -0.24 + bobY + dipY + swY * 0.5;
+      pz = 0.54 + swZ * 0.5;
+      rx = 0.08 + swPitch * 0.4;
+      ry = -0.24 + swYaw * 0.3;
+      rz = -0.06;
+      itemScale = 0.44;
+      itemOffsetY = 0.08;
+    } else if (isTorchLike) {
+      px = 0.34 + bobX + swX * 0.6;
+      py = -0.26 + bobY + dipY + swY * 0.6;
+      pz = 0.56 + swZ * 0.5;
+      rx = 0.12 + swPitch * 0.5;
+      ry = -0.28 + swYaw * 0.3;
+      rz = -0.06;
+      itemScale = 0.40;
+      itemOffsetY = 0.22;
+    } else if (isToolOrWeapon) {
+      px = 0.34 + bobX + swX;
+      py = -0.28 + bobY + dipY + swY;
+      pz = 0.56 + swZ;
+      rx = 0.24 + swPitch;
+      ry = -0.58 + swYaw;
+      rz = -0.10 + swRoll;
+      itemScale = 0.42;
+      itemOffsetY = 0.30;
     } else {
-      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.02, baseZ + 0.02, 0.058, 0.068, 0.035, tilt, colRgb);
+      px = 0.33 + bobX + swX;
+      py = -0.25 + bobY + dipY + swY;
+      pz = 0.56 + swZ;
+      rx = 0.16 + swPitch * 0.65;
+      ry = -0.48 + swYaw * 0.45;
+      rz = 0.04 + swRoll * 0.4;
+      itemScale = 0.34;
+      itemOffsetY = 0.14;
     }
+
+    const itemBoxes = getItemVoxelBoxes(heldId).map(b => ({
+      ...b,
+      y: b.y + itemOffsetY,
+    }));
+    const itemPose = makeCameraPose(eye, basis, px, py, pz, rx, ry, rz, itemScale);
+    pushVoxelBoxes(pos, col, itemBoxes, itemPose);
 
     if (enchanted) {
-      const aura = [0.76, 0.44, 1.0];
-      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.12, baseZ + 0.03, 0.036, 0.036, 0.036, tilt + 0.6, aura);
+      const pulse = Math.sin(clock * 4.0) * 0.06;
+      const glint = [0.78 + pulse, 0.52 + pulse * 0.5, 1.0];
+      pushVoxelBoxes(pos, col, [
+        { x: -0.06, y: itemOffsetY + 0.14 + pulse, z: 0.036, hx: 0.018, hy: 0.16, hz: 0.014, rgb: glint, rotZ: 0.16 },
+        { x: 0.06, y: itemOffsetY - 0.02 - pulse, z: -0.036, hx: 0.016, hy: 0.13, hz: 0.014, rgb: [0.68, 0.40, 0.98], rotZ: -0.16 },
+      ], itemPose);
     }
+
+    const armPose = makeCameraPose(eye, basis, px + 0.03, py - 0.04, pz - 0.06, 0.28 + swPitch * 0.55, -0.34 + swYaw * 0.4, -0.16 + swRoll * 0.3, 1.0);
+    pushVoxelBoxes(pos, col, buildArmBoxes(skinCol, sleeveCol, true), armPose);
   }
 
   return { positions: new Float32Array(pos), colors: new Float32Array(col) };

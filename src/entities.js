@@ -5,6 +5,7 @@ import { DEFAULT_TILES_RGB } from './pack.js';
 import { addItem } from './inventory.js';
 import { entryMaxStack, itemOf } from './items.js';
 import { ray } from './physics.js';
+import { isNonCubeBlockDrop, getItemVoxelBoxes, pushVoxelBoxes } from './itemModels.js';
 import { unpackSky, unpackR, unpackG, unpackB } from './lighting.js';
 import { sampleAnimationPose, appendRigGeometry } from './models.js';
 import { stepMobAI } from './ai.js';
@@ -264,7 +265,7 @@ export class EntitySystem {
       }
       if (hit && isSolid(hit.block)) {
         if (p.kind === 'flare') {
-          options?.onFlareLand?.(hit.prev);
+          options?.onFlareLand?.(hit.prev, hit);
         }
         this.projectiles.splice(i, 1);
         continue;
@@ -285,15 +286,28 @@ export class EntitySystem {
     const tilePalette = opts?.tilePalette ?? null;
     const pos = [], col = [];
     for (const d of this.drops) {
-      if (skipTexturedBlocks && d.id < 1000) continue;
+      const nonCube = d.id < 1000 && isNonCubeBlockDrop(d.id);
+      if (skipTexturedBlocks && d.id < 1000 && !nonCube) continue;
       const ang = this.clock * 2.2 + d.id * 0.7;
       const bob = Math.sin(this.clock * 3.5 + d.id) * 0.055;
-      const cy = d.y + 0.16 + bob;
-      const faceRgbs = dropFaceColors(d.id, tilePalette);
-      if (d.id >= 1000) {
-        pushRotatedBox(pos, col, d.x, cy, d.z, 0.15, 0.15, 0.045, ang, faceRgbs);
+      if (d.id >= 1000 || nonCube) {
+        const it = d.id >= 1000 ? itemOf(d.id) : null;
+        const isTall = Boolean(d.id === B.Torch || d.id === B.Lantern || it?.cat === 'weapon' || it?.cat === 'tool');
+        const scale = isTall ? 0.38 : 0.32;
+        const tiltZ = (it && (it.cat === 'weapon' || it.cat === 'tool') && it.key !== 'HorizonShield' && !it.vehicleKind && !it.cartKind) ? -0.35 : 0;
+        const cy = d.y + (isTall ? 0.28 : 0.23) + bob;
+        const ct = Math.cos(tiltZ), st = Math.sin(tiltZ);
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const boxes = getItemVoxelBoxes(d.id, tilePalette);
+        pushVoxelBoxes(pos, col, boxes, (mx, my, mz) => {
+          const sx = mx * scale, sy = my * scale, sz = mz * scale;
+          const tx = tiltZ ? sx * ct - sy * st : sx;
+          const ty = tiltZ ? sx * st + sy * ct : sy;
+          return [d.x + tx * ca - sz * sa, cy + ty, d.z + tx * sa + sz * ca];
+        });
       } else {
-        pushRotatedBox(pos, col, d.x, cy, d.z, 0.14, 0.14, 0.14, ang, faceRgbs);
+        const faceRgbs = dropFaceColors(d.id, tilePalette);
+        pushRotatedBox(pos, col, d.x, d.y + 0.16 + bob, d.z, 0.14, 0.14, 0.14, ang, faceRgbs);
       }
     }
     for (const p of this.projectiles) {
@@ -320,7 +334,7 @@ export class EntitySystem {
     let vertBase = 0;
     const hx = 0.14, hy = 0.14, hz = 0.14;
     for (const d of this.drops) {
-      if (d.id >= 1000) continue;
+      if (d.id >= 1000 || isNonCubeBlockDrop(d.id)) continue;
       const ang = this.clock * 2.2 + d.id * 0.7;
       const bob = Math.sin(this.clock * 3.5 + d.id) * 0.055;
       const cy = d.y + 0.16 + bob;

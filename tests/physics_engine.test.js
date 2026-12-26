@@ -263,16 +263,17 @@ test('R1.2 多面貼圖 3D 掉落物、R3.5 水中游速與 R3.7 體溫夾限/�
   es.spawnDrop(B.Grass, 1, 5.5, 11.2, 5.5);
   es.spawnDrop(1003, 1, 7.5, 11.2, 5.5); // item drop
 
-  // Default buildGeometry still emits 108 floats per drop, with distinct top/side/bottom colors on Grass
+  // Grass cube emits 108 floats; multi-box 3D item drop (IronIngot) emits >= 108 floats divisible by 108
   const gAll = es.buildGeometry();
-  assert.equal(gAll.positions.length, 216);
+  assert.ok(gAll.positions.length >= 216 && gAll.positions.length % 108 === 0);
   const topColor = [gAll.colors[2 * 18], gAll.colors[2 * 18 + 1], gAll.colors[2 * 18 + 2]];
   const sideColor = [gAll.colors[0], gAll.colors[1], gAll.colors[2]];
   assert.notDeepEqual(topColor, sideColor, '草地掉落物頂面與側面顏色應不同');
 
-  // skipTexturedBlocks omits block drop (< 1000) while keeping item drop (>= 1000)
+  // skipTexturedBlocks omits cube block drop (< 1000) while keeping 3D item drop (>= 1000)
   const gItemsOnly = es.buildGeometry({ skipTexturedBlocks: true });
-  assert.equal(gItemsOnly.positions.length, 108);
+  assert.ok(gItemsOnly.positions.length >= 108 && gItemsOnly.positions.length % 108 === 0);
+  assert.equal(gAll.positions.length - gItemsOnly.positions.length, 108);
 
   // buildTexturedBlockDrops emits only block drops (< 1000) with UV tileId & cornerBits
   const td = es.buildTexturedBlockDrops(w);

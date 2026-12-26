@@ -350,8 +350,8 @@ test('audit: net guards dup HELLO, muted waypoints, unloaded reject prevB, onChu
 
 test('audit: wiki.html escapes command args and documents Golden Wheat autumn boost', () => {
   const html = fs.readFileSync(new URL('../wiki.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('escHtml(c.cmd)'));
-  assert.ok(html.includes('escHtml(h.title)'));
+  assert.ok(html.includes('esc(c.name)'));
+  assert.ok(html.includes('esc(c.usage)'));
   assert.ok(html.includes('秋季加倍（+65%）'));
   assert.ok(html.includes('Autumn Boost (+65%)'));
 });

@@ -257,11 +257,26 @@ kbd{display:inline-block;min-width:78px;background:#0d211c;border:1px solid rgba
 #hud:has(#touchUi:not([hidden])) #relicSkillHud{bottom:240px}
 #hud:has(#touchUi:not([hidden])) #buffBar{bottom:256px}
 #hud:has(#touchUi:not([hidden])) #chatFeed{bottom:282px}
-.codex-dialog{width:min(640px,calc(100% - 24px));max-height:86vh;overflow:auto}
-.codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;margin-top:8px}
-.codex-card{padding:9px 11px;border-radius:9px;background:rgba(14,26,26,0.75);border:1px solid rgba(215,232,209,0.2);font-size:12px;color:#d7e8d1}
-.codex-card.unlocked{border-color:rgba(134,250,232,0.55);background:rgba(24,54,48,0.72)}
-.codex-card strong{display:block;color:#f6e7c8;margin-bottom:3px}
+.codex-dialog{width:min(760px,calc(100% - 24px));max-height:86vh;overflow:auto}
+.codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;margin-top:8px}
+.codex-card{padding:9px 11px;border-radius:9px;background:rgba(14,26,26,0.78);border:1px solid rgba(215,232,209,0.2);font-size:12px;color:#d7e8d1;display:flex;flex-direction:column;gap:4px}
+.codex-card.unlocked{border-color:rgba(134,250,232,0.58);background:rgba(24,54,48,0.76)}
+.codex-card strong{display:block;color:#f6e7c8;margin-bottom:2px}
+.codex-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.codex-card-head strong{margin-bottom:0;line-height:1.25}
+.codex-xp-tag{flex:0 0 auto;font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(255,210,107,0.16);border:1px solid rgba(255,210,107,0.4);color:#ffd26b;font-weight:700}
+.codex-card-desc{font-size:11px;color:#bed4c4;line-height:1.35}
+.codex-prog-wrap{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:3px}
+.codex-prog-bar{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,0.10);overflow:hidden}
+.codex-prog-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#59c6b8,#86fae8)}
+.codex-card.unlocked .codex-prog-fill{background:linear-gradient(90deg,#ffd26b,#86fae8)}
+.codex-prog-txt{font-size:10px;color:#9cc2b8;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+.codex-ach-hero{padding:10px 12px;border-radius:10px;background:rgba(16,32,32,0.78);border:1px solid rgba(134,250,232,0.28);margin:8px 0}
+.codex-ach-hero-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;color:#e6f6ef;margin-bottom:6px}
+.codex-cat-bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.codex-cat-btn{padding:4px 10px;border-radius:999px;font-size:11px;background:rgba(14,26,26,0.72);border:1px solid rgba(215,232,209,0.22);color:#cfe4d8;cursor:pointer}
+.codex-cat-btn:hover{border-color:rgba(134,250,232,0.5)}
+.codex-cat-btn.active{background:rgba(46,120,108,0.48);border-color:#86fae8;color:#fff}
 .codex-stats{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font-size:12px;color:#86fae8}
 .enchant-offers{display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .enchant-btn{text-align:left;padding:8px 10px;border-radius:8px;border:1px solid rgba(165,110,255,0.45);background:rgba(34,22,56,0.78);color:#eee2ff;font-size:12px;cursor:pointer}
@@ -468,7 +483,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         </div>
         <div id="error" role="alert"></div>
       </section>
-      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.2.0</span></footer>
+      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.3.0</span></footer>
     </div>
     <section id="worldsWrap" class="panel worlds-panel">
       <div class="panel-title">
@@ -4216,6 +4231,38 @@ function pushSubBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, blkId, shadeSeed
   }
 }
 
+function pushTiltedBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, topDx, topDz, blkId, shadeSeed, packedLight, selfEm, hi4 = 0) {
+  const ltBytes = packedLight === null
+    ? [255, 0, 0, 0]
+    : [
+        Math.min(255, Math.round(unpackSky(packedLight) * 17)),
+        Math.min(255, Math.round(Math.max(unpackR(packedLight), selfEm ? selfEm[0] : 0) * 17)),
+        Math.min(255, Math.round(Math.max(unpackG(packedLight), selfEm ? selfEm[1] : 0) * 17)),
+        Math.min(255, Math.round(Math.max(unpackB(packedLight), selfEm ? selfEm[2] : 0) * 17)),
+      ];
+
+  for (let f = 0; f < 6; f++) {
+    const { v, light } = F[f];
+    const t = blockTile(blkId, f);
+    const cByte = Math.max(0, Math.min(255, Math.round(light * shadeSeed * 255)));
+    const n = bucket.n;
+    for (let j = 0; j < 4; j++) {
+      const q = v[j];
+      const isTop = q[1] !== 0;
+      const px = (q[0] ? x1 : x0) + (isTop ? topDx : 0);
+      const py = isTop ? y1 : y0;
+      const pz = (q[2] ? z1 : z0) + (isTop ? topDz : 0);
+      bucket.p.push(Math.round((bx + px) * 10), Math.round((by + py) * 10), Math.round((bz + pz) * 10));
+      const u = j === 1 || j === 2 ? 1 : 0, vv = j >= 2 ? 1 : 0;
+      bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0) | (hi4 << 4));
+      bucket.co.push(cByte, cByte, cByte);
+      bucket.lt.push(ltBytes[0], ltBytes[1], ltBytes[2], ltBytes[3]);
+    }
+    bucket.ind.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    bucket.n += 4;
+  }
+}
+
 function pushCrossQuad(bucket, bx, by, bz, blkId, shadeSeed, packedLight, hi4 = 1, heightScale = 1.0) {
   const t = blockTile(blkId, 0);
   const cByte = Math.max(0, Math.min(255, Math.round(0.95 * shadeSeed * 255)));
@@ -4396,8 +4443,23 @@ function meshChunk(w, c) {
             pushSubBox(bucket, x, y, z, 0.22, 0.24, 0.22, 0.78, 0.88, 0.78, b, shadeSeed, 0xffd8, selfEm);
             pushSubBox(bucket, x, y, z, 0.15, 0.88, 0.15, 0.85, 1.0, 0.85, B.Glass, shadeSeed, cellLt, null);
           } else if (shape === 'torch') {
-            pushSubBox(bucket, x, y, z, 0.44, 0, 0.44, 0.56, 0.54, 0.56, B.Planks, shadeSeed, cellLt, null);
-            pushSubBox(bucket, x, y, z, 0.43, 0.54, 0.43, 0.57, 0.72, 0.57, b, shadeSeed, 0xffb6, [15, 11, 6]);
+            const tDir = meta & 7;
+            if (tDir === 1) {
+              pushTiltedBox(bucket, x, y, z, 0.82, 0.20, 0.44, 1.00, 0.68, 0.56, -0.20, 0, B.Planks, shadeSeed, cellLt, null);
+              pushTiltedBox(bucket, x, y, z, 0.62, 0.68, 0.43, 0.82, 0.86, 0.57, -0.06, 0, b, shadeSeed, 0xffb6, [15, 11, 6]);
+            } else if (tDir === 2) {
+              pushTiltedBox(bucket, x, y, z, 0.00, 0.20, 0.44, 0.18, 0.68, 0.56, 0.20, 0, B.Planks, shadeSeed, cellLt, null);
+              pushTiltedBox(bucket, x, y, z, 0.18, 0.68, 0.43, 0.38, 0.86, 0.57, 0.06, 0, b, shadeSeed, 0xffb6, [15, 11, 6]);
+            } else if (tDir === 3) {
+              pushTiltedBox(bucket, x, y, z, 0.44, 0.20, 0.82, 0.56, 0.68, 1.00, 0, -0.20, B.Planks, shadeSeed, cellLt, null);
+              pushTiltedBox(bucket, x, y, z, 0.43, 0.68, 0.62, 0.57, 0.86, 0.82, 0, -0.06, b, shadeSeed, 0xffb6, [15, 11, 6]);
+            } else if (tDir === 4) {
+              pushTiltedBox(bucket, x, y, z, 0.44, 0.20, 0.00, 0.56, 0.68, 0.18, 0, 0.20, B.Planks, shadeSeed, cellLt, null);
+              pushTiltedBox(bucket, x, y, z, 0.43, 0.68, 0.18, 0.57, 0.86, 0.38, 0, 0.06, b, shadeSeed, 0xffb6, [15, 11, 6]);
+            } else {
+              pushSubBox(bucket, x, y, z, 0.44, 0, 0.44, 0.56, 0.54, 0.56, B.Planks, shadeSeed, cellLt, null);
+              pushSubBox(bucket, x, y, z, 0.43, 0.54, 0.43, 0.57, 0.72, 0.57, b, shadeSeed, 0xffb6, [15, 11, 6]);
+            }
           } else if (shape === 'lantern') {
             pushSubBox(bucket, x, y, z, 0.25, 0.05, 0.25, 0.75, 0.72, 0.75, b, shadeSeed, cellLt, selfEm);
           } else if (shape === 'campfire') {
@@ -9520,6 +9582,51 @@ function blockCollisionBox(b, meta = 0) {
   return [0, 0, 0, 1, 1, 1];
 }
 
+function isTorchSupported(world, x, y, z, meta = 0) {
+  if (!world) return false;
+  const m = meta & 7;
+  if (m === 1) return isSolid(world.get(x + 1, y, z));
+  if (m === 2) return isSolid(world.get(x - 1, y, z));
+  if (m === 3) return isSolid(world.get(x, y, z + 1));
+  if (m === 4) return isSolid(world.get(x, y, z - 1));
+  return isSolid(world.get(x, y - 1, z));
+}
+
+function resolveTorchMeta(world, px, py, pz, hit = null) {
+  if (!world) return -1;
+  if (hit && Number.isFinite(hit.x) && Number.isFinite(hit.y) && Number.isFinite(hit.z)) {
+    const nx = px - hit.x;
+    const ny = py - hit.y;
+    const nz = pz - hit.z;
+    if (ny === 1 && isTorchSupported(world, px, py, pz, 0)) return 0;
+    if (nx === -1 && isTorchSupported(world, px, py, pz, 1)) return 1;
+    if (nx === 1 && isTorchSupported(world, px, py, pz, 2)) return 2;
+    if (nz === -1 && isTorchSupported(world, px, py, pz, 3)) return 3;
+    if (nz === 1 && isTorchSupported(world, px, py, pz, 4)) return 4;
+  }
+  for (const m of [0, 1, 2, 3, 4]) {
+    if (isTorchSupported(world, px, py, pz, m)) return m;
+  }
+  return -1;
+}
+
+function blockHighlightBox(b, meta = 0) {
+  if (isSolid(b)) return blockCollisionBox(b, meta);
+  const shape = blockShape(b);
+  if (shape === 'torch') {
+    const m = meta & 7;
+    if (m === 1) return [0.62, 0.18, 0.36, 1.0, 0.88, 0.64];
+    if (m === 2) return [0.0, 0.18, 0.36, 0.38, 0.88, 0.64];
+    if (m === 3) return [0.36, 0.18, 0.62, 0.64, 0.88, 1.0];
+    if (m === 4) return [0.36, 0.18, 0.0, 0.64, 0.88, 0.38];
+    return [0.36, 0.0, 0.36, 0.64, 0.74, 0.64];
+  }
+  if (shape === 'rail') return [0, 0, 0, 1, 0.14, 1];
+  if (shape === 'plate') return [0.1, 0, 0.1, 0.9, 0.12, 0.9];
+  if (shape === 'cross_plant' || shape === 'crop') return [0.15, 0, 0.15, 0.85, 0.85, 0.85];
+  return null;
+}
+
 function pushBlockWorldBoxes(out, b, meta, x, y, z) {
   if (!isSolid(b)) return;
   if (b !== B.Bed && blockShape(b) === 'stairs') {
@@ -10065,7 +10172,7 @@ function ray(w, o, d, max = 6) {
   return null;
 }
 
-return { WIDTH, BODY, EYE, CROUCH_BODY, CROUCH_EYE, fallDamage, blockCollisionBox, overlaps, playerAABB, collectPlayerBoxes, collidesAt, collides, hasGroundSupport, Player, resolvePlayerOverlap, stepPhysiology, ray };
+return { WIDTH, BODY, EYE, CROUCH_BODY, CROUCH_EYE, fallDamage, blockCollisionBox, isTorchSupported, resolveTorchMeta, blockHighlightBox, overlaps, playerAABB, collectPlayerBoxes, collidesAt, collides, hasGroundSupport, Player, resolvePlayerOverlap, stepPhysiology, ray };
 })();
 
 // ---- skins.js ----
@@ -10790,8 +10897,681 @@ function createGameState(settings, seedText = '', initialMode = 'creative') {
 return { GAME_MODES, createGameState };
 })();
 
-// ---- ai.js ----
+// ---- itemModels.js ----
 const __m13 = (() => {
+const { B } = __s0;
+const { blockTile, blockShape } = __s1;
+const { itemOf } = __m0;
+const { DEFAULT_TILES_RGB } = __m6;
+const { hexToRgb01 } = __m9;
+// 共用 3D 體素物品／非立方體方塊模型建構器：供地面掉落物與第一人稱手持視角共用（純邏輯，不碰 DOM）。
+
+
+
+
+
+
+const SHADES = [0.88, 0.72, 1.0, 0.58, 0.94, 0.80];
+const FACES = [
+  [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],
+  [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
+  [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
+  [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
+  [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
+  [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
+];
+
+const box = (x, y, z, hx, hy, hz, rgb, extra = null) => (extra ? { x, y, z, hx, hy, hz, rgb, ...extra } : { x, y, z, hx, hy, hz, rgb });
+const mix = (c, f) => [Math.min(1, Math.max(0, c[0] * f)), Math.min(1, Math.max(0, c[1] * f)), Math.min(1, Math.max(0, c[2] * f))];
+const tint = (c, t, f) => [c[0] + (t[0] - c[0]) * f, c[1] + (t[1] - c[1]) * f, c[2] + (t[2] - c[2]) * f];
+
+const WOOD = [0.54, 0.36, 0.20];
+const WOOD_DK = [0.36, 0.23, 0.12];
+const GOLD = [0.95, 0.78, 0.28];
+const IRON = [0.76, 0.80, 0.84];
+const DARK = [0.18, 0.20, 0.24];
+const WHITE = [0.96, 0.97, 0.98];
+const BONE = [0.94, 0.91, 0.82];
+const GLASS = [0.76, 0.92, 0.96];
+const LEAF = [0.30, 0.68, 0.34];
+
+function tileRgb(tileIdx, tilePalette) {
+  const pal = tilePalette || DEFAULT_TILES_RGB;
+  const c = pal?.[tileIdx] ?? DEFAULT_TILES_RGB[tileIdx];
+  return c ? [c[0] / 255, c[1] / 255, c[2] / 255] : [0.68, 0.72, 0.70];
+}
+
+function isNonCubeBlockDrop(blockId) {
+  if (!Number.isInteger(blockId) || blockId <= 0 || blockId >= 1000) return false;
+  return blockShape(blockId) !== 'cube';
+}
+
+function buildSwordBoxes(c, isGoldGuard) {
+  const guard = isGoldGuard ? GOLD : mix(c, 0.68);
+  const edge = tint(c, WHITE, 0.42);
+  return [
+    box(0, -0.44, 0, 0.055, 0.045, 0.048, isGoldGuard ? GOLD : DARK),
+    box(0, -0.32, 0, 0.036, 0.105, 0.036, WOOD_DK),
+    box(0, -0.19, 0, 0.175, 0.036, 0.044, guard),
+    box(-0.17, -0.16, 0, 0.032, 0.032, 0.038, guard),
+    box(0.17, -0.16, 0, 0.032, 0.032, 0.038, guard),
+    box(0, 0.04, 0, 0.072, 0.21, 0.028, c),
+    box(0, 0.30, 0, 0.058, 0.12, 0.026, edge),
+    box(0, 0.45, 0, 0.034, 0.065, 0.022, tint(c, WHITE, 0.62)),
+    box(-0.045, 0.08, 0.004, 0.020, 0.24, 0.030, edge),
+  ];
+}
+
+function buildPickaxeBoxes(c) {
+  const dk = mix(c, 0.72);
+  const hi = tint(c, WHITE, 0.35);
+  return [
+    box(0, -0.10, 0, 0.036, 0.38, 0.036, WOOD),
+    box(0, -0.42, 0, 0.042, 0.055, 0.042, WOOD_DK),
+    box(0, 0.26, 0, 0.078, 0.068, 0.058, dk),
+    box(-0.16, 0.24, 0, 0.11, 0.055, 0.044, c, { rotZ: 0.22 }),
+    box(0.16, 0.24, 0, 0.11, 0.055, 0.044, c, { rotZ: -0.22 }),
+    box(-0.30, 0.15, 0, 0.085, 0.042, 0.036, hi, { rotZ: 0.68 }),
+    box(0.30, 0.15, 0, 0.085, 0.042, 0.036, hi, { rotZ: -0.68 }),
+  ];
+}
+
+function buildAxeBoxes(c) {
+  const hi = tint(c, WHITE, 0.38);
+  return [
+    box(0, -0.08, 0, 0.036, 0.38, 0.036, WOOD),
+    box(0, 0.26, 0, 0.068, 0.078, 0.052, mix(c, 0.72)),
+    box(-0.13, 0.25, 0, 0.095, 0.135, 0.036, c),
+    box(-0.22, 0.22, 0, 0.042, 0.165, 0.026, hi),
+    box(-0.11, 0.10, 0, 0.075, 0.045, 0.030, c),
+    box(0.08, 0.27, 0, 0.045, 0.058, 0.040, mix(c, 0.68)),
+  ];
+}
+
+function buildShovelBoxes(c) {
+  return [
+    box(0, -0.14, 0, 0.034, 0.34, 0.034, WOOD),
+    box(0, 0.16, 0, 0.052, 0.045, 0.044, mix(c, 0.70)),
+    box(0, 0.30, 0, 0.125, 0.125, 0.030, c),
+    box(0, 0.44, 0, 0.085, 0.042, 0.026, tint(c, WHITE, 0.38)),
+  ];
+}
+
+function buildHoeBoxes(c) {
+  return [
+    box(0, -0.10, 0, 0.034, 0.36, 0.034, WOOD),
+    box(0, 0.25, 0, 0.065, 0.055, 0.045, mix(c, 0.72)),
+    box(-0.15, 0.25, 0, 0.12, 0.052, 0.036, c),
+    box(-0.24, 0.16, 0, 0.048, 0.095, 0.030, tint(c, WHITE, 0.36)),
+  ];
+}
+
+function buildSpearBoxes(c) {
+  return [
+    box(0, -0.12, 0, 0.030, 0.42, 0.030, WOOD),
+    box(0, 0.24, 0, 0.058, 0.042, 0.048, GOLD),
+    box(0, 0.35, 0, 0.072, 0.095, 0.028, c),
+    box(0, 0.46, 0, 0.042, 0.062, 0.022, tint(c, WHITE, 0.45)),
+  ];
+}
+
+function buildStaffBoxes(c, glow) {
+  return [
+    box(0, -0.08, 0, 0.034, 0.40, 0.034, WOOD_DK),
+    box(0, 0.24, 0, 0.092, 0.038, 0.048, GOLD),
+    box(-0.09, 0.36, 0, 0.030, 0.10, 0.032, GOLD),
+    box(0.09, 0.36, 0, 0.030, 0.10, 0.032, GOLD),
+    box(0, 0.39, 0, 0.088, 0.088, 0.088, c),
+    box(0, 0.41, 0.03, 0.048, 0.048, 0.068, glow),
+  ];
+}
+
+function buildGemBoxes(c) {
+  const hi = tint(c, WHITE, 0.58);
+  const dk = mix(c, 0.72);
+  return [
+    box(0, 0.02, 0, 0.21, 0.13, 0.095, c),
+    box(0, 0.17, 0, 0.145, 0.09, 0.078, hi),
+    box(0, -0.14, 0, 0.135, 0.09, 0.078, dk),
+    box(0, -0.26, 0, 0.065, 0.065, 0.055, dk),
+    box(0.07, 0.10, 0.065, 0.065, 0.075, 0.048, WHITE),
+  ];
+}
+
+function buildIngotBoxes(c, crest = null) {
+  const dk = mix(c, 0.72);
+  const hi = tint(c, WHITE, 0.35);
+  const list = [
+    box(0, -0.10, 0, 0.28, 0.075, 0.15, dk),
+    box(0, 0.01, 0, 0.23, 0.068, 0.125, c),
+    box(0, 0.09, 0.01, 0.17, 0.032, 0.085, hi),
+  ];
+  if (crest) list.push(box(0, 0.11, 0.01, 0.065, 0.035, 0.055, crest));
+  return list;
+}
+
+function buildBottleBoxes(liquid) {
+  return [
+    box(0, -0.14, 0, 0.165, 0.165, 0.135, GLASS),
+    box(0, -0.16, 0, 0.132, 0.125, 0.112, liquid),
+    box(0, 0.08, 0, 0.075, 0.085, 0.075, GLASS),
+    box(0, 0.20, 0, 0.095, 0.042, 0.095, GLASS),
+    box(0, 0.28, 0, 0.068, 0.055, 0.068, WOOD),
+    box(-0.075, -0.11, 0.10, 0.028, 0.095, 0.028, WHITE),
+  ];
+}
+
+function buildArmorBoxes(slot, c) {
+  const hi = tint(c, WHITE, 0.26);
+  const dk = mix(c, 0.65);
+  if (slot === 'head') {
+    return [
+      box(0, 0.14, 0, 0.23, 0.11, 0.21, c),
+      box(-0.18, -0.02, 0.02, 0.055, 0.14, 0.19, c),
+      box(0.18, -0.02, 0.02, 0.055, 0.14, 0.19, c),
+      box(0, -0.01, -0.15, 0.22, 0.16, 0.055, dk),
+      box(0, 0.03, 0.17, 0.20, 0.045, 0.045, hi),
+      box(0, -0.06, 0.16, 0.14, 0.05, 0.035, DARK),
+    ];
+  }
+  if (slot === 'chest') {
+    return [
+      box(0, 0.02, 0, 0.20, 0.24, 0.11, c),
+      box(-0.27, 0.15, 0, 0.105, 0.11, 0.115, hi),
+      box(0.27, 0.15, 0, 0.105, 0.11, 0.115, hi),
+      box(0, 0.24, 0, 0.095, 0.05, 0.12, dk),
+      box(0, 0.04, 0.10, 0.075, 0.085, 0.032, hi),
+    ];
+  }
+  if (slot === 'legs') {
+    return [
+      box(0, 0.20, 0, 0.22, 0.075, 0.105, dk),
+      box(-0.12, -0.05, 0, 0.095, 0.22, 0.098, c),
+      box(0.12, -0.05, 0, 0.095, 0.22, 0.098, c),
+    ];
+  }
+  return [
+    box(-0.13, -0.02, -0.02, 0.095, 0.16, 0.095, c),
+    box(0.13, -0.02, -0.02, 0.095, 0.16, 0.095, c),
+    box(-0.13, -0.14, 0.07, 0.10, 0.065, 0.12, dk),
+    box(0.13, -0.14, 0.07, 0.10, 0.065, 0.12, dk),
+  ];
+}
+
+function buildKeyBoxes(c) {
+  return [
+    box(0, 0.23, 0, 0.14, 0.14, 0.052, c),
+    box(0, 0.23, 0.02, 0.065, 0.065, 0.058, tint(c, WHITE, 0.55)),
+    box(0, -0.09, 0, 0.042, 0.24, 0.042, GOLD),
+    box(0.10, -0.22, 0, 0.085, 0.036, 0.038, GOLD),
+    box(0.08, -0.12, 0, 0.065, 0.032, 0.038, GOLD),
+  ];
+}
+
+function buildTorchBoxes() {
+  return [
+    box(0, -0.14, 0, 0.068, 0.29, 0.068, WOOD),
+    box(0, 0.17, 0, 0.072, 0.045, 0.072, [0.22, 0.16, 0.12]),
+    box(0, 0.29, 0, 0.088, 0.115, 0.088, [1.0, 0.54, 0.12]),
+    box(0, 0.37, 0, 0.056, 0.085, 0.056, [1.0, 0.94, 0.42]),
+  ];
+}
+
+function buildNonCubeBlockBoxes(blockId, tilePalette) {
+  const shape = blockShape(blockId);
+  const top = tileRgb(blockTile(blockId, 2), tilePalette);
+  const side = tileRgb(blockTile(blockId, 0), tilePalette);
+  const bot = tileRgb(blockTile(blockId, 3), tilePalette);
+
+  if (shape === 'torch') return buildTorchBoxes();
+  if (shape === 'lantern') {
+    const core = blockId === B.SoundSensor ? [0.42, 0.88, 1.0] : [1.0, 0.84, 0.40];
+    return [
+      box(0, -0.24, 0, 0.20, 0.06, 0.20, DARK),
+      box(0, 0.0, 0, 0.16, 0.19, 0.16, core),
+      box(0, 0.24, 0, 0.20, 0.06, 0.20, DARK),
+      box(0, 0.35, 0, 0.08, 0.07, 0.04, IRON),
+    ];
+  }
+  if (shape === 'cross_plant' || shape === 'crop') {
+    const petal = blockId === B.SkyBlossom ? [0.62, 0.92, 1.0] : blockId === B.WildFlower ? [0.98, 0.56, 0.68] : top;
+    return [
+      box(0, -0.14, 0, 0.045, 0.24, 0.045, LEAF),
+      box(-0.14, 0.14, 0, 0.10, 0.075, 0.075, petal),
+      box(0.14, 0.14, 0, 0.10, 0.075, 0.075, petal),
+      box(0, 0.14, -0.14, 0.075, 0.075, 0.10, petal),
+      box(0, 0.14, 0.14, 0.075, 0.075, 0.10, petal),
+      box(0, 0.18, 0, 0.075, 0.075, 0.075, GOLD),
+    ];
+  }
+  if (shape === 'rail') {
+    const powered = blockId === B.PoweredRail;
+    const list = [
+      box(0, -0.06, -0.28, 0.34, 0.032, 0.055, WOOD),
+      box(0, -0.06, 0.0, 0.34, 0.032, 0.055, WOOD),
+      box(0, -0.06, 0.28, 0.34, 0.032, 0.055, WOOD),
+      box(-0.22, 0.01, 0, 0.045, 0.055, 0.42, powered ? GOLD : IRON),
+      box(0.22, 0.01, 0, 0.045, 0.055, 0.42, powered ? GOLD : IRON),
+    ];
+    if (powered) list.push(box(0, 0.01, 0, 0.048, 0.04, 0.36, [1.0, 0.34, 0.22]));
+    return list;
+  }
+  if (shape === 'campfire') {
+    return [
+      box(0, -0.18, 0, 0.34, 0.065, 0.085, WOOD_DK, { rotZ: 0 }),
+      box(0, -0.18, 0, 0.085, 0.065, 0.34, WOOD),
+      box(0, 0.04, 0, 0.16, 0.18, 0.16, [1.0, 0.48, 0.12]),
+      box(0, 0.16, 0, 0.09, 0.14, 0.09, [1.0, 0.90, 0.35]),
+    ];
+  }
+  if (shape === 'sign') {
+    return [
+      box(0, -0.18, 0, 0.055, 0.24, 0.055, WOOD_DK),
+      box(0, 0.16, 0, 0.34, 0.20, 0.048, side),
+    ];
+  }
+  if (shape === 'hopper') {
+    return [
+      box(0, 0.18, 0, 0.32, 0.14, 0.32, side),
+      box(0, -0.06, 0, 0.20, 0.12, 0.20, mix(side, 0.85)),
+      box(0, -0.26, 0, 0.11, 0.10, 0.11, mix(side, 0.72)),
+    ];
+  }
+  if (shape === 'bed') {
+    return [
+      box(0, -0.06, 0, 0.30, 0.09, 0.38, [0.78, 0.28, 0.28]),
+      box(0, 0.04, -0.24, 0.27, 0.055, 0.12, WHITE),
+      box(0, -0.18, 0, 0.30, 0.05, 0.38, WOOD),
+    ];
+  }
+  if (shape === 'enchant_table') {
+    return [
+      box(0, -0.08, 0, 0.34, 0.22, 0.34, [0.16, 0.14, 0.22]),
+      box(0, 0.16, 0, 0.34, 0.045, 0.34, [0.72, 0.18, 0.24]),
+      box(0, 0.28, 0, 0.14, 0.045, 0.11, [0.45, 0.92, 0.98]),
+    ];
+  }
+  if (shape === 'beacon') {
+    return [
+      box(0, -0.22, 0, 0.30, 0.08, 0.30, DARK),
+      box(0, 0.04, 0, 0.20, 0.20, 0.20, [0.46, 0.96, 0.92]),
+      box(0, 0.28, 0, 0.26, 0.05, 0.26, GLASS),
+    ];
+  }
+  if (shape === 'door') {
+    return [box(0, 0, 0, 0.24, 0.42, 0.065, side, { faceRgbs: { top, bottom: bot, side } })];
+  }
+  if (shape === 'trapdoor' || shape === 'plate' || shape === 'timer_slab') {
+    return [box(0, -0.06, 0, 0.34, shape === 'timer_slab' ? 0.14 : 0.06, 0.34, top, { faceRgbs: { top, bottom: bot, side } })];
+  }
+  if (shape === 'slab') {
+    return [box(0, -0.06, 0, 0.34, 0.17, 0.34, side, { faceRgbs: { top, bottom: bot, side } })];
+  }
+  if (shape === 'stairs') {
+    return [
+      box(0, -0.14, 0, 0.34, 0.17, 0.34, side, { faceRgbs: { top, bottom: bot, side } }),
+      box(0.17, 0.14, 0, 0.17, 0.17, 0.34, side, { faceRgbs: { top, bottom: bot, side } }),
+    ];
+  }
+  if (shape === 'fence') {
+    return [
+      box(-0.20, 0, 0, 0.08, 0.34, 0.08, side),
+      box(0.20, 0, 0, 0.08, 0.34, 0.08, side),
+      box(0, 0.14, 0, 0.32, 0.055, 0.05, side),
+      box(0, -0.10, 0, 0.32, 0.055, 0.05, side),
+    ];
+  }
+  if (shape === 'bamboo' || shape === 'pillar') {
+    const r = shape === 'bamboo' ? 0.11 : 0.22;
+    return [box(0, 0, 0, r, 0.40, r, side, { faceRgbs: { top, bottom: bot, side } })];
+  }
+  return [box(0, 0, 0, 0.32, 0.32, 0.32, side, { faceRgbs: { top, bottom: bot, side } })];
+}
+
+function getItemVoxelBoxes(id, tilePalette = null) {
+  if (id > 0 && id < 1000) return buildNonCubeBlockBoxes(id, tilePalette);
+  const it = itemOf(id);
+  if (!it) return [box(0, 0, 0, 0.20, 0.20, 0.12, [0.75, 0.82, 0.88])];
+  const c = hexToRgb01(it.color, [0.76, 0.84, 0.90]);
+  const key = it.key;
+
+  if (key === 'Diamond' || key === 'AstraliteGem' || key === 'LapisCrystal') return buildGemBoxes(c);
+  if (key === 'CrystalShard' || key === 'StarEssence' || key === 'AncientRelicShard') {
+    return [
+      box(0, 0.02, 0, 0.095, 0.26, 0.095, c),
+      box(-0.14, -0.06, 0.03, 0.068, 0.17, 0.068, tint(c, WHITE, 0.28), { rotZ: 0.35 }),
+      box(0.14, -0.08, -0.02, 0.068, 0.15, 0.068, mix(c, 0.82), { rotZ: -0.35 }),
+    ];
+  }
+  if (key === 'StarSteelIngot' || key === 'AstralIngot') return buildIngotBoxes(c, GOLD);
+  if (key.endsWith('Ingot') || key === 'ClayBrick') return buildIngotBoxes(c);
+  if (key === 'Charcoal' || key === 'Coal') {
+    return [
+      box(0, -0.02, 0, 0.19, 0.17, 0.16, c),
+      box(0.11, 0.11, 0.05, 0.11, 0.10, 0.10, mix(c, 1.35)),
+      box(-0.11, -0.10, -0.06, 0.10, 0.11, 0.09, mix(c, 0.78)),
+    ];
+  }
+  if (key === 'Stick') {
+    return [
+      box(0, 0, 0, 0.048, 0.38, 0.048, WOOD, { rotZ: -0.38 }),
+      box(0.02, 0.06, 0.025, 0.025, 0.14, 0.032, WOOD_DK, { rotZ: -0.38 }),
+    ];
+  }
+  if (key === 'Fiber') {
+    return [
+      box(0, 0, 0, 0.22, 0.065, 0.09, c),
+      box(0, 0.08, 0, 0.18, 0.055, 0.08, tint(c, WHITE, 0.2)),
+      box(0, 0, 0, 0.045, 0.13, 0.11, GOLD),
+    ];
+  }
+  if (key === 'Leather') {
+    return [
+      box(0, 0, 0, 0.26, 0.18, 0.055, c),
+      box(0, 0.02, 0.04, 0.18, 0.11, 0.035, tint(c, WHITE, 0.15)),
+    ];
+  }
+  if (key === 'HorizonShield') {
+    return [
+      box(0, 0, 0, 0.28, 0.34, 0.052, c),
+      box(0, 0.32, 0, 0.30, 0.045, 0.064, IRON),
+      box(0, -0.32, 0, 0.24, 0.045, 0.064, IRON),
+      box(-0.27, 0.02, 0, 0.042, 0.30, 0.064, IRON),
+      box(0.27, 0.02, 0, 0.042, 0.30, 0.064, IRON),
+      box(0, 0.02, 0.045, 0.11, 0.11, 0.036, GOLD),
+    ];
+  }
+  if (key === 'RecurveBow') {
+    return [
+      box(0.08, 0.0, 0, 0.038, 0.12, 0.044, WOOD_DK),
+      box(0.04, 0.20, 0, 0.036, 0.12, 0.038, c, { rotZ: 0.35 }),
+      box(-0.04, 0.34, 0, 0.032, 0.09, 0.034, c, { rotZ: 0.72 }),
+      box(0.04, -0.20, 0, 0.036, 0.12, 0.038, c, { rotZ: -0.35 }),
+      box(-0.04, -0.34, 0, 0.032, 0.09, 0.034, c, { rotZ: -0.72 }),
+      box(-0.10, 0.0, 0, 0.014, 0.36, 0.014, WHITE),
+    ];
+  }
+  if (key === 'Arrow') {
+    return [
+      box(0, 0, 0, 0.025, 0.34, 0.025, WOOD),
+      box(0, 0.36, 0, 0.055, 0.075, 0.026, IRON),
+      box(-0.055, -0.30, 0, 0.048, 0.075, 0.020, WHITE),
+      box(0.055, -0.30, 0, 0.048, 0.075, 0.020, WHITE),
+    ];
+  }
+  if (key === 'ResonanceStaff' || key === 'NatureStaff') {
+    return buildStaffBoxes(c, key === 'NatureStaff' ? [0.78, 1.0, 0.72] : WHITE);
+  }
+  if (key === 'FlareOrb' || key === 'FrostCrystalOrb') {
+    return [
+      box(0, 0, 0, 0.17, 0.17, 0.17, c),
+      box(0, 0, 0, 0.21, 0.11, 0.11, tint(c, WHITE, 0.4)),
+      box(0, 0, 0, 0.11, 0.21, 0.11, tint(c, WHITE, 0.55)),
+    ];
+  }
+  if (it.cat === 'weapon') {
+    if (key.includes('Spear')) return buildSpearBoxes(c);
+    return buildSwordBoxes(c, key === 'StarSword');
+  }
+  if (it.cat === 'tool') {
+    if (it.toolType === 'pickaxe') return buildPickaxeBoxes(c);
+    if (it.toolType === 'axe') return buildAxeBoxes(c);
+    if (it.toolType === 'shovel') return buildShovelBoxes(c);
+    if (it.toolType === 'hoe') return buildHoeBoxes(c);
+    if (it.toolType === 'shears') {
+      return [
+        box(-0.09, 0.10, 0, 0.042, 0.20, 0.026, IRON, { rotZ: -0.25 }),
+        box(0.09, 0.10, 0, 0.042, 0.20, 0.026, IRON, { rotZ: 0.25 }),
+        box(-0.12, -0.18, 0, 0.075, 0.095, 0.036, [0.78, 0.28, 0.24]),
+        box(0.12, -0.18, 0, 0.075, 0.095, 0.036, [0.78, 0.28, 0.24]),
+      ];
+    }
+    if (key === 'WateringCan') {
+      return [
+        box(0, -0.06, 0, 0.18, 0.16, 0.15, c),
+        box(0.24, 0.05, 0, 0.12, 0.042, 0.042, c, { rotZ: 0.52 }),
+        box(-0.08, 0.16, 0, 0.12, 0.042, 0.042, mix(c, 0.78)),
+      ];
+    }
+    if (key === 'AnimalWhistle') {
+      return [
+        box(0, 0, 0, 0.20, 0.075, 0.075, c),
+        box(0.16, 0.07, 0, 0.065, 0.055, 0.065, GOLD),
+      ];
+    }
+    if (key === 'WoodenSailboat') {
+      return [
+        box(0, -0.18, 0, 0.34, 0.09, 0.17, WOOD),
+        box(0, 0.10, 0, 0.035, 0.24, 0.035, WOOD_DK),
+        box(0.06, 0.14, 0, 0.16, 0.17, 0.028, WHITE),
+      ];
+    }
+    if (key === 'ResonanceSkyship') {
+      return [
+        box(0, -0.22, 0, 0.24, 0.075, 0.12, WOOD),
+        box(0, 0.12, 0, 0.32, 0.17, 0.19, c),
+        box(0, 0.12, 0, 0.14, 0.19, 0.21, GOLD),
+      ];
+    }
+    if (key === 'Minecart' || key === 'CargoMinecart') {
+      const list = [
+        box(0, -0.14, 0, 0.28, 0.06, 0.22, IRON),
+        box(-0.24, 0.0, 0, 0.04, 0.14, 0.22, IRON),
+        box(0.24, 0.0, 0, 0.04, 0.14, 0.22, IRON),
+        box(0, 0.0, -0.20, 0.24, 0.14, 0.04, mix(IRON, 0.8)),
+        box(0, 0.0, 0.20, 0.24, 0.14, 0.04, mix(IRON, 0.8)),
+        box(-0.18, -0.22, 0.18, 0.065, 0.065, 0.045, DARK),
+        box(0.18, -0.22, 0.18, 0.065, 0.065, 0.045, DARK),
+        box(-0.18, -0.22, -0.18, 0.065, 0.065, 0.045, DARK),
+        box(0.18, -0.22, -0.18, 0.065, 0.065, 0.045, DARK),
+      ];
+      if (key === 'CargoMinecart') list.push(box(0, 0.08, 0, 0.18, 0.14, 0.15, WOOD));
+      return list;
+    }
+  }
+  if (it.armorSlot) return buildArmorBoxes(it.armorSlot, c);
+  if (key.includes('GateKey') || key === 'AncientKeyShard') return buildKeyBoxes(c);
+  if (key === 'StarCoin') {
+    return [
+      box(0, 0, 0, 0.19, 0.19, 0.048, GOLD),
+      box(0, 0, 0, 0.23, 0.13, 0.045, GOLD),
+      box(0, 0, 0, 0.13, 0.23, 0.045, GOLD),
+      box(0, 0, 0.02, 0.09, 0.09, 0.046, tint(GOLD, WHITE, 0.55)),
+    ];
+  }
+  if (key === 'GlassBottle' || key === 'FreshMilk' || key.includes('Elixir') || key.includes('Dew') || key.includes('Brew') || key.includes('Tonic') || key.includes('Nectar')) {
+    return buildBottleBoxes(key === 'GlassBottle' ? GLASS : c);
+  }
+  if (key === 'SeaBreezeSoup' || key === 'HeartyStew') {
+    return [
+      box(0, -0.10, 0, 0.24, 0.11, 0.20, WOOD),
+      box(0, 0.0, 0, 0.21, 0.045, 0.17, c),
+      box(-0.07, 0.05, 0, 0.065, 0.04, 0.065, tint(c, WHITE, 0.4)),
+    ];
+  }
+  if (key === 'RawFish' || key === 'CookedFish') {
+    return [
+      box(0.02, 0, 0, 0.21, 0.11, 0.065, c),
+      box(-0.24, 0, 0, 0.085, 0.15, 0.045, mix(c, 0.85)),
+      box(0.14, 0.03, 0.055, 0.028, 0.028, 0.025, DARK),
+    ];
+  }
+  if (key === 'Venison' || key === 'CookedVenison' || key === 'RawPoultry' || key === 'RoastedPoultry' || key === 'RawCamelMeat' || key === 'SpicedRoast' || key === 'RawFrogLegs' || key === 'GrilledFrogLegs') {
+    return [
+      box(-0.05, 0.02, 0, 0.21, 0.14, 0.095, c),
+      box(0.18, -0.02, 0, 0.095, 0.048, 0.048, BONE),
+      box(0.26, -0.02, 0, 0.05, 0.075, 0.055, BONE),
+    ];
+  }
+  if (key === 'GoldenBread') {
+    return [
+      box(0, -0.02, 0, 0.28, 0.12, 0.16, c),
+      box(0, 0.09, 0, 0.23, 0.055, 0.13, tint(c, WHITE, 0.24)),
+      box(-0.09, 0.12, 0, 0.03, 0.035, 0.11, mix(c, 0.65)),
+      box(0.09, 0.12, 0, 0.03, 0.035, 0.11, mix(c, 0.65)),
+    ];
+  }
+  if (key === 'StarfruitCake') {
+    return [
+      box(0, -0.08, 0, 0.27, 0.12, 0.24, [0.76, 0.48, 0.26]),
+      box(0, 0.06, 0, 0.28, 0.065, 0.25, WHITE),
+      box(0, 0.18, 0, 0.095, 0.085, 0.095, GOLD),
+    ];
+  }
+  if (key === 'BlossomTart') {
+    return [
+      box(0, -0.06, 0, 0.25, 0.085, 0.22, [0.84, 0.64, 0.34]),
+      box(0, 0.02, 0, 0.20, 0.055, 0.17, c),
+    ];
+  }
+  if (key === 'GlowfishSkewer') {
+    return [
+      box(0, 0, 0, 0.028, 0.34, 0.028, WOOD, { rotZ: -0.35 }),
+      box(-0.08, -0.10, 0, 0.095, 0.075, 0.085, c, { rotZ: -0.35 }),
+      box(0.0, 0.06, 0, 0.095, 0.075, 0.085, tint(c, WHITE, 0.25), { rotZ: -0.35 }),
+      box(0.08, 0.22, 0, 0.085, 0.075, 0.085, c, { rotZ: -0.35 }),
+    ];
+  }
+  if (key === 'Starfruit') {
+    return [
+      box(0, 0, 0, 0.18, 0.18, 0.12, c),
+      box(0, 0.20, 0, 0.09, 0.09, 0.09, tint(c, WHITE, 0.35)),
+      box(-0.20, 0, 0, 0.09, 0.09, 0.09, c),
+      box(0.20, 0, 0, 0.09, 0.09, 0.09, c),
+      box(0, -0.20, 0, 0.09, 0.09, 0.09, mix(c, 0.85)),
+    ];
+  }
+  if (key === 'GoldenWheat') {
+    return [
+      box(-0.09, 0.04, 0, 0.048, 0.28, 0.048, c, { rotZ: 0.18 }),
+      box(0, 0.06, 0, 0.052, 0.30, 0.052, tint(c, WHITE, 0.2)),
+      box(0.09, 0.04, 0, 0.048, 0.28, 0.048, c, { rotZ: -0.18 }),
+      box(0, -0.06, 0, 0.15, 0.042, 0.075, [0.76, 0.30, 0.22]),
+    ];
+  }
+  if (key === 'SnowLotus' || key === 'GlowTeaLeaf' || key.endsWith('Seeds') || key === 'FeedTroughMix') {
+    if (key.endsWith('Seeds')) {
+      return [
+        box(-0.12, -0.06, 0, 0.08, 0.06, 0.06, c),
+        box(0.11, -0.04, 0.04, 0.08, 0.06, 0.06, tint(c, WHITE, 0.2)),
+        box(0, 0.08, -0.03, 0.085, 0.065, 0.06, mix(c, 0.85)),
+      ];
+    }
+    return [
+      box(0, -0.04, 0, 0.14, 0.14, 0.09, c),
+      box(-0.16, 0.04, 0, 0.10, 0.075, 0.06, tint(c, WHITE, 0.35), { rotZ: 0.45 }),
+      box(0.16, 0.04, 0, 0.10, 0.075, 0.06, tint(c, WHITE, 0.35), { rotZ: -0.45 }),
+    ];
+  }
+  if (key === 'EnchantedBook') {
+    return [
+      box(0, 0, 0, 0.22, 0.26, 0.085, c),
+      box(0.03, 0, 0, 0.20, 0.23, 0.062, WHITE),
+      box(-0.19, 0, 0, 0.055, 0.27, 0.095, GOLD),
+    ];
+  }
+  if (key.includes('Scroll')) {
+    return [
+      box(0, 0, 0, 0.12, 0.30, 0.12, c, { rotZ: -0.42 }),
+      box(0, 0, 0, 0.14, 0.055, 0.14, [0.80, 0.24, 0.24], { rotZ: -0.42 }),
+      box(0.12, 0.26, 0, 0.135, 0.045, 0.135, mix(c, 0.78), { rotZ: -0.42 }),
+      box(-0.12, -0.26, 0, 0.135, 0.045, 0.135, mix(c, 0.78), { rotZ: -0.42 }),
+    ];
+  }
+  if (key === 'HorizonGlider') {
+    return [
+      box(0, 0.08, 0, 0.045, 0.06, 0.24, WOOD),
+      box(-0.22, 0.05, 0, 0.20, 0.032, 0.17, c, { rotZ: 0.15 }),
+      box(0.22, 0.05, 0, 0.20, 0.032, 0.17, c, { rotZ: -0.15 }),
+    ];
+  }
+  if (key === 'StarlightLantern' || key === 'FestivalLantern') {
+    return buildNonCubeBlockBoxes(B.Lantern, tilePalette);
+  }
+  if (key === 'MagnetRing') {
+    return [
+      box(-0.14, 0, 0, 0.065, 0.18, 0.065, [0.86, 0.26, 0.30]),
+      box(0.14, 0, 0, 0.065, 0.18, 0.065, [0.86, 0.26, 0.30]),
+      box(0, -0.14, 0, 0.18, 0.065, 0.065, [0.86, 0.26, 0.30]),
+      box(-0.14, 0.18, 0, 0.068, 0.055, 0.068, IRON),
+      box(0.14, 0.18, 0, 0.068, 0.055, 0.068, IRON),
+    ];
+  }
+  if (key === 'ResonanceGrapple') {
+    return [
+      box(0, -0.12, 0, 0.042, 0.24, 0.042, IRON),
+      box(0, 0.14, 0, 0.18, 0.048, 0.048, c),
+      box(-0.16, 0.24, 0, 0.045, 0.10, 0.042, tint(c, WHITE, 0.4)),
+      box(0.16, 0.24, 0, 0.045, 0.10, 0.042, tint(c, WHITE, 0.4)),
+    ];
+  }
+  if (key === 'NightCrystalLens') {
+    return [
+      box(-0.16, 0, 0, 0.11, 0.11, 0.05, c),
+      box(0.16, 0, 0, 0.11, 0.11, 0.05, c),
+      box(0, 0, 0, 0.29, 0.036, 0.062, GOLD),
+    ];
+  }
+  if (key === 'AquaTalisman' || key === 'ContractSeal' || key === 'Saddlebag') {
+    return [
+      box(0, 0, 0, 0.20, 0.20, 0.075, key === 'Saddlebag' ? c : GOLD),
+      box(0, 0.02, 0.04, 0.12, 0.12, 0.062, key === 'Saddlebag' ? WOOD_DK : c),
+    ];
+  }
+  // Boss relics and fallback ornate crystal emblem
+  return [
+    box(0, 0, 0, 0.18, 0.18, 0.18, c),
+    box(0, 0.22, 0, 0.085, 0.085, 0.085, GOLD),
+    box(-0.22, 0, 0, 0.065, 0.11, 0.065, tint(c, WHITE, 0.45)),
+    box(0.22, 0, 0, 0.065, 0.11, 0.065, tint(c, WHITE, 0.45)),
+  ];
+}
+
+function pushVoxelBoxes(pos, col, boxes, transformVertex) {
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    const cz = b.rotZ ? Math.cos(b.rotZ) : 1;
+    const sz = b.rotZ ? Math.sin(b.rotZ) : 0;
+    const cx = b.rotX ? Math.cos(b.rotX) : 1;
+    const sx = b.rotX ? Math.sin(b.rotX) : 0;
+    for (let f = 0; f < 6; f++) {
+      const sh = SHADES[f];
+      const baseRgb = b.faceRgbs ? (f === 2 ? b.faceRgbs.top : f === 3 ? b.faceRgbs.bottom : b.faceRgbs.side) : b.rgb;
+      const r = baseRgb[0] * sh;
+      const g = baseRgb[1] * sh;
+      const bl = baseRgb[2] * sh;
+      const face = FACES[f];
+      const q = new Array(4);
+      for (let j = 0; j < 4; j++) {
+        let lx = face[j][0] * b.hx;
+        let ly = face[j][1] * b.hy;
+        let lz = face[j][2] * b.hz;
+        if (b.rotZ) {
+          const nx = lx * cz - ly * sz;
+          ly = lx * sz + ly * cz;
+          lx = nx;
+        }
+        if (b.rotX) {
+          const ny = ly * cx - lz * sx;
+          lz = ly * sx + lz * cx;
+          ly = ny;
+        }
+        q[j] = transformVertex(b.x + lx, b.y + ly, b.z + lz);
+      }
+      pos.push(
+        q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
+        q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
+      );
+      for (let v = 0; v < 6; v++) col.push(r, g, bl);
+    }
+  }
+}
+
+return { isNonCubeBlockDrop, getItemVoxelBoxes, pushVoxelBoxes };
+})();
+
+// ---- ai.js ----
+const __m14 = (() => {
 const { HEIGHT, B } = __s0;
 const { isSolid } = __s1;
 // 3D 體素 A* 尋路、群聚轉向與生物行為狀態機（純邏輯，不碰 DOM）。
@@ -11264,7 +12044,7 @@ return { MOB_AI_STATES, findPath3D, computeFlockSteering, stepMobAI };
 })();
 
 // ---- combat.js ----
-const __m14 = (() => {
+const __m15 = (() => {
 const { itemOf } = __m0;
 // 戰鬥傷害運算、弧形掃擊、R 鍵翻滾無敵幀、星紋圓盾格擋與世界難度常數（純邏輯，不碰 DOM；絕不 import bosses.js）。
 
@@ -11526,19 +12306,21 @@ return { WORLD_DIFFICULTIES, computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, 
 })();
 
 // ---- entities.js ----
-const __m15 = (() => {
+const __m16 = (() => {
 const { B, SIZE, HEIGHT, chunkCoord } = __s0;
 const { blockTile, isSolid } = __s1;
 const { DEFAULT_TILES_RGB } = __m6;
 const { addItem } = __m1;
 const { entryMaxStack, itemOf } = __m0;
 const { ray } = __m8;
+const { isNonCubeBlockDrop, getItemVoxelBoxes, pushVoxelBoxes } = __m13;
 const { unpackSky, unpackR, unpackG, unpackB } = __s9;
 const { sampleAnimationPose, appendRigGeometry } = __m2;
-const { stepMobAI } = __m13;
+const { stepMobAI } = __m14;
 const { biomeAt } = __s5;
-const { WORLD_DIFFICULTIES } = __m14;
+const { WORLD_DIFFICULTIES } = __m15;
 // 3D 物理掉落物、拋射物與 Phase 19 生物系統（12 動物／11 敵怪／馴服騎乘／鞍袋／批次幾何；純邏輯，不碰 DOM；絕不 import bosses.js）。
+
 
 
 
@@ -11804,7 +12586,7 @@ class EntitySystem {
       }
       if (hit && isSolid(hit.block)) {
         if (p.kind === 'flare') {
-          options?.onFlareLand?.(hit.prev);
+          options?.onFlareLand?.(hit.prev, hit);
         }
         this.projectiles.splice(i, 1);
         continue;
@@ -11825,15 +12607,28 @@ class EntitySystem {
     const tilePalette = opts?.tilePalette ?? null;
     const pos = [], col = [];
     for (const d of this.drops) {
-      if (skipTexturedBlocks && d.id < 1000) continue;
+      const nonCube = d.id < 1000 && isNonCubeBlockDrop(d.id);
+      if (skipTexturedBlocks && d.id < 1000 && !nonCube) continue;
       const ang = this.clock * 2.2 + d.id * 0.7;
       const bob = Math.sin(this.clock * 3.5 + d.id) * 0.055;
-      const cy = d.y + 0.16 + bob;
-      const faceRgbs = dropFaceColors(d.id, tilePalette);
-      if (d.id >= 1000) {
-        pushRotatedBox(pos, col, d.x, cy, d.z, 0.15, 0.15, 0.045, ang, faceRgbs);
+      if (d.id >= 1000 || nonCube) {
+        const it = d.id >= 1000 ? itemOf(d.id) : null;
+        const isTall = Boolean(d.id === B.Torch || d.id === B.Lantern || it?.cat === 'weapon' || it?.cat === 'tool');
+        const scale = isTall ? 0.38 : 0.32;
+        const tiltZ = (it && (it.cat === 'weapon' || it.cat === 'tool') && it.key !== 'HorizonShield' && !it.vehicleKind && !it.cartKind) ? -0.35 : 0;
+        const cy = d.y + (isTall ? 0.28 : 0.23) + bob;
+        const ct = Math.cos(tiltZ), st = Math.sin(tiltZ);
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const boxes = getItemVoxelBoxes(d.id, tilePalette);
+        pushVoxelBoxes(pos, col, boxes, (mx, my, mz) => {
+          const sx = mx * scale, sy = my * scale, sz = mz * scale;
+          const tx = tiltZ ? sx * ct - sy * st : sx;
+          const ty = tiltZ ? sx * st + sy * ct : sy;
+          return [d.x + tx * ca - sz * sa, cy + ty, d.z + tx * sa + sz * ca];
+        });
       } else {
-        pushRotatedBox(pos, col, d.x, cy, d.z, 0.14, 0.14, 0.14, ang, faceRgbs);
+        const faceRgbs = dropFaceColors(d.id, tilePalette);
+        pushRotatedBox(pos, col, d.x, d.y + 0.16 + bob, d.z, 0.14, 0.14, 0.14, ang, faceRgbs);
       }
     }
     for (const p of this.projectiles) {
@@ -11860,7 +12655,7 @@ class EntitySystem {
     let vertBase = 0;
     const hx = 0.14, hy = 0.14, hz = 0.14;
     for (const d of this.drops) {
-      if (d.id >= 1000) continue;
+      if (d.id >= 1000 || isNonCubeBlockDrop(d.id)) continue;
       const ang = this.clock * 2.2 + d.id * 0.7;
       const bob = Math.sin(this.clock * 3.5 + d.id) * 0.055;
       const cy = d.y + 0.16 + bob;
@@ -12695,7 +13490,7 @@ return { MAX_DROPS, MAX_PROJECTILES, EntitySystem, MAX_PERSISTED_MOBS_PER_CHUNK,
 })();
 
 // ---- bosses.js ----
-const __m16 = (() => {
+const __m17 = (() => {
 const { B } = __s0;
 const { isSolid } = __s1;
 const { itemOf } = __m0;
@@ -13814,7 +14609,7 @@ return { BOSS_DEFS, BOSS_ENGAGE_RADIUS, BOSS_DISENGAGE_RADIUS, BOSS_ATTACK_CATAL
 })();
 
 // ---- enchanting.js ----
-const __m17 = (() => {
+const __m18 = (() => {
 const { B } = __s0;
 const { itemOf } = __m0;
 const { consumeItems, countItem } = __m1;
@@ -14080,7 +14875,7 @@ return { ENCHANTMENTS, toRoman, xpForNextLevel, getEnchantLevel, formatEnchants,
 })();
 
 // ---- events.js ----
-const __m18 = (() => {
+const __m19 = (() => {
 
 // 限時奇遇天氣事件系統：星墜流星雨、極光星潮、綠洲黑市商隊（純邏輯，不碰 DOM）。
 
@@ -14334,30 +15129,72 @@ return { WORLD_EVENT_DEFS, WORLD_EVENT_IDS, WorldEventSystem };
 })();
 
 // ---- codex.js ----
-const __m19 = (() => {
+const __m20 = (() => {
+const { B } = __s0;
 const { BLOCKS } = __s1;
-const { BOSS_DEFS } = __m16;
-// 探索圖鑑、16 項成就里程碑與 4 大季節慶典系統（純邏輯，不碰 DOM）。
+const { BOSS_DEFS } = __m17;
+// 探索圖鑑、36 項分類成就里程碑與 4 大季節慶典系統（純邏輯，不碰 DOM）。
 
 
+
+
+const ACHIEVEMENT_CATEGORIES = Object.freeze([
+  Object.freeze({ id: 'explore', name: '探索冒險', enName: 'Exploration' }),
+  Object.freeze({ id: 'mining',  name: '採掘建築', enName: 'Mining & Building' }),
+  Object.freeze({ id: 'combat',  name: '戰鬥討伐', enName: 'Combat & Bosses' }),
+  Object.freeze({ id: 'craft',   name: '鍛造附魔', enName: 'Crafting & Arcane' }),
+  Object.freeze({ id: 'farming', name: '農耕料理', enName: 'Farming & Cooking' }),
+  Object.freeze({ id: 'tech',    name: '科技聚落', enName: 'Tech & Settlements' }),
+]);
 
 const ACHIEVEMENT_DEFS = Object.freeze([
-  Object.freeze({ id: 'first_harvest',  name: '初嘗豐收',   enName: 'First Harvest',     desc: '收穫第一株成熟農作物',     enDesc: 'Harvest your first mature crop',          xpReward: 10 }),
-  Object.freeze({ id: 'farm_master',    name: '四季農師',   enName: 'Seasonal Farmer',   desc: '累計收穫 12 株作物',       enDesc: 'Harvest 12 mature crops',                 xpReward: 25 }),
-  Object.freeze({ id: 'first_cook',     name: '星夜主廚',   enName: 'Campfire Chef',     desc: '烹調或釀造 1 道進階料理',  enDesc: 'Cook or brew an advanced dish/elixir',    xpReward: 12 }),
-  Object.freeze({ id: 'first_enchant',  name: '符文初啟',   enName: 'Arcane Initiate',   desc: '於星紋附魔台完成首次附魔', enDesc: 'Enchant an item at an Enchanting Table',  xpReward: 18 }),
-  Object.freeze({ id: 'enchant_master', name: '附魔宗師',   enName: 'Master Enchanter',  desc: '累計完成 5 次附魔',        enDesc: 'Complete 5 enchantments',                 xpReward: 35 }),
-  Object.freeze({ id: 'relic_awakened', name: '遺物覺醒',   enName: 'Relic Awakened',    desc: '施放一次 Boss 遺物主動技', enDesc: 'Trigger a Boss Relic active skill',       xpReward: 20 }),
-  Object.freeze({ id: 'set_sail',       name: '乘風破浪',   enName: 'Maiden Voyage',     desc: '建造並部署一艘載具',       enDesc: 'Craft and deploy a Sailboat or Skyship',  xpReward: 20 }),
-  Object.freeze({ id: 'biome_5',        name: '山海旅人',   enName: 'Wanderer (5)',      desc: '探索 5 種不同生態系',      enDesc: 'Discover 5 distinct biomes',              xpReward: 15 }),
-  Object.freeze({ id: 'biome_12',       name: '穹頂測繪師', enName: 'Cartographer (12)', desc: '探索 12 種不同生態系',     enDesc: 'Discover 12 distinct biomes',             xpReward: 30 }),
-  Object.freeze({ id: 'block_20',       name: '博物採集者', enName: 'Collector (20)',    desc: '記錄 20 種不同方塊',       enDesc: 'Catalog 20 distinct blocks',              xpReward: 15 }),
-  Object.freeze({ id: 'block_50',       name: '萬物圖鑑',   enName: 'Archivist (50)',    desc: '記錄 50 種不同方塊',       enDesc: 'Catalog 50 distinct blocks',              xpReward: 35 }),
-  Object.freeze({ id: 'miner_100',      name: '地心掘進者', enName: 'Deep Excavator',    desc: '累計開採 100 個方塊',      enDesc: 'Break 100 blocks',                        xpReward: 20 }),
-  Object.freeze({ id: 'first_boss',     name: '首領討伐者', enName: 'Boss Slayer',       desc: '擊敗任意 1 位世界首領',    enDesc: 'Defeat any World Boss',                   xpReward: 40 }),
-  Object.freeze({ id: 'boss_3',         name: '傳奇獵手',   enName: 'Mythic Hunter',     desc: '累計擊敗 3 位不同首領',    enDesc: 'Defeat 3 distinct World Bosses',          xpReward: 65 }),
-  Object.freeze({ id: 'festival_guest', name: '慶典旅者',   enName: 'Festival Guest',    desc: '參與一次世界季節慶典',     enDesc: 'Witness a seasonal world festival',       xpReward: 15 }),
-  Object.freeze({ id: 'mob_5',          name: '生態學者',   enName: 'Naturalist',        desc: '記錄 5 種以上生物',        enDesc: 'Encounter 5 distinct creatures',          xpReward: 18 }),
+  // 探索冒險 (6)
+  Object.freeze({ id: 'biome_5',        cat: 'explore', icon: 'compass',  target: 5,   name: '山海旅人',     enName: 'Wanderer (5)',       desc: '探索 5 種不同生態系',           enDesc: 'Discover 5 distinct biomes',               xpReward: 15 }),
+  Object.freeze({ id: 'biome_12',       cat: 'explore', icon: 'map',      target: 12,  name: '穹頂測繪師',   enName: 'Cartographer (12)',  desc: '探索 12 種不同生態系',          enDesc: 'Discover 12 distinct biomes',              xpReward: 30 }),
+  Object.freeze({ id: 'biome_all',      cat: 'explore', icon: 'globe',    target: 21,  name: '寰宇行者',     enName: 'World Walker (21)',  desc: '踏遍全部 21 種生態系',          enDesc: 'Discover all 21 distinct biomes',          xpReward: 80 }),
+  Object.freeze({ id: 'dim_traveler',   cat: 'explore', icon: 'portal',   target: 2,   name: '異界訪客',     enName: 'Rift Traveler',      desc: '踏入 2 個不同維度',             enDesc: 'Visit 2 distinct dimensions',              xpReward: 25 }),
+  Object.freeze({ id: 'dim_master',     cat: 'explore', icon: 'star',     target: 4,   name: '四界征服者',   enName: 'Dimension Master',   desc: '踏遍主世界、雲穹、熾核與星淵',  enDesc: 'Visit all 4 dimensions',                   xpReward: 75 }),
+  Object.freeze({ id: 'festival_guest', cat: 'explore', icon: 'lantern',  target: 1,   name: '慶典旅者',     enName: 'Festival Guest',     desc: '參與一次世界季節慶典',          enDesc: 'Witness a seasonal world festival',        xpReward: 15 }),
+
+  // 採掘建築 (6)
+  Object.freeze({ id: 'miner_100',      cat: 'mining',  icon: 'pickaxe',  target: 100, name: '地心掘進者',   enName: 'Deep Excavator',     desc: '累計開採 100 個方塊',           enDesc: 'Break 100 blocks',                         xpReward: 20 }),
+  Object.freeze({ id: 'miner_500',      cat: 'mining',  icon: 'gem',      target: 500, name: '礦脈之王',     enName: 'Vein Monarch',       desc: '累計開採 500 個方塊',           enDesc: 'Break 500 blocks',                         xpReward: 50 }),
+  Object.freeze({ id: 'block_20',       cat: 'mining',  icon: 'box',      target: 20,  name: '博物採集者',   enName: 'Collector (20)',     desc: '記錄 20 種不同方塊',            enDesc: 'Catalog 20 distinct blocks',               xpReward: 15 }),
+  Object.freeze({ id: 'block_50',       cat: 'mining',  icon: 'archive',  target: 50,  name: '萬物圖鑑',     enName: 'Archivist (50)',     desc: '記錄 50 種不同方塊',            enDesc: 'Catalog 50 distinct blocks',               xpReward: 35 }),
+  Object.freeze({ id: 'torch_bearer',   cat: 'mining',  icon: 'torch',    target: 16,  name: '洞穴點燈人',   enName: 'Torchbearer',        desc: '插上 16 支火把照亮地面或牆壁',  enDesc: 'Place 16 floor or wall torches',           xpReward: 18 }),
+  Object.freeze({ id: 'architect_300',  cat: 'mining',  icon: 'castle',   target: 300, name: '星界建築師',   enName: 'Master Architect',   desc: '累計放置 300 個方塊',           enDesc: 'Place 300 blocks',                         xpReward: 45 }),
+
+  // 戰鬥討伐 (6)
+  Object.freeze({ id: 'mob_5',          cat: 'combat',  icon: 'paw',      target: 5,   name: '生態學者',     enName: 'Naturalist',         desc: '記錄 5 種以上生物',             enDesc: 'Encounter 5 distinct creatures',           xpReward: 18 }),
+  Object.freeze({ id: 'hunter_10',      cat: 'combat',  icon: 'sword',    target: 10,  name: '荒野獵手',     enName: 'Wilds Hunter',       desc: '累計擊敗 10 隻生物',            enDesc: 'Defeat 10 creatures',                      xpReward: 22 }),
+  Object.freeze({ id: 'slayer_50',      cat: 'combat',  icon: 'shield',   target: 50,  name: '破影戰士',     enName: 'Shadow Slayer',      desc: '累計擊敗 50 隻生物',            enDesc: 'Defeat 50 creatures',                      xpReward: 55 }),
+  Object.freeze({ id: 'first_boss',     cat: 'combat',  icon: 'skull',    target: 1,   name: '首領討伐者',   enName: 'Boss Slayer',        desc: '擊敗任意 1 位世界首領',         enDesc: 'Defeat any World Boss',                    xpReward: 40 }),
+  Object.freeze({ id: 'boss_3',         cat: 'combat',  icon: 'crown',    target: 3,   name: '傳奇獵手',     enName: 'Mythic Hunter',      desc: '累計擊敗 3 位不同首領',         enDesc: 'Defeat 3 distinct World Bosses',           xpReward: 65 }),
+  Object.freeze({ id: 'boss_all',       cat: 'combat',  icon: 'trophy',   target: 7,   name: '七王終結者',   enName: 'Pantheon Vanquisher',desc: '擊敗全部 7 位世界首領',         enDesc: 'Defeat all 7 World Bosses',                xpReward: 120 }),
+
+  // 鍛造附魔 (6)
+  Object.freeze({ id: 'first_craft',    cat: 'craft',   icon: 'hammer',   target: 1,   name: '匠心初醒',     enName: 'First Craft',        desc: '透過合成格完成 1 次物品製作',   enDesc: 'Craft an item in the crafting grid',       xpReward: 10 }),
+  Object.freeze({ id: 'artisan_30',     cat: 'craft',   icon: 'anvil',    target: 30,  name: '巧匠大師',     enName: 'Master Artisan',     desc: '累計完成 30 次物品合成',        enDesc: 'Craft 30 items',                           xpReward: 35 }),
+  Object.freeze({ id: 'builder_50',     cat: 'craft',   icon: 'brick',    target: 50,  name: '築夢工兵',     enName: 'Mason Builder',      desc: '累計放置 50 個建築方塊',        enDesc: 'Place 50 blocks',                          xpReward: 18 }),
+  Object.freeze({ id: 'first_enchant',  cat: 'craft',   icon: 'book',     target: 1,   name: '符文初啟',     enName: 'Arcane Initiate',    desc: '於星紋附魔台完成首次附魔',      enDesc: 'Enchant an item at an Enchanting Table',   xpReward: 18 }),
+  Object.freeze({ id: 'enchant_master', cat: 'craft',   icon: 'sparkle',  target: 5,   name: '附魔宗師',     enName: 'Master Enchanter',   desc: '累計完成 5 次附魔',             enDesc: 'Complete 5 enchantments',                  xpReward: 35 }),
+  Object.freeze({ id: 'relic_awakened', cat: 'craft',   icon: 'relic',    target: 1,   name: '遺物覺醒',     enName: 'Relic Awakened',     desc: '施放一次 Boss 遺物主動技',      enDesc: 'Trigger a Boss Relic active skill',        xpReward: 20 }),
+
+  // 農耕料理 (6)
+  Object.freeze({ id: 'first_harvest',  cat: 'farming', icon: 'sprout',   target: 1,   name: '初嘗豐收',     enName: 'First Harvest',      desc: '收穫第一株成熟農作物',          enDesc: 'Harvest your first mature crop',           xpReward: 10 }),
+  Object.freeze({ id: 'farm_master',    cat: 'farming', icon: 'wheat',    target: 12,  name: '四季農師',     enName: 'Seasonal Farmer',    desc: '累計收穫 12 株成熟作物',        enDesc: 'Harvest 12 mature crops',                  xpReward: 25 }),
+  Object.freeze({ id: 'crop_all',       cat: 'farming', icon: 'lotus',    target: 4,   name: '四時佳禾',     enName: 'Four-Season Crops',  desc: '收穫全部 4 種季節農作物',       enDesc: 'Harvest all 4 seasonal crop types',        xpReward: 40 }),
+  Object.freeze({ id: 'first_cook',     cat: 'farming', icon: 'soup',     target: 1,   name: '星夜主廚',     enName: 'Campfire Chef',      desc: '烹調或釀造 1 道進階料理',       enDesc: 'Cook or brew an advanced dish/elixir',     xpReward: 12 }),
+  Object.freeze({ id: 'chef_10',        cat: 'farming', icon: 'cake',     target: 10,  name: '宮廷御廚',     enName: 'Royal Chef',         desc: '累計烹調／釀造 10 道料理藥劑',  enDesc: 'Cook or brew 10 dishes or elixirs',        xpReward: 38 }),
+  Object.freeze({ id: 'tamer_1',        cat: 'farming', icon: 'heart',    target: 1,   name: '牧野知音',     enName: 'Beast Friend',       desc: '成功馴服 1 隻動物夥伴',         enDesc: 'Tame a wild animal companion',             xpReward: 22 }),
+
+  // 科技聚落 (6)
+  Object.freeze({ id: 'set_sail',       cat: 'tech',    icon: 'boat',     target: 1,   name: '乘風破浪',     enName: 'Maiden Voyage',      desc: '建造並部署一艘載具',            enDesc: 'Craft and deploy a Sailboat or Skyship',   xpReward: 20 }),
+  Object.freeze({ id: 'sky_captain',    cat: 'tech',    icon: 'ship',     target: 3,   name: '蒼穹艦長',     enName: 'Sky Captain',        desc: '累計部署 3 艘帆船或飛艇',       enDesc: 'Deploy 3 Sailboats or Skyships',           xpReward: 45 }),
+  Object.freeze({ id: 'rail_pioneer',   cat: 'tech',    icon: 'rail',     target: 1,   name: '軌道先驅',     enName: 'Rail Pioneer',       desc: '部署 1 輛鐵軌礦車或貨運礦車',   enDesc: 'Deploy a Minecart on rails',               xpReward: 20 }),
+  Object.freeze({ id: 'merchant_friend',cat: 'tech',    icon: 'coin',     target: 3,   name: '商隊貴賓',     enName: 'Caravan Patron',     desc: '與聚落 NPC 完成 3 次交易',      enDesc: 'Complete 3 trades with settlement NPCs',   xpReward: 28 }),
+  Object.freeze({ id: 'quest_hero',     cat: 'tech',    icon: 'scroll',   target: 2,   name: '聚落英雄',     enName: 'Settlement Hero',    desc: '完成並交付 2 項聚落委託',       enDesc: 'Complete 2 settlement quests',             xpReward: 38 }),
+  Object.freeze({ id: 'event_witness',  cat: 'tech',    icon: 'meteor',   target: 1,   name: '天象見證者',   enName: 'Event Witness',      desc: '親歷 1 次世界奇遇或天象事件',   enDesc: 'Witness a dynamic world event',            xpReward: 20 }),
 ]);
 
 const SEASONAL_FESTIVALS = Object.freeze([
@@ -14413,16 +15250,80 @@ class CodexSystem {
   mobs = new Set();
   bosses = new Set();
   crops = new Set();
+  dimensions = new Set();
   unlocked = new Set();
   counters = {
     blocksBroken: 0,
+    blocksPlaced: 0,
+    torchesPlaced: 0,
+    itemsCrafted: 0,
+    mobsDefeated: 0,
     cropsHarvested: 0,
     enchantsDone: 0,
     relicUses: 0,
     vehiclesBuilt: 0,
+    cartsPlaced: 0,
     dishesCooked: 0,
+    tamedCount: 0,
+    tradesDone: 0,
+    questsCompleted: 0,
     festivalsJoined: 0,
+    eventsJoined: 0,
   };
+
+  _rawProgress(id) {
+    const c = this.counters;
+    switch (id) {
+      case 'biome_5':
+      case 'biome_12':
+      case 'biome_all':       return this.biomes.size;
+      case 'dim_traveler':
+      case 'dim_master':      return this.dimensions.size;
+      case 'festival_guest':  return c.festivalsJoined;
+      case 'miner_100':
+      case 'miner_500':       return c.blocksBroken;
+      case 'block_20':
+      case 'block_50':        return this.blocks.size;
+      case 'torch_bearer':    return c.torchesPlaced;
+      case 'builder_50':
+      case 'architect_300':   return c.blocksPlaced;
+      case 'mob_5':           return this.mobs.size;
+      case 'hunter_10':
+      case 'slayer_50':       return c.mobsDefeated;
+      case 'first_boss':
+      case 'boss_3':
+      case 'boss_all':        return this.bosses.size;
+      case 'first_craft':
+      case 'artisan_30':      return c.itemsCrafted;
+      case 'first_enchant':
+      case 'enchant_master':  return c.enchantsDone;
+      case 'relic_awakened':  return c.relicUses;
+      case 'first_harvest':
+      case 'farm_master':     return c.cropsHarvested;
+      case 'crop_all':        return this.crops.size;
+      case 'first_cook':
+      case 'chef_10':         return c.dishesCooked;
+      case 'tamer_1':         return c.tamedCount;
+      case 'set_sail':
+      case 'sky_captain':     return c.vehiclesBuilt;
+      case 'rail_pioneer':    return c.cartsPlaced;
+      case 'merchant_friend': return c.tradesDone;
+      case 'quest_hero':      return c.questsCompleted;
+      case 'event_witness':   return c.eventsJoined;
+      default:                return 0;
+    }
+  }
+
+  getAchievementProgress(defOrId) {
+    const def = typeof defOrId === 'string'
+      ? ACHIEVEMENT_DEFS.find(a => a.id === defOrId)
+      : defOrId;
+    if (!def) return { cur: 0, max: 1, pct: 0, done: false };
+    const max = Math.max(1, Number(def.target) || 1);
+    const done = this.unlocked.has(def.id);
+    const cur = done ? max : Math.min(max, Math.max(0, this._rawProgress(def.id)));
+    return { cur, max, pct: Math.min(100, Math.round((cur / max) * 100)), done };
+  }
 
   _unlock(id, newly) {
     if (this.unlocked.has(id)) return;
@@ -14434,22 +15335,12 @@ class CodexSystem {
 
   _checkAll() {
     const newly = [];
-    if (this.counters.cropsHarvested >= 1) this._unlock('first_harvest', newly);
-    if (this.counters.cropsHarvested >= 12) this._unlock('farm_master', newly);
-    if (this.counters.dishesCooked >= 1) this._unlock('first_cook', newly);
-    if (this.counters.enchantsDone >= 1) this._unlock('first_enchant', newly);
-    if (this.counters.enchantsDone >= 5) this._unlock('enchant_master', newly);
-    if (this.counters.relicUses >= 1) this._unlock('relic_awakened', newly);
-    if (this.counters.vehiclesBuilt >= 1) this._unlock('set_sail', newly);
-    if (this.biomes.size >= 5) this._unlock('biome_5', newly);
-    if (this.biomes.size >= 12) this._unlock('biome_12', newly);
-    if (this.blocks.size >= 20) this._unlock('block_20', newly);
-    if (this.blocks.size >= 50) this._unlock('block_50', newly);
-    if (this.counters.blocksBroken >= 100) this._unlock('miner_100', newly);
-    if (this.bosses.size >= 1) this._unlock('first_boss', newly);
-    if (this.bosses.size >= 3) this._unlock('boss_3', newly);
-    if (this.counters.festivalsJoined >= 1) this._unlock('festival_guest', newly);
-    if (this.mobs.size >= 5) this._unlock('mob_5', newly);
+    for (const def of ACHIEVEMENT_DEFS) {
+      if (this.unlocked.has(def.id)) continue;
+      if (this._rawProgress(def.id) >= (def.target || 1)) {
+        this._unlock(def.id, newly);
+      }
+    }
     return newly;
   }
 
@@ -14459,14 +15350,33 @@ class CodexSystem {
     return this._checkAll();
   }
 
+  recordDimension(dimId) {
+    if (!dimId) return [];
+    this.dimensions.add(String(dimId));
+    return this._checkAll();
+  }
+
   recordBlock(blockId, broken = false) {
     if (Number.isInteger(blockId) && blockId > 0) this.blocks.add(blockId);
     if (broken) this.counters.blocksBroken += 1;
     return this._checkAll();
   }
 
-  recordMob(mobType) {
+  recordPlace(blockId) {
+    if (Number.isInteger(blockId) && blockId > 0) this.blocks.add(blockId);
+    this.counters.blocksPlaced += 1;
+    if (blockId === B.Torch) this.counters.torchesPlaced += 1;
+    return this._checkAll();
+  }
+
+  recordCraft(qty = 1) {
+    this.counters.itemsCrafted += Math.max(1, Math.floor(Number(qty) || 1));
+    return this._checkAll();
+  }
+
+  recordMob(mobType, defeated = false) {
     if (mobType) this.mobs.add(String(mobType));
+    if (defeated) this.counters.mobsDefeated += 1;
     return this._checkAll();
   }
 
@@ -14496,8 +15406,33 @@ class CodexSystem {
     return this._checkAll();
   }
 
+  recordCart() {
+    this.counters.cartsPlaced += 1;
+    return this._checkAll();
+  }
+
   recordCook() {
     this.counters.dishesCooked += 1;
+    return this._checkAll();
+  }
+
+  recordTame() {
+    this.counters.tamedCount += 1;
+    return this._checkAll();
+  }
+
+  recordTrade() {
+    this.counters.tradesDone += 1;
+    return this._checkAll();
+  }
+
+  recordQuest() {
+    this.counters.questsCompleted += 1;
+    return this._checkAll();
+  }
+
+  recordWorldEvent() {
+    this.counters.eventsJoined += 1;
     return this._checkAll();
   }
 
@@ -14517,6 +15452,8 @@ class CodexSystem {
       mobsTotal: 23,
       bosses: this.bosses.size,
       bossesTotal: Object.keys(BOSS_DEFS).length,
+      dimensions: this.dimensions.size,
+      dimensionsTotal: 4,
       achievements: this.unlocked.size,
       achievementsTotal: ACHIEVEMENT_DEFS.length,
     };
@@ -14529,6 +15466,7 @@ class CodexSystem {
       mobs: [...this.mobs],
       bosses: [...this.bosses],
       crops: [...this.crops],
+      dimensions: [...this.dimensions],
       unlocked: [...this.unlocked],
       counters: { ...this.counters },
     };
@@ -14540,6 +15478,7 @@ class CodexSystem {
     this.mobs.clear();
     this.bosses.clear();
     this.crops.clear();
+    this.dimensions.clear();
     this.unlocked.clear();
     for (const k of Object.keys(this.counters)) this.counters[k] = 0;
   }
@@ -14552,6 +15491,7 @@ class CodexSystem {
     this.mobs = new Set(Array.isArray(raw.mobs) ? raw.mobs : []);
     this.bosses = new Set(Array.isArray(raw.bosses) ? raw.bosses : []);
     this.crops = new Set(Array.isArray(raw.crops) ? raw.crops : []);
+    this.dimensions = new Set(Array.isArray(raw.dimensions) ? raw.dimensions : []);
     this.unlocked = new Set(Array.isArray(raw.unlocked) ? raw.unlocked : []);
     if (raw.counters && typeof raw.counters === 'object') {
       for (const k of Object.keys(this.counters)) {
@@ -14562,11 +15502,11 @@ class CodexSystem {
   }
 }
 
-return { ACHIEVEMENT_DEFS, SEASONAL_FESTIVALS, getActiveFestival, buildFestivalGeometry, CodexSystem };
+return { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_DEFS, SEASONAL_FESTIVALS, getActiveFestival, buildFestivalGeometry, CodexSystem };
 })();
 
 // ---- i18n.js ----
-const __m20 = (() => {
+const __m21 = (() => {
 const { blockOf } = __s1;
 const { itemOf } = __m0;
 // 多語系字串表與翻譯工具（純邏輯，不碰 DOM）。
@@ -14995,6 +15935,7 @@ const STRINGS = Object.freeze({
     shotNotice: '已擷取畫面',
     unbreakable: '{name}不可破壞',
     cantPlaceSelf: '不能將方塊放在自己身上',
+    torchNeedSupport: '火把必須插在地面或實心牆面上',
     editLimit: '無法修改（世界邊界或修改上限）',
     pickedBlock: '已吸取：{name}',
     pickedSlot: '已放入第 {slot} 格：{name}',
@@ -15068,16 +16009,25 @@ const STRINGS = Object.freeze({
     codexTabAch: '成就里程碑',
     codexTabFest: '季節慶典',
     codexBiomes: '生態域',
+    codexDims: '維度',
     codexBlocks: '方塊',
     codexMobs: '生物',
     codexBosses: '首領',
     codexAchCount: '成就',
+    codexCatAll: '全部',
+    codexAchDone: '已達成',
     codexStatMined: '累計開採方塊',
+    codexStatPlaced: '累計放置方塊',
+    codexStatTorches: '插設火把數量',
+    codexStatCrafted: '完成合成次數',
+    codexStatDefeated: '擊敗生物數量',
     codexStatHarvest: '成熟作物收穫',
     codexStatEnchants: '完成附魔次數',
     codexStatRelics: '遺物施放次數',
     codexStatVehicles: '建造載具數',
     codexStatDishes: '烹飪／釀造次數',
+    codexStatTrades: '聚落交易次數',
+    codexStatQuests: '完成委託數量',
     achievementUnlocked: '成就解鎖：{name}（+{xp} XP）',
     festivalStarted: '季節慶典展開：{name}！',
     buffHaste: '急掘',
@@ -15564,6 +16514,7 @@ const STRINGS = Object.freeze({
     shotNotice: 'Screenshot saved',
     unbreakable: '{name} cannot be broken',
     cantPlaceSelf: 'Cannot place block inside yourself',
+    torchNeedSupport: 'Torches must be placed on a solid floor or wall',
     editLimit: 'Cannot modify (world limit reached)',
     pickedBlock: 'Picked: {name}',
     pickedSlot: 'Slot {slot}: {name}',
@@ -15637,16 +16588,25 @@ const STRINGS = Object.freeze({
     codexTabAch: 'Achievements',
     codexTabFest: 'Festivals',
     codexBiomes: 'Biomes',
+    codexDims: 'Dimensions',
     codexBlocks: 'Blocks',
     codexMobs: 'Mobs',
     codexBosses: 'Bosses',
     codexAchCount: 'Achievements',
+    codexCatAll: 'All',
+    codexAchDone: 'Done',
     codexStatMined: 'Blocks Mined',
+    codexStatPlaced: 'Blocks Placed',
+    codexStatTorches: 'Torches Placed',
+    codexStatCrafted: 'Items Crafted',
+    codexStatDefeated: 'Mobs Defeated',
     codexStatHarvest: 'Crops Harvested',
     codexStatEnchants: 'Enchants Done',
     codexStatRelics: 'Relic Uses',
     codexStatVehicles: 'Vehicles Built',
     codexStatDishes: 'Dishes Brewed',
+    codexStatTrades: 'NPC Trades',
+    codexStatQuests: 'Quests Done',
     achievementUnlocked: 'Achievement: {name} (+{xp} XP)',
     festivalStarted: 'Festival Begun: {name}!',
     buffHaste: 'Haste',
@@ -15951,7 +16911,7 @@ return { BIOMES, COMPASS, STRINGS, t, localizedBlockName, localizedRecipeName, l
 })();
 
 // ---- commands.js ----
-const __m21 = (() => {
+const __m22 = (() => {
 const { chunkCoord } = __s0;
 const { BLOCKS } = __s1;
 const { ITEM_LIST, isValidEntryId } = __m0;
@@ -15961,12 +16921,12 @@ const { WEATHERS } = __m5;
 const { findNearestStructure, findNearestBossAltar } = __s4;
 const { sampleColumn } = __s5;
 const { GAME_MODES } = __m12;
-const { ANIMAL_TYPES, HOSTILE_TYPES } = __m15;
-const { BOSS_DEFS } = __m16;
-const { ENCHANTMENTS, grantXp } = __m17;
-const { WORLD_EVENT_IDS } = __m18;
-const { ACHIEVEMENT_DEFS } = __m19;
-const { t, localizedBlockName } = __m20;
+const { ANIMAL_TYPES, HOSTILE_TYPES } = __m16;
+const { BOSS_DEFS } = __m17;
+const { ENCHANTMENTS, grantXp } = __m18;
+const { WORLD_EVENT_IDS } = __m19;
+const { ACHIEVEMENT_DEFS } = __m20;
+const { t, localizedBlockName } = __m21;
 // 遊戲內指令解析器、自動補全與純邏輯執行引擎（不碰 DOM，由注入 ctx 運作）。
 
 
@@ -16726,7 +17686,7 @@ return { COMMAND_DEFS, parseCommand, getCommandSuggestions, executeCommand };
 })();
 
 // ---- save.js ----
-const __m22 = (() => {
+const __m23 = (() => {
 const { DEFAULT_DIM } = __s0;
 const { BlockEntityStore } = __s7;
 const { normalizeWaypoints } = __m11;
@@ -17133,8 +18093,8 @@ return { SAVE_FORMAT, LEGACY_SAVE_FORMAT, SAVE_VERSION, WORLDS_KEY, worldKey, LE
 })();
 
 // ---- storage.js ----
-const __m23 = (() => {
-const { WORLDS_KEY, worldKey, LEGACY_WORLDS_KEY, legacyWorldKey } = __m22;
+const __m24 = (() => {
+const { WORLDS_KEY, worldKey, LEGACY_WORLDS_KEY, legacyWorldKey } = __m23;
 // 世界儲存封裝：主用 localStorage（支援同步 beforeunload），大型存檔或配額不足時備援鏡像至 IndexedDB。
 
 
@@ -17544,7 +18504,7 @@ return { createWorldStorage };
 })();
 
 // ---- crafting.js ----
-const __m24 = (() => {
+const __m25 = (() => {
 const { B } = __s0;
 const { isValidEntryId, entryName } = __m0;
 const { addItem, consumeItems, countItem } = __m1;
@@ -18050,11 +19010,11 @@ return { RECIPE_CATEGORIES, LOG_GROUP, LEAF_GROUP, CRAFTING_RECIPES, ingredientG
 })();
 
 // ---- stations.js ----
-const __m25 = (() => {
+const __m26 = (() => {
 const { B } = __s0;
 const { addItem, consumeItems, normalizeSlot } = __m1;
 const { AFFIXES, applyAffix, entryMaxStack } = __m0;
-const { CRAFTING_RECIPES, canCraftRecipe } = __m24;
+const { CRAFTING_RECIPES, canCraftRecipe } = __m25;
 const { findNearestStructure } = __s4;
 const { sampleColumn } = __s5;
 // 五大工藝工作站、儲物箱、告示牌與營火/床鋪純邏輯系統（搭配 BlockEntityStore 持久化；不碰 DOM）。
@@ -18260,7 +19220,7 @@ return { CHEST_SIZE, SMELT_MAP, FUEL_BURN, ensureKilnEntity, stepKilns, infuseTo
 })();
 
 // ---- falling.js ----
-const __m26 = (() => {
+const __m27 = (() => {
 const { B } = __s0;
 const { isSolid, blockOf, blockShape } = __s1;
 // 重力方塊實體與鬆動洞頂坍塌模擬系統（沙、紅沙、礫石、雪；純邏輯，不碰 DOM）。
@@ -18424,7 +19384,7 @@ return { GRAVITY_BLOCKS, FallingBlockSystem };
 })();
 
 // ---- fluid.js ----
-const __m27 = (() => {
+const __m28 = (() => {
 const { B, HEIGHT } = __s0;
 const { isSolid } = __s1;
 // 元胞自動機流體模擬引擎（水流／熔岩流／無限水源／水岩化合黑曜石與溫泉水；純邏輯，不碰 DOM）。
@@ -18638,7 +19598,7 @@ return { MAX_FLUID_UPDATES, FluidSystem };
 })();
 
 // ---- glider.js ----
-const __m28 = (() => {
+const __m29 = (() => {
 const { B } = __s0;
 const { isSolid } = __s1;
 const { ray } = __m8;
@@ -18772,7 +19732,7 @@ return { GliderGrappleController };
 })();
 
 // ---- resonance.js ----
-const __m29 = (() => {
+const __m30 = (() => {
 const { B, HEIGHT, SIZE } = __s0;
 const { isSolid } = __s1;
 // 原創共鳴晶能無線光束網路：風車/太陽/地熱採能、16 格點對點無線光束、邏輯稜鏡（OR/AND/NOT/PULSE）防迴圈求解與執行機械（純邏輯，不碰 DOM）。
@@ -19084,7 +20044,7 @@ return { ResonanceNetwork };
 })();
 
 // ---- audio.js ----
-const __m30 = (() => {
+const __m31 = (() => {
 const { B } = __s0;
 // WebAudio 程序化音效與環境音合成（不需外部音檔；無 AudioContext 時安全降級）。
 
@@ -19539,7 +20499,7 @@ return { materialOf, AudioEngine };
 })();
 
 // ---- music.js ----
-const __m31 = (() => {
+const __m32 = (() => {
 
 // 程序化適應配樂引擎（純 WebAudio 五聲音階古箏/鋼琴＋Pad＋洞窟迴音，無外部音檔；Node 環境安全空轉）。
 const PENTA_HZ = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
@@ -19717,7 +20677,7 @@ return { MusicEngine };
 })();
 
 // ---- shaders.js ----
-const __m32 = (() => {
+const __m33 = (() => {
 const { ATLAS_COLS, ATLAS_ROWS } = __s10;
 // WebGL 2 分級原創著色器建構器（Low / Medium / High / Ultra＋Sky Dome＋Shadow Map＋Bloom/God Rays Post；純字串模組，不碰 DOM）。
 
@@ -20341,10 +21301,10 @@ return { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, 
 })();
 
 // ---- renderer.js ----
-const __m33 = (() => {
+const __m34 = (() => {
 const { SIZE, HEIGHT, SEA } = __s0;
 const { buildAtlases } = __m7;
-const { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } = __m32;
+const { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } = __m33;
 // WebGL 2 分級原創光影渲染器：Low/Medium/High/Ultra、大氣 Sky Dome＋雙月極光、風格化水體、1024×1024 PCF 陰影、Bloom＋God Rays＋ACES。
 
 
@@ -21794,7 +22754,7 @@ return { SKY, highlight, skyState, Renderer };
 })();
 
 // ---- minimap.js ----
-const __m34 = (() => {
+const __m35 = (() => {
 const { SIZE, HEIGHT, SEA, B, chunkCoord, key, index } = __s0;
 const { BLOCKS, blockTile } = __s1;
 const { DEFAULT_TILES_RGB } = __m6;
@@ -22385,7 +23345,7 @@ return { MAP_ZOOM_SPANS, CORNER_MAP_MODES, blockMapColor, Minimap };
 })();
 
 // ---- wildlife.js ----
-const __m35 = (() => {
+const __m36 = (() => {
 const { B, SEA, HEIGHT } = __s0;
 const { blockOf, blockTile } = __s1;
 const { DEFAULT_TILES_RGB } = __m6;
@@ -23199,7 +24159,7 @@ return { BIRD_MIN_Y, BIRD_MAX_Y, blockParticleColor, ParticleSystem, WildlifeMan
 })();
 
 // ---- icons.js ----
-const __m36 = (() => {
+const __m37 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockOf, blockTile, blockShape } = __s1;
 const { itemOf, describeEntry } = __m0;
@@ -24033,7 +24993,7 @@ return { createIconFactory, createTooltipController };
 })();
 
 // ---- relics.js ----
-const __m37 = (() => {
+const __m38 = (() => {
 const { isSolid } = __s1;
 // 七大 Boss 傳奇遺物主動技能系統（按 X 施放、獨立冷卻與 3D 特效；純邏輯，不碰 DOM）。
 
@@ -24236,26 +25196,26 @@ return { RELIC_SKILLS, findEquippedRelic, RelicSystem };
 })();
 
 // ---- hud.js ----
-const __m38 = (() => {
+const __m39 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockOf, blockTile } = __s1;
 const { biomeAt, sampleColumn } = __s5;
 const { DIMENSION_IDS, getDimension } = __s6;
-const { createIconFactory, createTooltipController } = __m36;
+const { createIconFactory, createTooltipController } = __m37;
 const { ITEM_LIST, AFFIXES, itemOf, entryMaxStack } = __m0;
 const { addItem, removeItem, MAX_STACK, canStackMerge, applyDragDistribute, normalizeSlot } = __m1;
-const { getCommandSuggestions } = __m21;
-const { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } = __m24;
-const { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } = __m25;
+const { getCommandSuggestions } = __m22;
+const { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } = __m25;
+const { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } = __m26;
 const { SETTLEMENT_CULTURES } = __s4;
 const { COMPANION_STANCES, TRADES_BY_ROLE, executeTrade, repairGear } = __m3;
 const { DIALOGUE_TREES, QUEST_DEFS, QUEST_MAP, QUEST_STATUS, MAX_ACTIVE_QUESTS } = __m4;
-const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m20;
+const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m21;
 const { MAX_WAYPOINTS, WAYPOINT_COLORS, addWaypoint, removeWaypoint, waypointBearing } = __m11;
-const { MAP_ZOOM_SPANS, CORNER_MAP_MODES } = __m34;
-const { ENCHANTMENTS, toRoman, xpForNextLevel, countNearbyBookshelves, generateEnchantOffers, applyEnchantOffer, combineEnchantedItems } = __m17;
-const { findEquippedRelic } = __m37;
-const { ACHIEVEMENT_DEFS, SEASONAL_FESTIVALS } = __m19;
+const { MAP_ZOOM_SPANS, CORNER_MAP_MODES } = __m35;
+const { ENCHANTMENTS, toRoman, xpForNextLevel, countNearbyBookshelves, generateEnchantOffers, applyEnchantOffer, combineEnchantedItems } = __m18;
+const { findEquippedRelic } = __m38;
+const { ACHIEVEMENT_DEFS, ACHIEVEMENT_CATEGORIES, SEASONAL_FESTIVALS } = __m20;
 const { countItem } = __m1;
 // HUD、熱鍵列、背包、3×3 自由合成與配方書、五大工藝站視窗、生理條與地標管理（DOM 層）。
 
@@ -24729,7 +25689,10 @@ function createHud(state, settings, callbacks) {
         }
         made++;
       }
-      if (made > 0) state.quests?.syncInventoryCounts?.(state.inventory);
+      if (made > 0) {
+        state.quests?.syncInventoryCounts?.(state.inventory);
+        callbacks.grantCodexAchievements?.(state.codex?.recordCraft?.(made));
+      }
       return made > 0;
     }
 
@@ -24749,6 +25712,7 @@ function createHud(state, settings, callbacks) {
       if (cSlot.count <= 0) state.craftGrid[i] = null;
     }
     state.quests?.syncInventoryCounts?.(state.inventory);
+    callbacks.grantCodexAchievements?.(state.codex?.recordCraft?.(1));
     return true;
   }
 
@@ -24948,7 +25912,7 @@ function createHud(state, settings, callbacks) {
         b.textContent = `${bName(r.out[0])} ×${r.out[1]}`;
         b.onclick = () => {
           if (brewAlchemyRecipe(state.inventory, r.id)) {
-            state.codex?.recordCook?.();
+            callbacks.grantCodexAchievements?.(state.codex?.recordCook?.());
             renderHotbar();
             renderInvModal();
           }
@@ -26917,6 +27881,7 @@ function createHud(state, settings, callbacks) {
               return;
             }
             renderHotbar();
+            callbacks.grantCodexAchievements?.(state.codex?.recordQuest?.());
             callbacks.resetMinimap();
             updateQuestTracker();
             callbacks.autosave(false);
@@ -27084,6 +28049,7 @@ function createHud(state, settings, callbacks) {
             return;
           }
           renderHotbar();
+          callbacks.grantCodexAchievements?.(state.codex?.recordQuest?.());
           callbacks.resetMinimap();
           updateQuestTracker();
           callbacks.autosave(false);
@@ -27133,6 +28099,7 @@ function createHud(state, settings, callbacks) {
               return;
             }
             qs?.syncInventoryCounts?.(state.inventory);
+            callbacks.grantCodexAchievements?.(state.codex?.recordTrade?.());
             renderHotbar();
             show(tr('tradeSuccess'));
             callbacks.autosave(false);
@@ -27729,6 +28696,7 @@ function createHud(state, settings, callbacks) {
   }
 
   let codexTab = 'summary';
+  let codexAchCat = 'all';
 
   function renderCodexModal() {
     const body = $('codexBody');
@@ -27756,9 +28724,9 @@ function createHud(state, settings, callbacks) {
     if (codexTab === 'summary') {
       const stats = document.createElement('div');
       stats.className = 'codex-stats';
-      stats.innerHTML = '';
       for (const line of [
         `${tr('codexBiomes')}: ${sum.biomes}/${sum.biomesTotal}`,
+        `${tr('codexDims')}: ${sum.dimensions}/${sum.dimensionsTotal}`,
         `${tr('codexBlocks')}: ${sum.blocks}/${sum.blocksTotal}`,
         `${tr('codexMobs')}: ${sum.mobs}/${sum.mobsTotal}`,
         `${tr('codexBosses')}: ${sum.bosses}/${sum.bossesTotal}`,
@@ -27773,12 +28741,18 @@ function createHud(state, settings, callbacks) {
       const grid = document.createElement('div');
       grid.className = 'codex-grid';
       for (const [lbl, cnt] of [
-        [tr('codexStatMined'), cx.counters.blocksBroken],
-        [tr('codexStatHarvest'), cx.counters.cropsHarvested],
-        [tr('codexStatEnchants'), cx.counters.enchantsDone],
-        [tr('codexStatRelics'), cx.counters.relicUses],
-        [tr('codexStatVehicles'), cx.counters.vehiclesBuilt],
-        [tr('codexStatDishes'), cx.counters.dishesCooked],
+        [tr('codexStatMined'), cx.counters.blocksBroken || 0],
+        [tr('codexStatPlaced'), cx.counters.blocksPlaced || 0],
+        [tr('codexStatTorches'), cx.counters.torchesPlaced || 0],
+        [tr('codexStatCrafted'), cx.counters.itemsCrafted || 0],
+        [tr('codexStatDefeated'), cx.counters.mobsDefeated || 0],
+        [tr('codexStatHarvest'), cx.counters.cropsHarvested || 0],
+        [tr('codexStatEnchants'), cx.counters.enchantsDone || 0],
+        [tr('codexStatRelics'), cx.counters.relicUses || 0],
+        [tr('codexStatVehicles'), cx.counters.vehiclesBuilt || 0],
+        [tr('codexStatDishes'), cx.counters.dishesCooked || 0],
+        [tr('codexStatTrades'), cx.counters.tradesDone || 0],
+        [tr('codexStatQuests'), cx.counters.questsCompleted || 0],
       ]) {
         const card = document.createElement('div');
         card.className = 'codex-card unlocked';
@@ -27791,17 +28765,80 @@ function createHud(state, settings, callbacks) {
       }
       body.append(grid);
     } else if (codexTab === 'ach') {
+      const isEn = settings.language === 'en';
+      const totalXp = ACHIEVEMENT_DEFS.reduce((s, a) => s + (cx.unlocked.has(a.id) ? a.xpReward : 0), 0);
+      const maxXp = ACHIEVEMENT_DEFS.reduce((s, a) => s + a.xpReward, 0);
+      const pctAll = Math.round((sum.achievements / Math.max(1, sum.achievementsTotal)) * 100);
+
+      const hero = document.createElement('div');
+      hero.className = 'codex-ach-hero';
+      const heroTop = document.createElement('div');
+      heroTop.className = 'codex-ach-hero-top';
+      const heroTitle = document.createElement('strong');
+      heroTitle.textContent = `${tr('codexAchCount')}: ${sum.achievements} / ${sum.achievementsTotal} (${pctAll}%)`;
+      const heroXp = document.createElement('span');
+      heroXp.className = 'codex-xp-tag';
+      heroXp.textContent = `${totalXp} / ${maxXp} XP`;
+      heroTop.append(heroTitle, heroXp);
+      const hBar = document.createElement('div');
+      hBar.className = 'codex-prog-bar';
+      const hFill = document.createElement('div');
+      hFill.className = 'codex-prog-fill';
+      hFill.style.width = `${pctAll}%`;
+      hBar.append(hFill);
+      hero.append(heroTop, hBar);
+      body.append(hero);
+
+      const catBar = document.createElement('div');
+      catBar.className = 'codex-cat-bar';
+      const cats = [{ id: 'all', name: tr('codexCatAll'), enName: 'All' }, ...ACHIEVEMENT_CATEGORIES];
+      for (const cat of cats) {
+        const subset = cat.id === 'all' ? ACHIEVEMENT_DEFS : ACHIEVEMENT_DEFS.filter(a => a.cat === cat.id);
+        const doneCnt = subset.filter(a => cx.unlocked.has(a.id)).length;
+        const cb = document.createElement('button');
+        cb.type = 'button';
+        cb.className = 'codex-cat-btn' + (codexAchCat === cat.id ? ' active' : '');
+        cb.textContent = `${isEn ? cat.enName : cat.name} (${doneCnt}/${subset.length})`;
+        cb.onclick = () => { codexAchCat = cat.id; renderCodexModal(); };
+        catBar.append(cb);
+      }
+      body.append(catBar);
+
+      const filtered = codexAchCat === 'all' ? ACHIEVEMENT_DEFS : ACHIEVEMENT_DEFS.filter(a => a.cat === codexAchCat);
       const grid = document.createElement('div');
       grid.className = 'codex-grid';
-      for (const a of ACHIEVEMENT_DEFS) {
-        const done = cx.unlocked.has(a.id);
+      for (const a of filtered) {
+        const prog = cx.getAchievementProgress(a);
         const card = document.createElement('div');
-        card.className = 'codex-card' + (done ? ' unlocked' : '');
+        card.className = 'codex-card' + (prog.done ? ' unlocked' : '');
+
+        const head = document.createElement('div');
+        head.className = 'codex-card-head';
         const stEl = document.createElement('strong');
-        stEl.textContent = `${done ? '✓ ' : '○ '}${settings.language === 'en' ? a.enName : a.name}`;
+        stEl.textContent = `${prog.done ? '✓ ' : '○ '}${isEn ? a.enName : a.name}`;
+        const xpTag = document.createElement('span');
+        xpTag.className = 'codex-xp-tag';
+        xpTag.textContent = `+${a.xpReward} XP`;
+        head.append(stEl, xpTag);
+
         const dEl = document.createElement('div');
-        dEl.textContent = `${settings.language === 'en' ? a.enDesc : a.desc} (+${a.xpReward} XP)`;
-        card.append(stEl, dEl);
+        dEl.className = 'codex-card-desc';
+        dEl.textContent = isEn ? a.enDesc : a.desc;
+
+        const pWrap = document.createElement('div');
+        pWrap.className = 'codex-prog-wrap';
+        const pBar = document.createElement('div');
+        pBar.className = 'codex-prog-bar';
+        const pFill = document.createElement('div');
+        pFill.className = 'codex-prog-fill';
+        pFill.style.width = `${prog.pct}%`;
+        pBar.append(pFill);
+        const pTxt = document.createElement('span');
+        pTxt.className = 'codex-prog-txt';
+        pTxt.textContent = prog.done ? tr('codexAchDone') : `${prog.cur} / ${prog.max}`;
+        pWrap.append(pBar, pTxt);
+
+        card.append(head, dEl, pWrap);
         grid.append(card);
       }
       body.append(grid);
@@ -27816,6 +28853,7 @@ function createHud(state, settings, callbacks) {
         const stEl = document.createElement('strong');
         stEl.textContent = `${isNow ? '★ ' : ''}${settings.language === 'en' ? f.enName : f.name}`;
         const dEl = document.createElement('div');
+        dEl.className = 'codex-card-desc';
         dEl.textContent = settings.language === 'en' ? f.enDesc : f.desc;
         card.append(stEl, dEl);
         grid.append(card);
@@ -28028,16 +29066,16 @@ return { createHud };
 })();
 
 // ---- menu.js ----
-const __m39 = (() => {
+const __m40 = (() => {
 const { DEFAULT_HOTBAR } = __s1;
 const { isValidEntryId } = __m0;
 const { seedOf, generateRandomSeed } = __s2;
 const { GAME_MODES } = __m12;
 const { HAIR_STYLES, CLOAK_STYLES, PLAYER_SKIN_PRESETS, normalizePlayerSkin, skinFromId } = __m9;
 const { saveSettings } = __m10;
-const { serialize, deserialize, summaryOf } = __m22;
+const { serialize, deserialize, summaryOf } = __m23;
 const { createInventory, normalizeInventory, normalizeSlot } = __m1;
-const { t } = __m20;
+const { t } = __m21;
 const { normalizeWaypoints } = __m11;
 // 主選單、世界清單存讀（經 storage.js）、匯入匯出與設定 UI 綁定。
 
@@ -29197,7 +30235,7 @@ return { createMenu };
 })();
 
 // ---- touch.js ----
-const __m40 = (() => {
+const __m41 = (() => {
 
 // 觸控虛擬搖桿、觸控視角與行動裝置按鈕（需要 DOM）。
 function initTouch(handlers) {
@@ -29312,12 +30350,12 @@ return { initTouch };
 })();
 
 // ---- input.js ----
-const __m41 = (() => {
+const __m42 = (() => {
 const { blockOf } = __s1;
 const { ray } = __m8;
 const { saveSettings } = __m10;
-const { t, localizedBlockName } = __m20;
-const { initTouch } = __m40;
+const { t, localizedBlockName } = __m21;
+const { initTouch } = __m41;
 // 輸入系統：鍵盤、滑鼠、指標鎖定、觸控橋接與視窗焦點事件。
 
 
@@ -29760,7 +30798,7 @@ return { createInput };
 })();
 
 // ---- workerPool.js ----
-const __m42 = (() => {
+const __m43 = (() => {
 const { key, chunkCoord } = __s0;
 const { computeChunkLight } = __s9;
 const { meshChunk } = __s10;
@@ -30095,7 +31133,7 @@ return { createWorkerPool };
 })();
 
 // ---- farming.js ----
-const __m43 = (() => {
+const __m44 = (() => {
 const { B, SIZE, HEIGHT, chunkCoord, key, index } = __s0;
 // 農耕畜牧系統：開墾耕地、灌溉濕潤度、四季作物生長、收穫時運與馴服動物採集（純邏輯，不碰 DOM）。
 
@@ -30322,7 +31360,7 @@ return { CROP_DEFS, SEED_TO_CROP, isFarmCrop, tillGround, hasNearbyWater, waterF
 })();
 
 // ---- actions.js ----
-const __m44 = (() => {
+const __m45 = (() => {
 const { HEIGHT, B, chunkCoord } = __s0;
 const { blockOf, blockShape, DEFAULT_HOTBAR } = __s1;
 const { elevation, findSpawn, sampleColumn } = __s5;
@@ -30332,18 +31370,18 @@ const { QuestSystem } = __m4;
 const { seedOf } = __s2;
 const { World } = __s8;
 const { updateLightAround } = __s9;
-const { Player, BODY, CROUCH_BODY, collides, overlaps, collectPlayerBoxes, ray } = __m8;
+const { Player, BODY, CROUCH_BODY, collides, overlaps, collectPlayerBoxes, ray, isTorchSupported, resolveTorchMeta } = __m8;
 const { GAME_MODES } = __m12;
 const { itemOf, isBlockId, canHarvest, damageTool, computeArmorStats: getArmorStats, entryMaxStack } = __m0;
-const { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } = __m14;
+const { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } = __m15;
 const { addItem, removeItem, consumeItems } = __m1;
-const { unlockRecipesForItem } = __m24;
-const { computeAstrolabeClue } = __m25;
+const { unlockRecipesForItem } = __m25;
+const { computeAstrolabeClue } = __m26;
 const { WAYPOINT_COLORS, addWaypoint, normalizeWaypoints } = __m11;
-const { tillGround, waterFarmlandArea, plantCrop, harvestCrop, isFarmCrop, ranchInteract } = __m43;
-const { grantXp, getEnchantLevel } = __m17;
-const { getActiveFestival } = __m19;
-const { t, localizedBlockName } = __m20;
+const { tillGround, waterFarmlandArea, plantCrop, harvestCrop, isFarmCrop, ranchInteract } = __m44;
+const { grantXp, getEnchantLevel } = __m18;
+const { getActiveFestival } = __m20;
+const { t, localizedBlockName } = __m21;
 // 玩家互動動作、世界重置、多維度切換、存檔套用與重生控制（從 game.js 抽出）。
 
 
@@ -30466,7 +31504,7 @@ function createActions(state, settings, systems, callbacks) {
         if (thRes?.killed) {
           for (const [did, qty] of (thRes.drops || [])) entities.spawnDrop(did, qty, effOpts.attackerMob.x, effOpts.attackerMob.y + 0.5, effOpts.attackerMob.z);
           state.quests?.onKill?.(effOpts.attackerMob.type, 1);
-          if (codex) grantCodexAchievements(codex.recordMob(effOpts.attackerMob.type));
+          if (codex) grantCodexAchievements(codex.recordMob(effOpts.attackerMob.type, true));
           grantXp(state, effOpts.attackerMob.hostile ? 5 : 2);
         }
       }
@@ -30653,7 +31691,7 @@ function createActions(state, settings, systems, callbacks) {
           entities.spawnDrop(dropId, qty + extra, mob.x, mob.y + 0.5, mob.z);
         }
         state.quests?.onKill?.(mob.type, 1);
-        if (codex) grantCodexAchievements(codex.recordMob(mob.type));
+        if (codex) grantCodexAchievements(codex.recordMob(mob.type, true));
         grantXp(state, mob.hostile ? 5 : 2);
       }
       hitSomething = true;
@@ -30690,6 +31728,31 @@ function createActions(state, settings, systems, callbacks) {
     }
   }
 
+  function popUnsupportedTorches(bx, by, bz, allowDrop = true) {
+    const dim = state.world.activeDim;
+    const offsets = [[0, 1, 0], [-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1]];
+    for (const [dx, dy, dz] of offsets) {
+      const nx = bx + dx, ny = by + dy, nz = bz + dz;
+      if (state.world.get(nx, ny, nz) !== B.Torch) continue;
+      const tm = state.world.getMeta(nx, ny, nz);
+      if (!isTorchSupported(state.world, nx, ny, nz, tm)) {
+        state.world.set(nx, ny, nz, B.Air);
+        state.world.setMeta(nx, ny, nz, 0);
+        onWorldBlockChanged(nx, ny, nz, B.Air);
+        workerPool.broadcast({ type: 'meta', dim, x: nx, y: ny, z: nz, v: 0 });
+        if (allowDrop && state.mode === 'survival') {
+          if (settings.directPickup) {
+            const rem = addItem(state.inventory, B.Torch, 1);
+            if (rem > 0) entities.spawnDrop(B.Torch, rem, nx + 0.5, ny + 0.4, nz + 0.5);
+          } else {
+            entities.spawnDrop(B.Torch, 1, nx + 0.5, ny + 0.4, nz + 0.5);
+          }
+          particles.spawnBreak(nx, ny, nz, B.Torch);
+        }
+      }
+    }
+  }
+
   function applyRemoteBlockOp(op) {
     if (!op || !state.world) return false;
     const dim = op.dim || state.world.activeDim;
@@ -30705,7 +31768,10 @@ function createActions(state, settings, systems, callbacks) {
     }
     state.world.setOrRecord(bx, by, bz, bv);
     state.world.setMetaOrRecord(bx, by, bz, mv);
-    if (bv === B.Air) state.world.blockEntities.delete(dim, bx, by, bz);
+    if (bv === B.Air) {
+      state.world.blockEntities.delete(dim, bx, by, bz);
+      popUnsupportedTorches(bx, by, bz, false);
+    }
     state.ready = false;
     updateLightAround(state.world, bx, by, bz);
     workerPool.broadcast({ type: 'edit', dim, x: bx, y: by, z: bz, b: bv });
@@ -30810,6 +31876,7 @@ function createActions(state, settings, systems, callbacks) {
         state.world.blockEntities.delete(activeDim, tb.x, tb.y, tb.z);
       }
       falling.checkSupport(state.world, tb.x, tb.y + 1, tb.z, onWorldBlockChanged);
+      popUnsupportedTorches(tb.x, tb.y, tb.z, true);
       falling.triggerCaveCollapse(state.world, tb.x, tb.y, tb.z, settings.looseCaveCeiling);
       fluid.scheduleAround(tb.x, tb.y, tb.z);
 
@@ -30932,6 +31999,7 @@ function createActions(state, settings, systems, callbacks) {
       prevBucket.dirty.clear();
     }
     state.world.setDimension(dest);
+    if (codex) grantCodexAchievements(codex.recordDimension(dest));
     if (!workerPool.count) {
       for (const k of state.world.chunks.keys()) state.world.dirty.add(k);
     }
@@ -31086,6 +32154,7 @@ function createActions(state, settings, systems, callbacks) {
           removeItem(state.inventory, state.selected - 1, 1);
           hud.renderHotbar();
         }
+        if (targetMob.tamed && codex) grantCodexAchievements(codex.recordTame());
         audio.playSplash();
         hud.show(targetMob.tamed ? tr('petTamed', { name: targetMob.type }) : tr('petFed', { name: targetMob.type }));
         return true;
@@ -31136,6 +32205,7 @@ function createActions(state, settings, systems, callbacks) {
           removeItem(state.inventory, state.selected - 1, 1);
           hud.renderHotbar();
         }
+        if (codex) grantCodexAchievements(codex.recordCart());
         audio.playPlace(B.Rail);
         hud.show(tr('cartDeployed', { name: bName(heldId) }));
         return true;
@@ -31435,7 +32505,14 @@ function createActions(state, settings, systems, callbacks) {
     if (!blkId) return false;
     const blkShape = blockShape(blkId);
     let blkMeta = 0;
-    if (blkShape === 'stairs' || blkShape === 'door') {
+    if (blkId === B.Torch) {
+      const tm = resolveTorchMeta(state.world, p.x, p.y, p.z, state.hit);
+      if (tm < 0) {
+        hud.show(tr('torchNeedSupport'));
+        return false;
+      }
+      blkMeta = tm;
+    } else if (blkShape === 'stairs' || blkShape === 'door') {
       blkMeta = Math.floor(((-state.player.yaw * 2 / Math.PI) % 4 + 4) % 4) & 3;
     } else if (blkShape === 'slab' && blkId !== B.Bed) {
       const topHalf = p.y < state.hit.y || (p.y === state.hit.y && state.player.pitch > 0.15);
@@ -31469,16 +32546,17 @@ function createActions(state, settings, systems, callbacks) {
       hud.show(tr('editLimit'));
       return false;
     }
-    if (blkMeta !== 0) {
+    if (blkMeta !== 0 || blkId === B.Torch) {
       state.world.setMeta(p.x, p.y, p.z, blkMeta);
     }
     onWorldBlockChanged(p.x, p.y, p.z, blkId);
-    if (blkMeta !== 0) {
+    if (blkMeta !== 0 || blkId === B.Torch) {
       workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: blkMeta });
     }
     resonance?.emitSound?.(p.x + 0.5, p.y + 0.5, p.z + 0.5, performance.now() / 1000);
     falling.checkSupport(state.world, p.x, p.y, p.z, onWorldBlockChanged);
     fluid.scheduleAround(p.x, p.y, p.z);
+    if (codex) grantCodexAchievements(codex.recordPlace(blkId));
     audio.playPlace(blkId);
     if (b === B.Water || blkId === B.Water) particles.spawnSplash(p.x + 0.5, p.y + 0.9, p.z + 0.5);
     minimap.reset();
@@ -31837,7 +32915,7 @@ return { createActions };
 })();
 
 // ---- protocol.js ----
-const __m45 = (() => {
+const __m46 = (() => {
 const { SIZE, HEIGHT, B, key, chunkCoord, index } = __s0;
 const { BLOCKS, blockOf, isSolid } = __s1;
 const { DIMENSION_IDS } = __s6;
@@ -32262,7 +33340,7 @@ return { PROTOCOL_VERSION, MAX_REACH_DIST, DEFAULT_AOI_RADIUS, MAGIC_PLAYER_STAT
 })();
 
 // ---- net.js ----
-const __m46 = (() => {
+const __m47 = (() => {
 const { B, SIZE, HEIGHT, chunkCoord, key } = __s0;
 const { DIMENSION_IDS } = __s6;
 const { blockTile } = __s1;
@@ -32271,9 +33349,9 @@ const { DEFAULT_TILES_RGB } = __m6;
 const { sampleAnimationPose, appendRigGeometry } = __m2;
 const { collides, blockCollisionBox, collectPlayerBoxes, BODY, CROUCH_BODY } = __m8;
 const { DEFAULT_PLAYER_SKIN, normalizePlayerSkin, skinFromId, skinToRigPalette, skinToOverlayBoxes, skinSwatchColor, hexToRgb01 } = __m9;
-const { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } = __m45;
+const { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } = __m46;
 const { normalizeWaypoints } = __m11;
-const { serialize } = __m22;
+const { serialize } = __m23;
 // WebRTC P2P 雙軌連線層（Track A 零伺服器邀請碼 / Track B 邊緣 6 碼房間）、100ms 插值、AOI、遠端玩家與雙層影子建置（純邏輯，不碰 DOM）。
 
 
@@ -34124,7 +35202,7 @@ return { INTERP_DELAY_MS, DEFAULT_STUN_URLS, MockLoopbackTransport, createMockNe
 })();
 
 // ---- vehicles.js ----
-const __m47 = (() => {
+const __m48 = (() => {
 const { B, SEA, HEIGHT } = __s0;
 const { isSolid } = __s1;
 // 可建造載具系統：木質遠航帆船（9 格貨艙／水上浮航）與共鳴浮空飛艇（18 格貨艙／3D 自由飛行；純邏輯，不碰 DOM）。
@@ -34436,12 +35514,13 @@ return { VEHICLE_DEFS, VehicleSystem };
 })();
 
 // ---- viewmodel.js ----
-const __m48 = (() => {
-const { B, HEIGHT } = __s0;
+const __m49 = (() => {
+const { HEIGHT } = __s0;
 const { blockTile } = __s1;
 const { itemOf } = __m0;
 const { DEFAULT_TILES_RGB } = __m6;
 const { hexToRgb01, DEFAULT_PLAYER_SKIN } = __m9;
+const { isNonCubeBlockDrop, getItemVoxelBoxes, pushVoxelBoxes } = __m13;
 // 第一人稱 3D 手持裝備／空手手臂／挖掘揮擊動畫與 3D 地圖光柱信標（純邏輯，不碰 DOM）。
 
 
@@ -34449,56 +35528,66 @@ const { hexToRgb01, DEFAULT_PLAYER_SKIN } = __m9;
 
 
 
-const SHADES = [0.88, 0.72, 1.0, 0.58, 0.92, 0.78];
-const FACES = [
-  [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],
-  [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
-  [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
-  [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
-  [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
-  [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
-];
 
 function camBasis(dir) {
   const fl = Math.hypot(dir.x, dir.y, dir.z) || 1;
   const fx = dir.x / fl, fy = dir.y / fl, fz = dir.z / fl;
-  // right = normalize(forward x worldUp)
   let rx = -fz, ry = 0, rz = fx;
   const rl = Math.hypot(rx, rz);
   if (rl < 1e-4) { rx = 1; rz = 0; }
   else { rx /= rl; rz /= rl; }
-  // up = right x forward
   const ux = ry * fz - rz * fy;
   const uy = rz * fx - rx * fz;
   const uz = rx * fy - ry * fx;
   return { fx, fy, fz, rx, ry, rz, ux, uy, uz };
 }
 
-function pushLocalBox(pos, col, eye, basis, ox, oy, oz, hx, hy, hz, tiltPitch, rgb, faceRgbs = null) {
-  const cp = Math.cos(tiltPitch), sp = Math.sin(tiltPitch);
-  for (let f = 0; f < 6; f++) {
-    const sh = SHADES[f];
-    const baseRgb = faceRgbs ? (f === 2 ? faceRgbs.top : f === 3 ? faceRgbs.bottom : faceRgbs.side) : rgb;
-    const r = baseRgb[0] * sh, g = baseRgb[1] * sh, b = baseRgb[2] * sh;
-    const q = FACES[f].map(c => {
-      const lx = c[0] * hx;
-      const ly0 = c[1] * hy;
-      const lz0 = c[2] * hz;
-      const ly = ly0 * cp - lz0 * sp;
-      const lz = ly0 * sp + lz0 * cp;
-      const cx = ox + lx, cy = oy + ly, cz = oz + lz;
-      return [
-        eye.x + basis.rx * cx + basis.ux * cy + basis.fx * cz,
-        eye.y + basis.ry * cx + basis.uy * cy + basis.fy * cz,
-        eye.z + basis.rz * cx + basis.uz * cy + basis.fz * cz,
-      ];
-    });
-    pos.push(
-      q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], q[2][0], q[2][1], q[2][2],
-      q[0][0], q[0][1], q[0][2], q[2][0], q[2][1], q[2][2], q[3][0], q[3][1], q[3][2],
-    );
-    for (let v = 0; v < 6; v++) col.push(r, g, b);
+function makeCameraPose(eye, basis, px, py, pz, pitch, yaw, roll, scale = 1) {
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  return (mx, my, mz) => {
+    const sx = mx * scale;
+    const sy0 = my * scale;
+    const sz = mz * scale;
+    // 1) Roll around local Z
+    const x1 = sx * cr - sy0 * sr;
+    const y1 = sx * sr + sy0 * cr;
+    const z1 = sz;
+    // 2) Pitch around local X (+pitch tilts +Y forward away from camera)
+    const x2 = x1;
+    const y2 = y1 * cp - z1 * sp;
+    const z2 = y1 * sp + z1 * cp;
+    // 3) Yaw around local Y (-yaw turns +Z inward toward crosshair)
+    const x3 = x2 * cy + z2 * sy;
+    const y3 = y2;
+    const z3 = -x2 * sy + z2 * cy;
+    // 4) Translate to camera space and transform to world space
+    const cx = px + x3;
+    const cy0 = py + y3;
+    const cz = pz + z3;
+    return [
+      eye.x + basis.rx * cx + basis.ux * cy0 + basis.fx * cz,
+      eye.y + basis.ry * cx + basis.uy * cy0 + basis.fy * cz,
+      eye.z + basis.rz * cx + basis.uz * cy0 + basis.fz * cz,
+    ];
+  };
+}
+
+function buildArmBoxes(skinCol, sleeveCol, compact = false) {
+  const cuff = [sleeveCol[0] * 0.85, sleeveCol[1] * 0.85, sleeveCol[2] * 0.85];
+  if (compact) {
+    return [
+      { x: 0.03, y: -0.08, z: -0.03, hx: 0.044, hy: 0.046, hz: 0.095, rgb: skinCol },
+      { x: 0.04, y: -0.10, z: -0.145, hx: 0.052, hy: 0.054, hz: 0.060, rgb: sleeveCol },
+      { x: 0.04, y: -0.10, z: -0.095, hx: 0.054, hy: 0.056, hz: 0.012, rgb: cuff },
+    ];
   }
+  return [
+    { x: 0.0, y: 0.02, z: 0.02, hx: 0.056, hy: 0.056, hz: 0.145, rgb: skinCol },
+    { x: 0.0, y: 0.0, z: -0.14, hx: 0.064, hy: 0.064, hz: 0.085, rgb: sleeveCol },
+    { x: 0.0, y: 0.0, z: -0.065, hx: 0.066, hy: 0.066, hz: 0.014, rgb: cuff },
+  ];
 }
 
 function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
@@ -34509,7 +35598,7 @@ function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
   const col = [];
 
   const skin = opts?.skin || DEFAULT_PLAYER_SKIN;
-  const skinCol = hexToRgb01(skin.skinColor, [0.92, 0.78, 0.68]);
+  const skinCol = hexToRgb01(skin.skinTone || skin.skinColor, [0.92, 0.78, 0.68]);
   const sleeveCol = hexToRgb01(skin.shirtColor, [0.22, 0.56, 0.54]);
   const heldId = Number(opts?.heldId) || 0;
   const swing = Math.max(0, Math.min(1, Number(opts?.swing) || 0));
@@ -34519,23 +35608,34 @@ function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
   const moveSpeed = Math.min(1, (Number(opts?.moveSpeed) || 0) / 5.5);
   const enchanted = Boolean(opts?.enchanted);
   const shield = Boolean(opts?.shieldActive);
+  const clock = Number(opts?.clock) || bobPhase;
 
   const swingArc = Math.sin(swing * Math.PI);
-  const mineBob = mineP > 0.01 ? Math.sin(mineP * Math.PI * 10) * 0.07 : 0;
-  const bx = Math.sin(bobPhase) * 0.018 * moveSpeed;
-  const by = Math.abs(Math.cos(bobPhase)) * -0.016 * moveSpeed;
+  const mineOsc = mineP > 0.01 ? Math.sin(mineP * Math.PI * 10) : 0;
+  const bobX = Math.sin(bobPhase) * 0.016 * moveSpeed;
+  const bobY = -Math.abs(Math.cos(bobPhase)) * 0.014 * moveSpeed;
+  const dipY = -dip * 0.24;
 
-  const baseX = (shield ? 0.14 : 0.30) + bx - swingArc * 0.14;
-  const baseY = -0.26 + by - dip * 0.22 + swingArc * 0.06 + mineBob;
-  const baseZ = 0.50 + swingArc * 0.10;
-  const tilt = 0.22 - swingArc * 0.95 + (mineP > 0.01 ? Math.cos(mineP * Math.PI * 10) * 0.38 : 0);
+  const swPitch = swingArc * 0.85 + mineOsc * 0.34;
+  const swYaw = -swingArc * 0.42 - mineOsc * 0.14;
+  const swRoll = swingArc * 0.28;
+  const swX = -swingArc * 0.13;
+  const swY = -swingArc * 0.06 + mineOsc * 0.03;
+  const swZ = swingArc * 0.05;
 
   if (!heldId) {
-    // 空手右手臂與袖口
-    pushLocalBox(pos, col, eye, basis, baseX + 0.03, baseY - 0.04, baseZ - 0.02, 0.055, 0.055, 0.13, tilt, skinCol);
-    pushLocalBox(pos, col, eye, basis, baseX + 0.05, baseY - 0.10, baseZ - 0.10, 0.062, 0.062, 0.08, tilt, sleeveCol);
-  } else if (heldId < 1000) {
-    // 手持 3D 方塊（使用真實頂/側/底色）
+    const armPose = makeCameraPose(
+      eye, basis,
+      0.36 + bobX + swX,
+      -0.32 + bobY + dipY + swY,
+      0.50 + swZ,
+      0.44 + swPitch,
+      -0.36 + swYaw,
+      -0.24 + swRoll,
+      1.0,
+    );
+    pushVoxelBoxes(pos, col, buildArmBoxes(skinCol, sleeveCol, false), armPose);
+  } else if (heldId < 1000 && !isNonCubeBlockDrop(heldId)) {
     const toRgb = (tIdx) => {
       const c = DEFAULT_TILES_RGB[tIdx];
       return c ? [c[0] / 255, c[1] / 255, c[2] / 255] : [0.68, 0.72, 0.70];
@@ -34545,40 +35645,103 @@ function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
       bottom: toRgb(blockTile(heldId, 3)),
       side: toRgb(blockTile(heldId, 0)),
     };
-    pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.02, baseZ + 0.04, 0.09, 0.09, 0.09, tilt, faceRgbs.side, faceRgbs);
-    pushLocalBox(pos, col, eye, basis, baseX + 0.04, baseY - 0.09, baseZ - 0.04, 0.048, 0.048, 0.09, tilt * 0.5, skinCol);
+    const blockPose = makeCameraPose(
+      eye, basis,
+      0.32 + bobX + swX,
+      -0.24 + bobY + dipY + swY,
+      0.58 + swZ,
+      0.14 + swPitch * 0.7,
+      -0.68 + swYaw * 0.5,
+      0.06 + swRoll * 0.4,
+      0.22,
+    );
+    pushVoxelBoxes(pos, col, [
+      { x: 0, y: 0, z: 0, hx: 0.5, hy: 0.5, hz: 0.5, rgb: faceRgbs.side, faceRgbs },
+    ], blockPose);
+    const armPose = makeCameraPose(
+      eye, basis,
+      0.40 + bobX + swX,
+      -0.36 + bobY + dipY + swY,
+      0.46 + swZ,
+      0.36 + swPitch * 0.5,
+      -0.32 + swYaw * 0.4,
+      -0.20 + swRoll * 0.3,
+      1.0,
+    );
+    pushVoxelBoxes(pos, col, buildArmBoxes(skinCol, sleeveCol, true), armPose);
   } else {
     const it = itemOf(heldId);
-    const colRgb = hexToRgb01(it?.color, [0.76, 0.84, 0.90]);
-    const handle = [0.46, 0.30, 0.18];
+    const isShield = it?.key === 'HorizonShield';
+    const isBow = it?.key === 'RecurveBow';
+    const isTorchLike = heldId === 55 || heldId === 56 || it?.key === 'StarlightLantern' || it?.key === 'FestivalLantern';
+    const isToolOrWeapon = Boolean(it && (it.cat === 'weapon' || it.cat === 'tool') && !isShield && !isBow && !it.vehicleKind && !it.cartKind);
 
-    if (it?.key === 'HorizonShield') {
-      pushLocalBox(pos, col, eye, basis, baseX - 0.04, baseY + 0.03, baseZ - 0.04, 0.14, 0.17, 0.025, tilt * 0.2, colRgb);
-      pushLocalBox(pos, col, eye, basis, baseX - 0.04, baseY + 0.03, baseZ - 0.015, 0.06, 0.06, 0.02, tilt * 0.2, [0.95, 0.84, 0.44]);
-    } else if (it?.cat === 'weapon' && it?.key !== 'RecurveBow') {
-      pushLocalBox(pos, col, eye, basis, baseX, baseY - 0.03, baseZ, 0.020, 0.065, 0.020, tilt, handle);
-      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.03, baseZ + 0.02, 0.055, 0.016, 0.020, tilt, [0.88, 0.74, 0.34]);
-      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.14, baseZ + 0.05, 0.024, 0.115, 0.014, tilt, colRgb);
-    } else if (it?.cat === 'tool') {
-      pushLocalBox(pos, col, eye, basis, baseX, baseY, baseZ, 0.018, 0.11, 0.018, tilt, handle);
-      if (it.toolType === 'pickaxe') {
-        pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.11, baseZ + 0.02, 0.11, 0.022, 0.022, tilt, colRgb);
-      } else if (it.toolType === 'axe') {
-        pushLocalBox(pos, col, eye, basis, baseX - 0.04, baseY + 0.09, baseZ + 0.02, 0.055, 0.048, 0.020, tilt, colRgb);
-      } else {
-        pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.10, baseZ + 0.02, 0.06, 0.045, 0.022, tilt, colRgb);
-      }
-    } else if (it?.key === 'RecurveBow') {
-      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.02, baseZ + 0.03, 0.022, 0.16, 0.024, tilt * 0.5, colRgb);
-      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.02, baseZ - 0.02, 0.008, 0.15, 0.008, tilt * 0.5, [0.92, 0.90, 0.84]);
+    let px, py, pz, rx, ry, rz, itemScale, itemOffsetY;
+    if (isShield) {
+      px = (shield ? 0.06 : 0.30) + bobX * 0.5;
+      py = (shield ? -0.16 : -0.26) + bobY + dipY;
+      pz = (shield ? 0.46 : 0.52);
+      rx = shield ? 0.04 : 0.12 + swPitch * 0.3;
+      ry = shield ? -0.08 : -0.25 + swYaw * 0.3;
+      rz = shield ? 0.0 : -0.04;
+      itemScale = 0.44;
+      itemOffsetY = 0.08;
+    } else if (isBow) {
+      px = 0.33 + bobX + swX * 0.5;
+      py = -0.24 + bobY + dipY + swY * 0.5;
+      pz = 0.54 + swZ * 0.5;
+      rx = 0.08 + swPitch * 0.4;
+      ry = -0.24 + swYaw * 0.3;
+      rz = -0.06;
+      itemScale = 0.44;
+      itemOffsetY = 0.08;
+    } else if (isTorchLike) {
+      px = 0.34 + bobX + swX * 0.6;
+      py = -0.26 + bobY + dipY + swY * 0.6;
+      pz = 0.56 + swZ * 0.5;
+      rx = 0.12 + swPitch * 0.5;
+      ry = -0.28 + swYaw * 0.3;
+      rz = -0.06;
+      itemScale = 0.40;
+      itemOffsetY = 0.22;
+    } else if (isToolOrWeapon) {
+      px = 0.34 + bobX + swX;
+      py = -0.28 + bobY + dipY + swY;
+      pz = 0.56 + swZ;
+      rx = 0.24 + swPitch;
+      ry = -0.58 + swYaw;
+      rz = -0.10 + swRoll;
+      itemScale = 0.42;
+      itemOffsetY = 0.30;
     } else {
-      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.02, baseZ + 0.02, 0.058, 0.068, 0.035, tilt, colRgb);
+      px = 0.33 + bobX + swX;
+      py = -0.25 + bobY + dipY + swY;
+      pz = 0.56 + swZ;
+      rx = 0.16 + swPitch * 0.65;
+      ry = -0.48 + swYaw * 0.45;
+      rz = 0.04 + swRoll * 0.4;
+      itemScale = 0.34;
+      itemOffsetY = 0.14;
     }
+
+    const itemBoxes = getItemVoxelBoxes(heldId).map(b => ({
+      ...b,
+      y: b.y + itemOffsetY,
+    }));
+    const itemPose = makeCameraPose(eye, basis, px, py, pz, rx, ry, rz, itemScale);
+    pushVoxelBoxes(pos, col, itemBoxes, itemPose);
 
     if (enchanted) {
-      const aura = [0.76, 0.44, 1.0];
-      pushLocalBox(pos, col, eye, basis, baseX, baseY + 0.12, baseZ + 0.03, 0.036, 0.036, 0.036, tilt + 0.6, aura);
+      const pulse = Math.sin(clock * 4.0) * 0.06;
+      const glint = [0.78 + pulse, 0.52 + pulse * 0.5, 1.0];
+      pushVoxelBoxes(pos, col, [
+        { x: -0.06, y: itemOffsetY + 0.14 + pulse, z: 0.036, hx: 0.018, hy: 0.16, hz: 0.014, rgb: glint, rotZ: 0.16 },
+        { x: 0.06, y: itemOffsetY - 0.02 - pulse, z: -0.036, hx: 0.016, hy: 0.13, hz: 0.014, rgb: [0.68, 0.40, 0.98], rotZ: -0.16 },
+      ], itemPose);
     }
+
+    const armPose = makeCameraPose(eye, basis, px + 0.03, py - 0.04, pz - 0.06, 0.28 + swPitch * 0.55, -0.34 + swYaw * 0.4, -0.16 + swRoll * 0.3, 1.0);
+    pushVoxelBoxes(pos, col, buildArmBoxes(skinCol, sleeveCol, true), armPose);
   }
 
   return { positions: new Float32Array(pos), colors: new Float32Array(col) };
@@ -34633,12 +35796,12 @@ return { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry };
 })();
 
 // ---- rails.js ----
-const __m49 = (() => {
+const __m50 = (() => {
 const { B, HEIGHT } = __s0;
 const { isSolid } = __s1;
 const { entryMaxStack } = __m0;
 const { addItem } = __m1;
-const { SMELT_MAP, FUEL_BURN, ensureChestEntity, ensureKilnEntity } = __m25;
+const { SMELT_MAP, FUEL_BURN, ensureChestEntity, ensureKilnEntity } = __m26;
 // 地下礦車軌道與自動化漏斗搬運系統（直線／轉角／斜坡／共鳴動力軌／貨運礦車 18 格；純邏輯，不碰 DOM）。
 
 
@@ -35217,7 +36380,7 @@ return { CART_DEFS, isRailBlock, RailSystem };
 })();
 
 // ---- game.js ----
-const __m50 = (() => {
+const __m51 = (() => {
 const { HEIGHT, SEA, B, key, chunkCoord } = __s0;
 const { blockOf } = __s1;
 const { biomeAt, sampleColumn } = __s5;
@@ -35229,43 +36392,43 @@ const { computeChunkLight, updateLightAround, unpackSky } = __s9;
 const { WeatherSystem } = __m5;
 const { buildAtlases } = __m7;
 const { resolvePack, validateCustomPack, exportPackTemplate, loadCustomPack, CUSTOM_PACK_KEY } = __m6;
-const { ray, fallDamage, stepPhysiology, blockCollisionBox, resolvePlayerOverlap } = __m8;
+const { ray, fallDamage, stepPhysiology, blockHighlightBox, resolvePlayerOverlap, resolveTorchMeta } = __m8;
 const { World } = __s8;
 const { generateRandomSeed } = __s2;
 const { loadSettings, saveSettings } = __m10;
-const { executeCommand } = __m21;
-const { createWorldStorage } = __m23;
+const { executeCommand } = __m22;
+const { createWorldStorage } = __m24;
 const { miningSpeed, computeArmorStats } = __m0;
-const { CRAFTING_RECIPES } = __m24;
-const { stepKilns } = __m25;
-const { FallingBlockSystem } = __m26;
-const { FluidSystem } = __m27;
-const { EntitySystem, MobSystem } = __m15;
-const { BossManager, BOSS_DEFS } = __m16;
-const { stepDodge, computeWeaponHit } = __m14;
-const { GliderGrappleController } = __m28;
-const { ResonanceNetwork } = __m29;
-const { AudioEngine } = __m30;
-const { MusicEngine } = __m31;
-const { skyState } = __m33;
-const { t } = __m20;
-const { Minimap } = __m34;
-const { ParticleSystem, WildlifeManager } = __m35;
+const { CRAFTING_RECIPES } = __m25;
+const { stepKilns } = __m26;
+const { FallingBlockSystem } = __m27;
+const { FluidSystem } = __m28;
+const { EntitySystem, MobSystem } = __m16;
+const { BossManager, BOSS_DEFS } = __m17;
+const { stepDodge, computeWeaponHit } = __m15;
+const { GliderGrappleController } = __m29;
+const { ResonanceNetwork } = __m30;
+const { AudioEngine } = __m31;
+const { MusicEngine } = __m32;
+const { skyState } = __m34;
+const { t } = __m21;
+const { Minimap } = __m35;
+const { ParticleSystem, WildlifeManager } = __m36;
 const { createGameState } = __m12;
-const { createHud } = __m38;
-const { createMenu } = __m39;
-const { createInput } = __m41;
-const { createWorkerPool } = __m42;
-const { createActions } = __m44;
-const { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } = __m46;
-const { RelicSystem } = __m37;
-const { VehicleSystem } = __m47;
-const { CodexSystem, getActiveFestival, buildFestivalGeometry } = __m19;
-const { stepFarming } = __m43;
-const { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } = __m48;
-const { RailSystem } = __m49;
-const { WorldEventSystem } = __m18;
-const { grantXp, getEnchantLevel } = __m17;
+const { createHud } = __m39;
+const { createMenu } = __m40;
+const { createInput } = __m42;
+const { createWorkerPool } = __m43;
+const { createActions } = __m45;
+const { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } = __m47;
+const { RelicSystem } = __m38;
+const { VehicleSystem } = __m48;
+const { CodexSystem, getActiveFestival, buildFestivalGeometry } = __m20;
+const { stepFarming } = __m44;
+const { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } = __m49;
+const { RailSystem } = __m50;
+const { WorldEventSystem } = __m19;
+const { grantXp, getEnchantLevel } = __m18;
 // 遊戲主迴圈與各模組協調器（串接 state / hud / menu / input / workerPool / actions / renderer）。
 
 
@@ -35475,6 +36638,9 @@ function start(factory) {
       audio.playEnchant?.();
       if (codex) actions.grantCodexAchievements?.(codex.recordEnchant());
       hud.updateXpAndBuffs?.();
+    },
+    grantCodexAchievements(list) {
+      actions.grantCodexAchievements?.(list);
     },
     toggleBeacons() {
       settings.showBeacons = !settings.showBeacons;
@@ -36042,7 +37208,10 @@ function start(factory) {
         playerPos: state.player.pos,
         bossActive: Boolean(bossManager.getActiveBoss()),
         onSpawnDrop: (id, qty, x, y, z, meta) => entities.spawnDrop(id, qty, x, y, z, meta),
-        onEventStart: (def) => hud.show(tr('eventStartedNotice', { name: settings.language === 'en' ? def.enName : def.name })),
+        onEventStart: (def) => {
+          if (codex) actions.grantCodexAchievements?.(codex.recordWorldEvent());
+          hud.show(tr('eventStartedNotice', { name: settings.language === 'en' ? def.enName : def.name }));
+        },
         onEventEnd: (def) => hud.show(tr('eventEndedNotice', { name: settings.language === 'en' ? def.enName : def.name })),
       });
       hud.updateEventBanner?.(worldEvents.getHudInfo());
@@ -36119,6 +37288,7 @@ function start(factory) {
           }
         }
         actions.grantCodexAchievements?.(codex.recordBiome(frameBiome));
+        actions.grantCodexAchievements?.(codex.recordDimension(state.world.activeDim));
         state.quests?.onExplore?.(state.player.pos, frameBiome, [], state.world.activeDim);
         const awakened = bossManager.checkAltarProximity(state.world, state.player.pos, state.world.activeDim, state.defeatedBosses, state.worldDifficulty);
         if (awakened) {
@@ -36282,8 +37452,13 @@ function start(factory) {
       const picked = entities.step(state.world, dt, dropPlayerPos, state.mode === 'survival' ? state.inventory : null, {
         magnetRadius,
         flowVecFn: (w, wx, wy, wz) => fluid.flowVectorAt(w, wx, wy, wz),
-        onFlareLand: (posAir) => {
-          if (state.world.set(posAir.x, posAir.y, posAir.z, B.Torch)) actions.onWorldBlockChanged(posAir.x, posAir.y, posAir.z, B.Torch);
+        onFlareLand: (posAir, hit) => {
+          const tm = resolveTorchMeta(state.world, posAir.x, posAir.y, posAir.z, hit);
+          if (tm >= 0 && state.world.set(posAir.x, posAir.y, posAir.z, B.Torch)) {
+            state.world.setMeta(posAir.x, posAir.y, posAir.z, tm);
+            actions.onWorldBlockChanged(posAir.x, posAir.y, posAir.z, B.Torch);
+            workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: posAir.x, y: posAir.y, z: posAir.z, v: tm });
+          }
         },
         onProjectileStep: (p) => {
           if (p.kind === 'mob_bolt') {
@@ -36346,7 +37521,7 @@ function start(factory) {
                   entities.spawnDrop(dropId, qty + extra, m.x, m.y + 0.5, m.z);
                 }
                 state.quests?.onKill?.(m.type, 1);
-                if (codex) actions.grantCodexAchievements?.(codex.recordMob(m.type));
+                if (codex) actions.grantCodexAchievements?.(codex.recordMob(m.type, true));
                 grantXp(state, m.hostile ? 5 : 2);
               }
               audio.playHit?.();
@@ -36719,12 +37894,13 @@ function start(factory) {
         moveSpeed: hMoveSpeed,
         enchanted: Boolean(frameHeldSlot?.enchants && Object.keys(frameHeldSlot.enchants).length > 0),
         shieldActive: (state.shieldUntil || 0) > nowSec,
+        clock: nowSec,
       });
       extraGeom = { ...extraGeom, viewmodel: vmGeom };
     }
     const dimInfo = getDimension(state.world.activeDim);
     const nightVision = (frameArmorStats.passiveAcc.has('NightCrystalLens') || (state.nightVisionUntil || 0) > nowSec) ? 1.0 : 0.0;
-    const highlightBox = state.hit ? blockCollisionBox(state.hit.block, state.world.getMeta(state.hit.x, state.hit.y, state.hit.z)) : null;
+    const highlightBox = state.hit ? blockHighlightBox(state.hit.block, state.world.getMeta(state.hit.x, state.hit.y, state.hit.z)) : null;
 
     let heldLight = null;
     if (!state.preview && frameActiveLightId) {
@@ -36848,9 +38024,9 @@ return { start };
 })();
 
 // ---- main.js ----
-const __m51 = (() => {
-const { start } = __m50;
-const { Renderer } = __m33;
+const __m52 = (() => {
+const { start } = __m51;
+const { Renderer } = __m34;
 
 
 

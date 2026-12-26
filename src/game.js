@@ -10,7 +10,7 @@ import { computeChunkLight, updateLightAround, unpackSky } from './lighting.js';
 import { WeatherSystem } from './weather.js';
 import { buildAtlases } from './textures.js';
 import { resolvePack, validateCustomPack, exportPackTemplate, loadCustomPack, CUSTOM_PACK_KEY } from './pack.js';
-import { ray, fallDamage, stepPhysiology, blockCollisionBox, resolvePlayerOverlap } from './physics.js';
+import { ray, fallDamage, stepPhysiology, blockHighlightBox, resolvePlayerOverlap, resolveTorchMeta } from './physics.js';
 import { World } from './world.js';
 import { generateRandomSeed } from './noise.js';
 import { loadSettings, saveSettings } from './settings.js';
@@ -207,6 +207,9 @@ export function start(factory) {
       audio.playEnchant?.();
       if (codex) actions.grantCodexAchievements?.(codex.recordEnchant());
       hud.updateXpAndBuffs?.();
+    },
+    grantCodexAchievements(list) {
+      actions.grantCodexAchievements?.(list);
     },
     toggleBeacons() {
       settings.showBeacons = !settings.showBeacons;
@@ -774,7 +777,10 @@ export function start(factory) {
         playerPos: state.player.pos,
         bossActive: Boolean(bossManager.getActiveBoss()),
         onSpawnDrop: (id, qty, x, y, z, meta) => entities.spawnDrop(id, qty, x, y, z, meta),
-        onEventStart: (def) => hud.show(tr('eventStartedNotice', { name: settings.language === 'en' ? def.enName : def.name })),
+        onEventStart: (def) => {
+          if (codex) actions.grantCodexAchievements?.(codex.recordWorldEvent());
+          hud.show(tr('eventStartedNotice', { name: settings.language === 'en' ? def.enName : def.name }));
+        },
         onEventEnd: (def) => hud.show(tr('eventEndedNotice', { name: settings.language === 'en' ? def.enName : def.name })),
       });
       hud.updateEventBanner?.(worldEvents.getHudInfo());
@@ -851,6 +857,7 @@ export function start(factory) {
           }
         }
         actions.grantCodexAchievements?.(codex.recordBiome(frameBiome));
+        actions.grantCodexAchievements?.(codex.recordDimension(state.world.activeDim));
         state.quests?.onExplore?.(state.player.pos, frameBiome, [], state.world.activeDim);
         const awakened = bossManager.checkAltarProximity(state.world, state.player.pos, state.world.activeDim, state.defeatedBosses, state.worldDifficulty);
         if (awakened) {
@@ -1014,8 +1021,13 @@ export function start(factory) {
       const picked = entities.step(state.world, dt, dropPlayerPos, state.mode === 'survival' ? state.inventory : null, {
         magnetRadius,
         flowVecFn: (w, wx, wy, wz) => fluid.flowVectorAt(w, wx, wy, wz),
-        onFlareLand: (posAir) => {
-          if (state.world.set(posAir.x, posAir.y, posAir.z, B.Torch)) actions.onWorldBlockChanged(posAir.x, posAir.y, posAir.z, B.Torch);
+        onFlareLand: (posAir, hit) => {
+          const tm = resolveTorchMeta(state.world, posAir.x, posAir.y, posAir.z, hit);
+          if (tm >= 0 && state.world.set(posAir.x, posAir.y, posAir.z, B.Torch)) {
+            state.world.setMeta(posAir.x, posAir.y, posAir.z, tm);
+            actions.onWorldBlockChanged(posAir.x, posAir.y, posAir.z, B.Torch);
+            workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: posAir.x, y: posAir.y, z: posAir.z, v: tm });
+          }
         },
         onProjectileStep: (p) => {
           if (p.kind === 'mob_bolt') {
@@ -1078,7 +1090,7 @@ export function start(factory) {
                   entities.spawnDrop(dropId, qty + extra, m.x, m.y + 0.5, m.z);
                 }
                 state.quests?.onKill?.(m.type, 1);
-                if (codex) actions.grantCodexAchievements?.(codex.recordMob(m.type));
+                if (codex) actions.grantCodexAchievements?.(codex.recordMob(m.type, true));
                 grantXp(state, m.hostile ? 5 : 2);
               }
               audio.playHit?.();
@@ -1451,12 +1463,13 @@ export function start(factory) {
         moveSpeed: hMoveSpeed,
         enchanted: Boolean(frameHeldSlot?.enchants && Object.keys(frameHeldSlot.enchants).length > 0),
         shieldActive: (state.shieldUntil || 0) > nowSec,
+        clock: nowSec,
       });
       extraGeom = { ...extraGeom, viewmodel: vmGeom };
     }
     const dimInfo = getDimension(state.world.activeDim);
     const nightVision = (frameArmorStats.passiveAcc.has('NightCrystalLens') || (state.nightVisionUntil || 0) > nowSec) ? 1.0 : 0.0;
-    const highlightBox = state.hit ? blockCollisionBox(state.hit.block, state.world.getMeta(state.hit.x, state.hit.y, state.hit.z)) : null;
+    const highlightBox = state.hit ? blockHighlightBox(state.hit.block, state.world.getMeta(state.hit.x, state.hit.y, state.hit.z)) : null;
 
     let heldLight = null;
     if (!state.preview && frameActiveLightId) {

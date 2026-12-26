@@ -17,7 +17,7 @@ import { MAX_WAYPOINTS, WAYPOINT_COLORS, addWaypoint, removeWaypoint, waypointBe
 import { MAP_ZOOM_SPANS, CORNER_MAP_MODES } from './minimap.js';
 import { ENCHANTMENTS, toRoman, xpForNextLevel, countNearbyBookshelves, generateEnchantOffers, applyEnchantOffer, combineEnchantedItems } from './enchanting.js';
 import { findEquippedRelic } from './relics.js';
-import { ACHIEVEMENT_DEFS, SEASONAL_FESTIVALS } from './codex.js';
+import { ACHIEVEMENT_DEFS, ACHIEVEMENT_CATEGORIES, SEASONAL_FESTIVALS } from './codex.js';
 import { countItem } from './inventory.js';
 
 const $ = (id) => document.getElementById(id);
@@ -470,7 +470,10 @@ export function createHud(state, settings, callbacks) {
         }
         made++;
       }
-      if (made > 0) state.quests?.syncInventoryCounts?.(state.inventory);
+      if (made > 0) {
+        state.quests?.syncInventoryCounts?.(state.inventory);
+        callbacks.grantCodexAchievements?.(state.codex?.recordCraft?.(made));
+      }
       return made > 0;
     }
 
@@ -490,6 +493,7 @@ export function createHud(state, settings, callbacks) {
       if (cSlot.count <= 0) state.craftGrid[i] = null;
     }
     state.quests?.syncInventoryCounts?.(state.inventory);
+    callbacks.grantCodexAchievements?.(state.codex?.recordCraft?.(1));
     return true;
   }
 
@@ -689,7 +693,7 @@ export function createHud(state, settings, callbacks) {
         b.textContent = `${bName(r.out[0])} ×${r.out[1]}`;
         b.onclick = () => {
           if (brewAlchemyRecipe(state.inventory, r.id)) {
-            state.codex?.recordCook?.();
+            callbacks.grantCodexAchievements?.(state.codex?.recordCook?.());
             renderHotbar();
             renderInvModal();
           }
@@ -2658,6 +2662,7 @@ export function createHud(state, settings, callbacks) {
               return;
             }
             renderHotbar();
+            callbacks.grantCodexAchievements?.(state.codex?.recordQuest?.());
             callbacks.resetMinimap();
             updateQuestTracker();
             callbacks.autosave(false);
@@ -2825,6 +2830,7 @@ export function createHud(state, settings, callbacks) {
             return;
           }
           renderHotbar();
+          callbacks.grantCodexAchievements?.(state.codex?.recordQuest?.());
           callbacks.resetMinimap();
           updateQuestTracker();
           callbacks.autosave(false);
@@ -2874,6 +2880,7 @@ export function createHud(state, settings, callbacks) {
               return;
             }
             qs?.syncInventoryCounts?.(state.inventory);
+            callbacks.grantCodexAchievements?.(state.codex?.recordTrade?.());
             renderHotbar();
             show(tr('tradeSuccess'));
             callbacks.autosave(false);
@@ -3470,6 +3477,7 @@ export function createHud(state, settings, callbacks) {
   }
 
   let codexTab = 'summary';
+  let codexAchCat = 'all';
 
   function renderCodexModal() {
     const body = $('codexBody');
@@ -3497,9 +3505,9 @@ export function createHud(state, settings, callbacks) {
     if (codexTab === 'summary') {
       const stats = document.createElement('div');
       stats.className = 'codex-stats';
-      stats.innerHTML = '';
       for (const line of [
         `${tr('codexBiomes')}: ${sum.biomes}/${sum.biomesTotal}`,
+        `${tr('codexDims')}: ${sum.dimensions}/${sum.dimensionsTotal}`,
         `${tr('codexBlocks')}: ${sum.blocks}/${sum.blocksTotal}`,
         `${tr('codexMobs')}: ${sum.mobs}/${sum.mobsTotal}`,
         `${tr('codexBosses')}: ${sum.bosses}/${sum.bossesTotal}`,
@@ -3514,12 +3522,18 @@ export function createHud(state, settings, callbacks) {
       const grid = document.createElement('div');
       grid.className = 'codex-grid';
       for (const [lbl, cnt] of [
-        [tr('codexStatMined'), cx.counters.blocksBroken],
-        [tr('codexStatHarvest'), cx.counters.cropsHarvested],
-        [tr('codexStatEnchants'), cx.counters.enchantsDone],
-        [tr('codexStatRelics'), cx.counters.relicUses],
-        [tr('codexStatVehicles'), cx.counters.vehiclesBuilt],
-        [tr('codexStatDishes'), cx.counters.dishesCooked],
+        [tr('codexStatMined'), cx.counters.blocksBroken || 0],
+        [tr('codexStatPlaced'), cx.counters.blocksPlaced || 0],
+        [tr('codexStatTorches'), cx.counters.torchesPlaced || 0],
+        [tr('codexStatCrafted'), cx.counters.itemsCrafted || 0],
+        [tr('codexStatDefeated'), cx.counters.mobsDefeated || 0],
+        [tr('codexStatHarvest'), cx.counters.cropsHarvested || 0],
+        [tr('codexStatEnchants'), cx.counters.enchantsDone || 0],
+        [tr('codexStatRelics'), cx.counters.relicUses || 0],
+        [tr('codexStatVehicles'), cx.counters.vehiclesBuilt || 0],
+        [tr('codexStatDishes'), cx.counters.dishesCooked || 0],
+        [tr('codexStatTrades'), cx.counters.tradesDone || 0],
+        [tr('codexStatQuests'), cx.counters.questsCompleted || 0],
       ]) {
         const card = document.createElement('div');
         card.className = 'codex-card unlocked';
@@ -3532,17 +3546,80 @@ export function createHud(state, settings, callbacks) {
       }
       body.append(grid);
     } else if (codexTab === 'ach') {
+      const isEn = settings.language === 'en';
+      const totalXp = ACHIEVEMENT_DEFS.reduce((s, a) => s + (cx.unlocked.has(a.id) ? a.xpReward : 0), 0);
+      const maxXp = ACHIEVEMENT_DEFS.reduce((s, a) => s + a.xpReward, 0);
+      const pctAll = Math.round((sum.achievements / Math.max(1, sum.achievementsTotal)) * 100);
+
+      const hero = document.createElement('div');
+      hero.className = 'codex-ach-hero';
+      const heroTop = document.createElement('div');
+      heroTop.className = 'codex-ach-hero-top';
+      const heroTitle = document.createElement('strong');
+      heroTitle.textContent = `${tr('codexAchCount')}: ${sum.achievements} / ${sum.achievementsTotal} (${pctAll}%)`;
+      const heroXp = document.createElement('span');
+      heroXp.className = 'codex-xp-tag';
+      heroXp.textContent = `${totalXp} / ${maxXp} XP`;
+      heroTop.append(heroTitle, heroXp);
+      const hBar = document.createElement('div');
+      hBar.className = 'codex-prog-bar';
+      const hFill = document.createElement('div');
+      hFill.className = 'codex-prog-fill';
+      hFill.style.width = `${pctAll}%`;
+      hBar.append(hFill);
+      hero.append(heroTop, hBar);
+      body.append(hero);
+
+      const catBar = document.createElement('div');
+      catBar.className = 'codex-cat-bar';
+      const cats = [{ id: 'all', name: tr('codexCatAll'), enName: 'All' }, ...ACHIEVEMENT_CATEGORIES];
+      for (const cat of cats) {
+        const subset = cat.id === 'all' ? ACHIEVEMENT_DEFS : ACHIEVEMENT_DEFS.filter(a => a.cat === cat.id);
+        const doneCnt = subset.filter(a => cx.unlocked.has(a.id)).length;
+        const cb = document.createElement('button');
+        cb.type = 'button';
+        cb.className = 'codex-cat-btn' + (codexAchCat === cat.id ? ' active' : '');
+        cb.textContent = `${isEn ? cat.enName : cat.name} (${doneCnt}/${subset.length})`;
+        cb.onclick = () => { codexAchCat = cat.id; renderCodexModal(); };
+        catBar.append(cb);
+      }
+      body.append(catBar);
+
+      const filtered = codexAchCat === 'all' ? ACHIEVEMENT_DEFS : ACHIEVEMENT_DEFS.filter(a => a.cat === codexAchCat);
       const grid = document.createElement('div');
       grid.className = 'codex-grid';
-      for (const a of ACHIEVEMENT_DEFS) {
-        const done = cx.unlocked.has(a.id);
+      for (const a of filtered) {
+        const prog = cx.getAchievementProgress(a);
         const card = document.createElement('div');
-        card.className = 'codex-card' + (done ? ' unlocked' : '');
+        card.className = 'codex-card' + (prog.done ? ' unlocked' : '');
+
+        const head = document.createElement('div');
+        head.className = 'codex-card-head';
         const stEl = document.createElement('strong');
-        stEl.textContent = `${done ? '✓ ' : '○ '}${settings.language === 'en' ? a.enName : a.name}`;
+        stEl.textContent = `${prog.done ? '✓ ' : '○ '}${isEn ? a.enName : a.name}`;
+        const xpTag = document.createElement('span');
+        xpTag.className = 'codex-xp-tag';
+        xpTag.textContent = `+${a.xpReward} XP`;
+        head.append(stEl, xpTag);
+
         const dEl = document.createElement('div');
-        dEl.textContent = `${settings.language === 'en' ? a.enDesc : a.desc} (+${a.xpReward} XP)`;
-        card.append(stEl, dEl);
+        dEl.className = 'codex-card-desc';
+        dEl.textContent = isEn ? a.enDesc : a.desc;
+
+        const pWrap = document.createElement('div');
+        pWrap.className = 'codex-prog-wrap';
+        const pBar = document.createElement('div');
+        pBar.className = 'codex-prog-bar';
+        const pFill = document.createElement('div');
+        pFill.className = 'codex-prog-fill';
+        pFill.style.width = `${prog.pct}%`;
+        pBar.append(pFill);
+        const pTxt = document.createElement('span');
+        pTxt.className = 'codex-prog-txt';
+        pTxt.textContent = prog.done ? tr('codexAchDone') : `${prog.cur} / ${prog.max}`;
+        pWrap.append(pBar, pTxt);
+
+        card.append(head, dEl, pWrap);
         grid.append(card);
       }
       body.append(grid);
@@ -3557,6 +3634,7 @@ export function createHud(state, settings, callbacks) {
         const stEl = document.createElement('strong');
         stEl.textContent = `${isNow ? '★ ' : ''}${settings.language === 'en' ? f.enName : f.name}`;
         const dEl = document.createElement('div');
+        dEl.className = 'codex-card-desc';
         dEl.textContent = settings.language === 'en' ? f.enDesc : f.desc;
         card.append(stEl, dEl);
         grid.append(card);

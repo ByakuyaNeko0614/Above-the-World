@@ -86,6 +86,38 @@ function pushSubBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, blkId, shadeSeed
   }
 }
 
+function pushTiltedBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, topDx, topDz, blkId, shadeSeed, packedLight, selfEm, hi4 = 0) {
+  const ltBytes = packedLight === null
+    ? [255, 0, 0, 0]
+    : [
+        Math.min(255, Math.round(unpackSky(packedLight) * 17)),
+        Math.min(255, Math.round(Math.max(unpackR(packedLight), selfEm ? selfEm[0] : 0) * 17)),
+        Math.min(255, Math.round(Math.max(unpackG(packedLight), selfEm ? selfEm[1] : 0) * 17)),
+        Math.min(255, Math.round(Math.max(unpackB(packedLight), selfEm ? selfEm[2] : 0) * 17)),
+      ];
+
+  for (let f = 0; f < 6; f++) {
+    const { v, light } = F[f];
+    const t = blockTile(blkId, f);
+    const cByte = Math.max(0, Math.min(255, Math.round(light * shadeSeed * 255)));
+    const n = bucket.n;
+    for (let j = 0; j < 4; j++) {
+      const q = v[j];
+      const isTop = q[1] !== 0;
+      const px = (q[0] ? x1 : x0) + (isTop ? topDx : 0);
+      const py = isTop ? y1 : y0;
+      const pz = (q[2] ? z1 : z0) + (isTop ? topDz : 0);
+      bucket.p.push(Math.round((bx + px) * 10), Math.round((by + py) * 10), Math.round((bz + pz) * 10));
+      const u = j === 1 || j === 2 ? 1 : 0, vv = j >= 2 ? 1 : 0;
+      bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0) | (hi4 << 4));
+      bucket.co.push(cByte, cByte, cByte);
+      bucket.lt.push(ltBytes[0], ltBytes[1], ltBytes[2], ltBytes[3]);
+    }
+    bucket.ind.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    bucket.n += 4;
+  }
+}
+
 function pushCrossQuad(bucket, bx, by, bz, blkId, shadeSeed, packedLight, hi4 = 1, heightScale = 1.0) {
   const t = blockTile(blkId, 0);
   const cByte = Math.max(0, Math.min(255, Math.round(0.95 * shadeSeed * 255)));
@@ -266,8 +298,23 @@ export function meshChunk(w, c) {
             pushSubBox(bucket, x, y, z, 0.22, 0.24, 0.22, 0.78, 0.88, 0.78, b, shadeSeed, 0xffd8, selfEm);
             pushSubBox(bucket, x, y, z, 0.15, 0.88, 0.15, 0.85, 1.0, 0.85, B.Glass, shadeSeed, cellLt, null);
           } else if (shape === 'torch') {
-            pushSubBox(bucket, x, y, z, 0.44, 0, 0.44, 0.56, 0.54, 0.56, B.Planks, shadeSeed, cellLt, null);
-            pushSubBox(bucket, x, y, z, 0.43, 0.54, 0.43, 0.57, 0.72, 0.57, b, shadeSeed, 0xffb6, [15, 11, 6]);
+            const tDir = meta & 7;
+            if (tDir === 1) {
+              pushTiltedBox(bucket, x, y, z, 0.82, 0.20, 0.44, 1.00, 0.68, 0.56, -0.20, 0, B.Planks, shadeSeed, cellLt, null);
+              pushTiltedBox(bucket, x, y, z, 0.62, 0.68, 0.43, 0.82, 0.86, 0.57, -0.06, 0, b, shadeSeed, 0xffb6, [15, 11, 6]);
+            } else if (tDir === 2) {
+              pushTiltedBox(bucket, x, y, z, 0.00, 0.20, 0.44, 0.18, 0.68, 0.56, 0.20, 0, B.Planks, shadeSeed, cellLt, null);
+              pushTiltedBox(bucket, x, y, z, 0.18, 0.68, 0.43, 0.38, 0.86, 0.57, 0.06, 0, b, shadeSeed, 0xffb6, [15, 11, 6]);
+            } else if (tDir === 3) {
+              pushTiltedBox(bucket, x, y, z, 0.44, 0.20, 0.82, 0.56, 0.68, 1.00, 0, -0.20, B.Planks, shadeSeed, cellLt, null);
+              pushTiltedBox(bucket, x, y, z, 0.43, 0.68, 0.62, 0.57, 0.86, 0.82, 0, -0.06, b, shadeSeed, 0xffb6, [15, 11, 6]);
+            } else if (tDir === 4) {
+              pushTiltedBox(bucket, x, y, z, 0.44, 0.20, 0.00, 0.56, 0.68, 0.18, 0, 0.20, B.Planks, shadeSeed, cellLt, null);
+              pushTiltedBox(bucket, x, y, z, 0.43, 0.68, 0.18, 0.57, 0.86, 0.38, 0, 0.06, b, shadeSeed, 0xffb6, [15, 11, 6]);
+            } else {
+              pushSubBox(bucket, x, y, z, 0.44, 0, 0.44, 0.56, 0.54, 0.56, B.Planks, shadeSeed, cellLt, null);
+              pushSubBox(bucket, x, y, z, 0.43, 0.54, 0.43, 0.57, 0.72, 0.57, b, shadeSeed, 0xffb6, [15, 11, 6]);
+            }
           } else if (shape === 'lantern') {
             pushSubBox(bucket, x, y, z, 0.25, 0.05, 0.25, 0.75, 0.72, 0.75, b, shadeSeed, cellLt, selfEm);
           } else if (shape === 'campfire') {

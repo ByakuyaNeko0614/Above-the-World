@@ -6,14 +6,27 @@ import { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, 
 export const SKY = [.72, .83, .86];
 const SHADOW_RES = 2048;
 
+const HIGHLIGHT_EDGES = [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7];
+
+const SKY_STOPS = [
+  [0.00, [0.88, 0.56, 0.42], 0.55],
+  [0.12, [0.72, 0.83, 0.86], 0.92],
+  [0.25, [0.72, 0.83, 0.86], 1.00],
+  [0.40, [0.72, 0.83, 0.86], 0.92],
+  [0.50, [0.84, 0.46, 0.38], 0.55],
+  [0.62, [0.08, 0.12, 0.22], 0.28],
+  [0.75, [0.06, 0.10, 0.18], 0.25],
+  [0.88, [0.08, 0.12, 0.22], 0.28],
+  [1.00, [0.88, 0.56, 0.42], 0.55],
+];
+
 export function highlight(h, out = new Float32Array(72), box = null) {
   const pad = 0.003;
   const x0 = (box ? box[0] : 0) - pad, y0 = (box ? box[1] : 0) - pad, z0 = (box ? box[2] : 0) - pad;
   const x1 = (box ? box[3] : 1) + pad, y1 = (box ? box[4] : 1) + pad, z1 = (box ? box[5] : 1) + pad;
-  const p = [x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1],
-    edges = [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7];
-  for (let i = 0; i < edges.length; i++) {
-    const k = edges[i] * 3;
+  const p = [x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1];
+  for (let i = 0; i < HIGHLIGHT_EDGES.length; i++) {
+    const k = HIGHLIGHT_EDGES[i] * 3;
     out[i * 3] = p[k] + h.x;
     out[i * 3 + 1] = p[k + 1] + h.y;
     out[i * 3 + 2] = p[k + 2] + h.z;
@@ -97,19 +110,8 @@ function crackGeometry(h, box, stage, out = new Float32Array(180)) {
 
 export function skyState(time) {
   const t = ((time % 1) + 1) % 1;
-  const stops = [
-    [0.00, [0.88, 0.56, 0.42], 0.55],
-    [0.12, [0.72, 0.83, 0.86], 0.92],
-    [0.25, [0.72, 0.83, 0.86], 1.00],
-    [0.40, [0.72, 0.83, 0.86], 0.92],
-    [0.50, [0.84, 0.46, 0.38], 0.55],
-    [0.62, [0.08, 0.12, 0.22], 0.28],
-    [0.75, [0.06, 0.10, 0.18], 0.25],
-    [0.88, [0.08, 0.12, 0.22], 0.28],
-    [1.00, [0.88, 0.56, 0.42], 0.55],
-  ];
-  for (let i = 0; i < stops.length - 1; i++) {
-    const [t0, c0, l0] = stops[i], [t1, c1, l1] = stops[i + 1];
+  for (let i = 0; i < SKY_STOPS.length - 1; i++) {
+    const [t0, c0, l0] = SKY_STOPS[i], [t1, c1, l1] = SKY_STOPS[i + 1];
     if (t >= t0 && t <= t1) {
       const k = (t - t0) / (t1 - t0);
       return {
@@ -208,7 +210,7 @@ function billboardQuad(eye, dir, dist, size, out = new Float32Array(18)) {
   const cx = eye.x + dir.x * dist, cy = eye.y + dir.y * dist, cz = eye.z + dir.z * dist;
   const rl = Math.hypot(dir.z, dir.x) || 1;
   const rx = -dir.z / rl, rz = dir.x / rl;
-  const ux = -dir.y * rz, uy = dir.z * rx - dir.x * rz, uz = dir.y * rx;
+  const ux = -dir.y * rz, uy = dir.x * rz - dir.z * rx, uz = dir.y * rx;
   const ul = Math.hypot(ux, uy, uz) || 1;
   const sx = rx * size, sz = rz * size;
   const vx = (ux / ul) * size, vy = (uy / ul) * size, vz = (uz / ul) * size;
@@ -389,6 +391,12 @@ export class Renderer {
   extraVao;
   extraPosBuf;
   extraColBuf;
+  vmVao;
+  vmPosBuf;
+  vmColBuf;
+  decalVao;
+  decalPosBuf;
+  decalColBuf;
   shadowCasterVao;
   shadowCasterBuf;
   dropVao;
@@ -420,6 +428,8 @@ export class Renderer {
   _cloud = new Float32Array(30);
   _hl = new Float32Array(72);
   _crack = new Float32Array(180);
+  _planes = Array.from({ length: 6 }, () => new Float32Array(4));
+  _dynCap = new Map();
   _shadowDirty = true;
   _shadowMeta = null;
 
@@ -431,29 +441,64 @@ export class Renderer {
     this.init(opts);
   }
 
+  _uploadDynBuf(target, buf, data) {
+    const g = this.g;
+    g.bindBuffer(target, buf);
+    const need = data.byteLength;
+    const curCap = this._dynCap.get(buf) || 0;
+    if (need <= curCap) {
+      g.bufferSubData(target, 0, data);
+    } else {
+      const nextCap = Math.max(need, curCap > 0 ? curCap * 2 : need);
+      if (nextCap > need) {
+        g.bufferData(target, nextCap, g.DYNAMIC_DRAW);
+        g.bufferSubData(target, 0, data);
+      } else {
+        g.bufferData(target, data, g.DYNAMIC_DRAW);
+      }
+      this._dynCap.set(buf, nextCap);
+    }
+  }
+
   compileProgram(vsSrc, fsSrc) {
     const g = this.g;
-    const compile = (type, s) => {
-      const sh = g.createShader(type);
-      g.shaderSource(sh, s);
-      g.compileShader(sh);
-      if (!g.getShaderParameter(sh, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(sh) || 'shader');
-      return sh;
-    };
-    const vs = compile(g.VERTEX_SHADER, vsSrc);
-    const fs = compile(g.FRAGMENT_SHADER, fsSrc);
-    const p = g.createProgram();
-    g.attachShader(p, vs);
-    g.attachShader(p, fs);
-    g.linkProgram(p);
-    if (!g.getProgramParameter(p, g.LINK_STATUS)) throw Error(g.getProgramInfoLog(p) || 'link');
-    g.deleteShader(vs);
-    g.deleteShader(fs);
-    return p;
+    let vs = null, fs = null, p = null;
+    try {
+      const compile = (type, s) => {
+        const sh = g.createShader(type);
+        g.shaderSource(sh, s);
+        g.compileShader(sh);
+        if (!g.getShaderParameter(sh, g.COMPILE_STATUS)) {
+          const msg = g.getShaderInfoLog(sh) || 'shader';
+          g.deleteShader(sh);
+          throw Error(msg);
+        }
+        return sh;
+      };
+      vs = compile(g.VERTEX_SHADER, vsSrc);
+      fs = compile(g.FRAGMENT_SHADER, fsSrc);
+      p = g.createProgram();
+      g.attachShader(p, vs);
+      g.attachShader(p, fs);
+      g.linkProgram(p);
+      if (!g.getProgramParameter(p, g.LINK_STATUS)) {
+        const msg = g.getProgramInfoLog(p) || 'link';
+        throw Error(msg);
+      }
+      g.deleteShader(vs);
+      g.deleteShader(fs);
+      return p;
+    } catch (err) {
+      if (p) g.deleteProgram(p);
+      if (vs) g.deleteShader(vs);
+      if (fs) g.deleteShader(fs);
+      throw err;
+    }
   }
 
   init(opts = null) {
     const g = this.g;
+    this._dynCap.clear();
     const mkAtlasTex = () => {
       const tx = g.createTexture();
       g.bindTexture(g.TEXTURE_2D, tx);
@@ -552,7 +597,9 @@ export class Renderer {
     };
 
     this.emptyVao = g.createVertexArray();
-    this.setPreset(this.preset);
+    if (!opts?.deferPreset) {
+      this.setPreset(this.preset);
+    }
 
     g.enable(g.DEPTH_TEST);
     g.enable(g.CULL_FACE);
@@ -595,16 +642,31 @@ export class Renderer {
     g.enableVertexAttribArray(2);
     g.vertexAttribPointer(2, 3, g.FLOAT, false, 24, 12);
 
-    this.extraVao = g.createVertexArray();
-    this.extraPosBuf = g.createBuffer();
-    this.extraColBuf = g.createBuffer();
-    g.bindVertexArray(this.extraVao);
-    g.bindBuffer(g.ARRAY_BUFFER, this.extraPosBuf);
-    g.enableVertexAttribArray(0);
-    g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0);
-    g.bindBuffer(g.ARRAY_BUFFER, this.extraColBuf);
-    g.enableVertexAttribArray(2);
-    g.vertexAttribPointer(2, 3, g.FLOAT, false, 0, 0);
+    const mkPosColVao = () => {
+      const vao = g.createVertexArray();
+      const posBuf = g.createBuffer();
+      const colBuf = g.createBuffer();
+      g.bindVertexArray(vao);
+      g.bindBuffer(g.ARRAY_BUFFER, posBuf);
+      g.enableVertexAttribArray(0);
+      g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0);
+      g.bindBuffer(g.ARRAY_BUFFER, colBuf);
+      g.enableVertexAttribArray(2);
+      g.vertexAttribPointer(2, 3, g.FLOAT, false, 0, 0);
+      return { vao, posBuf, colBuf };
+    };
+    const ext = mkPosColVao();
+    this.extraVao = ext.vao;
+    this.extraPosBuf = ext.posBuf;
+    this.extraColBuf = ext.colBuf;
+    const vm = mkPosColVao();
+    this.vmVao = vm.vao;
+    this.vmPosBuf = vm.posBuf;
+    this.vmColBuf = vm.colBuf;
+    const dec = mkPosColVao();
+    this.decalVao = dec.vao;
+    this.decalPosBuf = dec.posBuf;
+    this.decalColBuf = dec.colBuf;
 
     this.shadowCasterVao = g.createVertexArray();
     this.shadowCasterBuf = g.createBuffer();
@@ -810,11 +872,11 @@ export class Renderer {
     g.activeTexture(g.TEXTURE0);
   }
 
-  restore() {
+  restore(opts = null) {
     this.chunks.clear();
     this.freeShadowResources();
     this.freePostResources();
-    this.init();
+    this.init(opts);
   }
 
   resize(w, h, r) {
@@ -852,7 +914,7 @@ export class Renderer {
     const lightning = Math.max(0, Math.min(1, Number(env?.lightning) || 0));
     const rainMist = Math.max(0, Math.min(1, Number(env?.rainMist) || 0));
     const seasonTint = env?.season?.tint ?? [1, 1, 1];
-    const auroraStrength = dimCfg ? dimCfg.aurora : (env?.aurora ?? 0.65);
+    const auroraStrength = env?.aurora ?? dimCfg?.aurora ?? 0.65;
 
     let sky = underwater === true ? [0.09, 0.32, 0.42] : [...baseSky];
     let daylight = baseDaylight;
@@ -890,10 +952,17 @@ export class Renderer {
 
     const far = Math.max(340, r * 16 + 144);
     const vp = matrix(eye, d, this.canvas.width / this.canvas.height, far, fov, this._vp);
-    const planes = [];
-    for (let j = 0; j < 3; j++)
-      for (const sign of [-1, 1])
-        planes.push([vp[3] + sign * vp[j], vp[7] + sign * vp[4 + j], vp[11] + sign * vp[8 + j], vp[15] + sign * vp[12 + j]]);
+    const planes = this._planes;
+    let pi = 0;
+    for (let j = 0; j < 3; j++) {
+      for (const sign of [-1, 1]) {
+        const pl = planes[pi++];
+        pl[0] = vp[3] + sign * vp[j];
+        pl[1] = vp[7] + sign * vp[4 + j];
+        pl[2] = vp[11] + sign * vp[8 + j];
+        pl[3] = vp[15] + sign * vp[12 + j];
+      }
+    }
     const period = 20 * Math.PI;
     const tWrap = Number.isFinite(cloudSec) ? ((cloudSec % period) + period) % period : 0;
 
@@ -958,8 +1027,7 @@ export class Renderer {
             g.uniform1i(this.shLoc.packUV, 0);
             g.disable(g.CULL_FACE);
             g.bindVertexArray(this.shadowCasterVao);
-            g.bindBuffer(g.ARRAY_BUFFER, this.shadowCasterBuf);
-            g.bufferData(g.ARRAY_BUFFER, scPos, g.DYNAMIC_DRAW);
+            this._uploadDynBuf(g.ARRAY_BUFFER, this.shadowCasterBuf, scPos);
             g.drawArrays(g.TRIANGLES, 0, scVerts);
             g.enable(g.CULL_FACE);
             calls++;
@@ -1070,16 +1138,15 @@ export class Renderer {
     g.uniform1i(this.loc.packUV, 0);
     g.uniform1i(this.loc.mode, 2);
     g.bindVertexArray(this.line);
-    g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
     if (hasSun && sunDir.y > -0.2) {
       g.uniform3f(this.loc.flatColor, 1.0, 0.95, 0.76);
-      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, sunDir, skyDist, 9 * skyDist / 180, this._billboard), g.DYNAMIC_DRAW);
+      this._uploadDynBuf(g.ARRAY_BUFFER, this.lineBuffer, billboardQuad(eye, sunDir, skyDist, 9 * skyDist / 180, this._billboard));
       g.drawArrays(g.TRIANGLES, 0, 6);
       calls++;
     }
     if (hasSun && moonDir.y > -0.2) {
       g.uniform3f(this.loc.flatColor, 0.84, 0.90, 0.98);
-      g.bufferData(g.ARRAY_BUFFER, billboardQuad(eye, moonDir, skyDist, 7 * skyDist / 180, this._billboard), g.DYNAMIC_DRAW);
+      this._uploadDynBuf(g.ARRAY_BUFFER, this.lineBuffer, billboardQuad(eye, moonDir, skyDist, 7 * skyDist / 180, this._billboard));
       g.drawArrays(g.TRIANGLES, 0, 6);
       calls++;
     }
@@ -1119,10 +1186,8 @@ export class Renderer {
         g.uniform1i(this.loc.packUV, 0);
         g.uniform1i(this.loc.mode, 5);
         g.bindVertexArray(this.extraVao);
-        g.bindBuffer(g.ARRAY_BUFFER, this.extraPosBuf);
-        g.bufferData(g.ARRAY_BUFFER, pos, g.DYNAMIC_DRAW);
-        g.bindBuffer(g.ARRAY_BUFFER, this.extraColBuf);
-        g.bufferData(g.ARRAY_BUFFER, col, g.DYNAMIC_DRAW);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.extraPosBuf, pos);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.extraColBuf, col);
         g.disable(g.CULL_FACE);
         g.drawArrays(g.TRIANGLES, 0, vertCount);
         g.enable(g.CULL_FACE);
@@ -1146,16 +1211,11 @@ export class Renderer {
       g.uniform1i(this.loc.packUV, 1);
       g.uniform1i(this.loc.mode, 8);
       g.bindVertexArray(this.dropVao);
-      g.bindBuffer(g.ARRAY_BUFFER, this.dropPosBuf);
-      g.bufferData(g.ARRAY_BUFFER, tdPos, g.DYNAMIC_DRAW);
-      g.bindBuffer(g.ARRAY_BUFFER, this.dropUvBuf);
-      g.bufferData(g.ARRAY_BUFFER, tdUv, g.DYNAMIC_DRAW);
-      g.bindBuffer(g.ARRAY_BUFFER, this.dropColBuf);
-      g.bufferData(g.ARRAY_BUFFER, tdCol, g.DYNAMIC_DRAW);
-      g.bindBuffer(g.ARRAY_BUFFER, this.dropLightBuf);
-      g.bufferData(g.ARRAY_BUFFER, tdLt, g.DYNAMIC_DRAW);
-      g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, this.dropIdxBuf);
-      g.bufferData(g.ELEMENT_ARRAY_BUFFER, tdIdx, g.DYNAMIC_DRAW);
+      this._uploadDynBuf(g.ARRAY_BUFFER, this.dropPosBuf, tdPos);
+      this._uploadDynBuf(g.ARRAY_BUFFER, this.dropUvBuf, tdUv);
+      this._uploadDynBuf(g.ARRAY_BUFFER, this.dropColBuf, tdCol);
+      this._uploadDynBuf(g.ARRAY_BUFFER, this.dropLightBuf, tdLt);
+      this._uploadDynBuf(g.ELEMENT_ARRAY_BUFFER, this.dropIdxBuf, tdIdx);
       g.drawElements(g.TRIANGLES, tdIdx.length, tdIdx instanceof Uint32Array ? g.UNSIGNED_INT : g.UNSIGNED_SHORT, 0);
       calls++;
       triangles += tdIdx.length / 3;
@@ -1178,11 +1238,9 @@ export class Renderer {
         g.disable(g.CULL_FACE);
         g.enable(g.POLYGON_OFFSET_FILL);
         g.polygonOffset(-2.0, -2.0);
-        g.bindVertexArray(this.extraVao);
-        g.bindBuffer(g.ARRAY_BUFFER, this.extraPosBuf);
-        g.bufferData(g.ARRAY_BUFFER, sdPos, g.DYNAMIC_DRAW);
-        g.bindBuffer(g.ARRAY_BUFFER, this.extraColBuf);
-        g.bufferData(g.ARRAY_BUFFER, sdCol, g.DYNAMIC_DRAW);
+        g.bindVertexArray(this.decalVao);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.decalPosBuf, sdPos);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.decalColBuf, sdCol);
         g.drawArrays(g.TRIANGLES, 0, sdVerts);
         g.disable(g.POLYGON_OFFSET_FILL);
         g.enable(g.CULL_FACE);
@@ -1205,8 +1263,7 @@ export class Renderer {
       g.bindTexture(g.TEXTURE_2D, this.cloudTex);
       g.disable(g.CULL_FACE);
       g.bindVertexArray(this.cloudVao);
-      g.bindBuffer(g.ARRAY_BUFFER, this.cloudBuffer);
-      g.bufferData(g.ARRAY_BUFFER, cloudQuad(eye.x, eye.z, cloudY, Math.max(260, r * 24), cloudSec * 0.005 + eye.x / 200, cloudSec * 0.002 + eye.z / 200, this._cloud), g.DYNAMIC_DRAW);
+      this._uploadDynBuf(g.ARRAY_BUFFER, this.cloudBuffer, cloudQuad(eye.x, eye.z, cloudY, Math.max(260, r * 24), cloudSec * 0.005 + eye.x / 200, cloudSec * 0.002 + eye.z / 200, this._cloud));
       g.drawArrays(g.TRIANGLES, 0, 6);
       calls++;
       triangles += 2;
@@ -1247,8 +1304,7 @@ export class Renderer {
         g.enable(g.POLYGON_OFFSET_FILL);
         g.polygonOffset(-1, -1);
         g.bindVertexArray(this.crackVao);
-        g.bindBuffer(g.ARRAY_BUFFER, this.crackBuf);
-        g.bufferData(g.ARRAY_BUFFER, crackGeometry(h, env?.highlightBox ?? null, stage, this._crack), g.DYNAMIC_DRAW);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.crackBuf, crackGeometry(h, env?.highlightBox ?? null, stage, this._crack));
         g.drawArrays(g.TRIANGLES, 0, 36);
         g.disable(g.POLYGON_OFFSET_FILL);
         g.depthMask(true);
@@ -1261,8 +1317,7 @@ export class Renderer {
       g.uniform1i(this.loc.packUV, 0);
       g.uniform1i(this.loc.mode, 1);
       g.bindVertexArray(this.line);
-      g.bindBuffer(g.ARRAY_BUFFER, this.lineBuffer);
-      g.bufferData(g.ARRAY_BUFFER, highlight(h, this._hl, env?.highlightBox ?? null), g.DYNAMIC_DRAW);
+      this._uploadDynBuf(g.ARRAY_BUFFER, this.lineBuffer, highlight(h, this._hl, env?.highlightBox ?? null));
       g.drawArrays(g.LINES, 0, 24);
       calls++;
     }
@@ -1280,11 +1335,9 @@ export class Renderer {
         g.uniform1i(this.loc.packUV, 0);
         g.uniform1i(this.loc.mode, 5);
         g.disable(g.CULL_FACE);
-        g.bindVertexArray(this.extraVao);
-        g.bindBuffer(g.ARRAY_BUFFER, this.extraPosBuf);
-        g.bufferData(g.ARRAY_BUFFER, vmPos, g.DYNAMIC_DRAW);
-        g.bindBuffer(g.ARRAY_BUFFER, this.extraColBuf);
-        g.bufferData(g.ARRAY_BUFFER, vmCol, g.DYNAMIC_DRAW);
+        g.bindVertexArray(this.vmVao);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.vmPosBuf, vmPos);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.vmColBuf, vmCol);
         g.drawArrays(g.TRIANGLES, 0, vmVerts);
         g.enable(g.CULL_FACE);
         calls++;
@@ -1348,12 +1401,19 @@ export class Renderer {
     const g = this.g;
     this.freeShadowResources();
     this.freePostResources();
+    this._dynCap.clear();
     if (this.emptyVao) g.deleteVertexArray(this.emptyVao);
     if (this.shadowCasterBuf) g.deleteBuffer(this.shadowCasterBuf);
     if (this.shadowCasterVao) g.deleteVertexArray(this.shadowCasterVao);
     g.deleteBuffer(this.extraPosBuf);
     g.deleteBuffer(this.extraColBuf);
     g.deleteVertexArray(this.extraVao);
+    if (this.vmPosBuf) g.deleteBuffer(this.vmPosBuf);
+    if (this.vmColBuf) g.deleteBuffer(this.vmColBuf);
+    if (this.vmVao) g.deleteVertexArray(this.vmVao);
+    if (this.decalPosBuf) g.deleteBuffer(this.decalPosBuf);
+    if (this.decalColBuf) g.deleteBuffer(this.decalColBuf);
+    if (this.decalVao) g.deleteVertexArray(this.decalVao);
     if (this.dropPosBuf) g.deleteBuffer(this.dropPosBuf);
     if (this.dropUvBuf) g.deleteBuffer(this.dropUvBuf);
     if (this.dropColBuf) g.deleteBuffer(this.dropColBuf);

@@ -153,6 +153,18 @@ export class WorldEventSystem {
       if (ev.meteors[i].age >= 2.2) ev.meteors.splice(i, 1);
     }
 
+    const surfaceY = (wx, wz, fallbackY) => {
+      const w = ctx?.world;
+      if (!w || typeof w.get !== 'function') return fallbackY;
+      const bx = Math.floor(wx), bz = Math.floor(wz);
+      const startY = Math.min(190, Math.floor(fallbackY + 24));
+      const minY = Math.max(2, Math.floor(fallbackY - 24));
+      for (let y = startY; y >= minY; y--) {
+        if (w.get(bx, y, bz) !== 0) return y + 1.25;
+      }
+      return fallbackY;
+    };
+
     if (ev.id === 'meteor_shower' && playerPos && activeDim === ev.dim) {
       ev.dropTimer -= safeDt;
       if (ev.dropTimer <= 0) {
@@ -161,7 +173,7 @@ export class WorldEventSystem {
         const dist = 8 + rng() * 8;
         const mx = playerPos.x + Math.cos(ang) * dist;
         const mz = playerPos.z + Math.sin(ang) * dist;
-        const my = playerPos.y + 1.4;
+        const my = surfaceY(mx, mz, playerPos.y + 1.4);
         ev.meteors.push({ x: mx, y: my, z: mz, age: 0 });
         const dropId = METEOR_LOOT[Math.floor(rng() * METEOR_LOOT.length) % METEOR_LOOT.length];
         ctx?.onSpawnDrop?.(dropId, dropId === 1006 ? 2 : 1, mx, my, mz, null);
@@ -170,7 +182,9 @@ export class WorldEventSystem {
 
     if (ev.id === 'mirage_caravan' && !ev.cacheSpawned && playerPos && activeDim === ev.dim) {
       ev.cacheSpawned = true;
-      const cp = ev.cachePos || { x: playerPos.x + 11.5, y: playerPos.y + 1.2, z: playerPos.z + 7.5 };
+      const cx = playerPos.x + 11.5;
+      const cz = playerPos.z + 7.5;
+      const cp = ev.cachePos || { x: cx, y: surfaceY(cx, cz, playerPos.y + 1.2), z: cz };
       ev.cachePos = cp;
       ctx?.onSpawnDrop?.(1112, 6, cp.x, cp.y, cp.z, null);
       ctx?.onSpawnDrop?.(1136, 3, cp.x + 0.5, cp.y, cp.z, null);

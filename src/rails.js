@@ -1,7 +1,8 @@
 // 地下礦車軌道與自動化漏斗搬運系統（直線／轉角／斜坡／共鳴動力軌／貨運礦車 18 格；純邏輯，不碰 DOM）。
 import { B, HEIGHT } from './constants.js';
 import { isSolid } from './blocks.js';
-import { addItem, MAX_STACK } from './inventory.js';
+import { entryMaxStack } from './items.js';
+import { addItem } from './inventory.js';
 import { SMELT_MAP, FUEL_BURN, ensureChestEntity, ensureKilnEntity } from './stations.js';
 
 export const CART_DEFS = Object.freeze({
@@ -67,14 +68,22 @@ function findRailAt(world, bx, by, bz) {
   return null;
 }
 
+function cloneOneItem(s) {
+  const item = { ...s, count: 1 };
+  if (Array.isArray(s.affixes)) item.affixes = [...s.affixes];
+  if (s.enchants && typeof s.enchants === 'object') item.enchants = { ...s.enchants };
+  return item;
+}
+
 function transferOneIntoKiln(kiln, slot) {
   if (!slot || !slot.id || slot.count <= 0) return false;
+  const lim = entryMaxStack(slot.id);
   if (SMELT_MAP[slot.id]) {
     if (!kiln.input) {
       kiln.input = { id: slot.id, count: 1 };
       return true;
     }
-    if (kiln.input.id === slot.id && kiln.input.count < MAX_STACK) {
+    if (kiln.input.id === slot.id && kiln.input.count < lim) {
       kiln.input.count += 1;
       return true;
     }
@@ -84,7 +93,7 @@ function transferOneIntoKiln(kiln, slot) {
       kiln.fuel = { id: slot.id, count: 1 };
       return true;
     }
-    if (kiln.fuel.id === slot.id && kiln.fuel.count < MAX_STACK) {
+    if (kiln.fuel.id === slot.id && kiln.fuel.count < lim) {
       kiln.fuel.count += 1;
       return true;
     }
@@ -92,28 +101,51 @@ function transferOneIntoKiln(kiln, slot) {
   return false;
 }
 
-function pullOneFromContainer(world, dim, x, y, z) {
+function pushBackToKilnOutput(world, dim, x, y, z, item) {
+  const kiln = ensureKilnEntity(world.blockEntities, dim, x, y, z);
+  const lim = entryMaxStack(item.id);
+  if (!kiln.output) {
+    kiln.output = { id: item.id, count: 1 };
+    world.blockEntities.set(dim, x, y, z, kiln);
+    return true;
+  }
+  if (kiln.output.id === item.id && kiln.output.count < lim) {
+    kiln.output.count += 1;
+    world.blockEntities.set(dim, x, y, z, kiln);
+    return true;
+  }
+  return false;
+}
+
+function canPushIntoArray(arr, item) {
+  if (!Array.isArray(arr) || !item?.id) return false;
+  const sim = arr.map(s => (s ? { ...s } : null));
+  return addItem(sim, item.id, 1, item) === 0;
+}
+
+function pullOneFromContainer(world, dim, x, y, z, predicate = null) {
   const b = world.get(x, y, z);
   if (b === B.Chest) {
     const chest = ensureChestEntity(world.blockEntities, dim, x, y, z);
     for (let i = 0; i < chest.slots.length; i++) {
       const s = chest.slots[i];
-      if (s && s.id && s.count > 0) {
-        const item = { ...s, count: 1, ...(Array.isArray(s.affixes) ? { affixes: [...s.affixes] } : {}) };
-        s.count -= 1;
-        if (s.count <= 0) chest.slots[i] = null;
-        world.blockEntities.set(dim, x, y, z, chest);
-        return item;
-      }
+      if (!s || !s.id || s.count <= 0) continue;
+      if (predicate && !predicate(s)) continue;
+      const item = cloneOneItem(s);
+      s.count -= 1;
+      if (s.count <= 0) chest.slots[i] = null;
+      world.blockEntities.set(dim, x, y, z, chest);
+      return { item, fromKiln: false };
     }
   } else if (b === B.Kiln) {
     const kiln = ensureKilnEntity(world.blockEntities, dim, x, y, z);
     if (kiln.output && kiln.output.id && kiln.output.count > 0) {
-      const item = { id: kiln.output.id, count: 1 };
+      if (predicate && !predicate(kiln.output)) return null;
+      const item = cloneOneItem(kiln.output);
       kiln.output.count -= 1;
       if (kiln.output.count <= 0) kiln.output = null;
       world.blockEntities.set(dim, x, y, z, kiln);
-      return item;
+      return { item, fromKiln: true };
     }
   }
   return null;
@@ -168,7 +200,7 @@ function pullOneFromArray(arr, predicate = null) {
     const s = arr[i];
     if (!s || !s.id || s.count <= 0) continue;
     if (predicate && !predicate(s)) continue;
-    const item = { ...s, count: 1, ...(Array.isArray(s.affixes) ? { affixes: [...s.affixes] } : {}) };
+    const item = cloneOneItem(s);
     s.count -= 1;
     if (s.count <= 0) arr[i] = null;
     return item;
@@ -261,7 +293,7 @@ export class RailSystem {
     return { itemId: def?.itemId || 1142, cargo: c.cargo.filter(Boolean), x: c.x, y: c.y, z: c.z };
   }
 
-  step(world, dt, activeDim = 'overworld', player = null, keys = null, resonance = null, onSoundEvent = null) {
+  step(world, dt, activeDim = 'overworld', player = null, keys = null, resonance = null, onSoundEvent = null, hopperCenter = null) {
     const safeDt = Math.min(0.05, Math.max(0, Number(dt) || 0));
     if (safeDt <= 0 || !world) return;
 
@@ -375,7 +407,7 @@ export class RailSystem {
     this.hopperAcc += safeDt;
     if (this.hopperAcc >= 0.45) {
       this.hopperAcc -= 0.45;
-      this.stepHoppers(world, activeDim, player?.pos || null);
+      this.stepHoppers(world, activeDim, hopperCenter || player?.pos || null);
     }
   }
 
@@ -393,13 +425,15 @@ export class RailSystem {
       const cartBelow = this.carts.find(c => c.dim === activeDim && c.kind === 'cargo' && Math.hypot(c.x - (hx + 0.5), c.z - (hz + 0.5)) <= 1.2 && c.y <= hy && c.y >= hy - 1.75);
       if (cartBelow) {
         for (const [dx, dy, dz] of [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) {
-          const item = pullOneFromContainer(world, activeDim, hx + dx, hy + dy, hz + dz);
-          if (item) {
-            if (pushOneIntoArray(cartBelow.cargo, item)) {
+          const sx = hx + dx, sy = hy + dy, sz = hz + dz;
+          const pulled = pullOneFromContainer(world, activeDim, sx, sy, sz, (s) => canPushIntoArray(cartBelow.cargo, s));
+          if (pulled) {
+            if (pushOneIntoArray(cartBelow.cargo, pulled.item)) {
               transfers++;
               return;
             }
-            pushOneIntoContainer(world, activeDim, hx + dx, hy + dy, hz + dz, item);
+            if (pulled.fromKiln) pushBackToKilnOutput(world, activeDim, sx, sy, sz, pulled.item);
+            else pushOneIntoContainer(world, activeDim, sx, sy, sz, pulled.item);
           }
         }
       }
@@ -420,12 +454,15 @@ export class RailSystem {
       const upB = world.get(hx, hy + 1, hz);
       const dnB = world.get(hx, hy - 1, hz);
       if ((upB === B.Chest || upB === B.Kiln) && (dnB === B.Chest || dnB === B.Kiln)) {
-        const item = pullOneFromContainer(world, activeDim, hx, hy + 1, hz);
-        if (item) {
-          if (pushOneIntoContainer(world, activeDim, hx, hy - 1, hz, item)) {
+        const pred = (s) => canPushIntoContainer(world, activeDim, hx, hy - 1, hz, s);
+        const pulled = pullOneFromContainer(world, activeDim, hx, hy + 1, hz, pred);
+        if (pulled) {
+          if (pushOneIntoContainer(world, activeDim, hx, hy - 1, hz, pulled.item)) {
             transfers++;
+          } else if (pulled.fromKiln) {
+            pushBackToKilnOutput(world, activeDim, hx, hy + 1, hz, pulled.item);
           } else {
-            pushOneIntoContainer(world, activeDim, hx, hy + 1, hz, item);
+            pushOneIntoContainer(world, activeDim, hx, hy + 1, hz, pulled.item);
           }
         }
       }
@@ -438,7 +475,9 @@ export class RailSystem {
       for (let dy = -2; dy <= 2; dy++) {
         for (let dz = -2; dz <= 2; dz++) {
           for (let dx = -2; dx <= 2; dx++) {
-            visitHopper(cx + dx, cy + dy, cz + dz);
+            if (world.get(cx + dx, cy + dy, cz + dz) === B.HopperChute) {
+              visitHopper(cx + dx, cy + dy, cz + dz);
+            }
           }
         }
       }
@@ -513,6 +552,9 @@ export class RailSystem {
       if (def.cargoSize > 0 && Array.isArray(raw.cargo)) {
         for (let i = 0; i < def.cargoSize && i < raw.cargo.length; i++) cargo[i] = raw.cargo[i] || null;
       }
+      let dirX = Number.isFinite(raw.dirX) ? Math.sign(raw.dirX) : 1;
+      let dirZ = Number.isFinite(raw.dirZ) ? Math.sign(raw.dirZ) : 0;
+      if (dirX === 0 && dirZ === 0) dirX = 1;
       this.carts.push({
         id: String(raw.id || `cart_${this.carts.length}`),
         kind: def.kind,
@@ -520,8 +562,8 @@ export class RailSystem {
         x: Number(raw.x),
         y: Number.isFinite(raw.y) ? Number(raw.y) : 64.08,
         z: Number(raw.z),
-        dirX: Number.isFinite(raw.dirX) ? Math.sign(raw.dirX) : 1,
-        dirZ: Number.isFinite(raw.dirZ) ? Math.sign(raw.dirZ) : 0,
+        dirX,
+        dirZ,
         speed: 0,
         yaw: Number.isFinite(raw.yaw) ? Number(raw.yaw) : 0,
         cargo,

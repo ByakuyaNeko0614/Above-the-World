@@ -269,8 +269,17 @@ code{padding:2px 6px;border-radius:5px;background:var(--surface-code);border:1px
   let lang = 'zh';
   try {
     const saved = localStorage.getItem(STORAGE_LANG);
-    if (saved === 'en' || saved === 'zh') lang = saved;
+    if (saved === 'en' || saved === 'zh') {
+      lang = saved;
+    } else {
+      const gameSettings = JSON.parse(localStorage.getItem('atw.settings.v1') || 'null');
+      if (gameSettings?.language === 'en') lang = 'en';
+    }
   } catch {}
+
+  function escHtml(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
 
   let checkedGoals = new Set();
   try {
@@ -581,7 +590,7 @@ code{padding:2px 6px;border-radius:5px;background:var(--surface-code);border:1px
 
   function renderFarming() {
     const crops = [
-      [pick('金穗麥田', 'Golden Wheat'), pick('全年', 'All Seasons'), pick('金穗小麥 → 金穗軟麵包 / 飼料', 'Golden Wheat → Bread / Feed Mix')],
+      [pick('金穗麥田', 'Golden Wheat'), pick('秋季加倍（+65%）', 'Autumn Boost (+65%)'), pick('金穗小麥 → 金穗軟麵包 / 飼料', 'Golden Wheat → Bread / Feed Mix')],
       [pick('星光果藤', 'Starfruit Vine'), pick('夏季加倍', 'Summer Boost'), pick('星光果 → 星光鮮乳蛋糕 / 疾風藥水', 'Starfruit → Cake / Swiftness Tonic')],
       [pick('螢光茶叢', 'Glow Tea Bush'), pick('春季加倍', 'Spring Boost'), pick('螢光茶葉 → 急掘螢光茶（+45% 挖速）', 'Tea Leaf → Haste Glow Tea (+45% speed)')],
       [pick('寒霜雪蓮', 'Snow Lotus'), pick('冬季加倍', 'Winter Boost'), pick('寒霜雪蓮花 → 雪蓮恆溫靈露 / 再生蜜露', 'Snow Lotus → Thermal Elixir / Regen')],
@@ -806,7 +815,7 @@ code{padding:2px 6px;border-radius:5px;background:var(--surface-code);border:1px
           ${list.map(c => `
             <div class="cmd-row">
               <div class="cmd-left">
-                <div class="cmd-usage">${c.cmd}</div>
+                <div class="cmd-usage">${escHtml(c.cmd)}</div>
                 <div class="cmd-desc">${pick(c.zh, c.en)}</div>
               </div>
               <button type="button" class="copy-btn" data-copy="${c.cmd.split(' ')[0]}">${ICONS.copy}<span>${pick('複製', 'Copy')}</span></button>
@@ -970,7 +979,7 @@ code{padding:2px 6px;border-radius:5px;background:var(--surface-code);border:1px
     } else {
       searchResults.innerHTML = hits.map(h => {
         const ch = CHAPTERS.find(c => c.id === h.chapter);
-        return `<button type="button" class="sr-item" data-sr-ch="${h.chapter}"><span class="sr-title">${h.title}</span><span class="sr-cat">${pick(ch.zh, ch.en)}</span></button>`;
+        return `<button type="button" class="sr-item" data-sr-ch="${h.chapter}"><span class="sr-title">${escHtml(h.title)}</span><span class="sr-cat">${pick(ch.zh, ch.en)}</span></button>`;
       }).join('');
     }
     searchResults.hidden = false;

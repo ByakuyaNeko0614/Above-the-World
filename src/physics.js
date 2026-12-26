@@ -22,6 +22,7 @@ export function blockCollisionBox(b, meta = 0) {
   const shape = blockShape(b);
   if (shape === 'bed') return [0, 0, 0, 1, 0.56, 1];
   if (shape === 'cube' || shape === 'stairs') return [0, 0, 0, 1, 1, 1];
+  if (shape === 'timer_slab') return [0, 0, 0, 1, 0.5, 1];
   if (shape === 'slab') {
     return (meta & 1) !== 0 ? [0, 0.5, 0, 1, 1, 1] : [0, 0, 0, 1, 0.5, 1];
   }

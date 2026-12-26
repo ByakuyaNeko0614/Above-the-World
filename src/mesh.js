@@ -127,12 +127,26 @@ export function meshChunk(w, c) {
   const cNX = w.chunks.get(key(c.cx - 1, c.cz));
   const cPZ = w.chunks.get(key(c.cx, c.cz + 1));
   const cNZ = w.chunks.get(key(c.cx, c.cz - 1));
+  const cPP = w.chunks.get(key(c.cx + 1, c.cz + 1));
+  const cPN = w.chunks.get(key(c.cx + 1, c.cz - 1));
+  const cNP = w.chunks.get(key(c.cx - 1, c.cz + 1));
+  const cNN = w.chunks.get(key(c.cx - 1, c.cz - 1));
 
   const neighborChunk = (lx, lz) => {
-    if (lx >= SIZE && lx < SIZE * 2 && lz >= 0 && lz < SIZE) return cPX;
-    if (lx < 0 && lx >= -SIZE && lz >= 0 && lz < SIZE) return cNX;
-    if (lz >= SIZE && lz < SIZE * 2 && lx >= 0 && lx < SIZE) return cPZ;
-    if (lz < 0 && lz >= -SIZE && lx >= 0 && lx < SIZE) return cNZ;
+    const cxOff = lx >= SIZE ? (lx < SIZE * 2 ? 1 : 99) : (lx < 0 ? (lx >= -SIZE ? -1 : 99) : 0);
+    const czOff = lz >= SIZE ? (lz < SIZE * 2 ? 1 : 99) : (lz < 0 ? (lz >= -SIZE ? -1 : 99) : 0);
+    if (cxOff === 1) {
+      if (czOff === 0) return cPX;
+      if (czOff === 1) return cPP;
+      if (czOff === -1) return cPN;
+    } else if (cxOff === -1) {
+      if (czOff === 0) return cNX;
+      if (czOff === 1) return cNP;
+      if (czOff === -1) return cNN;
+    } else if (cxOff === 0) {
+      if (czOff === 1) return cPZ;
+      if (czOff === -1) return cNZ;
+    }
     return w.chunks.get(key(c.cx + Math.floor(lx / SIZE), c.cz + Math.floor(lz / SIZE)));
   };
 
@@ -198,6 +212,8 @@ export function meshChunk(w, c) {
             pushSubBox(bucket, x, y, z, 0.06, 0.24, 0.06, 0.94, 0.50, 0.94, B.Bed, shadeSeed, cellLt, selfEm);
             // Raised pillow (B.Snow = tile 13)
             pushSubBox(bucket, x, y, z, 0.12, 0.50, 0.10, 0.88, 0.56, 0.34, B.Snow, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'timer_slab') {
+            pushSubBox(bucket, x, y, z, 0, 0, 0, 1, 0.5, 1, b, shadeSeed, cellLt, selfEm);
           } else if (shape === 'slab') {
             const topHalf = (meta & 1) !== 0;
             pushSubBox(bucket, x, y, z, 0, topHalf ? 0.5 : 0, 0, 1, topHalf ? 1 : 0.5, 1, b, shadeSeed, cellLt, selfEm);
@@ -282,13 +298,7 @@ export function meshChunk(w, c) {
         const lowerTop = isWaterOrLava && aboveBlk !== b && !coveredByIce;
         const liqMeta = isWaterOrLava && c.meta ? c.meta[idx] : 0;
 
-        let waterDepth = 0;
-        if (b === B.Water) {
-          for (let wy = y - 1; wy >= 1 && waterDepth < 15; wy--) {
-            if (at(x, wy, z) !== B.Water) break;
-            waterDepth++;
-          }
-        }
+        let waterDepth = -1;
 
         const shouldRotateBase = ROTATE_ALL_FACES.has(b);
         const isGrassTop = b === B.Grass || b === B.SavannaGrass;
@@ -314,6 +324,14 @@ export function meshChunk(w, c) {
             if (isOpaque(adj)) continue;
           }
 
+          if (b === B.Water && waterDepth < 0) {
+            waterDepth = 0;
+            for (let wy = y - 1; wy >= 1 && waterDepth < 15; wy--) {
+              if (at(x, wy, z) !== B.Water) break;
+              waterDepth++;
+            }
+          }
+
           const t = blockTile(b, f);
           const shade = light * shadeSeed;
           const rot = (shouldRotateBase || (isGrassTop && f === 2))
@@ -323,12 +341,12 @@ export function meshChunk(w, c) {
           let hi4 = 0;
           if (b === B.Glass) {
             // CTM 4-bit 鄰邊連紋遮罩（bit0:上, bit1:右, bit2:下, bit3:左）
-            const td = [v[3][0] - v[0][0], v[3][1] - v[0][1], v[3][2] - v[0][2]];
-            const rd = [v[1][0] - v[0][0], v[1][1] - v[0][1], v[1][2] - v[0][2]];
-            if (at(x + td[0], y + td[1], z + td[2]) === B.Glass) hi4 |= 1;
-            if (at(x + rd[0], y + rd[1], z + rd[2]) === B.Glass) hi4 |= 2;
-            if (at(x - td[0], y - td[1], z - td[2]) === B.Glass) hi4 |= 4;
-            if (at(x - rd[0], y - rd[1], z - rd[2]) === B.Glass) hi4 |= 8;
+            const tdx = v[3][0] - v[0][0], tdy = v[3][1] - v[0][1], tdz = v[3][2] - v[0][2];
+            const rdx = v[1][0] - v[0][0], rdy = v[1][1] - v[0][1], rdz = v[1][2] - v[0][2];
+            if (at(x + tdx, y + tdy, z + tdz) === B.Glass) hi4 |= 1;
+            if (at(x + rdx, y + rdy, z + rdz) === B.Glass) hi4 |= 2;
+            if (at(x - tdx, y - tdy, z - tdz) === B.Glass) hi4 |= 4;
+            if (at(x - rdx, y - rdy, z - rdz) === B.Glass) hi4 |= 8;
           } else if (isLeaf) {
             hi4 = 1;
           } else if (b === B.Water) {
@@ -338,26 +356,28 @@ export function meshChunk(w, c) {
           }
 
           const airLight = hasChunkLight ? lightAt(nx, ny, nz, 0xf000) : 0xf000;
-          const aoVals = [1, 1, 1, 1];
+          let ao0 = 1, ao1 = 1, ao2 = 1, ao3 = 1;
           for (let j = 0; j < 4; j++) {
             const q = v[j];
             const s1 = q[a1] === 1 ? 1 : -1;
             const s2 = q[a2] === 1 ? 1 : -1;
-            const p1 = [nx, ny, nz]; p1[a1] += s1;
-            const p2 = [nx, ny, nz]; p2[a2] += s2;
-            const pc = [nx, ny, nz]; pc[a1] += s1; pc[a2] += s2;
-            const b1 = at(p1[0], p1[1], p1[2]);
-            const b2 = at(p2[0], p2[1], p2[2]);
-            const bc = at(pc[0], pc[1], pc[2]);
-            const o1 = isOpaque(b1) ? 1 : 0;
-            const o2 = isOpaque(b2) ? 1 : 0;
-            const oc = isOpaque(bc) ? 1 : 0;
+            const d1x = a1 === 0 ? s1 : 0, d1y = a1 === 1 ? s1 : 0, d1z = a1 === 2 ? s1 : 0;
+            const d2x = a2 === 0 ? s2 : 0, d2y = a2 === 1 ? s2 : 0, d2z = a2 === 2 ? s2 : 0;
+            const p1x = nx + d1x, p1y = ny + d1y, p1z = nz + d1z;
+            const p2x = nx + d2x, p2y = ny + d2y, p2z = nz + d2z;
+            const pcx = nx + d1x + d2x, pcy = ny + d1y + d2y, pcz = nz + d1z + d2z;
+            const o1 = isOpaque(at(p1x, p1y, p1z)) ? 1 : 0;
+            const o2 = isOpaque(at(p2x, p2y, p2z)) ? 1 : 0;
+            const oc = isOpaque(at(pcx, pcy, pcz)) ? 1 : 0;
             let ao = 1;
             if (!isWaterBucket) {
               const lvl = o1 && o2 ? 0 : 3 - (o1 + o2 + oc);
               ao = AO_CURVE[lvl];
             }
-            aoVals[j] = ao;
+            if (j === 0) ao0 = ao;
+            else if (j === 1) ao1 = ao;
+            else if (j === 2) ao2 = ao;
+            else ao3 = ao;
 
             const qy10 = lowerTop && q[1] === 1 ? Math.max(2, 9 - (liqMeta & 7)) : q[1] * 10;
             bucket.p.push((x + q[0]) * 10, y * 10 + qy10, (z + q[2]) * 10);
@@ -372,15 +392,15 @@ export function meshChunk(w, c) {
               let skySum = unpackSky(airLight), rSum = unpackR(airLight), gSum = unpackG(airLight), bSum = unpackB(airLight);
               let cnt = 1;
               if (!o1) {
-                const l1 = lightAt(p1[0], p1[1], p1[2], airLight);
+                const l1 = lightAt(p1x, p1y, p1z, airLight);
                 skySum += unpackSky(l1); rSum += unpackR(l1); gSum += unpackG(l1); bSum += unpackB(l1); cnt++;
               }
               if (!o2) {
-                const l2 = lightAt(p2[0], p2[1], p2[2], airLight);
+                const l2 = lightAt(p2x, p2y, p2z, airLight);
                 skySum += unpackSky(l2); rSum += unpackR(l2); gSum += unpackG(l2); bSum += unpackB(l2); cnt++;
               }
               if (!oc && (!o1 || !o2)) {
-                const l3 = lightAt(pc[0], pc[1], pc[2], airLight);
+                const l3 = lightAt(pcx, pcy, pcz, airLight);
                 skySum += unpackSky(l3); rSum += unpackR(l3); gSum += unpackG(l3); bSum += unpackB(l3); cnt++;
               }
               let rVal = rSum / cnt, gVal = gSum / cnt, bVal = bSum / cnt;
@@ -399,7 +419,7 @@ export function meshChunk(w, c) {
           }
 
           const n = bucket.n;
-          if (aoVals[0] + aoVals[2] >= aoVals[1] + aoVals[3]) {
+          if (ao0 + ao2 >= ao1 + ao3) {
             bucket.ind.push(n, n + 1, n + 2, n, n + 2, n + 3);
           } else {
             bucket.ind.push(n + 1, n + 2, n + 3, n + 1, n + 3, n);

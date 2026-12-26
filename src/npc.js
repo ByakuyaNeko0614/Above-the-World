@@ -528,8 +528,16 @@ export class NpcSystem {
       }
     }
 
+    const doorDemand = new Map();
+    if (!this._doorCooldowns) this._doorCooldowns = new Map();
+    const canToggleDoor = (dk) => (this.clock - (this._doorCooldowns.get(dk) ?? -99)) >= 1.5;
+
     for (const npc of this.npcs) {
       if (npc.dim !== activeDim) continue;
+      if (playerPos && world?.chunks && typeof world.chunks.has === 'function') {
+        const nck = `${Math.floor(npc.x / 16)},${Math.floor(npc.z / 16)}`;
+        if (!world.chunks.has(nck) && Math.hypot(npc.x - playerPos.x, npc.z - playerPos.z) > 48) continue;
+      }
       npc.cooldown = Math.max(0, (npc.cooldown || 0) - safeDt);
 
       // 偵測 14m 內敵怪
@@ -592,30 +600,19 @@ export class NpcSystem {
         }
         const moved = stepHorizontalMove(world, npc, goalX, goalZ, 2.8, safeDt);
         npc.animState = moved ? 'walk' : 'idle';
-        if (npc.homeDoor && world && typeof world.get === 'function' && typeof world.setMeta === 'function') {
+        if (npc.homeDoor) {
           const { x: dx, y: dy, z: dz } = npc.homeDoor;
           const dDoor = Math.hypot(npc.x - dx, npc.z - dz);
           const dIndoorNow = Math.hypot(npc.x - ix, npc.z - iz);
-          if ((dIndoorNow <= 2.4 || (dDoor <= 4.5 && !moved)) && world.get(dx, dy, dz) === B.WoodDoor) {
-            const meta = world.getMeta(dx, dy, dz);
-            if ((meta & 0x04) !== 0) {
-              const nextMeta = meta & ~0x04;
-              world.setMeta(dx, dy, dz, nextMeta);
-              ctx.onDoorMetaChange?.(dx, dy, dz, nextMeta);
-            }
+          if (dIndoorNow <= 2.4 || (dDoor <= 4.5 && !moved)) {
+            doorDemand.set(`${dx},${dy},${dz}`, { x: dx, y: dy, z: dz, close: true });
           }
         }
       } else {
-        if (npc.homeDoor && world && typeof world.get === 'function' && typeof world.setMeta === 'function') {
+        if (npc.homeDoor) {
           const { x: dx, y: dy, z: dz } = npc.homeDoor;
-          if (world.get(dx, dy, dz) === B.WoodDoor) {
-            const meta = world.getMeta(dx, dy, dz);
-            if ((meta & 0x04) === 0) {
-              const nextMeta = meta | 0x04;
-              world.setMeta(dx, dy, dz, nextMeta);
-              ctx.onDoorMetaChange?.(dx, dy, dz, nextMeta);
-            }
-          }
+          const dk = `${dx},${dy},${dz}`;
+          if (!doorDemand.has(dk)) doorDemand.set(dk, { x: dx, y: dy, z: dz, close: false });
         }
         const nearPlayer = playerPos ? Math.hypot(playerPos.x - npc.x, playerPos.z - npc.z) : 99;
         if (nearPlayer <= 5.0) {
@@ -634,15 +631,38 @@ export class NpcSystem {
       npc.animPhase += safeDt * (npc.animState === 'walk' ? 4.5 : 1.8);
     }
 
+    if (world && typeof world.get === 'function' && typeof world.setMeta === 'function') {
+      for (const [dk, req] of doorDemand) {
+        if (world.get(req.x, req.y, req.z) !== B.WoodDoor) continue;
+        const meta = world.getMeta(req.x, req.y, req.z);
+        const isOpen = (meta & 0x04) !== 0;
+        if (req.close && isOpen) {
+          const nextMeta = meta & ~0x04;
+          world.setMeta(req.x, req.y, req.z, nextMeta);
+          this._doorCooldowns.set(dk, this.clock);
+          ctx.onDoorMetaChange?.(req.x, req.y, req.z, nextMeta);
+        } else if (!req.close && !isOpen && canToggleDoor(dk)) {
+          const nextMeta = meta | 0x04;
+          world.setMeta(req.x, req.y, req.z, nextMeta);
+          this._doorCooldowns.set(dk, this.clock);
+          ctx.onDoorMetaChange?.(req.x, req.y, req.z, nextMeta);
+        }
+      }
+    }
+
     // 冒險同伴更新
     const comp = this.companion;
     if (comp && comp.recruited) {
       comp.attackCd = Math.max(0, (comp.attackCd || 0) - safeDt);
-      if (comp.dim !== activeDim && playerPos) {
+      if (comp.dim !== activeDim && playerPos && comp.stance !== 'stay') {
         comp.dim = activeDim;
         comp.x = playerPos.x + 1.8;
         comp.y = playerPos.y;
         comp.z = playerPos.z + 1.8;
+      }
+      if (comp.dim !== activeDim) {
+        comp.animState = 'idle';
+        return;
       }
 
       if (comp.stance === 'stay') {
@@ -764,6 +784,8 @@ export class NpcSystem {
       if (Number.isInteger(npcStatesData.lastMigratedDay)) {
         this.lastMigratedDay = npcStatesData.lastMigratedDay;
       }
+    } else {
+      this.lastMigratedDay = -1;
     }
   }
 }
@@ -775,13 +797,14 @@ function hexToRgbNorm(hex, fallback) {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
-export function buildNpcGeometry(npcs = [], companion = null, time = 0) {
+export function buildNpcGeometry(npcs = [], companion = null, time = 0, playerPos = null) {
   const pos = [];
   const col = [];
   const list = Array.isArray(npcs) ? npcs : [];
 
   for (const npc of list) {
     if (!npc || !Number.isFinite(npc.x) || !Number.isFinite(npc.y) || !Number.isFinite(npc.z)) continue;
+    if (playerPos && Math.hypot(npc.x - playerPos.x, npc.z - playerPos.z) > 96) continue;
     const pose = sampleAnimationPose('humanoid', npc.animState || 'idle', (npc.animPhase || 0) + time * 0.2, 0, 0);
     const heldItem = npc.role === 'star_sentinel'
       ? { kind: 'weapon', color: [0.46, 0.92, 0.96] }

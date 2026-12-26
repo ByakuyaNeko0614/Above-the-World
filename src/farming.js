@@ -1,5 +1,5 @@
 // 農耕畜牧系統：開墾耕地、灌溉濕潤度、四季作物生長、收穫時運與馴服動物採集（純邏輯，不碰 DOM）。
-import { B, HEIGHT } from './constants.js';
+import { B, SIZE, HEIGHT, chunkCoord, key, index } from './constants.js';
 
 export const CROP_DEFS = Object.freeze({
   [B.CropWheat]:     Object.freeze({ blockId: B.CropWheat,     seedId: 1120, yieldId: 1124, season: 'autumn', baseGrowthSec: 22 }),
@@ -80,6 +80,53 @@ export function plantCrop(world, x, y, z, seedItemId) {
 
 let farmTickAcc = 0;
 
+function getChunkFarmCells(c) {
+  const rev = c.changeRev ?? 0;
+  if (c._farmCells && c._farmRev === rev) return c._farmCells;
+  const cells = [];
+  const blocks = c.blocks;
+  if (blocks) {
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b === B.Farmland || CROP_DEFS[b] !== undefined) {
+        const lx = i & (SIZE - 1);
+        const lz = (i >> 4) & (SIZE - 1);
+        const y = i >> 8;
+        cells.push({ lx, y, lz, b });
+      }
+    }
+  }
+  c._farmCells = cells;
+  c._farmRev = rev;
+  return cells;
+}
+
+function processFarmCell(world, x, y, z, b, isRaining, seasonId, stepSec, festMult, rng, updates) {
+  if (b === B.Farmland) {
+    const curWet = world.getMeta(x, y, z) & 1;
+    const shouldWet = isRaining || hasNearbyWater(world, x, y, z, 4);
+    if (shouldWet && curWet === 0) {
+      world.setMeta(x, y, z, 1);
+      updates.push({ x, y, z, block: b, meta: 1 });
+    }
+    return;
+  }
+  const def = CROP_DEFS[b];
+  if (!def) return;
+  const stage = world.getMeta(x, y, z) & 3;
+  if (stage >= 3) return;
+  const wet = world.get(x, y - 1, z) === B.Farmland && (world.getMeta(x, y - 1, z) & 1) === 1;
+  let rate = wet ? 1.0 : 0.35;
+  if (def.season === seasonId) rate *= 1.65;
+  rate *= festMult;
+  const chance = Math.min(0.95, (stepSec / (def.baseGrowthSec / 3)) * rate);
+  if (rng() < chance) {
+    const nextStage = stage + 1;
+    world.setMeta(x, y, z, nextStage);
+    updates.push({ x, y, z, block: b, meta: nextStage });
+  }
+}
+
 export function stepFarming(world, dt, playerPos, seasonId = 'spring', weatherType = 'clear', opts = null) {
   if (!world || !playerPos || dt <= 0) return [];
   const stepSec = Number.isFinite(opts?.interval) ? opts.interval : 2.0;
@@ -98,32 +145,34 @@ export function stepFarming(world, dt, playerPos, seasonId = 'spring', weatherTy
   const rng = opts?.rng || Math.random;
   const updates = [];
 
+  if (world.chunks && typeof world.chunks.get === 'function') {
+    const cx0 = chunkCoord(px - r), cx1 = chunkCoord(px + r);
+    const cz0 = chunkCoord(pz - r), cz1 = chunkCoord(pz + r);
+    for (let cz = cz0; cz <= cz1; cz++) {
+      for (let cx = cx0; cx <= cx1; cx++) {
+        const c = world.chunks.get(key(cx, cz));
+        if (!c || !c.blocks) continue;
+        const cells = getChunkFarmCells(c);
+        if (cells.length === 0) continue;
+        const ox = cx * SIZE, oz = cz * SIZE;
+        for (let i = 0; i < cells.length; i++) {
+          const cell = cells[i];
+          if (cell.y < y0 || cell.y > y1) continue;
+          const x = ox + cell.lx, z = oz + cell.lz;
+          if (Math.abs(x - px) > r || Math.abs(z - pz) > r) continue;
+          processFarmCell(world, x, cell.y, z, cell.b, isRaining, seasonId, stepSec, festMult, rng, updates);
+        }
+      }
+    }
+    return updates;
+  }
+
   for (let y = y0; y <= y1; y++) {
     for (let z = pz - r; z <= pz + r; z++) {
       for (let x = px - r; x <= px + r; x++) {
         const b = world.get(x, y, z);
-        if (b === B.Farmland) {
-          const curWet = world.getMeta(x, y, z) & 1;
-          const shouldWet = isRaining || hasNearbyWater(world, x, y, z, 4);
-          if (shouldWet && curWet === 0) {
-            world.setMeta(x, y, z, 1);
-            updates.push({ x, y, z, block: b, meta: 1 });
-          }
-          continue;
-        }
-        const def = CROP_DEFS[b];
-        if (!def) continue;
-        const stage = world.getMeta(x, y, z) & 3;
-        if (stage >= 3) continue;
-        const wet = world.get(x, y - 1, z) === B.Farmland && (world.getMeta(x, y - 1, z) & 1) === 1;
-        let rate = wet ? 1.0 : 0.35;
-        if (def.season === seasonId) rate *= 1.65;
-        rate *= festMult;
-        const chance = Math.min(0.95, (stepSec / (def.baseGrowthSec / 3)) * rate);
-        if (rng() < chance) {
-          const nextStage = stage + 1;
-          world.setMeta(x, y, z, nextStage);
-          updates.push({ x, y, z, block: b, meta: nextStage });
+        if (b === B.Farmland || CROP_DEFS[b] !== undefined) {
+          processFarmCell(world, x, y, z, b, isRaining, seasonId, stepSec, festMult, rng, updates);
         }
       }
     }

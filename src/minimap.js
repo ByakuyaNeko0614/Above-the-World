@@ -42,6 +42,58 @@ function nowMs() {
     : Date.now();
 }
 
+function getChunkMapCache(chunk, startY) {
+  const rev = chunk.changeRev ?? 0;
+  const cached = chunk._mapCache;
+  if (cached && cached.rev === rev && cached.startY === startY) return cached;
+  const blocks = chunk.blocks;
+  const blk = new Uint8Array(SIZE * SIZE);
+  const ys = new Uint8Array(SIZE * SIZE);
+  const wd = new Uint8Array(SIZE * SIZE);
+  const top = Math.min(HEIGHT - 1, startY);
+  const scanSlice = startY < HEIGHT - 1;
+
+  for (let lz = 0; lz < SIZE; lz++) {
+    const rowOff = lz * SIZE;
+    for (let lx = 0; lx < SIZE; lx++) {
+      const colIdx = rowOff + lx;
+      let seenAir = !scanSlice;
+      let found = false;
+      for (let y = top; y >= 0; y--) {
+        const b = blocks[index(lx, y, lz)];
+        if (b === B.Air) {
+          seenAir = true;
+          continue;
+        }
+        if (!seenAir) continue;
+        let waterDepth = 0;
+        if (b === B.Water) {
+          for (let wy = y - 1; wy >= 0 && waterDepth < 24; wy--) {
+            if (blocks[index(lx, wy, lz)] !== B.Water) break;
+            waterDepth++;
+          }
+        }
+        blk[colIdx] = b;
+        ys[colIdx] = y;
+        wd[colIdx] = waterDepth;
+        found = true;
+        break;
+      }
+      if (!found && scanSlice) {
+        const midY = Math.min(top, 64);
+        const midB = blocks[index(lx, midY, lz)];
+        if (midB !== B.Air) {
+          blk[colIdx] = midB;
+          ys[colIdx] = midY;
+        }
+      }
+    }
+  }
+  const out = { rev, startY, blk, ys, wd };
+  chunk._mapCache = out;
+  return out;
+}
+
 function findColumnSample(readBlock, startY) {
   const top = Math.min(HEIGHT - 1, startY);
   const scanSlice = startY < HEIGHT - 1;
@@ -70,31 +122,6 @@ function findColumnSample(readBlock, startY) {
   return { block: B.Air, y: 0, waterDepth: 0 };
 }
 
-function sampleColumn(world, wx, wz, chunkCache, startY = HEIGHT - 1) {
-  const cx = chunkCoord(wx);
-  const cz = chunkCoord(wz);
-  const ck = key(cx, cz);
-
-  if (world && world.chunks && typeof world.chunks.get === 'function') {
-    let chunk = chunkCache.get(ck);
-    if (chunk === undefined) {
-      chunk = world.chunks.get(ck) ?? null;
-      chunkCache.set(ck, chunk);
-    }
-    if (!chunk || !chunk.blocks) return null;
-    const lx = wx - cx * SIZE;
-    const lz = wz - cz * SIZE;
-    const blocks = chunk.blocks;
-    return findColumnSample((y) => blocks[index(lx, y, lz)], startY);
-  }
-
-  if (world && typeof world.get === 'function') {
-    return findColumnSample((y) => world.get(wx, y, wz), startY);
-  }
-
-  return null;
-}
-
 /**
  * 128×128 俯視小地圖渲染器（含 200 ms 節流、高程明暗、路標邊緣夾限與玩家方向箭頭）。
  */
@@ -107,11 +134,19 @@ export class Minimap {
     this.throttleMs = Number.isFinite(throttleMs) && throttleMs >= 0 ? throttleMs : DEFAULT_THROTTLE_MS;
     this._lastRender = -Infinity;
     this._img = null;
+    this._terrainSig = '';
     this._heights = new Int16Array(SCAN_BLOCKS * SCAN_BLOCKS);
   }
 
   reset() {
     this._lastRender = -Infinity;
+    this._terrainSig = '';
+  }
+
+  canRenderNow(force = false) {
+    if (!this.canvas || !this.ctx) return false;
+    if (force) return true;
+    return nowMs() - this._lastRender >= this.throttleMs;
   }
 
   render(world, player, waypoints = [], force = false, overlayOpts = null) {
@@ -166,47 +201,101 @@ export class Minimap {
 
     if (!this._img || this._img.width !== w || this._img.height !== h) {
       this._img = ctx.createImageData(w, h);
+      this._terrainSig = '';
     }
-    const data = this._img.data;
     const halfScan = scanBlocks / 2;
     const baseX = Math.floor(centerX - halfScan);
     const baseZ = Math.floor(centerZ - halfScan);
-    const chunkCache = new Map();
+    const activeDim = world?.activeDim || 'overworld';
+    const startY = getDimension(activeDim).minimapStartY ?? (HEIGHT - 1);
+    const hasChunks = Boolean(world && world.chunks && typeof world.chunks.get === 'function');
+
+    let chunkGrid = null;
+    let cx0 = 0, cz0 = 0, gridW = 0;
+    if (hasChunks) {
+      cx0 = chunkCoord(baseX);
+      const cx1 = chunkCoord(baseX + scanBlocks - 1);
+      cz0 = chunkCoord(baseZ);
+      const cz1 = chunkCoord(baseZ + scanBlocks - 1);
+      gridW = cx1 - cx0 + 1;
+      const gridH = cz1 - cz0 + 1;
+      chunkGrid = new Array(gridW * gridH);
+      let sigHash = 2166136261;
+      for (let cz = cz0; cz <= cz1; cz++) {
+        for (let cx = cx0; cx <= cx1; cx++) {
+          const ch = world.chunks.get(key(cx, cz)) ?? null;
+          const mapC = ch && ch.blocks ? getChunkMapCache(ch, startY) : null;
+          chunkGrid[(cz - cz0) * gridW + (cx - cx0)] = mapC;
+          sigHash = Math.imul(sigHash ^ (mapC ? ((mapC.rev + 1) | 0) : 0), 16777619) | 0;
+        }
+      }
+      const sig = `${activeDim}:${w}x${h}:${scanBlocks}:${baseX},${baseZ}:${startY}:${sigHash}`;
+      if (sig === this._terrainSig) {
+        ctx.putImageData(this._img, 0, 0);
+        return;
+      }
+      this._terrainSig = sig;
+    } else {
+      this._terrainSig = '';
+    }
+
+    const data = this._img.data;
     const heights = this._heights;
     const scaleX = w / scanBlocks;
     const scaleY = h / scanBlocks;
 
-    const startY = getDimension(world?.activeDim).minimapStartY ?? (HEIGHT - 1);
     for (let gz = 0; gz < scanBlocks; gz++) {
       const wz = baseZ + gz;
+      const czOff = hasChunks ? (chunkCoord(wz) - cz0) * gridW : 0;
+      const lz = wz & (SIZE - 1);
+      const colRow = lz * SIZE;
       const py0 = Math.floor(gz * scaleY);
       const py1 = Math.floor((gz + 1) * scaleY);
       for (let gx = 0; gx < scanBlocks; gx++) {
         const wx = baseX + gx;
         const cellIdx = gz * scanBlocks + gx;
-        const sample = sampleColumn(world, wx, wz, chunkCache, startY);
+        let hasSample = false;
+        let blk = 0, sy = 0, waterDepth = 0;
+        if (hasChunks) {
+          const mapC = chunkGrid[czOff + (chunkCoord(wx) - cx0)];
+          if (mapC) {
+            const ci = colRow + (wx & (SIZE - 1));
+            blk = mapC.blk[ci];
+            sy = mapC.ys[ci];
+            waterDepth = mapC.wd[ci];
+            hasSample = true;
+          }
+        } else if (world && typeof world.get === 'function') {
+          const sample = findColumnSample((y) => world.get(wx, y, wz), startY);
+          if (sample) {
+            blk = sample.block;
+            sy = sample.y;
+            waterDepth = sample.waterDepth;
+            hasSample = true;
+          }
+        }
         let r, g, b;
-        if (!sample) {
+        if (!hasSample) {
           heights[cellIdx] = -1;
           const checker = (gx + gz) & 1 ? 26 : 20;
           r = checker;
           g = checker + 8;
           b = checker + 10;
         } else {
-          heights[cellIdx] = sample.y;
-          const base = BLOCK_MAP_RGB[sample.block] ?? BLOCK_MAP_RGB[0];
+          heights[cellIdx] = sy;
+          const base = BLOCK_MAP_RGB[blk] ?? BLOCK_MAP_RGB[0];
           let shade = 1;
-          if (sample.block === B.Water) {
+          if (blk === B.Water) {
             // 水深著色：淺灘偏亮藍、深海較沉穩（以 SEA=64 周邊 24 格水深對比）
-            shade = 1.14 - Math.min(24, sample.waterDepth) * 0.015;
+            shade = 1.14 - Math.min(24, waterDepth) * 0.015;
           } else {
-            const elev = Math.max(-0.20, Math.min(0.24, (sample.y - (SEA + 4)) * 0.0042));
+            const elev = Math.max(-0.20, Math.min(0.24, (sy - (SEA + 4)) * 0.0042));
             let slope = 0;
             if (gx > 0 && gz > 0) {
               const nh = heights[cellIdx - 1];
               const wh = heights[cellIdx - scanBlocks];
               if (nh >= 0 && wh >= 0) {
-                const diff = (sample.y - nh) + (sample.y - wh);
+                const diff = (sy - nh) + (sy - wh);
                 slope = Math.max(-0.14, Math.min(0.14, diff * 0.032));
               }
             }

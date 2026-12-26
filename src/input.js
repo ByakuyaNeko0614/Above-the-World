@@ -119,12 +119,14 @@ export function createInput(canvas, state, settings, callbacks) {
   function bindEvents() {
     document.addEventListener('pointerlockchange', () => {
       if (document.pointerLockElement === canvas) {
-        if ($('invDialog').open) $('invDialog').close();
+        if ($('invDialog').open) callbacks.closeInventory?.(false);
+        if ($('mapDialog')?.open) callbacks.closeMapModal?.(false);
+        if ($('codexDialog')?.open) callbacks.closeCodexModal?.(false);
         if ($('wpDialog').open) $('wpDialog').close();
         if ($('questDialog')?.open) $('questDialog').close();
         if ($('npcDialog')?.open) $('npcDialog').close();
         if ($('companionDialog')?.open) $('companionDialog').close();
-        if ($('mpDialog')?.open) $('mpDialog').close();
+        if ($('mpDialog')?.open && !state.keepMpDialogOpen) $('mpDialog').close();
         if (!state.dead) $('deathOverlay').hidden = true;
         state.modalMode = null;
         state.playing = true;
@@ -164,6 +166,7 @@ export function createInput(canvas, state, settings, callbacks) {
       if (document.visibilityState === 'hidden') callbacks.autosave(false);
     });
     addEventListener('beforeunload', () => callbacks.autosave(false));
+    addEventListener('pagehide', () => callbacks.autosave(true));
 
     document.addEventListener('mousemove', e => {
       if (!state.playing) return;
@@ -203,7 +206,7 @@ export function createInput(canvas, state, settings, callbacks) {
         } else if ((e.code === 'Minus' || e.code === 'NumpadSubtract') && !typing) {
           e.preventDefault();
           callbacks.mapZoomOut?.();
-        } else if ((e.code === 'KeyC' || e.code === 'Home') && !typing) {
+        } else if ((e.code === 'KeyC' || e.code === 'Home' || e.code === 'KeyZ') && !typing) {
           e.preventDefault();
           callbacks.mapRecenter?.();
         }
@@ -277,12 +280,13 @@ export function createInput(canvas, state, settings, callbacks) {
       }
       if (!state.playing) return;
 
-      if (e.key === '/' || e.code === 'Slash') {
+      const hasMod = e.ctrlKey || e.metaKey || e.altKey;
+      if ((e.key === '/' || e.code === 'Slash') && !hasMod) {
         e.preventDefault();
         callbacks.openCommandPanel?.('/');
         return;
       }
-      if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey) {
+      if (e.code === 'KeyT' && !hasMod) {
         e.preventDefault();
         callbacks.openCommandPanel?.('');
         return;
@@ -294,9 +298,15 @@ export function createInput(canvas, state, settings, callbacks) {
           callbacks.onSpaceAir?.();
         }
         state.keys.add(e.code);
-      } else if (e.code === 'ControlLeft') {
-        state.keys.add(e.code);
+      } else if (e.code === 'ControlLeft' || e.code === 'ControlRight') {
+        state.keys.add('ControlLeft');
       }
+      if (e.code === 'KeyQ' && !e.repeat && !e.altKey && state.mode !== 'spectator') {
+        e.preventDefault();
+        callbacks.dropHeldItem?.(e.ctrlKey || e.metaKey);
+        return;
+      }
+      if (hasMod) return;
       if (e.code === 'KeyG' && !e.repeat && state.mode !== 'spectator') {
         callbacks.onGrapple?.();
       }
@@ -305,17 +315,12 @@ export function createInput(canvas, state, settings, callbacks) {
         if (state.mode !== 'spectator') callbacks.openInventory();
         return;
       }
-      if (e.code === 'KeyQ' && !e.repeat && state.mode !== 'spectator') {
-        e.preventDefault();
-        callbacks.dropHeldItem?.(e.ctrlKey || e.metaKey);
-        return;
-      }
       if (e.code === 'KeyM') {
         e.preventDefault();
         callbacks.openMapModal?.();
         return;
       }
-      if (e.code === 'KeyZ') {
+      if (e.code === 'KeyZ' && !e.repeat) {
         e.preventDefault();
         callbacks.cycleCornerMap?.();
         return;
@@ -340,7 +345,7 @@ export function createInput(canvas, state, settings, callbacks) {
         callbacks.openCodexModal?.();
         return;
       }
-      if (e.code === 'KeyH') {
+      if (e.code === 'KeyH' && !e.repeat) {
         e.preventDefault();
         callbacks.toggleBeacons?.();
         return;
@@ -350,11 +355,11 @@ export function createInput(canvas, state, settings, callbacks) {
         callbacks.useRelicSkill?.();
         return;
       }
-      if (e.code === 'KeyR' && state.mode !== 'spectator') {
+      if (e.code === 'KeyR' && !e.repeat && state.mode !== 'spectator') {
         callbacks.onDodgeRoll?.();
         return;
       }
-      if (e.code === 'KeyF') {
+      if (e.code === 'KeyF' && !e.repeat) {
         if (callbacks.toggleVehiclePilot?.()) return;
         if (state.mountedMobId && callbacks.onDismount?.()) return;
         if (state.mode === 'creative') {

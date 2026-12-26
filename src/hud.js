@@ -43,6 +43,19 @@ export function createHud(state, settings, callbacks) {
   let npcNodeId = 'greet';
   let npcView = 'talk';
   let trackerSig = '';
+  const slotTipData = new WeakMap();
+  const slotTipBound = new WeakSet();
+  const nameplateEls = new Map();
+  let lastPlaceKey = '';
+  let lastPlaceVal = '';
+  let lastStatsStr = '';
+  let lastAtkHidden = true;
+  let lastAtkPct = -1;
+  let lastBossBarSig = '';
+  let lastXpBuffSig = '';
+  let lastRelicSig = '';
+  let lastFestSig = '';
+  let lastEventSig = '';
   const icons = createIconFactory();
   const tooltip = createTooltipController();
 
@@ -61,11 +74,25 @@ export function createHud(state, settings, callbacks) {
   }
 
   function bindTooltip(el, entryId, slot = null) {
-    if (!entryId) return;
-    el.addEventListener('pointerenter', (e) => tooltip.show(el, entryId, slot, settings.language, bName(entryId), e.clientX, e.clientY));
-    el.addEventListener('pointermove', (e) => tooltip.move(el, e.clientX, e.clientY));
+    if (!entryId) {
+      slotTipData.delete(el);
+      return;
+    }
+    slotTipData.set(el, { entryId, slot });
+    if (slotTipBound.has(el)) return;
+    slotTipBound.add(el);
+    el.addEventListener('pointerenter', (e) => {
+      const d = slotTipData.get(el);
+      if (d) tooltip.show(el, d.entryId, d.slot, settings.language, bName(d.entryId), e.clientX, e.clientY);
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (slotTipData.has(el)) tooltip.move(el, e.clientX, e.clientY);
+    });
     el.addEventListener('pointerleave', () => tooltip.hide());
-    el.addEventListener('focus', () => tooltip.show(el, entryId, slot, settings.language, bName(entryId)));
+    el.addEventListener('focus', () => {
+      const d = slotTipData.get(el);
+      if (d) tooltip.show(el, d.entryId, d.slot, settings.language, bName(d.entryId));
+    });
     el.addEventListener('blur', () => tooltip.hide());
   }
 
@@ -181,7 +208,7 @@ export function createHud(state, settings, callbacks) {
   }
 
   function syncModeUI() {
-    state.survivalDifficulty = settings.survivalDifficulty;
+    if (!state.started) state.survivalDifficulty = settings.survivalDifficulty;
     const isSpec = state.mode === 'spectator';
     const isSurv = state.mode === 'survival';
     $('modeTag').textContent = isSurv ? tr('modeSurvival') : isSpec ? tr('modeSpectator') : tr('modeCreative');
@@ -195,9 +222,10 @@ export function createHud(state, settings, callbacks) {
   }
 
   function resetMining() {
+    const ring = $('mineRing');
+    if (!state.mineTarget && state.mineProgress === 0 && ring.hidden) return;
     state.mineTarget = '';
     state.mineProgress = 0;
-    const ring = $('mineRing');
     ring.hidden = true;
     ring.classList.remove('finishing');
     $('mineArc').setAttribute('stroke-dashoffset', String(RING_C));
@@ -207,6 +235,7 @@ export function createHud(state, settings, callbacks) {
     if (!s) return null;
     const out = { ...s };
     if (Array.isArray(s.affixes)) out.affixes = [...s.affixes];
+    if (s.enchants && typeof s.enchants === 'object') out.enchants = { ...s.enchants };
     return out;
   }
 
@@ -374,13 +403,16 @@ export function createHud(state, settings, callbacks) {
     btn.innerHTML = '';
     if (slotObj) {
       decorateSlot(btn, slotObj, group === 'inv' ? 26 : 22);
-    } else if (group === 'kiln') {
-      btn.textContent = Number(idx) === 0 ? (settings.language === 'en' ? 'Input' : '原料') : (settings.language === 'en' ? 'Fuel' : '燃料');
-    } else if (group === 'equip') {
-      const sp = document.createElement('span');
-      sp.className = 'equip-empty';
-      sp.textContent = btn.dataset.emptyLabel || String(idx);
-      btn.append(sp);
+    } else {
+      slotTipData.delete(btn);
+      if (group === 'kiln') {
+        btn.textContent = Number(idx) === 0 ? (settings.language === 'en' ? 'Input' : '原料') : (settings.language === 'en' ? 'Fuel' : '燃料');
+      } else if (group === 'equip') {
+        const sp = document.createElement('span');
+        sp.className = 'equip-empty';
+        sp.textContent = btn.dataset.emptyLabel || String(idx);
+        btn.append(sp);
+      }
     }
     if (group === 'craft' && craftOutBtnRef) {
       const sub = [];
@@ -657,6 +689,7 @@ export function createHud(state, settings, callbacks) {
         b.textContent = `${bName(r.out[0])} ×${r.out[1]}`;
         b.onclick = () => {
           if (brewAlchemyRecipe(state.inventory, r.id)) {
+            state.codex?.recordCook?.();
             renderHotbar();
             renderInvModal();
           }
@@ -1016,17 +1049,30 @@ export function createHud(state, settings, callbacks) {
       show(tr('invFull'));
       return false;
     }
+    if (st?.kind === 'vehicle_cargo') {
+      const vc = activeStationVehicleCargo();
+      if (vc && quickTransferSlot(state.inventory, i, vc)) return true;
+      show(tr('invFull'));
+      return false;
+    }
+    if (st?.kind === 'minecart_cargo') {
+      const cc = activeStationCartCargo();
+      if (cc && quickTransferSlot(state.inventory, i, cc)) return true;
+      show(tr('invFull'));
+      return false;
+    }
     if (st?.kind === 'kiln') {
       const kiln = ensureKilnEntity(state.world.blockEntities, dim, st.x, st.y, st.z);
       const mergeInto = (k) => {
         const cur = kiln[k];
+        const maxS = entryMaxStack(src.id);
         if (!cur) {
-          kiln[k] = { ...src };
+          kiln[k] = cloneSlotObj(src);
           state.inventory[i] = null;
           return true;
         }
-        if (cur.id === src.id && cur.count < MAX_STACK && !(src.affixes?.length)) {
-          const mv = Math.min(src.count, MAX_STACK - cur.count);
+        if (canStackMerge(src, cur) && cur.count < maxS) {
+          const mv = Math.min(src.count, maxS - cur.count);
           cur.count += mv;
           src.count -= mv;
           if (src.count <= 0) state.inventory[i] = null;
@@ -1046,10 +1092,11 @@ export function createHud(state, settings, callbacks) {
     const targetStart = i < 9 ? 9 : 0;
     const targetEnd = i < 9 ? state.inventory.length : 9;
     let moved = false;
+    const maxS = entryMaxStack(src.id);
     for (let j = targetStart; j < targetEnd && state.inventory[i]; j++) {
       const dst = state.inventory[j];
-      if (dst && dst.id === src.id && !(src.affixes?.length) && !(dst.affixes?.length) && dst.count < MAX_STACK) {
-        const mv = Math.min(src.count, MAX_STACK - dst.count);
+      if (dst && canStackMerge(src, dst) && dst.count < maxS) {
+        const mv = Math.min(src.count, maxS - dst.count);
         dst.count += mv;
         src.count -= mv;
         if (src.count <= 0) state.inventory[i] = null;
@@ -1908,7 +1955,7 @@ export function createHud(state, settings, callbacks) {
     const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-slot-group][data-slot-idx]');
     if (!hit) return;
     const group = hit.dataset.slotGroup;
-    if (group !== 'inv' && group !== 'craft' && group !== 'chest' && group !== 'saddlebag' && group !== 'kiln' && group !== 'creativeStore') return;
+    if (group !== 'inv' && group !== 'craft' && group !== 'chest' && group !== 'saddlebag' && group !== 'vehicleCargo' && group !== 'cartCargo' && group !== 'kiln' && group !== 'creativeStore') return;
     const idx = Number(hit.dataset.slotIdx);
     const key = `${group}:${idx}`;
     if (activeDrag.visitedSet.has(key)) return;
@@ -2065,25 +2112,30 @@ export function createHud(state, settings, callbacks) {
     const seen = new Set();
     for (const np of list) {
       seen.add(np.id);
-      let el = layer.querySelector(`[data-peer-id="${CSS.escape ? CSS.escape(np.id) : np.id}"]`);
+      let el = nameplateEls.get(np.id);
       if (!el) {
         el = document.createElement('div');
         el.className = 'nameplate';
         el.dataset.peerId = np.id;
+        el.style.left = '0';
+        el.style.top = '0';
         const dot = document.createElement('span');
         dot.className = 'nameplate-dot';
         const txt = document.createElement('span');
         txt.className = 'nameplate-txt';
         el.append(dot, txt);
         layer.append(el);
+        nameplateEls.set(np.id, el);
       }
       el.firstChild.style.backgroundColor = np.color || '#86fae8';
       el.lastChild.textContent = np.role === 'visitor' ? `${np.name} (V)` : np.name;
-      el.style.left = `${np.x.toFixed(1)}px`;
-      el.style.top = `${np.y.toFixed(1)}px`;
+      el.style.transform = `translate3d(${np.x.toFixed(1)}px, ${np.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
     }
-    for (const child of Array.from(layer.children)) {
-      if (!seen.has(child.dataset.peerId)) child.remove();
+    for (const [id, el] of nameplateEls) {
+      if (!seen.has(id)) {
+        el.remove();
+        nameplateEls.delete(id);
+      }
     }
   }
 
@@ -2298,8 +2350,8 @@ export function createHud(state, settings, callbacks) {
     }
   }
 
-  function openWpDialog() {
-    if (!state.playing || state.dead) return;
+  function openWpDialog(fromModal = false) {
+    if ((!fromModal && !state.playing) || state.dead) return;
     state.modalMode = 'waypoints';
     state.playing = false;
     state.keys.clear();
@@ -2352,8 +2404,17 @@ export function createHud(state, settings, callbacks) {
 
   function activePlaceLabel(x, z) {
     const dimId = state.world.activeDim || 'overworld';
-    if (dimId !== 'overworld') return tr(`dim_${dimId}`).split(' · ')[0];
-    return localizedBiomeName(biomeAt(Math.floor(x), Math.floor(z), state.world.seed), settings.language);
+    const bx = Math.floor(x);
+    const bz = Math.floor(z);
+    const k = `${dimId}|${bx}|${bz}|${settings.language}`;
+    if (k === lastPlaceKey) return lastPlaceVal;
+    lastPlaceKey = k;
+    if (dimId !== 'overworld') {
+      lastPlaceVal = tr(`dim_${dimId}`).split(' · ')[0];
+    } else {
+      lastPlaceVal = localizedBiomeName(biomeAt(bx, bz, state.world.seed), settings.language);
+    }
+    return lastPlaceVal;
   }
 
   const cmdShareBtn = $('cmdShareWp');
@@ -2381,7 +2442,11 @@ export function createHud(state, settings, callbacks) {
     const rLabel = mpInfo?.online
       ? `${rendererName} · P2P (${mpInfo.role === 'host' ? `${(mpInfo.peers || 0) + 1}p` : `${mpInfo.ping || 0}ms`})`
       : `${rendererName} · ${tr('rendererLocalStatus')}`;
-    $('stats').textContent = `${state.fps.toFixed(0)} FPS  ·  ${state.frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)} · ${statPlace}\n${tr('statsChunks')}  ${state.world.chunks.size}/${state.targets.length}  ·  ${tr('statsDirty')} ${state.world.dirty.size}${wTag}\nDraw  ${state.metrics.calls}  ·  Tri ${state.metrics.triangles.toLocaleString()}\nMesh  ${(state.metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${state.lastJob.toFixed(1)} / peak ${state.maxJob.toFixed(1)} ms\n${rLabel}`;
+    const txt = `${state.fps.toFixed(0)} FPS  ·  ${state.frameMs.toFixed(1)} ms\nXYZ  ${pos.x.toFixed(1)} / ${pos.y.toFixed(1)} / ${pos.z.toFixed(1)} · ${statPlace}\n${tr('statsChunks')}  ${state.world.chunks.size}/${state.targets.length}  ·  ${tr('statsDirty')} ${state.world.dirty.size}${wTag}\nDraw  ${state.metrics.calls}  ·  Tri ${state.metrics.triangles.toLocaleString()}\nMesh  ${(state.metrics.bytes / 1048576).toFixed(1)} MiB\nJob   ${state.lastJob.toFixed(1)} / peak ${state.maxJob.toFixed(1)} ms\n${rLabel}`;
+    if (txt !== lastStatsStr) {
+      lastStatsStr = txt;
+      $('stats').textContent = txt;
+    }
   }
 
   function updateCompassAndTarget() {
@@ -2411,15 +2476,23 @@ export function createHud(state, settings, callbacks) {
     if (!el) return;
     const cd = state.attackCooldown || 0;
     const maxCd = Math.max(0.05, state.attackCooldownMax || 0.4);
-    if (!state.playing || state.mode === 'spectator' || cd <= 0.001) {
-      el.hidden = true;
+    const hide = !state.playing || state.mode === 'spectator' || cd <= 0.001;
+    if (hide) {
+      if (!lastAtkHidden) {
+        el.hidden = true;
+        lastAtkHidden = true;
+      }
       return;
     }
-    el.hidden = false;
-    const fill = $('attackChargeFill');
-    if (fill) {
-      const pct = Math.max(0, Math.min(100, Math.round((1 - cd / maxCd) * 100)));
-      fill.style.width = `${pct}%`;
+    if (lastAtkHidden) {
+      el.hidden = false;
+      lastAtkHidden = false;
+    }
+    const pct = Math.max(0, Math.min(100, Math.round((1 - cd / maxCd) * 100)));
+    if (pct !== lastAtkPct) {
+      lastAtkPct = pct;
+      const fill = $('attackChargeFill');
+      if (fill) fill.style.width = `${pct}%`;
     }
   }
 
@@ -2435,10 +2508,15 @@ export function createHud(state, settings, callbacks) {
       return;
     }
     box.hidden = false;
-    const px = Math.round(state.player?.pos?.x || 0);
-    const pz = Math.round(state.player?.pos?.z || 0);
     const collapsed = box.classList.contains('collapsed');
-    const sig = `${settings.language}|${collapsed}|${px},${pz}|` + activeList.map(q => `${q.id}:${Math.floor(q.progress)}/${q.targetCount}`).join(';');
+    if (collapsed) {
+      trackerSig = `collapsed|${settings.language}|${activeList.length}`;
+      return;
+    }
+    const hasTarget = activeList.some((q) => q.target && Number.isFinite(q.target.x));
+    const px = hasTarget ? Math.floor((state.player?.pos?.x || 0) / 4) : 0;
+    const pz = hasTarget ? Math.floor((state.player?.pos?.z || 0) / 4) : 0;
+    const sig = `${settings.language}|${px},${pz}|` + activeList.map(q => `${q.id}:${Math.floor(q.progress)}/${q.targetCount}`).join(';');
     if (sig === trackerSig) return;
     trackerSig = sig;
     body.innerHTML = '';
@@ -3276,7 +3354,7 @@ export function createHud(state, settings, callbacks) {
   if ($('mapOpenWpBtn')) {
     $('mapOpenWpBtn').onclick = () => {
       closeMapModal(false);
-      openWpDialog();
+      openWpDialog(true);
     };
   }
   if ($('mapBeaconBtn')) {
@@ -3353,19 +3431,12 @@ export function createHud(state, settings, callbacks) {
     const bar = $('bossBar');
     if (!bar) return;
     if (!boss || boss.dead) {
-      bar.hidden = true;
+      if (lastBossBarSig !== 'hidden') {
+        lastBossBarSig = 'hidden';
+        bar.hidden = true;
+      }
       return;
     }
-    bar.hidden = false;
-    $('bossName').textContent = tr(`boss_${boss.id}`);
-    const hpTxt = $('bossHpText');
-    if (hpTxt) hpTxt.textContent = `${Math.ceil(boss.hp)} / ${boss.maxHp}`;
-    $('bossPhase').textContent = tr('bossPhase', { phase: boss.phase || 1, max: boss.maxPhases || 2 });
-    const pct = Math.max(0, Math.min(100, (boss.hp / Math.max(1, boss.maxHp)) * 100));
-    const fill = $('bossHpFill');
-    fill.style.width = `${pct.toFixed(1)}%`;
-    fill.style.background = BOSS_BAR_GRADIENTS[boss.id] || 'linear-gradient(90deg,#c93b3b,#e88d4f)';
-    const st = $('bossStatus');
     let cue = '';
     if (boss.overheated) cue = tr('bossOverheated');
     else if (boss.shielded && Array.isArray(boss.anchors)) {
@@ -3378,6 +3449,22 @@ export function createHud(state, settings, callbacks) {
       const atkTxt = tr(atkKey);
       if (atkTxt !== atkKey) cue = `⚠ ${atkTxt}`;
     }
+    const hpCeil = Math.ceil(boss.hp);
+    const phase = boss.phase || 1;
+    const maxPh = boss.maxPhases || 2;
+    const sig = `${boss.id}|${hpCeil}/${boss.maxHp}|${phase}/${maxPh}|${cue}|${settings.language}`;
+    if (sig === lastBossBarSig) return;
+    lastBossBarSig = sig;
+    bar.hidden = false;
+    $('bossName').textContent = tr(`boss_${boss.id}`);
+    const hpTxt = $('bossHpText');
+    if (hpTxt) hpTxt.textContent = `${hpCeil} / ${boss.maxHp}`;
+    $('bossPhase').textContent = tr('bossPhase', { phase, max: maxPh });
+    const pct = Math.max(0, Math.min(100, (boss.hp / Math.max(1, boss.maxHp)) * 100));
+    const fill = $('bossHpFill');
+    fill.style.width = `${pct.toFixed(1)}%`;
+    fill.style.background = BOSS_BAR_GRADIENTS[boss.id] || 'linear-gradient(90deg,#c93b3b,#e88d4f)';
+    const st = $('bossStatus');
     st.hidden = !cue;
     st.textContent = cue;
   }
@@ -3506,23 +3593,14 @@ export function createHud(state, settings, callbacks) {
   }
 
   function updateXpAndBuffs() {
-    const xb = $('xpBar');
-    if (xb) {
-      xb.hidden = state.mode !== 'survival';
-      if (!xb.hidden) {
-        const lv = Math.max(0, Math.floor(Number(state.xpLevel) || 0));
-        const need = xpForNextLevel(lv);
-        const pct = Math.max(0, Math.min(100, ((state.xp || 0) / Math.max(1, need)) * 100));
-        const lvEl = $('xpLevelText');
-        const fillEl = $('xpFill');
-        if (lvEl) lvEl.textContent = String(lv);
-        if (fillEl) fillEl.style.width = `${pct.toFixed(1)}%`;
-      }
-    }
-    const bb = $('buffBar');
-    if (bb && state.buffs) {
+    const isSurv = state.mode === 'survival';
+    const lv = isSurv ? Math.max(0, Math.floor(Number(state.xpLevel) || 0)) : 0;
+    const pctStr = isSurv
+      ? Math.max(0, Math.min(100, ((state.xp || 0) / Math.max(1, xpForNextLevel(lv))) * 100)).toFixed(1)
+      : '0';
+    const items = [];
+    if (state.buffs) {
       const nowSec = performance.now() / 1000;
-      const items = [];
       for (const [k, lbl] of [
         ['hasteUntil', tr('buffHaste')],
         ['swiftUntil', tr('buffSwift')],
@@ -3536,6 +3614,22 @@ export function createHud(state, settings, callbacks) {
       if ((state.prismAegisUntil || 0) > nowSec) {
         items.push(`${tr('buffAegis')} ${Math.ceil(state.prismAegisUntil - nowSec)}s`);
       }
+    }
+    const sig = `${state.mode}|${lv}|${pctStr}|${items.join('|')}`;
+    if (sig === lastXpBuffSig) return;
+    lastXpBuffSig = sig;
+    const xb = $('xpBar');
+    if (xb) {
+      xb.hidden = !isSurv;
+      if (isSurv) {
+        const lvEl = $('xpLevelText');
+        const fillEl = $('xpFill');
+        if (lvEl) lvEl.textContent = String(lv);
+        if (fillEl) fillEl.style.width = `${pctStr}%`;
+      }
+    }
+    const bb = $('buffBar');
+    if (bb && state.buffs) {
       bb.hidden = items.length === 0;
       bb.innerHTML = '';
       for (const txt of items) {
@@ -3552,18 +3646,27 @@ export function createHud(state, settings, callbacks) {
     if (!el) return;
     const found = findEquippedRelic(state);
     if (!found || !state.playing) {
-      el.hidden = true;
+      if (lastRelicSig !== 'hidden') {
+        lastRelicSig = 'hidden';
+        el.hidden = true;
+      }
       return;
     }
+    const cd = Math.ceil(state.relics?.getCooldown?.(found.skill.id) || 0);
+    const sig = `${found.skill.id}|${cd}|${settings.language}`;
+    if (sig === lastRelicSig) return;
+    lastRelicSig = sig;
     el.hidden = false;
-    const cd = state.relics?.getCooldown?.(found.skill.id) || 0;
     const nm = settings.language === 'en' ? found.skill.enName : found.skill.name;
-    el.textContent = cd > 0 ? `[X] ${nm} (${Math.ceil(cd)}s)` : `[X] ${nm}`;
+    el.textContent = cd > 0 ? `[X] ${nm} (${cd}s)` : `[X] ${nm}`;
   }
 
   function updateFestivalBadge(fest) {
     const el = $('festivalBadge');
     if (!el) return;
+    const sig = !fest ? 'hidden' : `${fest.id}|${settings.language}`;
+    if (sig === lastFestSig) return;
+    lastFestSig = sig;
     if (!fest) {
       el.hidden = true;
       return;
@@ -3575,6 +3678,11 @@ export function createHud(state, settings, callbacks) {
   function updateEventBanner(evInfo) {
     const el = $('eventBanner');
     if (!el) return;
+    const sig = (!evInfo || !state.playing)
+      ? 'hidden'
+      : `${evInfo.id || evInfo.name}|${evInfo.remaining}|${evInfo.color || ''}|${settings.language}`;
+    if (sig === lastEventSig) return;
+    lastEventSig = sig;
     if (!evInfo || !state.playing) {
       el.hidden = true;
       return;

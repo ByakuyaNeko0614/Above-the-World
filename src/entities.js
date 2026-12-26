@@ -881,6 +881,18 @@ export class MobSystem {
     return null;
   }
 
+  #findWaterSpawnPos(world, px, py, pz, dist, ang) {
+    const sx = Math.floor(px + Math.cos(ang) * dist) + 0.5;
+    const sz = Math.floor(pz + Math.sin(ang) * dist) + 0.5;
+    const bx = Math.floor(sx), bz = Math.floor(sz);
+    for (let y = Math.min(HEIGHT - 4, Math.floor(py + 12)); y >= Math.max(4, Math.floor(py - 20)); y--) {
+      if (world.get(bx, y, bz) === B.Water && world.get(bx, y - 1, bz) === B.Water) {
+        return { x: sx, y: y - 0.5, z: sz };
+      }
+    }
+    return null;
+  }
+
   #tryHostileSpawn(world, playerCtx) {
     const dim = world.activeDim || 'overworld';
     const diff = WORLD_DIFFICULTIES.includes(playerCtx.worldDifficulty) ? playerCtx.worldDifficulty : 'normal';
@@ -893,21 +905,35 @@ export class MobSystem {
     const px = playerCtx.pos.x, py = playerCtx.pos.y, pz = playerCtx.pos.z;
     const ang = (this.clock * 7.13 + this.mobs.length * 2.3) % (Math.PI * 2);
     const dist = 20 + ((this.clock * 19) % 12);
+    const wt = (((playerCtx.worldTime ?? 0.5) % 1) + 1) % 1;
+    const daylight = (dim === 'overworld' || dim === 'aetheris') ? Math.max(0, Math.sin(wt * Math.PI * 2)) : 0;
+
+    // 嘗試水中敵怪（abyssal_wisp）
+    if (dim === 'overworld') {
+      const wSpot = this.#findWaterSpawnPos(world, px, py, pz, dist, ang);
+      if (wSpot && this.canSpawnHostileAt(world, wSpot.x, wSpot.y, wSpot.z, 'abyssal_wisp', wt, dim)) {
+        const wBio = biomeAt(Math.floor(wSpot.x), Math.floor(wSpot.z), world.seed);
+        const wDef = MOB_DEFS.abyssal_wisp;
+        if (!wDef.biomes || wDef.biomes.includes(wBio)) {
+          this.spawnMob('abyssal_wisp', wSpot, { dim });
+          return;
+        }
+      }
+    }
+
     const spot = this.#findGroundSpawnPos(world, px, py, pz, dist, ang);
     if (!spot) return;
 
-    const wt = (((playerCtx.worldTime ?? 0.5) % 1) + 1) % 1;
-    const daylight = (dim === 'overworld' || dim === 'aetheris') ? Math.max(0, Math.sin(wt * Math.PI * 2)) : 0;
     const packed = world.getLight(Math.floor(spot.x), Math.floor(spot.y), Math.floor(spot.z));
     const sky = unpackSky(packed);
     const blkMax = Math.max(unpackR(packed), unpackG(packed), unpackB(packed));
     const effLight = Math.max(sky * daylight, blkMax);
-    if (effLight > 6) return;
 
     const bio = dim === 'overworld' ? biomeAt(Math.floor(spot.x), Math.floor(spot.z), world.seed) : MOB_DEFS[ANIMAL_TYPES[0]].biomes[0];
     const candidates = HOSTILE_TYPES.filter(t => {
       const d = MOB_DEFS[t];
-      if (d.dim !== dim) return false;
+      if (d.dim !== dim || d.aquatic) return false;
+      if (d.darkSpawn && effLight > 6) return false;
       if (d.biomes && !d.biomes.includes(bio)) return false;
       return this.canSpawnHostileAt(world, spot.x, spot.y, spot.z, t, wt, dim);
     });
@@ -923,6 +949,23 @@ export class MobSystem {
     const px = playerCtx.pos.x, py = playerCtx.pos.y, pz = playerCtx.pos.z;
     const ang = (this.clock * 5.71 + this.mobs.length * 1.9) % (Math.PI * 2);
     const dist = 14 + ((this.clock * 17) % 14);
+
+    if (dim === 'overworld') {
+      const wSpot = this.#findWaterSpawnPos(world, px, py, pz, dist, ang);
+      if (wSpot) {
+        const wBio = biomeAt(Math.floor(wSpot.x), Math.floor(wSpot.z), world.seed);
+        const aqAnimals = ANIMAL_TYPES.filter(t => {
+          const d = MOB_DEFS[t];
+          return d.dim === dim && d.aquatic && (!d.biomes || d.biomes.includes(wBio));
+        });
+        if (aqAnimals.length > 0) {
+          const pick = aqAnimals[Math.floor(this.clock * 17) % aqAnimals.length];
+          this.spawnMob(pick, wSpot, { dim });
+          return;
+        }
+      }
+    }
+
     const spot = this.#findGroundSpawnPos(world, px, py, pz, dist, ang);
     if (!spot) return;
 

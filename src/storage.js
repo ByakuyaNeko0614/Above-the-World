@@ -78,6 +78,7 @@ async function idbGet(key) {
       const req = tx.objectStore(IDB_STORE).get(key);
       req.onsuccess = () => resolve(typeof req.result === 'string' ? req.result : null);
       req.onerror = () => resolve(null);
+      tx.onabort = () => resolve(null);
     } catch {
       resolve(null);
     }
@@ -93,6 +94,7 @@ async function idbPut(key, val) {
       tx.objectStore(IDB_STORE).put(val, key);
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
     } catch {
       resolve(false);
     }
@@ -105,9 +107,16 @@ async function idbDelete(key) {
   try {
     const tx = db.transaction(IDB_STORE, 'readwrite');
     tx.objectStore(IDB_STORE).delete(key);
+    tx.onabort = () => {};
   } catch {
     // 忽略非同步清除失敗
   }
+}
+
+function parseUpdated(raw) {
+  if (typeof raw !== 'string') return -1;
+  const m = /"updated"\s*:\s*(\d+)/.exec(raw);
+  return m ? Number(m[1]) : -1;
 }
 
 export function createWorldStorage() {
@@ -120,6 +129,8 @@ export function createWorldStorage() {
   }
 
   const memCache = new Map();
+  const deletedIds = new Set();
+  const localWrites = new Set();
 
   function parseIndexJson(raw) {
     try {
@@ -131,9 +142,8 @@ export function createWorldStorage() {
   }
 
   function safeLsGet(k) {
-    if (!storageOk) return null;
     try {
-      return localStorage.getItem(k);
+      return typeof localStorage !== 'undefined' ? localStorage.getItem(k) : null;
     } catch {
       return null;
     }
@@ -149,9 +159,16 @@ export function createWorldStorage() {
     }
   }
 
+  function safeLsRemove(k) {
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.removeItem(k);
+    } catch {
+      // 忽略移除失敗
+    }
+  }
+
   // 非破壞性從舊版 bth.* 遷移至 atw.*（依 updated 時間戳合併，絕不覆寫較新資料，失敗亦不刪除舊檔）
   (function migrateLegacyLocalStorage() {
-    if (!storageOk) return;
     const bthRaw = safeLsGet(LEGACY_WORLDS_KEY);
     if (!bthRaw) return;
     const bthList = parseIndexJson(bthRaw);
@@ -196,9 +213,10 @@ export function createWorldStorage() {
   })();
 
   function readIndex() {
+    if (Array.isArray(memCache.get(WORLDS_KEY))) return [...memCache.get(WORLDS_KEY)];
     const raw = safeLsGet(WORLDS_KEY);
     if (raw) return parseIndexJson(raw);
-    return Array.isArray(memCache.get(WORLDS_KEY)) ? [...memCache.get(WORLDS_KEY)] : [];
+    return [];
   }
 
   function writeIndex(list) {
@@ -211,6 +229,7 @@ export function createWorldStorage() {
   }
 
   function getWorld(id) {
+    if (deletedIds.has(id)) return null;
     const k = worldKey(id);
     if (memCache.has(k)) return memCache.get(k);
     const atwVal = safeLsGet(k);
@@ -220,6 +239,7 @@ export function createWorldStorage() {
   }
 
   async function getWorldAsync(id) {
+    if (deletedIds.has(id)) return null;
     const syncVal = getWorld(id);
     if (syncVal) return syncVal;
     const k = worldKey(id);
@@ -236,6 +256,7 @@ export function createWorldStorage() {
           const req = tx.objectStore(IDB_STORE).get(legacyWorldKey(id));
           req.onsuccess = () => resolve(typeof req.result === 'string' ? req.result : null);
           req.onerror = () => resolve(null);
+          tx.onabort = () => resolve(null);
         } catch {
           resolve(null);
         }
@@ -252,8 +273,14 @@ export function createWorldStorage() {
 
   function putWorld(id, json) {
     const k = worldKey(id);
+    deletedIds.delete(id);
+    localWrites.add(id);
     memCache.set(k, json);
     const lsOk = safeLsSet(k, json);
+    if (!lsOk) {
+      // 清除舊 localStorage 副本，避免重新載入時覆蓋較新的 IDB 存檔
+      safeLsRemove(k);
+    }
     if (json.length > 131072 || !lsOk) {
       idbPut(k, json);
     }
@@ -262,15 +289,15 @@ export function createWorldStorage() {
 
   function deleteWorld(id) {
     const k = worldKey(id);
+    deletedIds.add(id);
+    localWrites.delete(id);
     memCache.delete(k);
-    if (storageOk) {
-      try {
-        localStorage.removeItem(k);
-      } catch {
-        // 忽略移除失敗
-      }
-    }
+    safeLsRemove(k);
+    safeLsRemove(legacyWorldKey(id));
     idbDelete(k);
+    if (memCache.has(WORLDS_KEY)) {
+      memCache.set(WORLDS_KEY, memCache.get(WORLDS_KEY).filter(w => w?.id !== id));
+    }
   }
 
   function readAllFromDb(db, indexKey, worldPrefix) {
@@ -299,6 +326,7 @@ export function createWorldStorage() {
           }
         };
         req.onerror = () => resolve({ indexRaw, worlds });
+        tx.onabort = () => resolve({ indexRaw, worlds });
       } catch {
         resolve({ indexRaw: null, worlds: new Map() });
       }
@@ -309,19 +337,26 @@ export function createWorldStorage() {
     let count = 0;
     const byId = new Map();
     for (const item of readIndex()) {
-      if (item && item.id) byId.set(item.id, item);
+      if (item && item.id && !deletedIds.has(item.id)) byId.set(item.id, item);
     }
 
     const db = await openDb();
     if (db) {
       const { indexRaw, worlds } = await readAllFromDb(db, WORLDS_KEY, 'atw.world.');
       for (const [id, raw] of worlds) {
-        memCache.set(worldKey(id), raw);
-        count++;
+        if (deletedIds.has(id) || localWrites.has(id)) continue;
+        const nk = worldKey(id);
+        const existing = memCache.has(nk) ? memCache.get(nk) : safeLsGet(nk);
+        const existingTs = parseUpdated(existing);
+        const idbTs = parseUpdated(raw);
+        if (!existing || idbTs > existingTs) {
+          memCache.set(nk, raw);
+          count++;
+        }
       }
       if (indexRaw) {
         for (const item of parseIndexJson(indexRaw)) {
-          if (!item || !item.id) continue;
+          if (!item || !item.id || deletedIds.has(item.id)) continue;
           const prev = byId.get(item.id);
           if (!prev || (item.updated || 0) > (prev.updated || 0)) {
             byId.set(item.id, item);
@@ -337,7 +372,7 @@ export function createWorldStorage() {
       try { legacyDb.close(); } catch { /* noop */ }
       if (legIdxRaw) {
         for (const item of parseIndexJson(legIdxRaw)) {
-          if (!item || !item.id) continue;
+          if (!item || !item.id || deletedIds.has(item.id) || localWrites.has(item.id)) continue;
           const prev = byId.get(item.id);
           if (!prev || (item.updated || 0) > (prev.updated || 0)) {
             byId.set(item.id, item);

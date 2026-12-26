@@ -1,5 +1,6 @@
 // WebRTC P2P 雙軌連線層（Track A 零伺服器邀請碼 / Track B 邊緣 6 碼房間）、100ms 插值、AOI、遠端玩家與雙層影子建置（純邏輯，不碰 DOM）。
 import { B, SIZE, HEIGHT, chunkCoord, key } from './constants.js';
+import { DIMENSION_IDS } from './dimensions.js';
 import { blockTile } from './blocks.js';
 import { itemOf } from './items.js';
 import { DEFAULT_TILES_RGB } from './pack.js';
@@ -15,6 +16,7 @@ export const DEFAULT_STUN_URLS = Object.freeze([
   'stun:stun.l.google.com:19302',
   'stun:stun1.l.google.com:19302',
 ]);
+const VALID_MODES = Object.freeze(['creative', 'survival', 'spectator']);
 
 // ---- 可測試雙通道虛擬傳輸層 ----
 export class MockLoopbackTransport {
@@ -348,10 +350,13 @@ export class MultiplayerSession {
   _lastEntitySyncMs = 0;
   _requestedChunks = new Set();
   _pollTimer = null;
+  _pollBusy = false;
+  _hostToken = '';
   _signalingUrl = '';
   _iceServers = '';
   _hostSeedText = '';
   _lastHostDim = 'overworld';
+  _lastClientDim = 'overworld';
 
   constructor(handlers = {}) {
     this._handlers = handlers;
@@ -470,6 +475,7 @@ export class MultiplayerSession {
     if (!res.ok) throw new Error(`Signaling server error (${res.status})`);
     const data = await res.json();
     this.roomCode = String(data.code || '').toUpperCase();
+    this._hostToken = String(data.hostToken || '');
     if (!this.roomCode) throw new Error('No room code returned');
     this._startHostSignalingPoll(base);
     this._handlers.onPeersChanged?.();
@@ -478,26 +484,43 @@ export class MultiplayerSession {
 
   _startHostSignalingPoll(base) {
     if (this._pollTimer) clearInterval(this._pollTimer);
+    this._pollBusy = false;
     this._pollTimer = setInterval(async () => {
-      if (this.role !== 'host' || !this.roomCode) return;
+      if (this.role !== 'host' || !this.roomCode || this._pollBusy) return;
+      this._pollBusy = true;
+      const authHdr = this._hostToken ? { 'X-Host-Token': this._hostToken } : {};
       try {
-        const res = await fetch(`${base}/room/${encodeURIComponent(this.roomCode)}/joins`);
+        const res = await fetch(`${base}/room/${encodeURIComponent(this.roomCode)}/joins`, { headers: authHdr });
         if (!res.ok) return;
         const body = await res.json();
         for (const req of (body.joins || [])) {
           if (!req?.guestId || !req?.offer) continue;
+          const guestKey = `trackb_${req.guestId}`;
+          let adapter = null;
           try {
-            const adapter = new WebRtcPeerAdapter(this._iceServers);
+            adapter = new WebRtcPeerAdapter(this._iceServers);
+            this._pendingOffers.set(guestKey, adapter);
+            adapter.onopen = () => {
+              this._pendingOffers.delete(guestKey);
+              this.attachPeerTransport(`p_${req.guestId}`, adapter);
+            };
+            adapter.onclose = () => {
+              this._pendingOffers.delete(guestKey);
+            };
             const { answerCode } = await adapter.acceptOfferAndCreateAnswer(req.offer);
-            adapter.onopen = () => this.attachPeerTransport(`p_${req.guestId}`, adapter);
             await fetch(`${base}/room/${encodeURIComponent(this.roomCode)}/answer/${encodeURIComponent(req.guestId)}`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', ...authHdr },
               body: JSON.stringify({ answer: answerCode }),
             });
-          } catch { /* ignore bad guest offer */ }
+          } catch {
+            this._pendingOffers.delete(guestKey);
+            try { adapter?.close(); } catch { /* noop */ }
+          }
         }
-      } catch { /* signaling offline; existing P2P peers unaffected */ }
+      } catch { /* signaling offline; existing P2P peers unaffected */ } finally {
+        this._pollBusy = false;
+      }
     }, 1500);
   }
 
@@ -508,11 +531,18 @@ export class MultiplayerSession {
     if (opts.name) this.localName = normalizePlayerName(opts.name, 'Explorer');
     if (opts.skin) this.localSkin = normalizePlayerSkin(opts.skin);
     this._iceServers = opts.iceServers || '';
-    const adapter = new WebRtcPeerAdapter(this._iceServers);
-    const { answerCode, meta } = await adapter.acceptOfferAndCreateAnswer(offerCode);
-    this.roomName = meta.roomName || 'Multiplayer';
-    this._bindClientTransport(adapter);
-    return { answerCode, meta };
+    let adapter = null;
+    try {
+      adapter = new WebRtcPeerAdapter(this._iceServers);
+      const { answerCode, meta } = await adapter.acceptOfferAndCreateAnswer(offerCode);
+      this.roomName = meta.roomName || 'Multiplayer';
+      this._bindClientTransport(adapter);
+      return { answerCode, meta };
+    } catch (err) {
+      try { adapter?.close(); } catch { /* noop */ }
+      this.disconnect();
+      throw err;
+    }
   }
 
   async joinByRoomCode(roomCode, signalingUrl, opts = {}) {
@@ -528,31 +558,37 @@ export class MultiplayerSession {
     if (opts.skin) this.localSkin = normalizePlayerSkin(opts.skin);
     this._iceServers = opts.iceServers || '';
 
-    const adapter = new WebRtcPeerAdapter(this._iceServers);
-    const offerCode = await adapter.createOffer({ hostName: this.localName });
-    const guestId = this.localId;
-    const postRes = await fetch(`${base}/room/${encodeURIComponent(code)}/join`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ guestId, offer: offerCode }),
-    });
-    if (!postRes.ok) throw new Error(`Room ${code} not found (${postRes.status})`);
+    let adapter = null;
+    try {
+      adapter = new WebRtcPeerAdapter(this._iceServers);
+      const offerCode = await adapter.createOffer({ hostName: this.localName });
+      const guestId = this.localId;
+      const postRes = await fetch(`${base}/room/${encodeURIComponent(code)}/join`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guestId, offer: offerCode }),
+      });
+      if (!postRes.ok) throw new Error(`Room ${code} not found (${postRes.status})`);
 
-    this._bindClientTransport(adapter);
-    const start = Date.now();
-    while (this.role === 'client' && Date.now() - start < 15000) {
-      await new Promise(r => setTimeout(r, 900));
-      const ansRes = await fetch(`${base}/room/${encodeURIComponent(code)}/answer/${encodeURIComponent(guestId)}`);
-      if (ansRes.status === 200) {
-        const data = await ansRes.json();
-        if (data?.answer) {
-          await adapter.acceptAnswer(data.answer);
-          return true;
+      this._bindClientTransport(adapter);
+      const start = Date.now();
+      while (this.role === 'client' && Date.now() - start < 15000) {
+        await new Promise(r => setTimeout(r, 900));
+        const ansRes = await fetch(`${base}/room/${encodeURIComponent(code)}/answer/${encodeURIComponent(guestId)}`);
+        if (ansRes.status === 200) {
+          const data = await ansRes.json();
+          if (data?.answer) {
+            await adapter.acceptAnswer(data.answer);
+            return true;
+          }
         }
       }
+      throw new Error('Timed out waiting for host answer');
+    } catch (err) {
+      try { adapter?.close(); } catch { /* noop */ }
+      this.disconnect();
+      throw err;
     }
-    this.disconnect();
-    throw new Error('Timed out waiting for host answer');
   }
 
   // ---- 供 Node 整合測試注入虛擬通道 ----
@@ -593,6 +629,8 @@ export class MultiplayerSession {
       skin: skinFromId(peerId),
       role: this.defaultPerm,
       muted: false,
+      welcomed: false,
+      lastMoveSeq: undefined,
       dim: 'overworld',
       mode: 'creative',
       crouching: false,
@@ -658,6 +696,8 @@ export class MultiplayerSession {
     if (!msg || !msg.type) return;
 
     if (msg.type === MSG.HELLO) {
+      if (peer.welcomed) return;
+      peer.welcomed = true;
       const prof = unpackProfilePayload(msg, peer.id);
       peer.name = prof.name;
       peer.skin = msg.skin ? prof.skin : skinFromId(peer.name);
@@ -771,27 +811,55 @@ export class MultiplayerSession {
     }
 
     if (msg.type === MSG.PLAYER_STATE) {
+      const nx = Number(msg.x), ny = Number(msg.y), nz = Number(msg.z);
+      if (!Number.isFinite(nx) || !Number.isFinite(ny) || !Number.isFinite(nz)) return;
+      const nyaw = Number(msg.yaw), npitch = Number(msg.pitch);
+      if (typeof msg.seq === 'number' && Number.isFinite(msg.seq)) {
+        const seq = msg.seq >>> 0;
+        if (peer.lastMoveSeq !== undefined && ((seq - peer.lastMoveSeq) | 0) <= 0) return;
+        peer.lastMoveSeq = seq;
+      }
       const prevDim = peer.dim;
-      peer.dim = msg.dim || peer.dim;
-      peer.x = Number(msg.x) || 0;
-      peer.y = Number(msg.y) || 0;
-      peer.z = Number(msg.z) || 0;
-      peer.yaw = Number(msg.yaw) || 0;
-      peer.pitch = Number(msg.pitch) || 0;
-      peer.vx = Number(msg.vx) || 0;
-      peer.vy = Number(msg.vy) || 0;
-      peer.vz = Number(msg.vz) || 0;
-      peer.mode = msg.mode || peer.mode;
+      const nextDim = DIMENSION_IDS.includes(msg.dim) ? msg.dim : peer.dim;
+      let nextMode = VALID_MODES.includes(msg.mode) ? msg.mode : peer.mode;
+      if (peer.mode === 'spectator' && nextMode === 'creative') nextMode = 'spectator';
+      peer.dim = nextDim;
+      peer.x = nx;
+      peer.y = ny;
+      peer.z = nz;
+      peer.yaw = Number.isFinite(nyaw) ? nyaw : peer.yaw;
+      peer.pitch = Number.isFinite(npitch) ? npitch : peer.pitch;
+      peer.vx = Number.isFinite(Number(msg.vx)) ? Number(msg.vx) : 0;
+      peer.vy = Number.isFinite(Number(msg.vy)) ? Number(msg.vy) : 0;
+      peer.vz = Number.isFinite(Number(msg.vz)) ? Number(msg.vz) : 0;
+      peer.mode = nextMode;
       peer.crouching = Boolean(msg.crouching);
-      peer.heldId = Number(msg.heldId) || 0;
-      peer.anim = msg.anim || 'idle';
-      peer.animPhase = Number(msg.animPhase) || 0;
-      peer.swing = Number(msg.swing) || 0;
-      peer.interp.push({ ...msg, dim: peer.dim }, Date.now());
+      peer.heldId = Number.isFinite(Number(msg.heldId)) ? Number(msg.heldId) : 0;
+      peer.anim = typeof msg.anim === 'string' ? msg.anim : 'idle';
+      peer.animPhase = Number.isFinite(Number(msg.animPhase)) ? Number(msg.animPhase) : 0;
+      peer.swing = Number.isFinite(Number(msg.swing)) ? Number(msg.swing) : 0;
+      const relayMsg = {
+        ...msg,
+        slot: peer.slot,
+        dim: peer.dim,
+        mode: peer.mode,
+        x: peer.x,
+        y: peer.y,
+        z: peer.z,
+        yaw: peer.yaw,
+        pitch: peer.pitch,
+        vx: peer.vx,
+        vy: peer.vy,
+        vz: peer.vz,
+        heldId: peer.heldId,
+        anim: peer.anim,
+        animPhase: peer.animPhase,
+        swing: peer.swing,
+      };
+      peer.interp.push(relayMsg, Date.now());
 
       // 依 AOI 轉發給其他同維度且在視野內的連線玩家；若切換維度則通知全房更新所屬維度
       const dimChanged = peer.dim !== prevDim;
-      const relayMsg = { ...msg, slot: peer.slot, dim: peer.dim };
       for (const other of this.peers.values()) {
         if (other.id === peer.id) continue;
         if (dimChanged) {
@@ -833,19 +901,22 @@ export class MultiplayerSession {
       const allPeers = [hostActor, ...this.peers.values()];
       const check = validateBlockOp(this._world, msg, peer, allPeers);
       if (!check.ok) {
-        const prevB = this._world.getInDim(msg.dim || peer.dim, msg.x, msg.y, msg.z, 0);
-        const prevMeta = this._world.getMetaInDim(msg.dim || peer.dim, msg.x, msg.y, msg.z);
-        this._sendCtrl(peer.transport, {
+        const dim = msg.dim || peer.dim;
+        const knownPrev = this._world.getInDim(dim, msg.x, msg.y, msg.z, -1);
+        const rejectPkt = {
           type: MSG.BLOCK_REJECT,
           opId: msg.opId,
-          dim: msg.dim || peer.dim,
+          dim,
           x: msg.x,
           y: msg.y,
           z: msg.z,
-          prevB,
-          prevMeta,
           reason: check.reason,
-        });
+        };
+        if (knownPrev >= 0) {
+          rejectPkt.prevB = knownPrev;
+          rejectPkt.prevMeta = this._world.getMetaInDim(dim, msg.x, msg.y, msg.z);
+        }
+        this._sendCtrl(peer.transport, rejectPkt);
         return;
       }
 
@@ -883,6 +954,7 @@ export class MultiplayerSession {
     }
 
     if (msg.type === MSG.WAYPOINT_SHARE) {
+      if (peer.muted) return;
       const wpList = normalizeWaypoints(msg.wp ? [msg.wp] : []);
       if (wpList.length === 0) return;
       const pkt = {
@@ -1025,19 +1097,26 @@ export class MultiplayerSession {
       const pid = this.slotToPeerId.get(Number(msg.slot));
       const peer = pid ? this.peers.get(pid) : null;
       if (!peer) return;
-      peer.dim = msg.dim || peer.dim;
-      peer.x = Number(msg.x) || 0;
-      peer.y = Number(msg.y) || 0;
-      peer.z = Number(msg.z) || 0;
-      peer.yaw = Number(msg.yaw) || 0;
-      peer.pitch = Number(msg.pitch) || 0;
-      peer.mode = msg.mode || peer.mode;
+      const nx = Number(msg.x), ny = Number(msg.y), nz = Number(msg.z);
+      if (!Number.isFinite(nx) || !Number.isFinite(ny) || !Number.isFinite(nz)) return;
+      if (typeof msg.seq === 'number' && Number.isFinite(msg.seq)) {
+        const seq = msg.seq >>> 0;
+        if (peer.lastMoveSeq !== undefined && ((seq - peer.lastMoveSeq) | 0) <= 0) return;
+        peer.lastMoveSeq = seq;
+      }
+      peer.dim = DIMENSION_IDS.includes(msg.dim) ? msg.dim : peer.dim;
+      peer.x = nx;
+      peer.y = ny;
+      peer.z = nz;
+      peer.yaw = Number.isFinite(Number(msg.yaw)) ? Number(msg.yaw) : peer.yaw;
+      peer.pitch = Number.isFinite(Number(msg.pitch)) ? Number(msg.pitch) : peer.pitch;
+      peer.mode = VALID_MODES.includes(msg.mode) ? msg.mode : peer.mode;
       peer.crouching = Boolean(msg.crouching);
-      peer.heldId = Number(msg.heldId) || 0;
-      peer.anim = msg.anim || 'idle';
-      peer.animPhase = Number(msg.animPhase) || 0;
-      peer.swing = Number(msg.swing) || 0;
-      peer.interp.push(msg, Date.now());
+      peer.heldId = Number.isFinite(Number(msg.heldId)) ? Number(msg.heldId) : 0;
+      peer.anim = typeof msg.anim === 'string' ? msg.anim : 'idle';
+      peer.animPhase = Number.isFinite(Number(msg.animPhase)) ? Number(msg.animPhase) : 0;
+      peer.swing = Number.isFinite(Number(msg.swing)) ? Number(msg.swing) : 0;
+      peer.interp.push({ ...msg, dim: peer.dim, x: peer.x, y: peer.y, z: peer.z, yaw: peer.yaw, pitch: peer.pitch, mode: peer.mode }, Date.now());
       return;
     }
 
@@ -1057,14 +1136,16 @@ export class MultiplayerSession {
 
     if (msg.type === MSG.BLOCK_REJECT) {
       this._pendingOps.delete(msg.opId);
-      this._applyAuthoritativeBlockOp({
-        dim: msg.dim,
-        x: msg.x,
-        y: msg.y,
-        z: msg.z,
-        b: msg.prevB ?? 0,
-        meta: msg.prevMeta ?? 0,
-      });
+      if (typeof msg.prevB === 'number' && Number.isInteger(msg.prevB)) {
+        this._applyAuthoritativeBlockOp({
+          dim: msg.dim,
+          x: msg.x,
+          y: msg.y,
+          z: msg.z,
+          b: msg.prevB,
+          meta: msg.prevMeta ?? 0,
+        });
+      }
       this._handlers.onBlockRejected?.(msg.reason || 'rejected');
       return;
     }
@@ -1085,12 +1166,28 @@ export class MultiplayerSession {
     }
 
     if (msg.type === MSG.CHAT) {
-      this._handlers.onChatMessage?.(msg);
+      const text = typeof msg.text === 'string' ? msg.text.replace(/[\r\n\x00-\x1f]/g, ' ').trim().slice(0, 160) : '';
+      if (!text) return;
+      const color = typeof msg.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(msg.color) ? msg.color : '#86fae8';
+      this._handlers.onChatMessage?.({
+        ...msg,
+        name: msg.system ? '' : normalizePlayerName(msg.name, 'Player'),
+        color,
+        text,
+      });
       return;
     }
 
     if (msg.type === MSG.WAYPOINT_SHARE) {
-      this._handlers.onWaypointShared?.(msg);
+      const wp = normalizeWaypoints(msg.wp ? [msg.wp] : [])[0];
+      if (!wp) return;
+      const color = typeof msg.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(msg.color) ? msg.color : '#86fae8';
+      this._handlers.onWaypointShared?.({
+        ...msg,
+        name: normalizePlayerName(msg.name, 'Player'),
+        color,
+        wp,
+      });
       return;
     }
 
@@ -1201,7 +1298,11 @@ export class MultiplayerSession {
       }
       return true;
     }
-    return this._sendMove(this._clientTransport, pkt);
+    const clientDimChanged = this._lastClientDim !== pkt.dim;
+    this._lastClientDim = pkt.dim;
+    return clientDimChanged
+      ? this._sendCtrl(this._clientTransport, pkt)
+      : this._sendMove(this._clientTransport, pkt);
   }
 
   syncVisibleChunks(dim, targets) {
@@ -1217,6 +1318,10 @@ export class MultiplayerSession {
     if (missing.length === 0) return 0;
     this._sendCtrl(this._clientTransport, { type: MSG.CHUNK_REQUEST, dim, coords: missing });
     return missing.length;
+  }
+
+  onChunkUnloaded(dim, cx, cz) {
+    this._requestedChunks.delete(`${dim || 'overworld'}:${cx},${cz}`);
   }
 
   onLocalDimensionChanged(dim) {
@@ -1312,9 +1417,17 @@ export class MultiplayerSession {
     if (this.role !== 'host') return false;
     const peer = this.peers.get(peerId);
     if (!peer) return false;
-    this._sendCtrl(peer.transport, { type: MSG.KICK, reason });
-    try { peer.transport?.close(); } catch { /* noop */ }
+    const t = peer.transport;
+    this._sendCtrl(t, { type: MSG.KICK, reason });
+    if (t) {
+      t.onclose = null;
+      t.onmessage = null;
+    }
     this._removePeer(peerId, reason);
+    const tm = setTimeout(() => {
+      try { t?.close(); } catch { /* noop */ }
+    }, 60);
+    tm.unref?.();
     return true;
   }
 
@@ -1325,6 +1438,19 @@ export class MultiplayerSession {
 
   step(dt, nowMs = Date.now(), ctx = null) {
     if (!this.isOnline) return;
+    if (this.role === 'host' && nowMs > 0) {
+      for (const [pid, p] of [...this.peers]) {
+        if (p.lastActiveMs > 0 && nowMs - p.lastActiveMs > 35000) {
+          const t = p.transport;
+          if (t) {
+            t.onclose = null;
+            t.onmessage = null;
+          }
+          this._removePeer(pid, 'timeout');
+          try { t?.close(); } catch { /* noop */ }
+        }
+      }
+    }
     const localState = ctx?.localState || this._handlers.getLocalState?.();
     if (localState) this.sendLocalState(localState, nowMs);
 
@@ -1446,7 +1572,21 @@ export class MultiplayerSession {
       hotbar: state.hotbar,
       inventory: state.inventory,
       equipment: state.equipment,
+      discoveredRecipes: state.discoveredRecipes,
+      defeatedBosses: state.defeatedBosses,
+      astralWings: state.astralWings,
       waypoints: state.waypoints,
+      quests: state.quests,
+      npcs: state.npcs,
+      reputation: state.reputation,
+      companion: state.companion,
+      npcStates: state.npcStates,
+      xp: state.xp,
+      xpLevel: state.xpLevel,
+      codex: state.codex,
+      vehicles: state.vehicles,
+      rails: state.rails,
+      minecarts: state.minecarts,
     });
   }
 
@@ -1455,7 +1595,10 @@ export class MultiplayerSession {
       this._broadcastCtrl({ type: MSG.ROOM_CLOSED, reason });
       if (this._signalingUrl && this.roomCode && typeof fetch === 'function') {
         try {
-          fetch(`${this._signalingUrl}/room/${encodeURIComponent(this.roomCode)}`, { method: 'DELETE' }).catch(() => {});
+          fetch(`${this._signalingUrl}/room/${encodeURIComponent(this.roomCode)}`, {
+            method: 'DELETE',
+            headers: this._hostToken ? { 'X-Host-Token': this._hostToken } : {},
+          }).catch(() => {});
         } catch { /* noop */ }
       }
     }
@@ -1467,6 +1610,10 @@ export class MultiplayerSession {
       clearInterval(this._pollTimer);
       this._pollTimer = null;
     }
+    this._pollBusy = false;
+    this._hostToken = '';
+    this._lastHostDim = 'overworld';
+    this._lastClientDim = 'overworld';
     for (const ad of this._pendingOffers.values()) {
       try { ad.close(); } catch { /* noop */ }
     }

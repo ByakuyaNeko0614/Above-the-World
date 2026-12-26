@@ -92,8 +92,9 @@ export function buildHtml() {
   let html = readFileSync(join(SRC, 'index.html'), 'utf8');
   const link = '<link rel="stylesheet" href="style.css">', script = '<script type="module" src="main.js"></script>';
   if (!html.includes(link) || !html.includes(script)) throw new Error('src/index.html 缺少 style.css 或 main.js 的引用標籤');
+  const safeCss = css.replace(/<\/style/gi, '<\\/style');
   const safeJs = fullJs.replace(/<\/script/gi, '<\\/script');
-  html = html.replace(link, () => `<style>\n${css}</style>`).replace(script, () => `<script>\n${safeJs}</script>`);
+  html = html.replace(link, () => `<style>\n${safeCss}</style>`).replace(script, () => `<script>\n${safeJs}</script>`);
   return { html, order };
 }
 

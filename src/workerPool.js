@@ -31,9 +31,15 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
   const { pool: workerPool, blobUrl: workerBlobUrl } = spawnWorkers(desiredPool);
   const inFlightWorker = new Map();
   const pendingUploads = [];
+  const pendingUploadKeys = new Set();
   const borderStale = new Set();
   const inFlightDirty = new Set();
+  let targetSet = new Set();
   let disposed = false;
+
+  if (workerBlobUrl && typeof window !== 'undefined' && typeof window.__ATW_WORKER_SRC__ === 'string') {
+    try { delete window.__ATW_WORKER_SRC__; } catch { /* noop */ }
+  }
 
   function dispose() {
     if (disposed) return;
@@ -55,7 +61,7 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
       const cx = chunkCoord(msg.x), cz = chunkCoord(msg.z);
       for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nk = key(cx + dx, cz + dz);
-        if (state.inFlight.has(nk)) inFlightDirty.add(nk);
+        if (state.inFlight.has(nk) || pendingUploadKeys.has(nk)) inFlightDirty.add(nk);
       }
     }
     for (const slot of workerPool) slot.w.postMessage(msg);
@@ -81,8 +87,11 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
       state.inFlight.delete(k);
       inFlightWorker.delete(k);
       if (m.genId !== state.worldGenId || (m.dim && m.dim !== state.world.activeDim)) return;
-      if (!state.targets.some(tg => tg.cx === m.cx && tg.cz === m.cz)) return;
-      pendingUploads.push({ k, m });
+      if (!targetSet.has(k)) return;
+      if (!pendingUploadKeys.has(k)) {
+        pendingUploadKeys.add(k);
+        pendingUploads.push({ k, m });
+      }
     };
     slot.w.onerror = () => {
       const idx = workerPool.indexOf(slot);
@@ -103,8 +112,10 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
     state.streamed.clear();
     inFlightWorker.clear();
     pendingUploads.length = 0;
+    pendingUploadKeys.clear();
     borderStale.clear();
     inFlightDirty.clear();
+    targetSet = new Set();
     callbacks.onResetCache?.();
     for (const slot of workerPool) slot.busy = 0;
     if (!workerPool.length) return;
@@ -132,15 +143,31 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
     state.targetKey = k;
     state.ready = false;
     state.targets = state.world.target(state.player.pos.x, state.player.pos.z, radius);
-    const want = new Set(state.targets.map(tg => key(tg.cx, tg.cz)));
+    targetSet = new Set(state.targets.map(tg => key(tg.cx, tg.cz)));
+    for (let i = pendingUploads.length - 1; i >= 0; i--) {
+      const pk = pendingUploads[i].k;
+      if (!targetSet.has(pk)) {
+        pendingUploads.splice(i, 1);
+        pendingUploadKeys.delete(pk);
+      }
+    }
+    for (const bk of borderStale) {
+      if (!targetSet.has(bk)) borderStale.delete(bk);
+    }
+    for (const ik of inFlightDirty) {
+      if (!targetSet.has(ik)) inFlightDirty.delete(ik);
+    }
     for (const [ck, c] of state.world.chunks) {
-      if (!want.has(ck)) {
+      if (!targetSet.has(ck)) {
         callbacks.onChunkUnload?.(c.cx, c.cz);
         renderer.remove(ck);
         state.world.unload(c.cx, c.cz, { markNeighbors: false });
         state.inFlight.delete(ck);
         state.streamed.delete(ck);
         inFlightWorker.delete(ck);
+        pendingUploadKeys.delete(ck);
+        borderStale.delete(ck);
+        inFlightDirty.delete(ck);
         broadcast({ type: 'unload', dim: state.world.activeDim, cx: c.cx, cz: c.cz });
       }
     }
@@ -154,7 +181,7 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
     let best = null, bestScore = Infinity;
     for (const a of state.targets) {
       const ak = key(a.cx, a.cz);
-      if (state.streamed.has(ak) || state.inFlight.has(ak)) continue;
+      if (state.streamed.has(ak) || state.inFlight.has(ak) || pendingUploadKeys.has(ak)) continue;
       const dx = a.cx - pcx, dz = a.cz - pcz;
       const dist = Math.hypot(dx, dz) || 1;
       const dot = (dx / dist) * fx + (dz / dist) * fz;
@@ -168,12 +195,18 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
   }
 
   function hasPendingWork() {
+    if (state.ready && pendingUploads.length === 0 && state.world.dirty.size === 0 && state.inFlight.size === 0) {
+      return false;
+    }
     return !state.ready ||
       pendingUploads.length > 0 ||
       state.world.dirty.size > 0 ||
       (workerPool.length > 0 &&
         state.inFlight.size < workerPool.length * 2 &&
-        state.targets.some(a => !state.streamed.has(key(a.cx, a.cz)) && !state.inFlight.has(key(a.cx, a.cz))));
+        state.targets.some(a => {
+          const ak = key(a.cx, a.cz);
+          return !state.streamed.has(ak) && !state.inFlight.has(ak) && !pendingUploadKeys.has(ak);
+        }));
   }
 
   function scheduleChunkJob() {
@@ -183,6 +216,7 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
       const maxUploads = !state.ready ? 4 : 2;
       for (let u = 0; u < maxUploads && pendingUploads.length > 0; u++) {
         const job = pendingUploads.shift();
+        pendingUploadKeys.delete(job.k);
         const m = job.m;
         if (m.genId !== state.worldGenId || (m.dim && m.dim !== state.world.activeDim)) continue;
         state.world.putChunk(m.cx, m.cz, m.blocks, m.light ?? null, m.meta ?? null, m.chests ?? null);
@@ -208,7 +242,6 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
         slot.busy++;
         slot.w.postMessage({ type: 'build', genId: state.worldGenId, dim: state.world.activeDim, cx: next.cx, cz: next.cz });
       }
-      const targetSet = new Set(state.targets.map(n => key(n.cx, n.cz)));
       const neighborReady = state.targets.find(a => {
         const ak = key(a.cx, a.cz);
         if (!state.world.dirty.has(ak) || !state.world.chunks.has(ak) || !state.streamed.has(ak)) return false;

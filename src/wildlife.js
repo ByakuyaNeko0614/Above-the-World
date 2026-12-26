@@ -626,7 +626,7 @@ export class WildlifeManager {
     this.creatures.length = write;
 
     // Populate ambient birds & ocean fish up to the 12-creature cap.
-    this.#spawnBirds(world, px, pz);
+    if (!world || world.activeDim !== 'pyroclasm') this.#spawnBirds(world, px, pz);
     this.#spawnFish(world, px, py, pz);
 
     if (dt === 0) return;

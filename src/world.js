@@ -28,27 +28,29 @@ export class World {
 
   constructor(seed) {
     this.seed = seed;
-    this.dimensions.set(DEFAULT_DIM, makeBucket());
+    const initialBucket = makeBucket();
+    this.dimensions.set(DEFAULT_DIM, initialBucket);
+    this._activeBucket = initialBucket;
   }
 
   get chunks() {
-    return this.getDimensionBucket(this.activeDim).chunks;
+    return this._activeBucket.chunks;
   }
 
   get edits() {
-    return this.getDimensionBucket(this.activeDim).edits;
+    return this._activeBucket.edits;
   }
 
   get metaEdits() {
-    return this.getDimensionBucket(this.activeDim).metaEdits;
+    return this._activeBucket.metaEdits;
   }
 
   get dirty() {
-    return this.getDimensionBucket(this.activeDim).dirty;
+    return this._activeBucket.dirty;
   }
 
   get chunkEntities() {
-    return this.getDimensionBucket(this.activeDim).chunkEntities;
+    return this._activeBucket.chunkEntities;
   }
 
   exportChunkEntities() {
@@ -65,6 +67,7 @@ export class World {
   }
 
   getDimensionBucket(dim = this.activeDim) {
+    if (dim === this.activeDim && this._activeBucket) return this._activeBucket;
     const id = typeof dim === 'string' && dim.trim() ? dim.trim() : DEFAULT_DIM;
     let b = this.dimensions.get(id);
     if (!b) {
@@ -76,8 +79,13 @@ export class World {
 
   setDimension(dim) {
     const id = typeof dim === 'string' && dim.trim() ? dim.trim() : DEFAULT_DIM;
-    this.getDimensionBucket(id);
+    let b = this.dimensions.get(id);
+    if (!b) {
+      b = makeBucket();
+      this.dimensions.set(id, b);
+    }
     this.activeDim = id;
+    this._activeBucket = b;
     return id;
   }
 
@@ -163,13 +171,21 @@ export class World {
     }
     if (c.meta[i] === v) return false;
     c.meta[i] = v;
+    c.changeRev = (c.changeRev || 0) + 1;
     const metaMap = this.metaEdits;
     let m = metaMap.get(k);
-    if (!m) {
-      m = new Map();
-      metaMap.set(k, m);
+    if (v === 0) {
+      if (m) {
+        m.delete(i);
+        if (m.size === 0) metaMap.delete(k);
+      }
+    } else {
+      if (!m) {
+        m = new Map();
+        metaMap.set(k, m);
+      }
+      m.set(i, v);
     }
-    m.set(i, v);
     this.changes++;
     this.blockChanges++;
     this.dirty.add(k);
@@ -241,6 +257,7 @@ export class World {
       c.meta = new Uint8Array(SIZE * SIZE * HEIGHT);
       me.forEach((v, i) => c.meta[i] = v);
     }
+    c.changeRev = 0;
     this.chunks.set(k, c);
     this.seedChests(c.chests);
     this.mark(cx, cz);
@@ -255,7 +272,7 @@ export class World {
       if (!chunkMeta) chunkMeta = new Uint8Array(SIZE * SIZE * HEIGHT);
       me.forEach((v, i) => chunkMeta[i] = v);
     }
-    this.chunks.set(k, { cx, cz, blocks, light: light ?? null, meta: chunkMeta ?? null, chests: chests ?? null });
+    this.chunks.set(k, { cx, cz, blocks, light: light ?? null, meta: chunkMeta ?? null, chests: chests ?? null, changeRev: 0 });
     this.seedChests(chests);
     this.dirty.delete(k);
   }
@@ -291,10 +308,14 @@ export class World {
     if (c.meta && c.meta[i] !== 0) {
       c.meta[i] = 0;
       const m = this.metaEdits.get(k);
-      m?.delete(i);
+      if (m) {
+        m.delete(i);
+        if (m.size === 0) this.metaEdits.delete(k);
+      }
     }
     this.changes++;
     this.blockChanges++;
+    c.changeRev = (c.changeRev || 0) + 1;
     c.blocks[i] = b;
     this.dirty.add(k);
     for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {
@@ -317,7 +338,11 @@ export class World {
     }
     if (!e.has(i)) this.editCount++;
     e.set(i, b);
-    this.metaEdits.get(k)?.delete(i);
+    const m = this.metaEdits.get(k);
+    if (m) {
+      m.delete(i);
+      if (m.size === 0) this.metaEdits.delete(k);
+    }
     this.changes++;
     this.blockChanges++;
     return true;
@@ -336,8 +361,10 @@ export class World {
       this.metaEdits.set(k, m);
     }
     if (m.get(i) === v) return false;
-    if (v === 0) m.delete(i);
-    else m.set(i, v);
+    if (v === 0) {
+      m.delete(i);
+      if (m.size === 0) this.metaEdits.delete(k);
+    } else m.set(i, v);
     this.changes++;
     this.blockChanges++;
     return true;
@@ -396,6 +423,7 @@ export class World {
     e.set(i, b);
     if (c) {
       c.blocks[i] = b;
+      c.changeRev = (c.changeRev || 0) + 1;
       bucket.dirty.add(k);
       for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {
         const n = key(cx + dx, cz + dz);
@@ -423,7 +451,9 @@ export class World {
         if (v === 0) return false;
         c.meta = new Uint8Array(SIZE * SIZE * HEIGHT);
       }
+      if (c.meta[i] === v) return false;
       c.meta[i] = v;
+      c.changeRev = (c.changeRev || 0) + 1;
       bucket.dirty.add(k);
       for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {
         const n = key(cx + dx, cz + dz);
@@ -437,8 +467,10 @@ export class World {
       bucket.metaEdits.set(k, m);
     }
     if (m.get(i) === v) return false;
-    if (v === 0) m.delete(i);
-    else m.set(i, v);
+    if (v === 0) {
+      m.delete(i);
+      if (m.size === 0) bucket.metaEdits.delete(k);
+    } else m.set(i, v);
     this.changes++;
     this.blockChanges++;
     return true;

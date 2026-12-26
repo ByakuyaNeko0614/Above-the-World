@@ -1,6 +1,6 @@
 // 玩家互動動作、世界重置、多維度切換、存檔套用與重生控制（從 game.js 抽出）。
 import { HEIGHT, B, chunkCoord } from './constants.js';
-import { blockOf, blockShape } from './blocks.js';
+import { blockOf, blockShape, DEFAULT_HOTBAR } from './blocks.js';
 import { elevation, findSpawn, sampleColumn } from './worldgen.js';
 import { DIMENSION_IDS, getDimension, findSafeDimLanding } from './dimensions.js';
 import { findNearestSettlement, isProtectedSettlementBlock } from './structures.js';
@@ -100,9 +100,29 @@ export function createActions(state, settings, systems, callbacks) {
         { ...effOpts, nowSec: performance.now() / 1000 },
       );
       if (res.dodged) return;
+      if (res.reflected && effOpts?.projectile) {
+        const prj = effOpts.projectile;
+        prj.vx = -prj.vx * 1.15;
+        prj.vy = Math.abs(prj.vy) * 0.5 + 0.8;
+        prj.vz = -prj.vz * 1.15;
+        prj.kind = 'bolt';
+        prj.age = 0;
+        audio.playBlock?.();
+        hud.show(tr('shieldBlocked'));
+        return;
+      }
       if (res.blocked) {
         audio.playBlock?.();
         hud.show(tr('shieldBlocked'));
+      }
+      if (res.thornsDamage > 0 && effOpts?.attackerMob && !effOpts.attackerMob.dead) {
+        const thRes = mobSystem?.damageMob?.(effOpts.attackerMob, { damage: res.thornsDamage }, null);
+        if (thRes?.killed) {
+          for (const [did, qty] of (thRes.drops || [])) entities.spawnDrop(did, qty, effOpts.attackerMob.x, effOpts.attackerMob.y + 0.5, effOpts.attackerMob.z);
+          state.quests?.onKill?.(effOpts.attackerMob.type, 1);
+          if (codex) grantCodexAchievements(codex.recordMob(effOpts.attackerMob.type));
+          grantXp(state, effOpts.attackerMob.hostile ? 5 : 2);
+        }
       }
       if (res.event) mobSystem?.spawnDamageEvent?.(res.event);
       if (res.damage > 0) {
@@ -193,7 +213,11 @@ export function createActions(state, settings, systems, callbacks) {
         }
       }
     }
-    if (res.bossId) state.quests?.onKill?.(res.bossId, 1);
+    if (res.bossId) {
+      state.quests?.onKill?.(res.bossId, 1);
+      if (codex) grantCodexAchievements(codex.recordBoss(res.bossId));
+      grantXp(state, 50);
+    }
     if (res.bossId === 'astral_weaver') {
       state.astralWings = true;
       const mx = Math.floor(res.altarPos.x) + 2;
@@ -222,6 +246,8 @@ export function createActions(state, settings, systems, callbacks) {
     const heldBlock = heldId > 0 && heldId < 1000 ? heldId : null;
     const isCrit = !state.player.grounded && state.player.vy < -0.5;
     const it = heldId >= 1000 ? itemOf(heldId) : null;
+    const strengthBuff = (state.buffs?.strengthUntil || 0) > (performance.now() / 1000);
+    const lootingLvl = getEnchantLevel(weaponSlot, 'looting');
 
     const curCd = Math.max(0, Number(state.attackCooldown) || 0);
     const maxCd = Math.max(0.05, Number(state.attackCooldownMax) || 0.4);
@@ -247,7 +273,7 @@ export function createActions(state, settings, systems, callbacks) {
       const bdz = activeBoss.z - origin.z;
       const bDist = Math.hypot(bdx, bdy, bdz);
       if (bDist <= 4.5 && bDist > 0.1 && (bdx * dir.x + bdy * dir.y + bdz * dir.z) / bDist >= 0.30) {
-        const baseHit = computeWeaponHit({ voxelLight: 8, charge }, activeBoss, weaponSlot, isCrit, heldBlock);
+        const baseHit = computeWeaponHit({ voxelLight: 8, charge, strengthBuff }, activeBoss, weaponSlot, isCrit, heldBlock);
         const bossRes = bossManager.damageBoss(
           baseHit.damage,
           { toolType: it?.toolType, weaponId: heldId, isCrit: baseHit.crit, affixes: slot?.affixes, precomputed: true },
@@ -262,7 +288,7 @@ export function createActions(state, settings, systems, callbacks) {
     if (hits.length === 0 && !hitSomething) return false;
 
     for (const { mob, knockback } of hits) {
-      const dmgInfo = computeWeaponHit({ voxelLight: mob.light || 0, charge }, mob, weaponSlot, isCrit, heldBlock);
+      const dmgInfo = computeWeaponHit({ voxelLight: mob.light || 0, charge, strengthBuff }, mob, weaponSlot, isCrit, heldBlock);
       let kb = null;
       if (dmgInfo.knockback) {
         const dx = mob.x - (state.player.pos?.x ?? 0);
@@ -277,9 +303,12 @@ export function createActions(state, settings, systems, callbacks) {
       const res = mobSystem.damageMob(mob, dmgInfo, kb);
       if (res.killed) {
         for (const [dropId, qty] of res.drops) {
-          entities.spawnDrop(dropId, qty, mob.x, mob.y + 0.5, mob.z);
+          const extra = lootingLvl > 0 ? Math.floor(Math.random() * (lootingLvl + 1)) : 0;
+          entities.spawnDrop(dropId, qty + extra, mob.x, mob.y + 0.5, mob.z);
         }
         state.quests?.onKill?.(mob.type, 1);
+        if (codex) grantCodexAchievements(codex.recordMob(mob.type));
+        grantXp(state, mob.hostile ? 5 : 2);
       }
       hitSomething = true;
     }
@@ -330,6 +359,7 @@ export function createActions(state, settings, systems, callbacks) {
     }
     state.world.setOrRecord(bx, by, bz, bv);
     state.world.setMetaOrRecord(bx, by, bz, mv);
+    if (bv === B.Air) state.world.blockEntities.delete(dim, bx, by, bz);
     state.ready = false;
     updateLightAround(state.world, bx, by, bz);
     workerPool.broadcast({ type: 'edit', dim, x: bx, y: by, z: bz, b: bv });
@@ -402,6 +432,11 @@ export function createActions(state, settings, systems, callbacks) {
 
     let anyBroke = false;
     for (const tb of targets) {
+      const fortuneLvl = getEnchantLevel(heldSlot, 'fortune');
+      const activeFest = getActiveFestival(state.dayCount || 0, weather?.getSeason?.()?.id);
+      const preHarvest = (state.mode === 'survival' && harvested && isFarmCrop(tb.b))
+        ? harvestCrop(state.world, tb.x, tb.y, tb.z, fortuneLvl, Boolean(activeFest?.harvestDouble))
+        : null;
       const ent = state.world.blockEntities.get(activeDim, tb.x, tb.y, tb.z);
       if (!state.world.set(tb.x, tb.y, tb.z, B.Air)) {
         if (!anyBroke) hud.show(tr('editLimit'));
@@ -434,15 +469,12 @@ export function createActions(state, settings, systems, callbacks) {
 
       const drop = blockOf(tb.b).drop;
       if (state.mode === 'survival' && harvested && drop > 0) {
-        const fortuneLvl = getEnchantLevel(heldSlot, 'fortune');
-        const activeFest = getActiveFestival(state.dayCount || 0, weather?.getSeason?.()?.id);
         let dropsToGive = [];
         if (isFarmCrop(tb.b)) {
-          const ch = harvestCrop(state.world, tb.x, tb.y, tb.z, fortuneLvl, Boolean(activeFest?.harvestDouble));
-          if (ch) {
-            dropsToGive = ch.drops;
-            if (ch.mature) {
-              if (ch.xp > 0) grantXp(state, Math.round(ch.xp * (activeFest?.xpMult || 1)));
+          if (preHarvest) {
+            dropsToGive = preHarvest.drops;
+            if (preHarvest.mature) {
+              if (preHarvest.xp > 0) grantXp(state, Math.round(preHarvest.xp * (activeFest?.xpMult || 1)));
               if (codex) grantCodexAchievements(codex.recordCrop(tb.b));
             }
           }
@@ -538,9 +570,21 @@ export function createActions(state, settings, systems, callbacks) {
       flash.classList.add('on');
       setTimeout(() => { flash.classList.remove('on'); setTimeout(() => { flash.hidden = true; }, 450); }, 220);
     }
+    const prevDim = state.world.activeDim;
     flushChunkEntities();
     for (const k of state.world.chunks.keys()) renderer.remove(k);
     state.mountedMobId = null;
+    vehicles?.dismount?.();
+    rails?.dismount?.();
+    state.pilotedVehicleId = null;
+    state.riddenCartId = null;
+    relics?.clear?.();
+    // 釋放舊維度記憶體區塊，避免跨維度累積洩漏
+    if (prevDim !== dest) {
+      const prevBucket = state.world.getDimensionBucket(prevDim);
+      prevBucket.chunks.clear();
+      prevBucket.dirty.clear();
+    }
     state.world.setDimension(dest);
     if (!workerPool.count) {
       for (const k of state.world.chunks.keys()) state.world.dirty.add(k);
@@ -566,6 +610,7 @@ export function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
+    callbacks.onResetMobCache?.();
     bossManager?.onPlayerDeath?.(state.world);
     for (const c of state.world.chunks.values()) {
       mobSystem?.restoreForChunk?.(state.world, dest, c.cx, c.cz);
@@ -585,6 +630,13 @@ export function createActions(state, settings, systems, callbacks) {
     return dest;
   }
 
+  function isAimedAtEntity(eye, dir, tx, ty, tz, maxDist, minDot = 0.86) {
+    const dx = tx - eye.x, dy = ty - eye.y, dz = tz - eye.z;
+    const dist = Math.hypot(dx, dy, dz);
+    if (dist > maxDist || dist < 0.05) return false;
+    return (dx * dir.x + dy * dir.y + dz * dir.z) / dist >= minDot;
+  }
+
   function placeBlock() {
     if (state.mode === 'spectator') return false;
     const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
@@ -599,6 +651,9 @@ export function createActions(state, settings, systems, callbacks) {
     }
 
     if (heldItem && heldItem.key === 'NatureStaff') {
+      const nowSec = performance.now() / 1000;
+      if ((state.natureStaffHealAt || 0) > nowSec) return false;
+      state.natureStaffHealAt = nowSec + 2.5;
       entities.spawnProjectile('nature_bolt', state.player.eye(), state.player.direction(), 26);
       state.health = Math.min(20, state.health + 3);
       if (state.mode === 'survival' && slot) {
@@ -618,9 +673,16 @@ export function createActions(state, settings, systems, callbacks) {
         : 'arrow';
       if (state.mode === 'creative' || kind !== 'arrow' || consumeItems(state.inventory, [[1046, 1]])) {
         entities.spawnProjectile(kind, state.player.eye(), state.player.direction(), kind === 'bolt' ? 28 : 20);
-        if (state.mode === 'survival' && (kind === 'flare' || kind === 'frost_orb')) {
-          removeItem(state.inventory, state.selected - 1, 1);
-          hud.renderHotbar();
+        const prj = entities.projectiles[entities.projectiles.length - 1];
+        if (prj && kind === 'arrow' && slot?.enchants) prj.enchants = { ...slot.enchants };
+        if (state.mode === 'survival') {
+          if (kind === 'flare' || kind === 'frost_orb') {
+            removeItem(state.inventory, state.selected - 1, 1);
+            hud.renderHotbar();
+          } else if (slot && (kind === 'arrow' || kind === 'bolt')) {
+            state.inventory[state.selected - 1] = damageTool(slot, 1);
+            hud.renderHotbar();
+          }
         }
         audio.playPlace(B.GlowCrystal);
         return true;
@@ -734,20 +796,6 @@ export function createActions(state, settings, systems, callbacks) {
       }
     }
 
-    if (rails) {
-      const nearCart = rails.findNearest(state.player.pos, state.world.activeDim, 3.6);
-      if (nearCart && !rails.getRidden()) {
-        if (state.player.crouching && nearCart.kind === 'cargo') {
-          hud.openInventory({ kind: 'minecart_cargo', cartId: nearCart.id });
-          return true;
-        }
-        rails.board(nearCart.id);
-        state.riddenCartId = nearCart.id;
-        hud.show(tr('cartBoarded', { name: settings.language === 'en' ? (nearCart.kind === 'cargo' ? 'Cargo Minecart' : 'Minecart') : (nearCart.kind === 'cargo' ? '貨運礦車' : '鐵軌礦車') }));
-        return true;
-      }
-    }
-
     if (heldItem && heldItem.vehicleKind && vehicles) {
       const hitVeh = ray(state.world, state.player.eye(), state.player.direction());
       const spawnPos = hitVeh
@@ -766,13 +814,34 @@ export function createActions(state, settings, systems, callbacks) {
       }
     }
 
-    if (vehicles) {
+    const aimEye = state.player.eye();
+    const aimDir = state.player.direction();
+    const preHit = ray(state.world, aimEye, aimDir);
+    const blockDist = preHit ? Math.hypot(preHit.x + 0.5 - aimEye.x, preHit.y + 0.5 - aimEye.y, preHit.z + 0.5 - aimEye.z) : Infinity;
+
+    if (rails && !rails.getRidden()) {
+      const nearCart = rails.findNearest(state.player.pos, state.world.activeDim, 3.6);
+      if (nearCart && isAimedAtEntity(aimEye, aimDir, nearCart.x, nearCart.y + 0.4, nearCart.z, Math.min(3.8, blockDist + 0.35), 0.88)) {
+        if (state.player.crouching && nearCart.kind === 'cargo') {
+          hud.openInventory({ kind: 'minecart_cargo', cartId: nearCart.id });
+          return true;
+        }
+        state.mountedMobId = null;
+        rails.board(nearCart.id);
+        state.riddenCartId = nearCart.id;
+        hud.show(tr('cartBoarded', { name: settings.language === 'en' ? (nearCart.kind === 'cargo' ? 'Cargo Minecart' : 'Minecart') : (nearCart.kind === 'cargo' ? '貨運礦車' : '鐵軌礦車') }));
+        return true;
+      }
+    }
+
+    if (vehicles && !vehicles.getPiloted()) {
       const nearVeh = vehicles.findNearest(state.player.pos, state.world.activeDim, 4.2);
-      if (nearVeh && !vehicles.getPiloted()) {
+      if (nearVeh && isAimedAtEntity(aimEye, aimDir, nearVeh.x, nearVeh.y + 0.6, nearVeh.z, Math.min(4.4, blockDist + 0.5), 0.84)) {
         if (state.player.crouching) {
           hud.openInventory({ kind: 'vehicle_cargo', vehicleId: nearVeh.id });
           return true;
         }
+        state.mountedMobId = null;
         vehicles.board(nearVeh.id);
         state.pilotedVehicleId = nearVeh.id;
         hud.show(tr('vehicleBoarded', { name: settings.language === 'en' ? (nearVeh.kind === 'skyship' ? 'Skyship' : 'Sailboat') : (nearVeh.kind === 'skyship' ? '浮空飛艇' : '遠航帆船') }));
@@ -838,7 +907,10 @@ export function createActions(state, settings, systems, callbacks) {
     }
 
     if (heldItem && state.mode === 'survival' && (heldItem.food || heldItem.heal || heldItem.heatBuff || heldItem.coldBuff || heldItem.buff)) {
-      if (heldItem.food) state.hunger = Math.min(20, (state.hunger ?? 20) + heldItem.food);
+      if (heldItem.food) {
+        state.hunger = Math.min(20, (state.hunger ?? 20) + heldItem.food);
+        if (heldItem.food >= 4 && codex) grantCodexAchievements(codex.recordCook());
+      }
       if (heldItem.heal) state.health = Math.min(20, state.health + heldItem.heal);
       if (heldItem.heatBuff) {
         const cur = Math.max(0, Math.min(100, state.temperature ?? 50));
@@ -863,12 +935,14 @@ export function createActions(state, settings, systems, callbacks) {
       return true;
     }
 
-    state.hit = ray(state.world, state.player.eye(), state.player.direction());
+    state.hit = preHit;
     if (!state.hit) return false;
 
     if (heldItem?.toolType === 'hoe') {
       if (tillGround(state.world, state.hit.x, state.hit.y, state.hit.z)) {
+        const farmMeta = state.world.getMeta(state.hit.x, state.hit.y, state.hit.z);
         onWorldBlockChanged(state.hit.x, state.hit.y, state.hit.z, B.Farmland);
+        if (farmMeta !== 0) workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: farmMeta });
         if (state.mode === 'survival' && slot) {
           state.inventory[state.selected - 1] = damageTool(slot, 1);
           hud.renderHotbar();
@@ -882,6 +956,10 @@ export function createActions(state, settings, systems, callbacks) {
       if (watered.length > 0) {
         for (const u of watered) {
           workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: u.x, y: u.y, z: u.z, v: u.meta });
+        }
+        if (state.mode === 'survival' && slot) {
+          state.inventory[state.selected - 1] = damageTool(slot, 1);
+          hud.renderHotbar();
         }
         state.ready = false;
         particles.spawnSplash(state.hit.x + 0.5, state.hit.y + 1.0, state.hit.z + 0.5);
@@ -1047,9 +1125,11 @@ export function createActions(state, settings, systems, callbacks) {
     }
     if (blkMeta !== 0) {
       state.world.setMeta(p.x, p.y, p.z, blkMeta);
-      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: blkMeta });
     }
     onWorldBlockChanged(p.x, p.y, p.z, blkId);
+    if (blkMeta !== 0) {
+      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: blkMeta });
+    }
     resonance?.emitSound?.(p.x + 0.5, p.y + 0.5, p.z + 0.5, performance.now() / 1000);
     falling.checkSupport(state.world, p.x, p.y, p.z, onWorldBlockChanged);
     fluid.scheduleAround(p.x, p.y, p.z);
@@ -1103,12 +1183,27 @@ export function createActions(state, settings, systems, callbacks) {
     state.dead = false;
     cancelSleep();
     state.modalMode = null;
+    state.worldTime = 0.14;
     state.health = 20;
     state.hunger = 20;
     state.temperature = 50;
+    state.xp = 0;
+    state.xpLevel = 0;
+    state.enchantSeed = 1337;
+    state.enchantSlot = null;
+    state.anvilBase = null;
+    state.anvilSacrifice = null;
+    state.craftGrid = [null, null, null, null, null, null, null, null, null];
+    state.heldCursor = null;
+    state.altarItem = null;
+    state.hotbar = [...DEFAULT_HOTBAR];
+    state.selected = 1;
+    state.buffs = { hasteUntil: 0, swiftUntil: 0, strengthUntil: 0, regenUntil: 0, lotusUntil: 0 };
+    state.prismAegisUntil = 0;
+    state.pilotedVehicleId = null;
+    state.riddenCartId = null;
     state.attackCooldown = 0;
     state.attackCooldownMax = 0.4;
-    state.creativeStorage = Array(27).fill(null);
     state.creativeStorage = Array(27).fill(null);
     state.quests = new QuestSystem();
     state.equipment = { head: null, chest: null, legs: null, feet: null, acc1: null, acc2: null };
@@ -1129,17 +1224,22 @@ export function createActions(state, settings, systems, callbacks) {
     state.defeatedBosses = new Set();
     state.astralWings = false;
     state.worldDifficulty = settings.worldDifficulty || 'normal';
+    state.survivalDifficulty = settings.survivalDifficulty || 'classic';
     particles.clear();
     wildlife.reset();
     falling.clear();
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
+    callbacks.onResetMobCache?.();
     npcSystem?.clear?.();
     npcSystem?.restoreState?.(null, null);
-    bossManager?.clear?.();
+    bossManager?.clearAll?.();
     glider.reset();
     resonance.clear();
+    vehicles?.clear?.();
+    relics?.clear?.();
+    codex?.clear?.();
     rails?.clear?.();
     worldEvents?.clear?.();
     weather.reset(state.world.seed, state.worldTime, 0);
@@ -1173,6 +1273,17 @@ export function createActions(state, settings, systems, callbacks) {
     state.attackCooldown = 0;
     state.attackCooldownMax = 0.4;
     state.creativeStorage = Array(27).fill(null);
+    state.buffs = { hasteUntil: 0, swiftUntil: 0, strengthUntil: 0, regenUntil: 0, lotusUntil: 0 };
+    state.prismAegisUntil = 0;
+    state.pilotedVehicleId = null;
+    state.riddenCartId = null;
+    state.enchantSeed = 1337;
+    state.enchantSlot = null;
+    state.anvilBase = null;
+    state.anvilSacrifice = null;
+    state.craftGrid = [null, null, null, null, null, null, null, null, null];
+    state.heldCursor = null;
+    state.altarItem = null;
     state.quests = QuestSystem.fromJSON(data.quests);
     if (data.reputation && typeof data.reputation === 'object') {
       for (const [k, v] of Object.entries(data.reputation)) {
@@ -1181,7 +1292,7 @@ export function createActions(state, settings, systems, callbacks) {
         }
       }
     }
-    state.survivalDifficulty = data.survivalDifficulty === 'full' ? 'full' : settings.survivalDifficulty;
+    state.survivalDifficulty = data.survivalDifficulty === 'full' ? 'full' : 'classic';
     state.worldDifficulty = data.worldDifficulty || settings.worldDifficulty || 'normal';
     state.dodgeIframes = 0;
     state.dodgeCooldown = 0;
@@ -1204,6 +1315,7 @@ export function createActions(state, settings, systems, callbacks) {
     codex?.fromJSON?.(data.codex);
     vehicles?.fromJSON?.(data.vehicles);
     rails?.fromJSON?.(data.minecarts);
+    relics?.clear?.();
     worldEvents?.clear?.();
     particles.clear();
     wildlife.reset();
@@ -1211,9 +1323,13 @@ export function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
+    callbacks.onResetMobCache?.();
     npcSystem?.clear?.();
     npcSystem?.restoreState?.(data.companion || null, data.npcStates || null);
-    bossManager?.clear?.();
+    bossManager?.clearAll?.();
+    if (bossManager?.defeatedSet) {
+      for (const db of state.defeatedBosses) bossManager.defeatedSet.add(db);
+    }
     for (const c of state.world.chunks.values()) {
       mobSystem?.restoreForChunk?.(state.world, state.world.activeDim, c.cx, c.cz);
     }
@@ -1251,6 +1367,11 @@ export function createActions(state, settings, systems, callbacks) {
     state.dodgeCooldown = 0;
     state.shieldUntil = 0;
     state.mountedMobId = null;
+    vehicles?.dismount?.();
+    rails?.dismount?.();
+    state.pilotedVehicleId = null;
+    state.riddenCartId = null;
+    relics?.clear?.();
     cancelSleep();
     state.modalMode = null;
     particles.clear();
@@ -1259,10 +1380,11 @@ export function createActions(state, settings, systems, callbacks) {
     fluid.clear();
     entities.clear();
     mobSystem?.clear?.();
-    bossManager?.clear?.();
+    callbacks.onResetMobCache?.();
+    bossManager?.onPlayerDeath?.(state.world);
     glider.reset();
     resonance.clear();
-    weather.reset(state.world.seed, state.worldTime);
+    weather.reset(state.world.seed, state.worldTime, state.dayCount || 0);
     minimap.reset();
     $('deathOverlay').hidden = true;
     const spawnDim = state.spawn?.dim || 'overworld';

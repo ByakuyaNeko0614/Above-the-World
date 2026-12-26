@@ -40,7 +40,7 @@ test('worker runtime：reset、非載入區塊 write-through edit/meta、build �
     assert.equal(built.cx, 10);
     assert.equal(built.cz, 10);
     assert.equal(built.blocks[index(3, 72, 4)], B.GlowCrystal, '未載入區塊的 write-through edit 應於後續 build 套用');
-    assert.ok(Array.isArray(posted[0].transfer) && posted[0].transfer.length === 12);
+    assert.ok(Array.isArray(posted[0].transfer) && posted[0].transfer.length >= 12);
 
     // 建置超過 MAX_WORKER_CHUNKS 個區塊不應溢位或崩潰（LRU 回收維持常數記憶體）
     for (let i = 0; i < 40; i++) {

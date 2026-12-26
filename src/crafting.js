@@ -252,7 +252,7 @@ const RAW_RECIPES = [
   { id: 'swift_tonic',            category: 'alchemy',     station: 'cauldron', ingredients: [[I.Starfruit, 1], [I.Fiber, 1], [I.GlassBottle, 1]], out: [I.SwiftTonic, 1] },
   { id: 'strength_brew',          category: 'alchemy',     station: 'cauldron', ingredients: [[I.GoldenWheat, 1], [I.Coal, 1], [I.GlassBottle, 1]], out: [I.StrengthBrew, 1] },
   { id: 'regen_nectar',           category: 'alchemy',     station: 'cauldron', ingredients: [[I.SnowLotus, 1], [I.FreshMilk, 1], [I.GlassBottle, 1]], out: [I.RegenNectar, 1] },
-  { id: 'lapis_crystal_craft',    category: 'resonance',   ingredients: [[I.CrystalShard, 2], [I.GoldIngot, 1]], out: [I.LapisCrystal, 3] },
+  { id: 'lapis_crystal_craft',    category: 'resonance',   ingredients: [[I.CrystalShard, 2], [I.Coal, 1]], out: [I.LapisCrystal, 3] },
   { id: 'enchant_table_craft',    category: 'resonance',   pattern: [' G ', 'DLD', 'OOO'], key: { G: I.Diamond, D: I.LapisCrystal, L: I.StarEssence, O: B.Obsidian }, out: [B.EnchantTable, 1] },
   { id: 'waypoint_beacon_craft',  category: 'building',    pattern: ['GGG', 'GCG', 'SSS'], key: { G: B.Glass, C: B.GlowCrystal, S: B.Stone }, out: [B.WaypointBeacon, 1] },
   { id: 'wooden_sailboat_craft',  category: 'tools',       pattern: [' F ', 'PFP', 'PPP'], key: { F: I.Fiber, P: B.Planks }, out: [I.Sailboat, 1] },

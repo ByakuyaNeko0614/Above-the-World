@@ -195,13 +195,13 @@ export function applyEnchantOffer(slot, offer, inv, state, discount = 0) {
     if ((state.xpLevel || 0) < reqLevel) return { ok: false, reason: 'low_level', required: reqLevel };
     const lapisHave = countItem(inv, 1136);
     const shardHave = countItem(inv, 1006);
-    if (lapisHave >= offer.lapisCost) {
-      consumeItems(inv, [[1136, offer.lapisCost]]);
-    } else if (shardHave >= offer.lapisCost * 2) {
-      consumeItems(inv, [[1006, offer.lapisCost * 2]]);
-    } else {
+    const useLapis = Math.min(lapisHave, offer.lapisCost);
+    const needShards = (offer.lapisCost - useLapis) * 2;
+    if (shardHave < needShards) {
       return { ok: false, reason: 'need_lapis', required: offer.lapisCost };
     }
+    if (useLapis > 0) consumeItems(inv, [[1136, useLapis]]);
+    if (needShards > 0) consumeItems(inv, [[1006, needShards]]);
     state.xpLevel = Math.max(0, (state.xpLevel || 0) - lvlCost);
   }
 

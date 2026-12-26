@@ -8,17 +8,22 @@ export const MAX_WORKER_CHUNKS = 144;
 
 let world = new World(0);
 
+const lru = new Map();
+
 function touchLru(cx, cz) {
-  const k = key(cx, cz);
-  const ch = world.chunks.get(k);
-  if (ch) {
-    world.chunks.delete(k);
-    world.chunks.set(k, ch);
-  }
-  while (world.chunks.size > MAX_WORKER_CHUNKS) {
-    const oldest = world.chunks.values().next().value;
-    if (!oldest) break;
-    world.unload(oldest.cx, oldest.cz);
+  const dim = world.activeDim;
+  const k = `${dim}:${key(cx, cz)}`;
+  lru.delete(k);
+  lru.set(k, { dim, cx, cz });
+  while (lru.size > MAX_WORKER_CHUNKS) {
+    const first = lru.entries().next();
+    if (first.done) break;
+    const [ok, entry] = first.value;
+    lru.delete(ok);
+    const prevDim = world.activeDim;
+    if (entry.dim !== prevDim) world.setDimension(entry.dim);
+    world.unload(entry.cx, entry.cz, { markNeighbors: false });
+    if (entry.dim !== prevDim) world.setDimension(prevDim);
   }
 }
 
@@ -33,6 +38,7 @@ self.onmessage = (e) => {
   const msg = e.data;
   if (!msg) return;
   if (msg.type === 'reset') {
+    lru.clear();
     world = World.fromSave({
       seed: msg.seed,
       activeDim: msg.activeDim,
@@ -69,7 +75,8 @@ self.onmessage = (e) => {
   if (msg.type === 'unload') {
     const prevDim = world.activeDim;
     if (typeof msg.dim === 'string') world.setDimension(msg.dim);
-    world.unload(msg.cx, msg.cz);
+    lru.delete(`${world.activeDim}:${key(msg.cx, msg.cz)}`);
+    world.unload(msg.cx, msg.cz, { markNeighbors: false });
     world.setDimension(prevDim);
     return;
   }
@@ -104,6 +111,7 @@ self.onmessage = (e) => {
       mesh.water.light.buffer,
       mesh.water.indices.buffer,
     ];
+    if (meta) transfers.push(meta.buffer);
     self.postMessage(
       { type: 'built', genId, dim: world.activeDim, cx, cz, blocks, light, meta, chests: c.chests ?? null, opaque: mesh.opaque, water: mesh.water },
       transfers,

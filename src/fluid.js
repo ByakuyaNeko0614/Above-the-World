@@ -151,18 +151,29 @@ export class FluidSystem {
 
   step(world, dt, callbacks = null) {
     this.accWater += Math.min(0.05, Math.max(0, dt || 0));
-    if (this.accWater < 0.2 || !this.queue.length) return 0;
+    const qHead0 = this._qHead || 0;
+    if (this.accWater < 0.2 || qHead0 >= this.queue.length) return 0;
     this.accWater -= 0.2;
     this.lavaTick = (this.lavaTick + 1) % 3;
     const allowLavaFlow = this.lavaTick === 0;
 
     let processed = 0;
-    const limit = Math.min(MAX_FLUID_UPDATES, this.queue.length);
+    let qHead = qHead0;
+    const limit = Math.min(MAX_FLUID_UPDATES, this.queue.length - qHead);
     for (let i = 0; i < limit; i++) {
-      const [x, y, z] = this.queue.shift();
+      const [x, y, z] = this.queue[qHead++];
       this.queuedSet.delete(fKey(x, y, z));
       this.stepCell(world, x, y, z, callbacks, allowLavaFlow);
       processed++;
+    }
+    if (qHead >= this.queue.length) {
+      this.queue.length = 0;
+      this._qHead = 0;
+    } else if (qHead >= 512) {
+      this.queue = this.queue.slice(qHead);
+      this._qHead = 0;
+    } else {
+      this._qHead = qHead;
     }
     return processed;
   }

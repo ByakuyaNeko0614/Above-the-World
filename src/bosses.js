@@ -578,6 +578,11 @@ export class BossManager {
     this.vfx.length = 0;
   }
 
+  clearAll() {
+    this.clear();
+    this.defeatedSet.clear();
+  }
+
   onPlayerDeath(world = null) {
     const boss = this.activeBoss;
     if (boss?.altarKey && world?.blockEntities) {
@@ -977,10 +982,11 @@ export class BossManager {
           options?.onBossVfx?.(boss, vfxEntry);
 
           const hitDist = Math.hypot(pPos.x - boss.telegraphX, pPos.z - boss.telegraphZ);
+          const hitDy = Math.abs((pPos.y || 0) - (boss.y || 0));
           const blockedByPillar = boss.id === 'abyssal_leviathan'
             && (kind === 'hydro_beam' || kind === 'beam')
             && Boolean(beamEnd.blocked);
-          if (!blockedByPillar && hitDist <= boss.telegraphRadius && playerCtx?.mode === 'survival') {
+          if (!blockedByPillar && hitDist <= boss.telegraphRadius && hitDy <= 8.5 && playerCtx?.mode === 'survival') {
             options?.onBossAttack?.(boss, kind, boss.damage + (boss.phase - 1) * 2, { x: boss.x, y: boss.y, z: boss.z });
           }
         }

@@ -33,7 +33,6 @@ out float dist;
 out vec3 vWorldPos;
 flat out float vTile;
 flat out float vCtm;
-${hasHigh ? 'out vec4 vShadowCoord;' : ''}
 
 void main(){
   vec3 wp = p * uPosScale + uOrigin;
@@ -55,7 +54,7 @@ void main(){
     vCtm = packedHi4;
     ${hasHigh ? `
     if (packedHi4 > 0.5 && packedHi4 < 1.5 && abs(uv.x - 8.0) > 0.5 && abs(uv.x - 12.0) > 0.5) {
-      if (abs(uv.x - 65.0) < 0.5) {
+      if (abs(uv.x - 65.0) < 0.5 || abs(uv.x - 102.0) < 0.5 || (uv.x >= 105.5 && uv.x <= 109.5)) {
         if (vv > 0.5) {
           wp.x += sin(uTime * 2.2 + wp.x * 0.9 + wp.z * 0.7) * 0.052 * uWind;
           wp.z += cos(uTime * 1.8 + wp.z * 0.85 - wp.x * 0.5) * 0.042 * uWind;
@@ -77,7 +76,6 @@ void main(){
     vCtm = 0.0;
   }
   vWorldPos = wp;
-  ${hasHigh ? 'vShadowCoord = uLightVP * vec4(wp, 1.0);' : ''}
   gl_Position = vp * vec4(wp, 1.0);
   vColor = color;
   vLight = aLight;
@@ -95,7 +93,6 @@ in float dist;
 in vec3 vWorldPos;
 flat in float vTile;
 flat in float vCtm;
-${hasHigh ? 'in vec4 vShadowCoord;' : ''}
 
 uniform sampler2D tex;
 uniform sampler2D uEmissiveTex;
@@ -232,14 +229,16 @@ void main(){
   if (mode == 5) {
     vec3 c = vColor * (clamp(daylight + uLightning * 0.7, 0.18, 1.35) + dynLight);
     ${hasHigh ? `
-    vec3 mN = cross(dFdx(vWorldPos), dFdy(vWorldPos));
-    float mLen = length(mN);
-    vec3 sN = mLen > 1e-5 ? mN / mLen : vec3(0.0, 1.0, 0.0);
-    if (!gl_FrontFacing) sN = -sN;
-    vec3 sL = normalize(uSunDir);
-    if (sL.y > 0.04) {
-      float mSh = sampleShadow(vWorldPos, sN, dist, max(0.0, dot(sN, sL)));
-      c *= mix(0.64, 1.0, mSh);
+    if (uShadowEnabled > 0.01 && dist >= 1.3) {
+      vec3 mN = cross(dFdx(vWorldPos), dFdy(vWorldPos));
+      float mLen = length(mN);
+      vec3 sN = mLen > 1e-5 ? mN / mLen : vec3(0.0, 1.0, 0.0);
+      if (!gl_FrontFacing) sN = -sN;
+      vec3 sL = normalize(uSunDir);
+      if (sL.y > 0.04) {
+        float mSh = sampleShadow(vWorldPos, sN, dist, max(0.0, dot(sN, sL)));
+        c *= mix(0.64, 1.0, mSh);
+      }
     }
     ` : ''}
     outColor = vec4(mix(c, sky, smoothstep(fog.x, fog.y, dist)), 1.0);
@@ -287,7 +286,7 @@ void main(){
   float skyVal = vLight.x;
   vec3 blockGlow = vLight.yzw * 1.25;
   vec3 ambientFloor = vec3(0.03 + skyVal * 0.035) + uDimAmbient;
-  ${hasHigh ? 'float shadow = (mode == 0) ? sampleShadow(vWorldPos, N, dist, NdotL) : ((mode == 3) ? sampleShadow(vWorldPos, vec3(0.0, 1.0, 0.0), dist, max(0.0, L.y)) : 1.0);' : 'float shadow = 1.0;'}
+  ${hasHigh ? 'float shadow = (mode == 0 && skyVal > 0.005) ? sampleShadow(vWorldPos, N, dist, NdotL) : ((mode == 3 && abs(vTile - 8.0) < 0.5) ? sampleShadow(vWorldPos, vec3(0.0, 1.0, 0.0), dist, max(0.0, L.y)) : 1.0);' : 'float shadow = 1.0;'}
   vec3 sunCol = mix(vec3(1.20, 0.62, 0.30), vec3(1.05, 0.99, 0.91), smoothstep(0.24, 0.76, daylight));
 
   ${hasMed ? `
@@ -336,10 +335,14 @@ void main(){
       float depth = clamp(vCtm / 15.0, 0.0, 1.0);
       float eps = 0.06;
       float waveAtten = 1.0 - smoothstep(22.0, 115.0, dist);
-      float h0 = waterHeight(vWorldPos.xz, uTime) * waveAtten;
-      float hx = waterHeight(vWorldPos.xz + vec2(eps, 0.0), uTime) * waveAtten;
-      float hz = waterHeight(vWorldPos.xz + vec2(0.0, eps), uTime) * waveAtten;
-      vec3 wN = normalize(vec3((h0 - hx) / eps, 1.0, (h0 - hz) / eps));
+      float h0 = 0.0;
+      vec3 wN = vec3(0.0, 1.0, 0.0);
+      if (waveAtten > 0.005) {
+        h0 = waterHeight(vWorldPos.xz, uTime) * waveAtten;
+        float hx = waterHeight(vWorldPos.xz + vec2(eps, 0.0), uTime) * waveAtten;
+        float hz = waterHeight(vWorldPos.xz + vec2(0.0, eps), uTime) * waveAtten;
+        wN = normalize(vec3((h0 - hx) / eps, 1.0, (h0 - hz) / eps));
+      }
       if (!gl_FrontFacing) wN = -wN;
       float NoV = max(0.0, dot(wN, V));
       float fresnel = clamp(0.02 + 0.98 * pow(1.0 - NoV, 5.0), 0.02, 0.92);
@@ -366,8 +369,11 @@ void main(){
       vec3 cWater = mix(waterBase, reflSky, fresnel * 0.88 * skyReflMask);
       cWater += sunCol * sunGlint * 0.95 + vec3(0.65, 0.78, 0.98) * moonGlint * skyVal;
       float shoreMask = (1.0 - smoothstep(0.0, 1.4, vCtm)) * (1.0 - smoothstep(16.0, 52.0, dist));
-      float foamNoise = fbmWater(vWorldPos.xz * 2.4 + vec2(uTime * 0.18, -uTime * 0.14));
-      float shoreFoam = shoreMask * smoothstep(0.54, 0.82, foamNoise);
+      float shoreFoam = 0.0;
+      if (shoreMask > 0.002) {
+        float foamNoise = fbmWater(vWorldPos.xz * 2.4 + vec2(uTime * 0.18, -uTime * 0.14));
+        shoreFoam = shoreMask * smoothstep(0.54, 0.82, foamNoise);
+      }
       cWater = mix(cWater, vec3(0.88, 0.96, 0.98), shoreFoam * 0.46 * (0.35 + 0.65 * skyVal));
       float alpha = clamp(mix(0.46, 0.92, clamp(effDepth * 1.35 + fresnel * 0.75, 0.0, 1.0)), 0.45, 0.96);
       outColor = vec4(mix(cWater, fogSky, fogF), alpha);

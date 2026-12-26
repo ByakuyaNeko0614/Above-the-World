@@ -475,7 +475,7 @@ function paintTilePixel(t, u, v, pack, resolution) {
       er = r * 0.85 * emStrength; eg = g * 0.9 * emStrength; eb = b * 0.95 * emStrength;
       spec = 220;
     }
-    if (t === 75 && Math.abs(u - 0.5) < 0.25 && Math.abs(v - 0.5) < 0.25) alpha = 0.35;
+    if (t === 75 && Math.abs(u - 0.5) < 0.25 && Math.abs(v - 0.5) < 0.25) alpha = 0.85;
   }
 
   // Phase 17：原創奇幻生態系方塊 (77..90，柔和水彩／青綠山水筆觸)

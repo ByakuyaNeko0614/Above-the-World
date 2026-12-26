@@ -95,6 +95,10 @@ export function decodePlayerStateBinary(input) {
   const flags = view.getUint8(1);
   const animIdx = view.getUint8(2);
   const dimIdx = view.getUint8(3);
+  const x = view.getFloat32(8, true);
+  const y = view.getFloat32(12, true);
+  const z = view.getFloat32(16, true);
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
   return {
     type: MSG.PLAYER_STATE,
     slot: view.getUint32(4, true),
@@ -104,9 +108,9 @@ export function decodePlayerStateBinary(input) {
     mode: MODE_LIST[(flags >> 3) & 3] || 'creative',
     anim: EXT_ANIMS[animIdx] || 'idle',
     dim: DIMENSION_IDS[dimIdx] || 'overworld',
-    x: view.getFloat32(8, true),
-    y: view.getFloat32(12, true),
-    z: view.getFloat32(16, true),
+    x,
+    y,
+    z,
     yaw: view.getInt16(20, true) / 4000,
     pitch: view.getInt16(22, true) / 10000,
     vx: view.getInt16(24, true) / 256,
@@ -250,7 +254,9 @@ export function applyChunkDelta(world, delta) {
   if (applied > 0) {
     world.changes++;
     world.blockChanges++;
-    if (bucket.chunks.has(ck)) {
+    const chunk = bucket.chunks.get(ck);
+    if (chunk) {
+      chunk.changeRev = (chunk.changeRev || 0) + 1;
       bucket.dirty.add(ck);
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nk = key(cx + dx, cz + dz);
@@ -279,16 +285,24 @@ export function validateBlockOp(world, op, actor, peers = [], opts = {}) {
 
   const maxReach = Number.isFinite(opts.maxReach) ? opts.maxReach : MAX_REACH_DIST;
   const aPos = actor.pos || actor;
-  const eyeX = Number(aPos.x) || 0;
-  const eyeY = (Number(aPos.y) || 0) + EYE;
-  const eyeZ = Number(aPos.z) || 0;
-  const dist = Math.hypot((x + 0.5) - eyeX, (y + 0.5) - eyeY, (z + 0.5) - eyeZ);
+  const ax = Number(aPos.x), ay = Number(aPos.y), az = Number(aPos.z);
+  if (!Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(az)) {
+    return { ok: false, reason: 'invalid_actor_pos' };
+  }
+  const dist = Math.hypot((x + 0.5) - ax, (y + 0.5) - (ay + EYE), (z + 0.5) - az);
   if (dist > maxReach) return { ok: false, reason: 'too_far' };
 
   const cur = typeof world.getInDim === 'function' ? world.getInDim(dim, x, y, z, B.Air) : world.get(x, y, z, B.Air);
-  if (b === B.Air) {
-    if (cur > 0 && !blockOf(cur).breakable) return { ok: false, reason: 'unbreakable' };
-    return { ok: true };
+  const curDef = cur > 0 ? blockOf(cur) : null;
+  if (curDef && !curDef.breakable && curDef.render !== 'liquid') {
+    return { ok: false, reason: 'unbreakable' };
+  }
+  if (b === B.Air) return { ok: true };
+  if (!opts.isHost) {
+    const newDef = blockOf(b);
+    if (!newDef.breakable && newDef.render !== 'liquid') {
+      return { ok: false, reason: 'unbreakable' };
+    }
   }
 
   if (isSolid(b)) {

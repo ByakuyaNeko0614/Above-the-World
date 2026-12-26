@@ -30,8 +30,14 @@ export const SEASONAL_FESTIVALS = Object.freeze([
 
 export function getActiveFestival(dayCount = 0, seasonId = null) {
   const mod = ((Math.floor(Number(dayCount) || 0) % 12) + 12) % 12;
+  if (seasonId) {
+    for (const f of SEASONAL_FESTIVALS) {
+      if (f.season === seasonId && (mod === f.dayMod || mod % 3 === 2)) return f;
+    }
+    return null;
+  }
   for (const f of SEASONAL_FESTIVALS) {
-    if (mod === f.dayMod || (seasonId && mod % 3 === 2 && f.season === seasonId)) return f;
+    if (mod === f.dayMod) return f;
   }
   return null;
 }
@@ -189,7 +195,18 @@ export class CodexSystem {
     };
   }
 
+  clear() {
+    this.biomes.clear();
+    this.blocks.clear();
+    this.mobs.clear();
+    this.bosses.clear();
+    this.crops.clear();
+    this.unlocked.clear();
+    for (const k of Object.keys(this.counters)) this.counters[k] = 0;
+  }
+
   fromJSON(raw) {
+    this.clear();
     if (!raw || typeof raw !== 'object') return;
     this.biomes = new Set(Array.isArray(raw.biomes) ? raw.biomes : []);
     this.blocks = new Set(Array.isArray(raw.blocks) ? raw.blocks : []);

@@ -80,23 +80,23 @@ export class ResonanceNetwork {
       if (this.soundPulses[i].until < timeSec) this.soundPulses.splice(i, 1);
     }
 
-    // 1. 掃描已載入區塊中的共鳴節點（距玩家 64 格以內；依 world.blockChanges ?? world.changes 快取跳過空區塊）
+    // 1. 掃描已載入區塊中的共鳴節點（距玩家 64 格以內；依區塊 changeRev 快取跳過未變動區塊）
     const cx0 = Math.floor(centerPos.x), cy0 = Math.floor(centerPos.y), cz0 = Math.floor(centerPos.z);
-    const stampVal = world.blockChanges ?? world.changes;
-    const hasStamp = typeof stampVal === 'number';
-    const stamp = hasStamp ? stampVal : -1;
+    const activeDim = world.activeDim || 'overworld';
     for (const c of world.chunks.values()) {
       const ox = c.cx * SIZE, oz = c.cz * SIZE;
       if (Math.hypot(ox + 8 - cx0, oz + 8 - cz0) > 64) continue;
       const blocks = c.blocks;
+      const hasRev = typeof c.changeRev === 'number';
+      const rev = hasRev ? c.changeRev : (world.blockChanges ?? world.changes ?? -1);
       let found = c._resNodes;
-      if (!found || !hasStamp || c._resStamp !== stamp) {
+      if (!found || c._resStamp !== rev) {
         found = [];
         for (let i = 0; i < blocks.length; i++) {
           if (NODE_BLOCKS.has(blocks[i])) found.push(i);
         }
         c._resNodes = found;
-        c._resStamp = stamp;
+        c._resStamp = rev;
       }
       if (found.length === 0) continue;
 
@@ -124,12 +124,12 @@ export class ResonanceNetwork {
           }
           if (!source) {
             for (const m of mobs) {
-              if (m && !m.dead && Math.hypot(m.x - px, m.z - pz) <= 0.85 && Math.abs(m.y - ly) <= 1.2) { source = true; break; }
+              if (m && !m.dead && (!m.dim || m.dim === activeDim) && Math.hypot(m.x - px, m.z - pz) <= 0.85 && Math.abs(m.y - ly) <= 1.2) { source = true; break; }
             }
           }
           if (!source) {
             for (const ct of carts) {
-              if (ct && Math.hypot(ct.x - px, ct.z - pz) <= 0.95 && Math.abs(ct.y - ly) <= 1.2) { source = true; break; }
+              if (ct && (!ct.dim || ct.dim === activeDim) && Math.hypot(ct.x - px, ct.z - pz) <= 0.95 && Math.abs(ct.y - ly) <= 1.2) { source = true; break; }
             }
           }
         } else if (b === B.SoundSensor) {
@@ -170,6 +170,7 @@ export class ResonanceNetwork {
     }
 
     // 3. 安全疊代鬆弛求解（固定上限輪數，天然免疫循環回饋迴路）
+    // TimerRelay 僅讀取既有鎖存狀態參與鬆弛，待上游穩定後再統一更新正緣觸發
     for (let iter = 0; iter < 8; iter++) {
       let changed = false;
       for (const node of arr) {
@@ -183,20 +184,9 @@ export class ResonanceNetwork {
           else if (mode === 2) next = onCount === 0;
           else next = onCount > 0 && pulseOn;
         } else if (node.b === B.TimerRelay) {
-          const delay = TIMER_DELAYS[node.meta & 3] ?? 1;
           const tk = nKey(node.x, node.y, node.z);
-          const inOn = node.inputs.some(n => n.powered);
-          let st = this.timerStates.get(tk);
-          if (!st) {
-            st = { wasIn: false, fireAt: Infinity, holdUntil: -Infinity };
-            this.timerStates.set(tk, st);
-          }
-          if (inOn && !st.wasIn) {
-            st.fireAt = timeSec + delay;
-            st.holdUntil = st.fireAt + 1.2;
-          }
-          st.wasIn = inOn;
-          next = (timeSec >= st.fireAt && timeSec <= st.holdUntil);
+          const st = this.timerStates.get(tk);
+          next = Boolean(st && timeSec >= st.fireAt && timeSec <= st.holdUntil);
         } else if (!node.source) {
           next = node.inputs.some(n => n.powered);
         }
@@ -206,6 +196,34 @@ export class ResonanceNetwork {
         }
       }
       if (!changed) break;
+    }
+
+    // 4. 上游訊號穩定後再偵測 TimerRelay 正緣觸發，避免首輪疊代誤將 wasIn 重置為 false
+    let timerLatched = false;
+    for (const node of arr) {
+      if (node.b !== B.TimerRelay) continue;
+      const delay = TIMER_DELAYS[node.meta & 3] ?? 1;
+      const tk = nKey(node.x, node.y, node.z);
+      const inOn = node.inputs.some(n => n.powered);
+      let st = this.timerStates.get(tk);
+      if (!st) {
+        st = { wasIn: false, fireAt: Infinity, holdUntil: -Infinity };
+        this.timerStates.set(tk, st);
+      }
+      if (inOn && !st.wasIn) {
+        st.fireAt = timeSec + delay;
+        st.holdUntil = st.fireAt + 1.2;
+        timerLatched = true;
+      }
+      st.wasIn = inOn;
+    }
+    if (timerLatched) {
+      for (const node of arr) {
+        if (node.b === B.TimerRelay) {
+          const st = this.timerStates.get(nKey(node.x, node.y, node.z));
+          node.powered = Boolean(st && timeSec >= st.fireAt && timeSec <= st.holdUntil);
+        }
+      }
     }
   }
 
@@ -255,6 +273,7 @@ export class ResonanceNetwork {
       if (best) {
         player.pos = { x: best.x + 0.5, y: best.y + 0.65, z: best.z + 0.5 };
         player.vy = 0;
+        player.fallStartY = player.pos.y;
         this.warpCooldown = 2.0;
         onWarp?.(best);
       }

@@ -25,6 +25,23 @@ export function createInventory() {
   return Array(INV_SIZE).fill(null);
 }
 
+function cloneEnchants(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  let has = false;
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof k === 'string' && k.length > 0 && typeof v === 'number' && Number.isFinite(v) && v >= 1) {
+      out[k] = Math.floor(v);
+      has = true;
+    }
+  }
+  return has ? out : null;
+}
+
+function hasEnchants(slot) {
+  return Boolean(slot?.enchants && typeof slot.enchants === 'object' && Object.keys(slot.enchants).length > 0);
+}
+
 export function normalizeSlot(s) {
   if (!s || !Number.isInteger(s.id) || !isValidEntryId(s.id) || !Number.isInteger(s.count) || s.count <= 0) {
     return null;
@@ -39,6 +56,8 @@ export function normalizeSlot(s) {
   if (Array.isArray(s.affixes) && s.affixes.length > 0) {
     out.affixes = s.affixes.slice(0, 3);
   }
+  const ench = cloneEnchants(s.enchants);
+  if (ench) out.enchants = ench;
   return out;
 }
 
@@ -55,11 +74,12 @@ export function addItem(inv, id, count = 1, meta = null) {
   if (!id || count <= 0 || !isValidEntryId(id)) return count;
   const lim = entryMaxStack(id);
   let rem = count;
-  const hasUniqueMeta = Boolean(meta && (typeof meta.dur === 'number' || (Array.isArray(meta.affixes) && meta.affixes.length)));
+  const metaEnch = cloneEnchants(meta?.enchants);
+  const hasUniqueMeta = Boolean(meta && (typeof meta.dur === 'number' || (Array.isArray(meta.affixes) && meta.affixes.length) || metaEnch));
   if (lim > 1 && !hasUniqueMeta) {
     for (let i = 0; i < inv.length && rem > 0; i++) {
       const s = inv[i];
-      if (s && s.id === id && s.count < lim && !(s.affixes?.length)) {
+      if (s && s.id === id && s.count < lim && !(s.affixes?.length) && !hasEnchants(s)) {
         const add = Math.min(rem, lim - s.count);
         s.count += add;
         rem -= add;
@@ -78,6 +98,7 @@ export function addItem(inv, id, count = 1, meta = null) {
       if (Array.isArray(meta?.affixes) && meta.affixes.length) {
         slot.affixes = meta.affixes.slice(0, 3);
       }
+      if (metaEnch) slot.enchants = { ...metaEnch };
       inv[i] = slot;
       rem -= add;
     }
@@ -134,6 +155,8 @@ export function canStackMerge(a, b) {
     a.id === b.id &&
     !(a.affixes?.length) &&
     !(b.affixes?.length) &&
+    !hasEnchants(a) &&
+    !hasEnchants(b) &&
     typeof a.dur !== 'number' &&
     typeof b.dur !== 'number',
   );
@@ -144,6 +167,8 @@ function cloneEntry(slot, count) {
   if (typeof slot.maxDur === 'number') out.maxDur = slot.maxDur;
   if (typeof slot.dur === 'number') out.dur = slot.dur;
   if (Array.isArray(slot.affixes) && slot.affixes.length > 0) out.affixes = slot.affixes.slice(0, 3);
+  const ench = cloneEnchants(slot.enchants);
+  if (ench) out.enchants = ench;
   return out;
 }
 

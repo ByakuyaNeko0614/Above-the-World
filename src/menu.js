@@ -300,6 +300,7 @@ export function createMenu(state, settings, storage, callbacks) {
           newworld.hidden = true;
           setBtnLabel(play, tr('startBtn'));
           $('menu-label').textContent = tr('startTitle');
+          callbacks.resetWorld?.(seed.value);
         }
         renderWorlds();
       };
@@ -472,6 +473,7 @@ export function createMenu(state, settings, storage, callbacks) {
     const mpDlg = $('mpDialog');
     if (mpBtn && mpDlg) {
       mpBtn.onclick = () => {
+        if (!state.started) state.keepMpDialogOpen = true;
         syncMpUI();
         openDialog(mpDlg);
       };
@@ -481,6 +483,7 @@ export function createMenu(state, settings, storage, callbacks) {
     document.querySelectorAll('dialog .close').forEach(b => b.onclick = () => b.closest('dialog').close());
     for (const d of [$('settingsDialog'), $('helpDialog'), mpDlg].filter(Boolean)) {
       d.addEventListener('close', () => {
+        if (d === mpDlg) state.keepMpDialogOpen = false;
         if (!menu.hidden && state.lastDialogFocus?.isConnected) state.lastDialogFocus.focus();
       });
     }
@@ -703,14 +706,14 @@ export function createMenu(state, settings, storage, callbacks) {
           const row = document.createElement('div');
           row.className = 'mp-peer-row';
           const info = document.createElement('span');
-          info.textContent = `${p.name} · ${p.dim} · ${p.role === 'visitor' ? 'Visitor' : 'Builder'} (${p.ping || 0}ms)`;
+          info.textContent = `${p.name} · ${p.dim} · ${tr(p.role === 'visitor' ? 'mpRoleVisitor' : 'mpRoleBuilder')} (${p.ping || 0}ms)`;
           const acts = document.createElement('div');
           acts.className = 'mp-peer-acts';
           if (net.role === 'host') {
             const permBtn = document.createElement('button');
             permBtn.type = 'button';
             permBtn.className = 'mini';
-            permBtn.textContent = p.role === 'visitor' ? 'Builder' : 'Visitor';
+            permBtn.textContent = tr(p.role === 'visitor' ? 'mpRoleBuilder' : 'mpRoleVisitor');
             permBtn.onclick = () => {
               net.setPeerPermission(p.id, p.role === 'visitor' ? 'builder' : 'visitor');
               syncMpUI();
@@ -718,7 +721,7 @@ export function createMenu(state, settings, storage, callbacks) {
             const muteBtn = document.createElement('button');
             muteBtn.type = 'button';
             muteBtn.className = 'mini';
-            muteBtn.textContent = p.muted ? 'Unmute' : 'Mute';
+            muteBtn.textContent = tr(p.muted ? 'mpUnmuteBtn' : 'mpMuteBtn');
             muteBtn.onclick = () => {
               net.setPeerMuted(p.id, !p.muted);
               syncMpUI();
@@ -726,7 +729,7 @@ export function createMenu(state, settings, storage, callbacks) {
             const kickBtn = document.createElement('button');
             kickBtn.type = 'button';
             kickBtn.className = 'mini';
-            kickBtn.textContent = 'Kick';
+            kickBtn.textContent = tr('mpKickBtn');
             kickBtn.onclick = () => {
               net.kickPeer(p.id, tr('mpKickedDefault'));
               syncMpUI();
@@ -806,16 +809,18 @@ export function createMenu(state, settings, storage, callbacks) {
       if (!net) return;
       try {
         ensureHostWorld();
-        net.startHosting({
-          roomName: $('mpRoomName').value,
-          maxPlayers: Number($('mpMaxPlayers').value) || 8,
-          defaultPerm: $('mpDefaultPerm').value,
-          name: settings.playerName || 'Host',
-          skin: settings.playerSkin,
-          world: state.world,
-          seedText: state.currentSeedText,
-          iceServers: settings.iceServers,
-        });
+        if (net.role !== 'host') {
+          net.startHosting({
+            roomName: $('mpRoomName').value,
+            maxPlayers: Number($('mpMaxPlayers').value) || 8,
+            defaultPerm: $('mpDefaultPerm').value,
+            name: settings.playerName || 'Host',
+            skin: settings.playerSkin,
+            world: state.world,
+            seedText: state.currentSeedText,
+            iceServers: settings.iceServers,
+          });
+        }
         const { inviteId, offerCode } = await net.createManualInvite();
         lastInviteId = inviteId;
         $('mpHostOfferOut').value = offerCode;

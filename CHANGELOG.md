@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.3.1 — 方塊與道具全圖鑑（239 項用途說明＋雙向系統關聯網路）
+- **雙向關聯資料引擎（`tools/sync_wiki_data.mjs`）**：補齊全部 103 種方塊雙語用途說明（`BLOCK_DOCS`）、23 種生物名稱對照（`MOB_NAMES`）、寶箱戰利品來源（`LOOT_SOURCES`）與跨系統連動配對（`SYNERGY_PAIRS`）；直接從遊戲原始模組抽出並壓縮建立涵蓋全部 239 項條目的雙向關聯圖 `WIKI_DATA.rels`（`craftIn`、`usedIn` 含 `anyLog`/`anyLeaf` 展開、`smeltFrom`/`smeltTo`、`fuelSec`、`breaksInto`/`minedFrom` 含額外掉落、`crop` 四季農耕循環、`mobDrops`/`tames`、`bossDrops`/`relicSkill`、`affixes`、`tradesBuy`/`tradesSell`、`loot`、`links`），並補齊方塊硬度／掉落／透光與道具抗寒／抗熱／狀態 buff 屬性。
+- **第 04 章全圖鑑與雙向詳情視窗（`wiki.html`）**：新增 `#ch-encyclopedia`（239 項方塊與道具卡片、10 大分類篩選、即時搜尋與載入更多）及 `#jumpEncycBtn`；新增 `<dialog id="entryModal">` 詳情視窗，分區呈現「如何取得」、「可用來合成・熔煉・強化」與「系統與其他物品關聯」，點擊任何關聯標籤即可於視窗內無限跳轉並以 `← 返回` 回溯瀏覽歷史，同時支援從配方書成品標題與反查橫幅一鍵打開詳情。
+- **實機 QA 修正與雙語細節優化（`wiki.html`）**：修復 13 條 `st: 'kiln'` 合成配方（如 `diamond_cut`）因缺乏 `inId`/`time` 導致渲染空白格與 `#undefined ×1 · undefineds` 的問題，改為以 `r.st === 'kiln' && r.inId` 區分並支援單材料窯爐合成顯示；縮短 `#encycSearch` 佔位文字避免截斷、修正 `1 recipe` 英文單複數文法，並補齊英雄區標籤、側欄統計與三個搜尋框的中英文切換。
+- **測試與驗證（`tests/v33_visuals_wiki.test.js`）**：擴充驗證全部 239 項條目的中英文用途非空、`WIKI_DATA.rels` 完整覆蓋、關鍵雙向關聯（鑽石礦↔星淵鑽石↔裝備/附魔詞條、火把↔照明晶球、櫻花原木 `anyLog` 與木炭、耕地↔作物循環、古林之心、野花馴服與種子額外掉落、星晶幣 NPC 交易）、`#ch-encyclopedia`/`#entryModal` DOM 與 `r.st === 'kiln' && r.inId` 回歸檢查；全套 **204/204** 測試通過，瀏覽器實機驗證 0 JS 錯誤且 `final_step_38.png` 確認顯示無誤。
+
 ## v3.3.0 — 全圖解互動百科、插牆火把、3D 掉落與手持視角重製、36 項分類成就
 - **Minecraft 式牆面斜插火把（`physics.js`、`mesh.js`、`actions.js`、`entities.js`、`game.js`、`i18n.js`）**：以 8-bit `meta` 編碼地面（`0`）與四向實心牆面（`1..4`），透過 `pushTiltedBox` 產生緊貼牆面且呈約 22° 傾角的雙段火把網格（保留地面火把完全相容）；新增 `resolveTorchMeta`/`isTorchSupported`/`blockHighlightBox`，禁止懸空放置、敲掉支撐方塊時自動彈出火把掉落物，投擲照明晶球同樣依命中面斜插牆面，並提供貼合火把的準星線框。
 - **共用 3D 體素物品／非立方體方塊模型與第一人稱視角重製（`itemModels.js`、`entities.js`、`viewmodel.js`）**：新增共用純邏輯模組 `src/itemModels.js`，為鑽石／寶石、錠材、長劍、十字鎬、斧、鏟、鋤、矛、法杖、弓箭、盾牌、護甲、藥水瓶、食物、鑰匙、金幣、載具、礦車、遺物及 `B.Torch`/`B.Lantern`/`B.Rail`/`B.WildFlower` 等非立方體方塊建立多盒立體剪影，同步用於地面 3D 掉落物與第一人稱手持模型；重寫 `viewmodel.js` 採單一剛體樞軸變換（解決揮擊時刀刃/手柄分離）、修正 `skin.skinTone` 讀取、補上手持非空方塊與裝備時的右手臂與袖口、並將原本浮空的巨大紫色附魔方塊改為貼合武器邊緣的細緻微光帶。

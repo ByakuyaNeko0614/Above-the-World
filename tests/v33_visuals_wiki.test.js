@@ -161,6 +161,9 @@ test('wiki.html stays offline-first (no CDN) and is synced with live game recipe
   assert.match(html, /class="craft-mat/);
   assert.match(html, /<svg viewBox=/);
   assert.match(html, /function getIconUrl\(/);
+  assert.match(html, /id="ch-encyclopedia"/);
+  assert.match(html, /id="entryModal"/);
+  assert.match(html, /r\.st === 'kiln' && r\.inId/);
 
   const m = html.match(/const WIKI_DATA = (\{[\s\S]*?\});\s*\/\* WIKI_DATA_END \*\//);
   assert.ok(m, 'wiki.html must contain synced WIKI_DATA');
@@ -171,4 +174,71 @@ test('wiki.html stays offline-first (no CDN) and is synced with live game recipe
   assert.equal(embedded.achievements.length, 36);
   assert.equal(embedded.bosses.length, live.bosses.length);
   assert.equal(embedded.commands.length, live.commands.length);
+  assert.equal(Object.keys(embedded.blocks).length, 103);
+  assert.equal(Object.keys(embedded.items).length, 136);
+});
+
+test('WIKI_DATA documents every block and item with ZH/EN usage and accurate bidirectional relations', () => {
+  const html = readFileSync(new URL('../wiki.html', import.meta.url), 'utf8');
+  const m = html.match(/const WIKI_DATA = (\{[\s\S]*?\});\s*\/\* WIKI_DATA_END \*\//);
+  assert.ok(m, 'wiki.html must contain synced WIKI_DATA');
+  const data = JSON.parse(m[1]);
+
+  const blockIds = Object.keys(data.blocks);
+  const itemIds = Object.keys(data.items);
+  assert.equal(blockIds.length, 103);
+  assert.equal(itemIds.length, 136);
+
+  for (const id of blockIds) {
+    const b = data.blocks[id];
+    assert.ok(typeof b.d === 'string' && b.d.trim().length >= 8, `block ${id} missing ZH desc`);
+    assert.ok(typeof b.ed === 'string' && b.ed.trim().length >= 8, `block ${id} missing EN desc`);
+    assert.ok(data.rels[id], `block ${id} missing rels entry`);
+  }
+  for (const id of itemIds) {
+    const it = data.items[id];
+    assert.ok(typeof it.d === 'string' && it.d.trim().length >= 8, `item ${id} missing ZH desc`);
+    assert.ok(typeof it.ed === 'string' && it.ed.trim().length >= 8, `item ${id} missing EN desc`);
+    assert.ok(data.rels[id], `item ${id} missing rels entry`);
+  }
+  assert.equal(Object.keys(data.rels).length, 239);
+
+  // Key bidirectional links
+  assert.equal(data.rels['24']?.breaksInto?.id, 1005, 'DiamondOre breaksInto Diamond');
+  const diaRel = data.rels['1005'];
+  assert.ok(diaRel.minedFrom?.includes(24), 'Diamond minedFrom DiamondOre');
+  assert.ok(diaRel.usedIn?.includes('diamond_sword'), 'Diamond usedIn diamond_sword');
+  assert.ok(diaRel.usedIn?.includes('enchant_table_craft'), 'Diamond usedIn enchant_table_craft');
+  assert.ok(diaRel.affixes?.some(a => a.id === 'frost_walker'), 'Diamond affixes frost_walker');
+  assert.ok(diaRel.affixes?.some(a => a.id === 'sharpness'), 'Diamond affixes sharpness');
+
+  const torchRel = data.rels['55'];
+  assert.ok(torchRel.craftIn?.includes('torch_coal'), 'Torch craftIn torch_coal');
+  assert.ok(torchRel.craftIn?.includes('torch_char'), 'Torch craftIn torch_char');
+  assert.ok(torchRel.links?.some(l => l.id === 1048), 'Torch links FlareOrb');
+
+  const cherryRel = data.rels['31'];
+  assert.ok(cherryRel.usedIn?.includes('campfire_craft'), 'CherryLog includes anyLog recipe campfire_craft');
+  assert.equal(cherryRel.smeltTo?.id, 1001, 'CherryLog smelts to Charcoal');
+
+  // Crop triangle: WheatSeeds (1120) <-> CropWheat (91) <-> GoldenWheat (1124), plus Farmland (90)
+  for (const cid of ['1120', '91', '1124']) {
+    assert.ok(data.rels[cid]?.crop, `crop entry ${cid} should include crop info`);
+  }
+  assert.ok(data.rels['90']?.links?.some(l => l.id === 91), 'Farmland links CropWheat');
+  assert.ok(data.rels['90']?.links?.some(l => l.id === 94), 'Farmland links FrostRoot/crop 94');
+
+  // Relic + Boss + Craft: HeartOfTheGrove (1090)
+  const groveRel = data.rels['1090'];
+  assert.ok(groveRel.bossDrops?.length > 0, 'HeartOfTheGrove has bossDrops');
+  assert.ok(groveRel.relicSkill, 'HeartOfTheGrove has relicSkill');
+  assert.ok(groveRel.usedIn?.includes('nature_staff'), 'HeartOfTheGrove usedIn nature_staff');
+
+  // WildFlower (54) taming foods & bonus seed drop (1120)
+  const flowerRel = data.rels['54'];
+  assert.ok(flowerRel.tames?.length > 0, 'WildFlower tames passive mobs');
+  assert.ok(data.rels['1120']?.minedFrom?.includes(54), 'WheatSeeds minedFrom WildFlower bonus drop');
+
+  // StarCoin (1112) NPC trades
+  assert.ok(data.rels['1112']?.tradesSell?.length > 0, 'StarCoin appears in NPC tradesSell');
 });

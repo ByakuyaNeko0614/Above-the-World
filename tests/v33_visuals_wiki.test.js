@@ -116,9 +116,9 @@ test('First-person viewmodel keeps sword rigid across swing and stays safely in 
   assert.ok(Math.abs(d0 - d1) < 1e-4, `sword sheared during swing: d0=${d0}, d1=${d1}`);
 });
 
-test('CodexSystem 36 achievements, categories, progress API, and legacy 16-achievement save migration', () => {
-  assert.equal(ACHIEVEMENT_CATEGORIES.length, 6);
-  assert.equal(ACHIEVEMENT_DEFS.length, 36);
+test('CodexSystem 64 achievements, categories, progress API, and legacy 16-achievement save migration', () => {
+  assert.equal(ACHIEVEMENT_CATEGORIES.length, 8);
+  assert.equal(ACHIEVEMENT_DEFS.length, 64);
   const legacyIds = [
     'first_harvest', 'farm_master', 'first_cook', 'first_enchant', 'enchant_master', 'relic_awakened',
     'set_sail', 'biome_5', 'biome_12', 'block_20', 'block_50', 'miner_100', 'first_boss', 'boss_3',
@@ -171,11 +171,11 @@ test('wiki.html stays offline-first (no CDN) and is synced with live game recipe
   const live = buildWikiData();
   assert.equal(embedded.recipes.length, CRAFTING_RECIPES.length);
   assert.equal(embedded.smelt.length, Object.keys(SMELT_MAP).length);
-  assert.equal(embedded.achievements.length, 36);
+  assert.equal(embedded.achievements.length, 64);
   assert.equal(embedded.bosses.length, live.bosses.length);
   assert.equal(embedded.commands.length, live.commands.length);
   assert.equal(Object.keys(embedded.blocks).length, 103);
-  assert.equal(Object.keys(embedded.items).length, 136);
+  assert.equal(Object.keys(embedded.items).length, 158);
 });
 
 test('WIKI_DATA documents every block and item with ZH/EN usage and accurate bidirectional relations', () => {
@@ -187,7 +187,7 @@ test('WIKI_DATA documents every block and item with ZH/EN usage and accurate bid
   const blockIds = Object.keys(data.blocks);
   const itemIds = Object.keys(data.items);
   assert.equal(blockIds.length, 103);
-  assert.equal(itemIds.length, 136);
+  assert.equal(itemIds.length, 158);
 
   for (const id of blockIds) {
     const b = data.blocks[id];
@@ -201,7 +201,7 @@ test('WIKI_DATA documents every block and item with ZH/EN usage and accurate bid
     assert.ok(typeof it.ed === 'string' && it.ed.trim().length >= 8, `item ${id} missing EN desc`);
     assert.ok(data.rels[id], `item ${id} missing rels entry`);
   }
-  assert.equal(Object.keys(data.rels).length, 239);
+  assert.equal(Object.keys(data.rels).length, 261);
 
   // Key bidirectional links
   assert.equal(data.rels['24']?.breaksInto?.id, 1005, 'DiamondOre breaksInto Diamond');

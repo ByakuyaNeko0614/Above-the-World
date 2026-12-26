@@ -1,5 +1,14 @@
 # Changelog
 
+## v3.5.0 — 四維度擬真夢幻天空、釣魚迷你遊戲與深海魚鑑、64 項循序引導成就
+- **四維度晨昏與夜空全面重製（`src/shaders.js`、`src/renderer.js`）**：`buildSkyShaders()` 新增 `uDimId`、`uWorldTime` 與 `uRainMist`（保留 `uAurora`），重繪立體星場與流星、銀河帶、卷雲層、雙月環形山與極光簾幕，並於 `DIM_SKY_STOPS` / `skyState(time, dimId)` 為四大維度打造獨立天空穹頂——主世界晨曦／晝藍／晚霞／銀河星空、穹頂浮島（`Aetheris`）虹彩幻日與天穹拱弧／蛋白石雲層、熾焰深淵（`Pyroclasm`）熔岩穹蓋與餘燼、星穹裂隙（`Astral Rift`）雙色星雲／行星光環／鑽石星海。
+- **互動式釣魚迷你遊戲與深海生態收藏（`src/fishing.js`、`src/items.js`、`src/crafting.js`、`src/stations.js`、`src/itemModels.js`、`src/icons.js`、`src/audio.js`、`src/actions.js`、`src/input.js`、`src/game.js`、`src/hud.js`）**：
+  - 新增零 DOM 純邏輯模組 `src/fishing.js`，涵蓋四大維度生態域（含溫泉與熔岩禁釣保護）的 **16 種生態魚種**（含月光水母、星海鸚鵡螺、珊瑚海馬等深海稀有種）、沉沒寶藏掉落表（`SUNKEN_TREASURES`）、浮標與釣線 3D 幾何渲染、`cast`/`onReelTap`/`startDemo`/`step`/`getHudState`/`buildGeometry` 狀態機。
+  - 擴充道具 ID `1144..1165`（全圖鑑達 **261** 項：103 方塊＋158 道具），包含旅人木釣竿、星輝深海釣竿、星螢誘餌、14 種魚獲實體（可於熔煉窯烤製成 `CookedFish`）、沉沒珍珠、古海雙耳甕（可開啟獲得寶藏）、王冠碎片、星海豪華海鮮盤與潮汐呼喚護符（`TidecallerCharm`：深海探索者 +1 與水下呼吸被動）。補齊 7 條合成配方、3D 體素模型、32×32 圖示、拋竿／上鉤／捕獲音效、`#fishingHud` 拉線小遊戲介面與 `#codexDialog`「深海魚鑑」分頁。
+- **64 項循序引導成就系統（`src/codex.js`、`src/hud.js`、`src/i18n.js`、`src/style.css`、`src/actions.js`、`src/game.js`）**：保留全部 36 項舊成就 ID 向下相容存檔，擴充為 **8 大分類 × 8 項 = 64 項成就**（啟程／採掘／探索／垂釣／工藝／農耕／戰鬥／科技），每項標註 **階段 1–4**（`stage`）與中英文引導提示（`hint`/`enHint`）；新增 `fishSpecies`／`fishBestCm` 紀錄、15 項統計計數器、自動記錄木頭／礦石／工作台／種植／路標／床鋪／滑翔／附魔詞綴／熔煉／同伴／JEI 查詢，以及 `getNextRecommended(limit = 3)` 推薦下一步目標列。
+- **圖鑑與 Wiki 同步更新（`src/encyclopedia.js`、`tools/sync_wiki_data.mjs`、`wiki.html`）**：補齊 9 組釣魚連動配對與魚獲／寶藏 `loot` 來源；`tools/sync_wiki_data.mjs` 同步輸出 `stage`／提示、`fishSpecies`（16）與 `sunkenTreasures`；`wiki.html` 升級至 **v3.5.0**（**261** 項圖鑑、**209** 條配方、**16** 種魚類、**64** 項成就），新增釣魚迷你遊戲 SVG 流程圖、`#fishSpeciesCards`、四維度新天空卡片（修正簡體字 `银河`→`銀河`）、成就階段徽章與 `💡` 引導提示及對應圖示渲染器。
+- **測試、建置與實機驗證（`tests/v35_sky_fishing_ach.test.js`、`tests/build.test.js` 等）**：新增 `tests/v35_sky_fishing_ach.test.js` 並同步更新舊有數量斷言；`node tools/sync_wiki_data.mjs && node tools/build.mjs && node --test "tests/*.test.js"` 通過 **213/213** 項測試（66 個模組、0 循環引用）。瀏覽器實機驗證 0 JS / WebGL 著色器錯誤（主世界晨曦與夜空、穹頂浮島、星穹裂隙、`#codexDialog` 推薦目標與 8 分類 64 成就／16 種深海魚鑑，以及 `wiki.html` 612 張圖片/圖示全數正常渲染）；註：無頭瀏覽器沙盒不支援 `page.evaluate`，故 `#fishingHud` 拉線中覆蓋層以 DOM 存在與單元測試驗證，未另外擷取主動收線互動截圖。
+
 ## v3.4.0 — 遊戲內 JEI 配方與用途查詢系統（支援 R／U／A／Backspace 連續追查）
 - **共用純邏輯圖鑑與關聯核心（`src/encyclopedia.js`、`tools/sync_wiki_data.mjs`）**：抽出全部 103 種方塊與 136 項道具（共 239 項）的雙語具體用途（`BLOCK_DOCS`）、23 種生物名稱對照（`MOB_NAMES`）、寶箱戰利品（`LOOT_SOURCES`）、跨系統連動（`SYNERGY_PAIRS`）與完整雙向關聯圖 `buildRelationGraph()` 成為零 DOM 共用模組，同時提供 `getEntryGuide()`（自動對熔煉窯重複單料配方去重）、`classifyEntry()` 與 `searchEncyclopediaEntries()`；`tools/sync_wiki_data.mjs` 改為直接重用該模組，消除資料重複維護。
 - **遊戲內 JEI 雙欄查詢視窗與連續追查（`src/hud.js`、`src/index.html`、`src/style.css`、`src/i18n.js`）**：

@@ -158,7 +158,7 @@ test('v3.1 載具系統：帆船水上浮航、飛艇 3D 飛行、貨艙序列�
 });
 
 test('v3.1 圖鑑成就慶典、第一人稱 3D 手持模型與 3D 地標光柱信標', () => {
-  assert.equal(ACHIEVEMENT_DEFS.length, 36);
+  assert.equal(ACHIEVEMENT_DEFS.length, 64);
   assert.equal(SEASONAL_FESTIVALS.length, 4);
   const cx = new CodexSystem();
   const u1 = cx.recordCrop(B.CropWheat);

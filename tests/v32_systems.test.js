@@ -205,7 +205,7 @@ test('Expanded v3.2 slash commands and autocomplete suggestions work cleanly', (
   assert.equal(state.player.pos.x, 0.5);
 
   assert.equal(executeCommand('/codex unlock_all', ctx).ok, true);
-  assert.equal(codex.unlocked.size, 36);
+  assert.equal(codex.unlocked.size, 64);
   assert.equal(executeCommand('/clear', ctx).ok, true);
   assert.equal(inv[0], null);
 });

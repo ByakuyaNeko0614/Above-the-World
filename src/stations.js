@@ -30,6 +30,20 @@ export const SMELT_MAP = Object.freeze({
   1105: { out: 1106, qty: 1, time: 2.5 },
   1107: { out: 1108, qty: 1, time: 2.5 },
   1124: { out: 1129, qty: 1, time: 2.5 },
+  1147: { out: 1015, qty: 1, time: 2.5 },
+  1148: { out: 1015, qty: 1, time: 2.5 },
+  1149: { out: 1015, qty: 1, time: 2.5 },
+  1150: { out: 1015, qty: 1, time: 2.5 },
+  1151: { out: 1015, qty: 1, time: 2.5 },
+  1152: { out: 1015, qty: 1, time: 2.5 },
+  1153: { out: 1015, qty: 1, time: 2.5 },
+  1154: { out: 1015, qty: 1, time: 2.5 },
+  1155: { out: 1015, qty: 1, time: 2.5 },
+  1156: { out: 1015, qty: 1, time: 2.5 },
+  1157: { out: 1015, qty: 1, time: 2.5 },
+  1158: { out: 1015, qty: 1, time: 2.5 },
+  1159: { out: 1015, qty: 1, time: 2.5 },
+  1160: { out: 1015, qty: 1, time: 2.5 },
 });
 
 export const FUEL_BURN = Object.freeze({

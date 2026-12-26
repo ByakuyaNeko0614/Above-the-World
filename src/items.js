@@ -172,6 +172,30 @@ export const ITEMS = Object.freeze({
   1141: Object.freeze({ id: 1141, key: 'FestivalLantern',   name: '慶典天燈',         enName: 'Festival Sky Lantern', cat: 'mat',     maxStack: 16, color: '#ffcf6b', desc: '季節慶典紀念天燈，記錄一段星夜祝福。', enDesc: 'Keepsake lantern from seasonal world festivals.' }),
   1142: Object.freeze({ id: 1142, key: 'Minecart',          name: '鐵軌礦車',         enName: 'Minecart',             cat: 'tool', maxStack: 1, cartKind: 'passenger', color: '#b8c4ce', desc: '右鍵放置於鐵軌上，按 F 搭乘並沿軌道轉彎與爬坡。', enDesc: 'Place on rails (RMB); press F to ride across turns and slopes.' }),
   1143: Object.freeze({ id: 1143, key: 'CargoMinecart',     name: '貨運礦車',         enName: 'Cargo Minecart',       cat: 'tool', maxStack: 1, cartKind: 'cargo',     color: '#d4a65e', desc: '附 18 格貨艙；經過漏斗搬運槽時可自動裝卸礦石與燃料！', enDesc: '18-slot freight cart; auto-loads/unloads via Hopper Chutes.' }),
+
+  // v3.5.0 釣魚系統、生態稀有魚種與深海寶藏 (1144..1165)
+  1144: Object.freeze({ id: 1144, key: 'WoodenFishingRod',    name: '旅人木釣竿',     enName: 'Traveler Rod',          cat: 'tool',    maxStack: 1,  maxDurability: 80,  tier: 1, toolType: 'rod', rodPower: 1, rareBonus: 0,    lavaProof: false, color: '#a87846', desc: '對水域右鍵拋竿垂釣，咬鉤時再按右鍵收線；搭配「星螢誘餌」提升稀有魚率。', enDesc: 'RMB on water to cast; hold RMB/Space to keep the hook on the fish during reeling.' }),
+  1145: Object.freeze({ id: 1145, key: 'StarlightFishingRod', name: '星輝深海釣竿',   enName: 'Starlight Abyss Rod',   cat: 'tool',    maxStack: 1,  maxDurability: 260, tier: 3, toolType: 'rod', rodPower: 2, rareBonus: 0.25, lavaProof: true,  color: '#5ae6f2', desc: '高階共鳴釣竿：稀有魚率 +25%、收線控制區更大，且支援「熾核地淵」熔岩垂釣！', enDesc: 'High-tier rod: +25% rare fish odds, wider reel zone, and lava-proof for Pyroclasm!' }),
+  1146: Object.freeze({ id: 1146, key: 'GlowBait',            name: '星螢誘餌',       enName: 'Glow Bait',             cat: 'mat',     maxStack: 64, color: '#7bf8e0', desc: '背包持有時拋竿會自動消耗 1 枚，大幅縮短等待時間並提升稀有魚與沉沒寶藏機率。', enDesc: 'Auto-consumed on cast when in inventory; speeds up bites and boosts rare/treasure odds.' }),
+  1147: Object.freeze({ id: 1147, key: 'BlossomKoi',          name: '櫻華錦鯉',       enName: 'Blossom Koi',           cat: 'food',    maxStack: 32, food: 3, heal: 1, color: '#f7a4be', desc: '棲息於櫻花丘陵溪畔的粉白錦鯉（+3 飽食 / +1 HP），可煎烤或製成海鮮拼盤。', enDesc: 'Delicate pink koi from Cherry Hills streams (+3 food, +1 HP).' }),
+  1148: Object.freeze({ id: 1148, key: 'MireLoach',           name: '翠澤泥鰍',       enName: 'Mire Loach',            cat: 'food',    maxStack: 32, food: 3, color: '#7ea862', desc: '叢林與草原濕地水域常見的靈巧泥鰍（+3 飽食），可烹煮為香煎海魚。', enDesc: 'Nimble loach native to Jungle and wet lowland waters (+3 food).' }),
+  1149: Object.freeze({ id: 1149, key: 'FrostSturgeon',       name: '極地冰鱘',       enName: 'Frost Sturgeon',        cat: 'food',    maxStack: 32, food: 4, heal: 1, color: '#8ad4f0', desc: '冰川與針葉雪原水域的厚鱗冷水鱘魚（+4 飽食 / +1 HP）。', enDesc: 'Cold-water sturgeon caught in Glacier and Taiga lakes (+4 food, +1 HP).' }),
+  1150: Object.freeze({ id: 1150, key: 'ReefSeahorse',        name: '珊瑚海馬',       enName: 'Reef Seahorse',         cat: 'food',    maxStack: 32, food: 2, color: '#f5a858', desc: '海洋與珊瑚礁淺灘的鮮橘海馬（+2 飽食），深海生態圖鑑珍藏魚種。', enDesc: 'Bright amber seahorse drifting along Ocean coral reefs (+2 food).' }),
+  1151: Object.freeze({ id: 1151, key: 'GlassSandRay',        name: '沙影玻璃鰩',     enName: 'Glass Sand Ray',        cat: 'food',    maxStack: 32, food: 3, color: '#d8cfa4', desc: '沙漠與赤砂綠洲水池特有的半透明沙鰩（+3 飽食）。', enDesc: 'Translucent sand ray found in Desert and Oasis pools (+3 food).' }),
+  1152: Object.freeze({ id: 1152, key: 'SpringGoldfish',      name: '溫泉琉璃金魚',   enName: 'Spring Goldfish',       cat: 'food',    maxStack: 32, food: 3, heal: 2, color: '#ff8e52', desc: '僅棲息於地熱溫泉中的溫順紅金魚（+3 飽食 / +2 HP）。', enDesc: 'Warm-water goldfish exclusive to Geothermal Hot Springs (+3 food, +2 HP).' }),
+  1153: Object.freeze({ id: 1153, key: 'AbyssAngler',         name: '深海燈籠魚',     enName: 'Abyss Angler',          cat: 'food',    maxStack: 32, food: 4, heal: 1, color: '#4c7ef0', desc: '深海夜行發光怪魚（+4 飽食 / +1 HP），額角提燈指引幽暗海淵。', enDesc: 'Bioluminescent predator of deep Ocean waters (+4 food, +1 HP).' }),
+  1154: Object.freeze({ id: 1154, key: 'MoonJellyfish',       name: '月光水母',       enName: 'Moon Jellyfish',        cat: 'food',    maxStack: 32, food: 2, heal: 2, color: '#c4b8ff', desc: '夜晚現身於海岸與深海的半透明水母（+2 飽食 / +2 HP）。', enDesc: 'Nocturnal glowing jellyfish pulsing under the moon (+2 food, +2 HP).' }),
+  1155: Object.freeze({ id: 1155, key: 'StarNautilus',        name: '星紋鸚鵡螺',     enName: 'Star Nautilus',         cat: 'food',    maxStack: 32, food: 4, heal: 2, color: '#78e8d8', desc: '深海遺址旁的史前螺旋貝類（+4 飽食 / +2 HP），殼紋映照星光。', enDesc: 'Prehistoric spiral cephalopod drawn to sunken ruins (+4 food, +2 HP).' }),
+  1156: Object.freeze({ id: 1156, key: 'AbyssalOarfish',      name: '深淵皇帶魚',     enName: 'Abyssal Oarfish',       cat: 'food',    maxStack: 32, food: 6, heal: 2, color: '#58b4ff', desc: '極罕見的深海神話長魚（+6 飽食 / +2 HP），建議留作海鮮盛宴或圖鑑紀錄。', enDesc: 'Mythic deep-sea ribbon fish; prized trophy and feast ingredient (+6 food, +2 HP).' }),
+  1157: Object.freeze({ id: 1157, key: 'AetherSkyRay',        name: '雲穹天鰩',       enName: 'Aether Sky Ray',        cat: 'food',    maxStack: 32, food: 5, heal: 2, color: '#9cf6ec', desc: '僅產於「雲穹浮界 Aetheris」高空水池的夢幻羽鰩（+5 飽食 / +2 HP）。', enDesc: 'Iridescent gliding ray fished from Aetheris sky pools (+5 food, +2 HP).' }),
+  1158: Object.freeze({ id: 1158, key: 'HaloAngelfish',       name: '光環神仙魚',     enName: 'Halo Angelfish',        cat: 'food',    maxStack: 32, food: 5, heal: 3, color: '#f7d87c', desc: '雲穹浮界聖光水域的稀有金環魚種（+5 飽食 / +3 HP）。', enDesc: 'Radiant golden angelfish exclusive to Aetheris (+5 food, +3 HP).' }),
+  1159: Object.freeze({ id: 1159, key: 'MagmaCoelacanth',     name: '熔岩腔棘魚',     enName: 'Magma Coelacanth',      cat: 'food',    maxStack: 32, food: 6, heal: 2, color: '#ff7a36', desc: '必須使用「星輝深海釣竿」於「熾核地淵 Pyroclasm」熔岩中垂釣的遠古活化石！', enDesc: 'Ancient living fossil fished from Pyroclasm lava using a Starlight Rod.' }),
+  1160: Object.freeze({ id: 1160, key: 'AstralKoi',           name: '星淵琉璃錦鯉',   enName: 'Astral Koi',            cat: 'food',    maxStack: 32, food: 6, heal: 4, color: '#d48cff', desc: '「星淵裂境 Astral Rift」終局神話魚種，鱗片如星雲流轉（+6 飽食 / +4 HP）。', enDesc: 'Mythic Astral Rift koi shimmering with live nebula scales (+6 food, +4 HP).' }),
+  1161: Object.freeze({ id: 1161, key: 'SunkenPearl',         name: '深海明珠',       enName: 'Sunken Pearl',          cat: 'mat',     maxStack: 64, color: '#eef4ff', desc: '垂釣沉沒寶藏時偶得的光澤珍珠，用來鍛造「潮汐呼喚護符」。', enDesc: 'Lustrous pearl hauled from sunken treasure; crafts the Tidecaller Charm.' }),
+  1162: Object.freeze({ id: 1162, key: 'AncientAmphora',      name: '沉沒古雙耳瓶',   enName: 'Ancient Amphora',       cat: 'scroll',  maxStack: 16, color: '#c88c58', desc: '右鍵開啟！隨機開出星晶幣、鑽石、共鳴晶粉、明珠、古星殘片或冠飾碎片！', enDesc: 'Use (RMB) to crack open for random coins, gems, pearls, relics, or crown shards.' }),
+  1163: Object.freeze({ id: 1163, key: 'SunkenCrownShard',    name: '海神冠飾碎片',   enName: 'Sunken Crown Shard',    cat: 'mat',     maxStack: 16, color: '#ffd966', desc: '沉沒古城遺落的黃金皇冠殘片，可鍛造強大的「潮汐呼喚護符」。', enDesc: 'Gilded relic shard from sunken ruins; key ingredient for Tidecaller Charm.' }),
+  1164: Object.freeze({ id: 1164, key: 'SeafoodPlatter',      name: '星海豪華海鮮盤', enName: 'Grand Seafood Platter', cat: 'alchemy', maxStack: 16, food: 12, heal: 6, buff: 'regen', buffSec: 120, color: '#f2b868', desc: '右鍵享用：恢復 +12 飽食、+6 生命，並獲得 120 秒生命再生效果！', enDesc: 'Use (RMB): restores +12 food, +6 HP, and 120s HP regeneration.' }),
+  1165: Object.freeze({ id: 1165, key: 'TidecallerCharm',     name: '潮汐呼喚護符',   enName: 'Tidecaller Charm',      cat: 'acc',     maxStack: 1, accessorySlot: 'acc', color: '#4ee6d8', desc: '裝備於「飾品欄」：永久水下呼吸並提升水下移動速度（深海疾行 +1）。', enDesc: 'Equip in Accessory slot: infinite underwater breathing & +1 Depth Strider swim speed.' }),
 });
 
 export const ITEM_LIST = Object.freeze(Object.values(ITEMS));
@@ -279,6 +303,10 @@ export function computeArmorStats(equipment) {
     }
   }
   if (passiveAcc.has('feather_fall')) featherLevel += 1;
+  if (passiveAcc.has('TidecallerCharm')) {
+    depthStrider += 1;
+    passiveAcc.add('aqua_lung');
+  }
   return { defense, coldResist, heatResist, passiveAcc, protLevel, featherLevel, depthStrider, thorns };
 }
 
@@ -288,8 +316,8 @@ const CAT_LABELS = Object.freeze({
 });
 
 const TOOL_LABELS = Object.freeze({
-  'zh-Hant': { pickaxe: '十字鎬', axe: '斧頭', shovel: '鏟子', shears: '剪刀', any: '徒手／任意' },
-  en: { pickaxe: 'Pickaxe', axe: 'Axe', shovel: 'Shovel', shears: 'Shears', any: 'Any tool' },
+  'zh-Hant': { pickaxe: '十字鎬', axe: '斧頭', shovel: '鏟子', shears: '剪刀', hoe: '鋤頭', watering: '水壺', rod: '釣竿', any: '徒手／任意' },
+  en: { pickaxe: 'Pickaxe', axe: 'Axe', shovel: 'Shovel', shears: 'Shears', hoe: 'Hoe', watering: 'Watering Can', rod: 'Fishing Rod', any: 'Any tool' },
 });
 
 const BLOCK_SPECIAL_DESC = Object.freeze({

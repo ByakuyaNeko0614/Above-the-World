@@ -8,18 +8,6 @@ const SHADOW_RES = 2048;
 
 const HIGHLIGHT_EDGES = [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7];
 
-const SKY_STOPS = [
-  [0.00, [0.88, 0.56, 0.42], 0.55],
-  [0.12, [0.72, 0.83, 0.86], 0.92],
-  [0.25, [0.72, 0.83, 0.86], 1.00],
-  [0.40, [0.72, 0.83, 0.86], 0.92],
-  [0.50, [0.84, 0.46, 0.38], 0.55],
-  [0.62, [0.08, 0.12, 0.22], 0.28],
-  [0.75, [0.06, 0.10, 0.18], 0.25],
-  [0.88, [0.08, 0.12, 0.22], 0.28],
-  [1.00, [0.88, 0.56, 0.42], 0.55],
-];
-
 export function highlight(h, out = new Float32Array(72), box = null) {
   const pad = 0.003;
   const x0 = (box ? box[0] : 0) - pad, y0 = (box ? box[1] : 0) - pad, z0 = (box ? box[2] : 0) - pad;
@@ -108,10 +96,53 @@ function crackGeometry(h, box, stage, out = new Float32Array(180)) {
   return out;
 }
 
-export function skyState(time) {
+const SKY_STOPS = [
+  [0.00, [0.96, 0.58, 0.40], 0.56],
+  [0.08, [0.92, 0.76, 0.68], 0.84],
+  [0.16, [0.72, 0.86, 0.91], 0.96],
+  [0.25, [0.70, 0.87, 0.93], 1.00],
+  [0.36, [0.74, 0.86, 0.89], 0.94],
+  [0.45, [0.94, 0.66, 0.48], 0.76],
+  [0.50, [0.90, 0.44, 0.46], 0.52],
+  [0.58, [0.14, 0.16, 0.30], 0.30],
+  [0.75, [0.05, 0.09, 0.19], 0.24],
+  [0.92, [0.14, 0.16, 0.30], 0.30],
+  [1.00, [0.96, 0.58, 0.40], 0.56],
+];
+
+const DIM_SKY_STOPS = {
+  overworld: SKY_STOPS,
+  aetheris: [
+    [0.00, [0.98, 0.74, 0.82], 0.66],
+    [0.15, [0.74, 0.93, 0.96], 0.96],
+    [0.35, [0.76, 0.94, 0.97], 1.00],
+    [0.48, [0.98, 0.72, 0.84], 0.70],
+    [0.62, [0.18, 0.30, 0.48], 0.38],
+    [0.78, [0.12, 0.26, 0.42], 0.34],
+    [0.92, [0.24, 0.34, 0.54], 0.42],
+    [1.00, [0.98, 0.74, 0.82], 0.66],
+  ],
+  pyroclasm: [
+    [0.00, [0.52, 0.16, 0.08], 0.30],
+    [0.25, [0.76, 0.28, 0.11], 0.36],
+    [0.50, [0.52, 0.16, 0.08], 0.30],
+    [0.75, [0.28, 0.07, 0.06], 0.26],
+    [1.00, [0.52, 0.16, 0.08], 0.30],
+  ],
+  astral_rift: [
+    [0.00, [0.14, 0.13, 0.32], 0.28],
+    [0.25, [0.22, 0.16, 0.42], 0.34],
+    [0.50, [0.14, 0.13, 0.32], 0.28],
+    [0.75, [0.06, 0.08, 0.20], 0.22],
+    [1.00, [0.14, 0.13, 0.32], 0.28],
+  ],
+};
+
+export function skyState(time, dimId = 'overworld') {
   const t = ((time % 1) + 1) % 1;
-  for (let i = 0; i < SKY_STOPS.length - 1; i++) {
-    const [t0, c0, l0] = SKY_STOPS[i], [t1, c1, l1] = SKY_STOPS[i + 1];
+  const stops = DIM_SKY_STOPS[dimId] || SKY_STOPS;
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [t0, c0, l0] = stops[i], [t1, c1, l1] = stops[i + 1];
     if (t >= t0 && t <= t1) {
       const k = (t - t0) / (t1 - t0);
       return {
@@ -565,6 +596,9 @@ export class Renderer {
       time: g.getUniformLocation(this.skyProgram, 'uTime'),
       aurora: g.getUniformLocation(this.skyProgram, 'uAurora'),
       lightning: g.getUniformLocation(this.skyProgram, 'uLightning'),
+      dimId: g.getUniformLocation(this.skyProgram, 'uDimId'),
+      worldTime: g.getUniformLocation(this.skyProgram, 'uWorldTime'),
+      rainMist: g.getUniformLocation(this.skyProgram, 'uRainMist'),
     };
 
     const shS = buildShadowShaders();
@@ -910,7 +944,8 @@ export class Renderer {
     const dimCfg = env?.dim ?? null;
     const hasSun = dimCfg ? dimCfg.hasSun !== false : true;
     const cloudY = dimCfg?.cloudY ?? (HEIGHT - 16);
-    const { sky: baseSky, daylight: baseDaylight } = skyState(time);
+    const dimName = dimCfg?.id || 'overworld';
+    const { sky: baseSky, daylight: baseDaylight } = skyState(time, dimName);
     const lightning = Math.max(0, Math.min(1, Number(env?.lightning) || 0));
     const rainMist = Math.max(0, Math.min(1, Number(env?.rainMist) || 0));
     const seasonTint = env?.season?.tint ?? [1, 1, 1];
@@ -918,15 +953,8 @@ export class Renderer {
 
     let sky = underwater === true ? [0.09, 0.32, 0.42] : [...baseSky];
     let daylight = baseDaylight;
-    if (underwater !== true && dimCfg?.skyColor) {
-      const dc = dimCfg.skyColor;
-      if (!hasSun) {
-        sky = [dc[0], dc[1], dc[2]];
-        daylight = dimCfg.id === 'pyroclasm' ? 0.30 : 0.24;
-      } else {
-        const sc = 0.28 + 0.72 * baseDaylight;
-        sky = [dc[0] * sc, dc[1] * sc, dc[2] * sc];
-      }
+    if (underwater !== true && !hasSun) {
+      daylight = dimName === 'pyroclasm' ? Math.max(0.28, baseDaylight) : Math.max(0.22, baseDaylight);
     }
     if (underwater !== true && lightning > 0) {
       sky = [Math.min(1, sky[0] + lightning * 0.45), Math.min(1, sky[1] + lightning * 0.5), Math.min(1, sky[2] + lightning * 0.65)];
@@ -1051,8 +1079,9 @@ export class Renderer {
     g.clearColor(sky[0], sky[1], sky[2], 1);
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
 
-    // Medium+：大氣 Sky Dome（熾核地淵為密閉熔洞不繪製室外天空）
-    if (tier >= 1 && underwater !== true && dimCfg?.id !== 'pyroclasm') {
+    // Medium+：四大維度專屬大氣／夢幻 Sky Dome
+    if (tier >= 1 && underwater !== true) {
+      const dimInt = dimName === 'aetheris' ? 1 : dimName === 'pyroclasm' ? 2 : dimName === 'astral_rift' ? 3 : 0;
       g.disable(g.DEPTH_TEST);
       g.depthMask(false);
       g.useProgram(this.skyProgram);
@@ -1064,6 +1093,9 @@ export class Renderer {
       g.uniform1f(this.skyLoc.time, tWrap);
       g.uniform1f(this.skyLoc.aurora, auroraStrength);
       g.uniform1f(this.skyLoc.lightning, lightning);
+      if (this.skyLoc.dimId) g.uniform1i(this.skyLoc.dimId, dimInt);
+      if (this.skyLoc.worldTime) g.uniform1f(this.skyLoc.worldTime, ((time % 1) + 1) % 1);
+      if (this.skyLoc.rainMist) g.uniform1f(this.skyLoc.rainMist, rainMist);
       g.bindVertexArray(this.emptyVao);
       g.drawArrays(g.TRIANGLES, 0, 3);
       calls++;
@@ -1119,40 +1151,42 @@ export class Renderer {
       g.uniformMatrix4fv(this.loc.lightVP, false, lightVP || this._ident);
     }
 
-    // 星空、太陽與主月亮 billboard
-    g.disable(g.DEPTH_TEST);
-    g.disable(g.CULL_FACE);
-    g.depthMask(false);
-    if (!underwater && (!hasSun || baseDaylight < 0.45) && dimCfg?.id !== 'pyroclasm' && this.starVertCount > 0) {
-      g.uniform3f(this.loc.origin, eye.x, eye.y, eye.z);
-      g.uniform1f(this.loc.posScale, skyDist);
+    // Low 階保留簡易 billboard 星空／太陽／主月亮；Medium+ 由大氣 Sky Dome 繪製圓盤日暈、銀河、流星與雙月
+    if (tier === 0) {
+      g.disable(g.DEPTH_TEST);
+      g.disable(g.CULL_FACE);
+      g.depthMask(false);
+      if (!underwater && (!hasSun || baseDaylight < 0.45) && dimCfg?.id !== 'pyroclasm' && this.starVertCount > 0) {
+        g.uniform3f(this.loc.origin, eye.x, eye.y, eye.z);
+        g.uniform1f(this.loc.posScale, skyDist);
+        g.uniform1i(this.loc.packUV, 0);
+        g.uniform1i(this.loc.mode, 6);
+        g.bindVertexArray(this.starVao);
+        g.drawArrays(g.TRIANGLES, 0, this.starVertCount);
+        calls++;
+        triangles += this.starVertCount / 3;
+      }
+      g.uniform3f(this.loc.origin, 0, 0, 0);
+      g.uniform1f(this.loc.posScale, 1);
       g.uniform1i(this.loc.packUV, 0);
-      g.uniform1i(this.loc.mode, 6);
-      g.bindVertexArray(this.starVao);
-      g.drawArrays(g.TRIANGLES, 0, this.starVertCount);
-      calls++;
-      triangles += this.starVertCount / 3;
+      g.uniform1i(this.loc.mode, 2);
+      g.bindVertexArray(this.line);
+      if (hasSun && sunDir.y > -0.2) {
+        g.uniform3f(this.loc.flatColor, 1.0, 0.95, 0.76);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.lineBuffer, billboardQuad(eye, sunDir, skyDist, 9 * skyDist / 180, this._billboard));
+        g.drawArrays(g.TRIANGLES, 0, 6);
+        calls++;
+      }
+      if (hasSun && moonDir.y > -0.2) {
+        g.uniform3f(this.loc.flatColor, 0.84, 0.90, 0.98);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.lineBuffer, billboardQuad(eye, moonDir, skyDist, 7 * skyDist / 180, this._billboard));
+        g.drawArrays(g.TRIANGLES, 0, 6);
+        calls++;
+      }
+      g.depthMask(true);
+      g.enable(g.CULL_FACE);
+      g.enable(g.DEPTH_TEST);
     }
-    g.uniform3f(this.loc.origin, 0, 0, 0);
-    g.uniform1f(this.loc.posScale, 1);
-    g.uniform1i(this.loc.packUV, 0);
-    g.uniform1i(this.loc.mode, 2);
-    g.bindVertexArray(this.line);
-    if (hasSun && sunDir.y > -0.2) {
-      g.uniform3f(this.loc.flatColor, 1.0, 0.95, 0.76);
-      this._uploadDynBuf(g.ARRAY_BUFFER, this.lineBuffer, billboardQuad(eye, sunDir, skyDist, 9 * skyDist / 180, this._billboard));
-      g.drawArrays(g.TRIANGLES, 0, 6);
-      calls++;
-    }
-    if (hasSun && moonDir.y > -0.2) {
-      g.uniform3f(this.loc.flatColor, 0.84, 0.90, 0.98);
-      this._uploadDynBuf(g.ARRAY_BUFFER, this.lineBuffer, billboardQuad(eye, moonDir, skyDist, 7 * skyDist / 180, this._billboard));
-      g.drawArrays(g.TRIANGLES, 0, 6);
-      calls++;
-    }
-    g.depthMask(true);
-    g.enable(g.CULL_FACE);
-    g.enable(g.DEPTH_TEST);
 
     const visible = (b) => b.count > 0 && !planes.some(p =>
       p[0] * b.bounds[p[0] >= 0 ? 3 : 0] + p[1] * b.bounds[p[1] >= 0 ? 4 : 1] + p[2] * b.bounds[p[2] >= 0 ? 5 : 2] + p[3] < 0);

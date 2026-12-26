@@ -1,7 +1,7 @@
 // 玩家互動動作、世界重置、多維度切換、存檔套用與重生控制（從 game.js 抽出）。
 import { HEIGHT, B, chunkCoord } from './constants.js';
 import { blockOf, blockShape, DEFAULT_HOTBAR } from './blocks.js';
-import { elevation, findSpawn, sampleColumn } from './worldgen.js';
+import { elevation, findSpawn, sampleColumn, biomeAt } from './worldgen.js';
 import { DIMENSION_IDS, getDimension, findSafeDimLanding } from './dimensions.js';
 import { findNearestSettlement, isProtectedSettlementBlock } from './structures.js';
 import { QuestSystem } from './quests.js';
@@ -12,19 +12,21 @@ import { Player, BODY, CROUCH_BODY, collides, overlaps, collectPlayerBoxes, ray,
 import { GAME_MODES } from './state.js';
 import { itemOf, isBlockId, canHarvest, damageTool, computeArmorStats as getArmorStats, entryMaxStack } from './items.js';
 import { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } from './combat.js';
-import { addItem, removeItem, consumeItems } from './inventory.js';
+import { addItem, removeItem, consumeItems, countItem } from './inventory.js';
 import { unlockRecipesForItem } from './crafting.js';
 import { computeAstrolabeClue } from './stations.js';
 import { WAYPOINT_COLORS, addWaypoint, normalizeWaypoints } from './waypoints.js';
 import { tillGround, waterFarmlandArea, plantCrop, harvestCrop, isFarmCrop, ranchInteract } from './farming.js';
 import { grantXp, getEnchantLevel } from './enchanting.js';
 import { getActiveFestival } from './codex.js';
+import { openSunkenAmphora } from './fishing.js';
+import { skyState } from './renderer.js';
 import { t, localizedBlockName } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 
 export function createActions(state, settings, systems, callbacks) {
-  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, npcSystem, bossManager, glider, resonance, hud, workerPool, relics, vehicles, codex, rails, worldEvents } = systems;
+  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, npcSystem, bossManager, glider, resonance, hud, workerPool, relics, vehicles, codex, rails, worldEvents, fishing } = systems;
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -905,6 +907,7 @@ export function createActions(state, settings, systems, callbacks) {
           dim: state.world.activeDim,
         });
         minimap.reset();
+        if (codex) grantCodexAchievements(codex.recordWaypoint());
         hud.show(tr('astrolabePinned', { name: clue.name, x: clue.x, z: clue.z }));
       }
       if (state.mode === 'survival') {
@@ -913,6 +916,69 @@ export function createActions(state, settings, systems, callbacks) {
         hud.renderVitals();
       }
       audio.playSplash();
+      return true;
+    }
+
+    if (heldItem?.toolType === 'rod' && fishing) {
+      if (fishing.state === 'idle') {
+        const hasBait = state.mode === 'survival' && countItem(state.inventory, 1146) > 0;
+        if (hasBait) consumeItems(state.inventory, [[1146, 1]]);
+        const eye = state.player.eye();
+        const dir = state.player.direction();
+        const castRes = fishing.cast([eye.x, eye.y - 0.25, eye.z], [dir.x, dir.y, dir.z], state.world, heldItem, {
+          dimId: state.world.activeDim,
+          usedBait: hasBait || state.mode === 'creative',
+        });
+        if (castRes.ok) {
+          audio.playFishCast?.();
+          if (codex) grantCodexAchievements(codex.recordFishCast());
+          if (state.mode === 'survival' && slot) {
+            state.inventory[state.selected - 1] = damageTool(slot, 1);
+            hud.renderHotbar();
+          }
+          hud.show(tr(hasBait ? 'fishCastWaitingBait' : 'fishCastWaiting'));
+        }
+        return true;
+      }
+      if (fishing.state === 'casting' || fishing.state === 'waiting' || fishing.state === 'bite') {
+        const bx = fishing.bobber ? Math.floor(fishing.bobber.x) : Math.floor(state.player.pos.x);
+        const bz = fishing.bobber ? Math.floor(fishing.bobber.z) : Math.floor(state.player.pos.z);
+        const dimNow = state.world.activeDim || 'overworld';
+        const curBiome = dimNow === 'overworld' ? biomeAt(bx, bz, state.world.seed) : getDimension(dimNow).biomeId;
+        const r = fishing.onReelTap({
+          daylight: skyState(state.worldTime, dimNow).daylight,
+          biome: curBiome,
+          seed: state.world.seed,
+          rodItem: heldItem,
+        });
+        if (r?.type === 'hook') {
+          audio.playFishBite?.();
+          hud.show(tr('fishReelHint'));
+        }
+        return true;
+      }
+      if (fishing.state === 'reeling') {
+        return true;
+      }
+    }
+
+    if (heldItem && heldItem.key === 'AncientAmphora') {
+      const rewards = openSunkenAmphora();
+      const labels = [];
+      for (const rw of rewards) {
+        const nm = settings.language === 'en' ? (itemOf(rw.id)?.enName || bName(rw.id)) : (itemOf(rw.id)?.name || bName(rw.id));
+        labels.push(`${nm} ×${rw.qty}`);
+        if (state.mode === 'survival') {
+          const rem = addItem(state.inventory, rw.id, rw.qty);
+          if (rem > 0) entities.spawnDrop(rw.id, rem, state.player.pos.x, state.player.pos.y + 0.5, state.player.pos.z);
+        } else {
+          addItem(state.inventory, rw.id, rw.qty);
+        }
+      }
+      if (state.mode === 'survival') removeItem(state.inventory, state.selected - 1, 1);
+      audio.playEnchant?.();
+      hud.renderHotbar();
+      hud.show(tr('fishAmphoraOpen', { items: labels.join('、') }));
       return true;
     }
 
@@ -1007,6 +1073,7 @@ export function createActions(state, settings, systems, callbacks) {
           removeItem(state.inventory, state.selected - 1, 1);
           hud.renderHotbar();
         }
+        if (codex) grantCodexAchievements(codex.recordPlant());
         audio.playPlace(B.Grass);
         return true;
       }
@@ -1023,6 +1090,7 @@ export function createActions(state, settings, systems, callbacks) {
         dim: state.world.activeDim,
       });
       minimap.reset();
+      if (codex) grantCodexAchievements(codex.recordWaypoint());
       audio.playEnchant?.();
       hud.show(tr('beaconPinnedNotice'));
       return true;
@@ -1059,6 +1127,7 @@ export function createActions(state, settings, systems, callbacks) {
     }
     if (hitInfo.station === 'bed') {
       state.spawn = { x: state.hit.x + 0.5, y: state.hit.y + 0.6, z: state.hit.z + 0.5, dim: state.world.activeDim };
+      if (codex) grantCodexAchievements(codex.recordBedUse());
       const dimCfg = getDimension(state.world.activeDim);
       if (dimCfg.hasSun === false) {
         hud.show(tr('bedNoDayCycle'));

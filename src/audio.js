@@ -281,6 +281,26 @@ export class AudioEngine {
     this.emitTone(1320, 0.18, 0.22, 'sine', 1680);
   }
 
+  playFishCast() {
+    this.emitNoise(920, 0.9, 0.16, 0.22, 1850);
+    this.emitTone(360, 0.14, 0.12, 'triangle', 620);
+  }
+
+  playFishBite() {
+    this.emitNoise(1100, 0.85, 0.18, 0.34, 420);
+    this.emitTone(640, 0.09, 0.20, 'sine', 920);
+    this.emitTone(960, 0.11, 0.16, 'triangle', 1240);
+  }
+
+  playFishCatch(rarity = 'common') {
+    const notes = rarity === 'mythic' ? [523, 659, 784, 1046]
+      : rarity === 'rare' ? [523, 659, 784]
+        : [440, 587];
+    notes.forEach((f, idx) => {
+      this.emitTone(f, 0.18 + idx * 0.06, 0.18, 'sine', f * 1.12);
+    });
+  }
+
   playBossRoar() {
     this.emitTone(110, 0.45, 0.34, 'sawtooth', 52);
     this.emitNoise(160, 0.6, 0.42, 0.36, 70);

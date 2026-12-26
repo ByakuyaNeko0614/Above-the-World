@@ -16,7 +16,8 @@ import { generateRandomSeed } from './noise.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { executeCommand } from './commands.js';
 import { createWorldStorage } from './storage.js';
-import { miningSpeed, computeArmorStats } from './items.js';
+import { miningSpeed, computeArmorStats, itemOf } from './items.js';
+import { addItem } from './inventory.js';
 import { CRAFTING_RECIPES } from './crafting.js';
 import { stepKilns } from './stations.js';
 import { FallingBlockSystem } from './falling.js';
@@ -47,6 +48,7 @@ import { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } from './viewm
 import { RailSystem } from './rails.js';
 import { WorldEventSystem } from './events.js';
 import { grantXp, getEnchantLevel } from './enchanting.js';
+import { FishingSystem, FISH_RARITIES } from './fishing.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -90,6 +92,7 @@ export function start(factory) {
   const codex = new CodexSystem();
   const rails = new RailSystem();
   const worldEvents = new WorldEventSystem();
+  const fishing = new FishingSystem();
   state.npcs = npcSystem;
   state.quests = new QuestSystem();
   state.relics = relics;
@@ -97,6 +100,7 @@ export function start(factory) {
   state.codex = codex;
   state.rails = rails;
   state.worldEvents = worldEvents;
+  state.fishing = fishing;
   let lastFestId = '';
   let regenBuffAcc = 0;
   const glider = new GliderGrappleController();
@@ -315,6 +319,7 @@ export function start(factory) {
     codex,
     rails,
     worldEvents,
+    fishing,
   }, {
     canvas,
     autosave: (n) => menu?.autosave(n) ?? false,
@@ -609,7 +614,10 @@ export function start(factory) {
       const { passiveAcc } = computeArmorStats(state.equipment);
       const canGlide = state.mode === 'creative' || Boolean(state.astralWings) || passiveAcc.has('HorizonGlider');
       const on = glider.toggleGlide(state.player, canGlide);
-      if (canGlide) hud.show(tr(on ? 'gliderOn' : 'gliderOff'));
+      if (canGlide) {
+        if (on && codex) actions.grantCodexAchievements?.(codex.recordGlide());
+        hud.show(tr(on ? 'gliderOn' : 'gliderOff'));
+      }
     },
     onGrapple() {
       const { passiveAcc } = computeArmorStats(state.equipment);
@@ -741,6 +749,21 @@ export function start(factory) {
       openJei(id, mode = 'all') {
         return hud.openJeiModal(id, mode, true);
       },
+      openCodex(tab = 'ach') {
+        hud.openCodexModal(tab);
+        return Boolean($('codexDialog')?.open);
+      },
+      startFishingDemo(speciesId = 'abyss_angler') {
+        fishing._demoActive = true;
+        const s = fishing.startDemo([state.player.pos.x, state.player.pos.y, state.player.pos.z], speciesId);
+        hud.updateFishingHud?.(s);
+        return s;
+      },
+      stopFishingDemo() {
+        fishing._demoActive = false;
+        fishing.reset();
+        hud.updateFishingHud?.(null);
+      },
       state() {
         return { ...diag(), worldId: state.currentWorldId, worldName: state.currentWorldName, time: state.worldTime };
       },
@@ -757,7 +780,7 @@ export function start(factory) {
     const nowSec = now / 1000;
     const remotePlayersPre = net.isOnline ? net.getRemotePlayers(nowMs) : [];
     const remoteCollisionBoxes = net.isOnline ? getRemotePlayerCollisionBoxes(remotePlayersPre, state.world.activeDim) : null;
-    const frameSky = skyState(state.worldTime);
+    const frameSky = skyState(state.worldTime, state.world.activeDim);
     const frameBiome = getCachedBiome(state.player.pos.x, state.player.pos.z);
     const frameSeason = weather.getSeason();
     const frameFestival = getActiveFestival(state.dayCount || 0, frameSeason?.id);
@@ -797,6 +820,60 @@ export function start(factory) {
         onEventEnd: (def) => hud.show(tr('eventEndedNotice', { name: settings.language === 'en' ? def.enName : def.name })),
       });
       hud.updateEventBanner?.(worldEvents.getHudInfo());
+      const frameHeldItem = frameHeldId >= 1000 ? itemOf(frameHeldId) : null;
+      if (fishing.state !== 'idle' && !fishing._demoActive && (frameHeldItem?.toolType !== 'rod' || fishing.dimId !== state.world.activeDim)) {
+        fishing.reset();
+      }
+      const holdingReel = Boolean(state.mouseHeld || state.rmbHeld || state.keys.has('Space'));
+      const fishEv = fishing.step(dt, {
+        world: state.world,
+        playerPos: [state.player.pos.x, state.player.pos.y, state.player.pos.z],
+        dimId: state.world.activeDim,
+        rodItem: frameHeldItem,
+        holdingReel,
+        rain: frameWeatherEff === 'rain' || frameWeatherEff === 'storm',
+      });
+      if (fishEv) {
+        if (fishEv.type === 'splash' && fishing.bobber) {
+          audio.playSplash?.();
+          particles.spawnSplash(fishing.bobber.x, fishing.bobber.y, fishing.bobber.z);
+        } else if (fishEv.type === 'bite') {
+          audio.playFishBite?.();
+          hud.show(tr('fishBitePrompt'));
+        } else if (fishEv.type === 'catch') {
+          const sp = fishEv.species;
+          const isEn = settings.language === 'en';
+          const spName = isEn ? sp.enName : sp.name;
+          if (state.mode === 'survival') {
+            const rem = addItem(state.inventory, sp.itemId, 1);
+            if (rem > 0) entities.spawnDrop(sp.itemId, rem, state.player.pos.x, state.player.pos.y + 0.5, state.player.pos.z);
+          } else {
+            addItem(state.inventory, sp.itemId, 1);
+          }
+          if (fishEv.treasure) {
+            const trIt = fishEv.treasure;
+            if (state.mode === 'survival') {
+              const remT = addItem(state.inventory, trIt.itemId, trIt.qty);
+              if (remT > 0) entities.spawnDrop(trIt.itemId, remT, state.player.pos.x, state.player.pos.y + 0.5, state.player.pos.z);
+            } else {
+              addItem(state.inventory, trIt.itemId, trIt.qty);
+            }
+          }
+          audio.playFishCatch?.(sp.rarity);
+          grantXp(state, FISH_RARITIES[sp.rarity]?.xp || 10);
+          actions.grantCodexAchievements?.(codex.recordFishCatch(sp.id, fishEv.sizeCm, sp.rarity, Boolean(fishEv.treasure)));
+          hud.renderHotbar();
+          hud.updateXpAndBuffs?.();
+          const msg = tr('fishCaughtMsg', { name: spName, cm: fishEv.sizeCm });
+          const tMsg = fishEv.treasure ? ' ' + tr('fishTreasureMsg', { name: isEn ? fishEv.treasure.enName : fishEv.treasure.name, qty: fishEv.treasure.qty }) : '';
+          hud.show(msg + tMsg);
+          fishing._demoActive = false;
+        } else if (fishEv.type === 'escape') {
+          fishing._demoActive = false;
+          hud.show(tr(fishEv.reason === 'lava_burn' ? 'fishLavaBurnMsg' : 'fishEscapedMsg'));
+        }
+      }
+      hud.updateFishingHud?.(fishing.getHudState());
       if ((state.buffs?.regenUntil || 0) > nowSec && state.mode === 'survival') {
         regenBuffAcc += dt;
         if (regenBuffAcc >= 2.5) {
@@ -1389,6 +1466,12 @@ export function start(factory) {
     const relGeom = relics.buildGeometry(state.world.activeDim);
     const festGeom = frameFestival ? buildFestivalGeometry(state.player.pos, frameFestival, nowSec) : null;
     const beaconGeom = buildWaypointBeaconsGeometry(state.waypoints, state.world.activeDim, state.player.pos, nowSec, settings.showBeacons !== false);
+    const fishHandPos = fishing.state !== 'idle' ? [
+      eye.x + dir.x * 0.65 - dir.z * 0.28,
+      eye.y - 0.22 + dir.y * 0.35,
+      eye.z + dir.z * 0.65 + dir.x * 0.28,
+    ] : null;
+    const fishGeom = fishing.state !== 'idle' ? fishing.buildGeometry(fishHandPos, nowSec) : null;
 
     const hMoveSpeed = Math.hypot(state.player.pos.x - (state._prevPx ?? state.player.pos.x), state.player.pos.z - (state._prevPz ?? state.player.pos.z)) / Math.max(0.001, dt);
     state._prevPx = state.player.pos.x;
@@ -1409,7 +1492,7 @@ export function start(factory) {
     const remotePlayers = net.isOnline ? net.getRemotePlayers(nowMs) : [];
     const remoteGeom = remotePlayers.length > 0 ? buildRemotePlayersGeometry(remotePlayers, state.world.activeDim, nowSec) : null;
 
-    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, railCartGeom, evGeom, relGeom, festGeom, beaconGeom].filter(g => g && g.positions.length > 0);
+    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, railCartGeom, evGeom, relGeom, festGeom, beaconGeom, fishGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);

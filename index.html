@@ -211,7 +211,7 @@ kbd{display:inline-block;min-width:78px;background:#0d211c;border:1px solid rgba
 .death-box h2{margin:0 0 8px;color:#ffb4a8}
 .death-box p{color:#d8c3c0;font-size:13px;margin:0 0 18px}
 @media(max-width:530px){.slot{width:34px;height:38px}.inv-grid{gap:3px}.inv-slot canvas{width:20px;height:20px}}
-#hud.hud-min .top,#hud.hud-min #stats,#hud.hud-min #compass,#hud.hud-min #mapWrap,#hud.hud-min #questTracker,#hud.hud-min #bottom,#hud.hud-min #target,#hud.hud-min #touchUi,#hud.hud-min #bossBar,#hud.hud-min #eventBanner,#hud.hud-min #festivalBadge,#hud.hud-min #relicSkillHud,#hud.hud-min #buffBar,#hud.hud-min #xpBar,#hud.hud-min #attackCharge,#hud.hud-min #mpHudBadge{display:none!important}
+#hud.hud-min .top,#hud.hud-min #stats,#hud.hud-min #compass,#hud.hud-min #mapWrap,#hud.hud-min #questTracker,#hud.hud-min #bottom,#hud.hud-min #target,#hud.hud-min #touchUi,#hud.hud-min #bossBar,#hud.hud-min #eventBanner,#hud.hud-min #festivalBadge,#hud.hud-min #relicSkillHud,#hud.hud-min #buffBar,#hud.hud-min #xpBar,#hud.hud-min #attackCharge,#hud.hud-min #mpHudBadge,#hud.hud-min #fishingHud{display:none!important}
 #touchUi{position:fixed;inset:0;pointer-events:none;z-index:5;touch-action:none}
 #touchLook{position:fixed;right:0;top:70px;bottom:110px;left:45%;pointer-events:auto}
 #touchStick{position:fixed;left:22px;bottom:112px;width:116px;height:116px;border-radius:50%;background:rgba(21,43,39,0.55);border:2px solid rgba(215,232,209,0.3);pointer-events:auto;display:flex;align-items:center;justify-content:center}
@@ -510,12 +510,46 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   .jei-main,.jei-content,.jei-sidebar,.jei-item-grid{overflow:visible;max-height:none}
   .jei-item-grid{max-height:220px;overflow-y:auto}
 }
+/* v3.5.0 Fishing Mini-Game HUD & Guided Codex / Deep-Sea Fish Collection */
+.fishing-hud{position:fixed;right:24px;top:50%;transform:translateY(-50%);z-index:8;width:196px;padding:12px;border-radius:14px;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;border:1px solid rgba(134,250,232,0.34);box-shadow:0 12px 32px rgba(4,12,18,0.58)}
+.fishing-hud.bite{border-color:#ffd86b;box-shadow:0 0 28px rgba(255,216,107,0.42)}
+.fishing-title{font-size:12px;font-weight:700;color:#eaf6f0;text-align:center;display:flex;align-items:center;gap:6px}
+.fishing-title .rarity-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.fishing-sub{font-size:11px;color:#b2d4c8;text-align:center;line-height:1.35}
+.fishing-track-row{display:flex;gap:10px;align-items:stretch;height:186px}
+.fishing-track{position:relative;width:36px;border-radius:10px;background:linear-gradient(180deg,rgba(16,44,58,0.92),rgba(8,22,30,0.96));border:1px solid rgba(134,250,232,0.32);overflow:hidden}
+.fishing-bar{position:absolute;left:3px;right:3px;border-radius:6px;background:linear-gradient(180deg,rgba(126,245,168,0.88),rgba(66,196,132,0.82));border:1px solid #d4ffe4;box-shadow:0 0 12px rgba(102,240,164,0.45)}
+.fishing-fish{position:absolute;left:50%;transform:translate(-50%,50%);width:22px;height:16px;border-radius:50%;background:radial-gradient(circle at 65% 40%,#fff5d0,#72e8ff 55%,#2b78a8);border:1px solid #0c2230;box-shadow:0 0 10px rgba(114,232,255,0.65);z-index:2}
+.fishing-treasure{position:absolute;left:50%;transform:translate(-50%,50%);width:18px;height:14px;border-radius:4px;background:linear-gradient(180deg,#ffd966,#b8781e);border:1px solid #3c2606;box-shadow:0 0 8px rgba(255,217,102,0.7);z-index:1}
+.fishing-treasure::after{content:'';position:absolute;left:6px;right:6px;top:5px;height:3px;background:#fff4b8;border-radius:1px}
+.fishing-prog-col{width:14px;border-radius:8px;background:rgba(6,16,22,0.92);border:1px solid rgba(215,232,209,0.22);position:relative;overflow:hidden}
+.fishing-prog-fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#7effbc,#e6bd80);transition:height .05s linear}
+.fishing-banner{width:100%;padding:7px 9px;border-radius:9px;background:rgba(16,38,34,0.92);border:1px solid rgba(255,216,107,0.5);display:flex;align-items:center;gap:8px;font-size:12px;color:#fff2c6}
+.fishing-banner canvas{width:28px;height:28px;flex:none;image-rendering:pixelated}
+.codex-guide-box{margin:10px 0 12px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,rgba(25,58,52,0.62),rgba(18,36,42,0.72));border:1px solid rgba(134,250,232,0.28)}
+.codex-guide-title{font-size:12px;font-weight:700;color:#86fae8;margin-bottom:8px;letter-spacing:.03em}
+.codex-guide-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.codex-guide-card{padding:8px 10px;border-radius:9px;background:rgba(10,24,22,0.72);border:1px solid rgba(215,232,209,0.16);display:flex;flex-direction:column;gap:4px}
+.codex-stage-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(230,189,128,0.16);border:1px solid rgba(230,189,128,0.42);color:#ffd885}
+.codex-stage-tag.s2{background:rgba(110,226,168,0.16);border-color:rgba(110,226,168,0.42);color:#98f2c2}
+.codex-stage-tag.s3{background:rgba(107,184,255,0.16);border-color:rgba(107,184,255,0.42);color:#9cd0ff}
+.codex-stage-tag.s4{background:rgba(212,140,255,0.18);border-color:rgba(212,140,255,0.45);color:#e4baff}
+.codex-hint{font-size:11px;color:#99c8be;line-height:1.38;border-top:1px dashed rgba(215,232,209,0.14);padding-top:4px;margin-top:2px}
+.fish-codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px;margin-top:10px}
+.fish-card{padding:9px 10px;border-radius:10px;background:rgba(12,26,28,0.76);border:1px solid rgba(215,232,209,0.16);display:flex;gap:10px;align-items:flex-start}
+.fish-card.caught{border-color:rgba(134,250,232,0.45);background:rgba(18,42,40,0.84)}
+.fish-card.locked canvas{filter:brightness(0.18) saturate(0)}
+.fish-card canvas{width:34px;height:34px;flex:none;image-rendering:pixelated;border-radius:6px;background:rgba(6,16,18,0.6);padding:2px}
+.fish-meta{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;font-size:11px;color:#b8d0c4}
+.fish-meta strong{font-size:13px;color:#eef6ee;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fish-rarity{font-size:10px;padding:1px 6px;border-radius:999px;border:1px solid currentColor;font-weight:700}
+
 
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="3D 遊戲世界"></canvas><div id="vignette"></div><div id="portalFlash" hidden></div>
-<div id="hud" hidden><div id="nameplates" aria-hidden="true"></div><div id="eventBanner" class="glass event-banner" hidden></div><div class="top"><div class="brand"><svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke-opacity="0.45"/><path d="M4 20l6.5-9 3.5 5 3.5-7 6.5 11"/><path d="M14 2v4M2 14h3M23 14h3" stroke-opacity="0.7"/></svg><span>ABOVE THE WORLD<small id="hudMode">穹頂之上 · 自由創造</small></span><span id="mpHudBadge" class="tag mp-badge" hidden></span><span id="festivalBadge" class="tag fest-badge" hidden></span></div><button id="pause" class="glass icon-btn" aria-label="暫停遊戲"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span class="btn-label" data-i18n="pauseBtn">暫停</span></button></div><div id="bossBar" class="boss-bar glass" hidden><div class="boss-head"><span id="bossName"></span><span id="bossHpText" class="boss-hp-text"></span><span id="bossPhase" class="boss-phase"></span></div><div class="boss-track"><div id="bossHpFill" class="boss-fill"></div></div><div id="bossStatus" class="boss-status" hidden></div></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass" role="button" tabindex="0" aria-label="放大地圖"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 放大 · Z 切換 · B 地標</div></div><div id="buffBar" class="buff-bar" hidden></div><div id="relicSkillHud" class="glass relic-hud" hidden></div><div id="chatFeed" class="chat-feed" aria-live="polite"></div><aside id="questTracker" class="glass quest-tracker" hidden><div class="qt-head"><span data-i18n="questTrackerTitle">委託追蹤 (J)</span><button type="button" id="qtToggle" class="mini qt-toggle" aria-label="折疊任務追蹤">▾</button></div><div id="qtBody" class="qt-body"></div></aside><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="attackCharge" hidden><div id="attackChargeFill"></div></div><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="xpBar" class="xp-bar" hidden><span id="xpLevelText" class="xp-lv">0</span><div class="xp-track"><div id="xpFill" class="xp-fill"></div></div></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 Q 丟棄　 C 蹲伏　 R 閃避　 X 遺物技　 K 圖鑑成就　 H 光柱　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 Z 縮放小地圖　 B 地標</div></div></div>
+<div id="hud" hidden><div id="nameplates" aria-hidden="true"></div><div id="eventBanner" class="glass event-banner" hidden></div><div id="fishingHud" class="fishing-hud glass" hidden aria-live="polite"></div><div class="top"><div class="brand"><svg class="brand-mark" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="11" stroke-opacity="0.45"/><path d="M4 20l6.5-9 3.5 5 3.5-7 6.5 11"/><path d="M14 2v4M2 14h3M23 14h3" stroke-opacity="0.7"/></svg><span>ABOVE THE WORLD<small id="hudMode">穹頂之上 · 自由創造</small></span><span id="mpHudBadge" class="tag mp-badge" hidden></span><span id="festivalBadge" class="tag fest-badge" hidden></span></div><button id="pause" class="glass icon-btn" aria-label="暫停遊戲"><svg class="ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span class="btn-label" data-i18n="pauseBtn">暫停</span></button></div><div id="bossBar" class="boss-bar glass" hidden><div class="boss-head"><span id="bossName"></span><span id="bossHpText" class="boss-hp-text"></span><span id="bossPhase" class="boss-phase"></span></div><div class="boss-track"><div id="bossHpFill" class="boss-fill"></div></div><div id="bossStatus" class="boss-status" hidden></div></div><div id="stats" class="glass"></div><div id="compass" class="glass">N · 北</div><div id="mapWrap" class="glass" role="button" tabindex="0" aria-label="放大地圖"><canvas id="minimap" width="128" height="128" aria-label="小地圖"></canvas><div id="mapHint" data-i18n="mapHint">M 放大 · Z 切換 · B 地標</div></div><div id="buffBar" class="buff-bar" hidden></div><div id="relicSkillHud" class="glass relic-hud" hidden></div><div id="chatFeed" class="chat-feed" aria-live="polite"></div><aside id="questTracker" class="glass quest-tracker" hidden><div class="qt-head"><span data-i18n="questTrackerTitle">委託追蹤 (J)</span><button type="button" id="qtToggle" class="mini qt-toggle" aria-label="折疊任務追蹤">▾</button></div><div id="qtBody" class="qt-body"></div></aside><div id="cross"></div><svg id="mineRing" viewBox="0 0 36 36" hidden><circle class="bg" cx="18" cy="18" r="14"/><circle id="mineArc" class="fg" cx="18" cy="18" r="14" stroke-dasharray="87.96" stroke-dashoffset="87.96"/></svg><div id="attackCharge" hidden><div id="attackChargeFill"></div></div><div id="target"></div><div id="notice" role="status"></div><div id="touchUi" hidden><div id="touchLook" aria-label="滑動環顧"></div><div id="touchStick" aria-label="移動搖桿"><div id="touchKnob"></div></div><div class="touch-acts"><button id="tJump" class="tbtn" aria-label="跳躍" data-i18n="touchJump">跳躍</button><button id="tBreak" class="tbtn" aria-label="破壞方塊" data-i18n="touchBreak">破壞</button><button id="tPlace" class="tbtn" aria-label="放置方塊" data-i18n="touchPlace">放置</button><button id="tFly" class="tbtn" aria-label="切換飛行" data-i18n="touchFly">飛行</button><button id="tGrapple" class="tbtn" aria-label="拋射爪鉤" data-i18n="touchGrapple">爪鉤</button><button id="tMap" class="tbtn" aria-label="地圖" data-i18n="touchMap">地圖</button><button id="tWp" class="tbtn" aria-label="地標" data-i18n="touchWp">地標</button><button id="tInv" class="tbtn" aria-label="開啟物品欄" data-i18n="touchInv">背包</button><button id="tPause" class="tbtn" aria-label="暫停" data-i18n="touchPause">暫停</button></div></div><div id="bottom"><div id="vitals" hidden><span id="hearts" aria-label="生命值"></span><span id="hunger" hidden aria-label="飽食度"></span><span id="temp" hidden aria-label="體溫"></span><span id="oxygen" aria-label="氧氣"></span></div><div id="xpBar" class="xp-bar" hidden><span id="xpLevelText" class="xp-lv">0</span><div class="xp-track"><div id="xpFill" class="xp-fill"></div></div></div><div id="selected"></div><div id="hotbar"></div><div class="hints" data-i18n="hudHints">WASD 移動　 Q 丟棄　 C 蹲伏　 R 閃避　 X 遺物技　 K 圖鑑成就　 H 光柱　 V 對話　 J 任務　 SPACE 跳躍　 E 背包　 M 地圖　 Z 縮放小地圖　 B 地標</div></div></div>
 <main id="menu" class="overlay">
   <div class="menu-shell">
     <div class="menu-col-main">
@@ -577,7 +611,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         </div>
         <div id="error" role="alert"></div>
       </section>
-      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.4.0</span></footer>
+      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.5.0</span></footer>
     </div>
     <section id="worldsWrap" class="panel worlds-panel">
       <div class="panel-title">
@@ -4934,6 +4968,30 @@ const ITEMS = Object.freeze({
   1141: Object.freeze({ id: 1141, key: 'FestivalLantern',   name: '慶典天燈',         enName: 'Festival Sky Lantern', cat: 'mat',     maxStack: 16, color: '#ffcf6b', desc: '季節慶典紀念天燈，記錄一段星夜祝福。', enDesc: 'Keepsake lantern from seasonal world festivals.' }),
   1142: Object.freeze({ id: 1142, key: 'Minecart',          name: '鐵軌礦車',         enName: 'Minecart',             cat: 'tool', maxStack: 1, cartKind: 'passenger', color: '#b8c4ce', desc: '右鍵放置於鐵軌上，按 F 搭乘並沿軌道轉彎與爬坡。', enDesc: 'Place on rails (RMB); press F to ride across turns and slopes.' }),
   1143: Object.freeze({ id: 1143, key: 'CargoMinecart',     name: '貨運礦車',         enName: 'Cargo Minecart',       cat: 'tool', maxStack: 1, cartKind: 'cargo',     color: '#d4a65e', desc: '附 18 格貨艙；經過漏斗搬運槽時可自動裝卸礦石與燃料！', enDesc: '18-slot freight cart; auto-loads/unloads via Hopper Chutes.' }),
+
+  // v3.5.0 釣魚系統、生態稀有魚種與深海寶藏 (1144..1165)
+  1144: Object.freeze({ id: 1144, key: 'WoodenFishingRod',    name: '旅人木釣竿',     enName: 'Traveler Rod',          cat: 'tool',    maxStack: 1,  maxDurability: 80,  tier: 1, toolType: 'rod', rodPower: 1, rareBonus: 0,    lavaProof: false, color: '#a87846', desc: '對水域右鍵拋竿垂釣，咬鉤時再按右鍵收線；搭配「星螢誘餌」提升稀有魚率。', enDesc: 'RMB on water to cast; hold RMB/Space to keep the hook on the fish during reeling.' }),
+  1145: Object.freeze({ id: 1145, key: 'StarlightFishingRod', name: '星輝深海釣竿',   enName: 'Starlight Abyss Rod',   cat: 'tool',    maxStack: 1,  maxDurability: 260, tier: 3, toolType: 'rod', rodPower: 2, rareBonus: 0.25, lavaProof: true,  color: '#5ae6f2', desc: '高階共鳴釣竿：稀有魚率 +25%、收線控制區更大，且支援「熾核地淵」熔岩垂釣！', enDesc: 'High-tier rod: +25% rare fish odds, wider reel zone, and lava-proof for Pyroclasm!' }),
+  1146: Object.freeze({ id: 1146, key: 'GlowBait',            name: '星螢誘餌',       enName: 'Glow Bait',             cat: 'mat',     maxStack: 64, color: '#7bf8e0', desc: '背包持有時拋竿會自動消耗 1 枚，大幅縮短等待時間並提升稀有魚與沉沒寶藏機率。', enDesc: 'Auto-consumed on cast when in inventory; speeds up bites and boosts rare/treasure odds.' }),
+  1147: Object.freeze({ id: 1147, key: 'BlossomKoi',          name: '櫻華錦鯉',       enName: 'Blossom Koi',           cat: 'food',    maxStack: 32, food: 3, heal: 1, color: '#f7a4be', desc: '棲息於櫻花丘陵溪畔的粉白錦鯉（+3 飽食 / +1 HP），可煎烤或製成海鮮拼盤。', enDesc: 'Delicate pink koi from Cherry Hills streams (+3 food, +1 HP).' }),
+  1148: Object.freeze({ id: 1148, key: 'MireLoach',           name: '翠澤泥鰍',       enName: 'Mire Loach',            cat: 'food',    maxStack: 32, food: 3, color: '#7ea862', desc: '叢林與草原濕地水域常見的靈巧泥鰍（+3 飽食），可烹煮為香煎海魚。', enDesc: 'Nimble loach native to Jungle and wet lowland waters (+3 food).' }),
+  1149: Object.freeze({ id: 1149, key: 'FrostSturgeon',       name: '極地冰鱘',       enName: 'Frost Sturgeon',        cat: 'food',    maxStack: 32, food: 4, heal: 1, color: '#8ad4f0', desc: '冰川與針葉雪原水域的厚鱗冷水鱘魚（+4 飽食 / +1 HP）。', enDesc: 'Cold-water sturgeon caught in Glacier and Taiga lakes (+4 food, +1 HP).' }),
+  1150: Object.freeze({ id: 1150, key: 'ReefSeahorse',        name: '珊瑚海馬',       enName: 'Reef Seahorse',         cat: 'food',    maxStack: 32, food: 2, color: '#f5a858', desc: '海洋與珊瑚礁淺灘的鮮橘海馬（+2 飽食），深海生態圖鑑珍藏魚種。', enDesc: 'Bright amber seahorse drifting along Ocean coral reefs (+2 food).' }),
+  1151: Object.freeze({ id: 1151, key: 'GlassSandRay',        name: '沙影玻璃鰩',     enName: 'Glass Sand Ray',        cat: 'food',    maxStack: 32, food: 3, color: '#d8cfa4', desc: '沙漠與赤砂綠洲水池特有的半透明沙鰩（+3 飽食）。', enDesc: 'Translucent sand ray found in Desert and Oasis pools (+3 food).' }),
+  1152: Object.freeze({ id: 1152, key: 'SpringGoldfish',      name: '溫泉琉璃金魚',   enName: 'Spring Goldfish',       cat: 'food',    maxStack: 32, food: 3, heal: 2, color: '#ff8e52', desc: '僅棲息於地熱溫泉中的溫順紅金魚（+3 飽食 / +2 HP）。', enDesc: 'Warm-water goldfish exclusive to Geothermal Hot Springs (+3 food, +2 HP).' }),
+  1153: Object.freeze({ id: 1153, key: 'AbyssAngler',         name: '深海燈籠魚',     enName: 'Abyss Angler',          cat: 'food',    maxStack: 32, food: 4, heal: 1, color: '#4c7ef0', desc: '深海夜行發光怪魚（+4 飽食 / +1 HP），額角提燈指引幽暗海淵。', enDesc: 'Bioluminescent predator of deep Ocean waters (+4 food, +1 HP).' }),
+  1154: Object.freeze({ id: 1154, key: 'MoonJellyfish',       name: '月光水母',       enName: 'Moon Jellyfish',        cat: 'food',    maxStack: 32, food: 2, heal: 2, color: '#c4b8ff', desc: '夜晚現身於海岸與深海的半透明水母（+2 飽食 / +2 HP）。', enDesc: 'Nocturnal glowing jellyfish pulsing under the moon (+2 food, +2 HP).' }),
+  1155: Object.freeze({ id: 1155, key: 'StarNautilus',        name: '星紋鸚鵡螺',     enName: 'Star Nautilus',         cat: 'food',    maxStack: 32, food: 4, heal: 2, color: '#78e8d8', desc: '深海遺址旁的史前螺旋貝類（+4 飽食 / +2 HP），殼紋映照星光。', enDesc: 'Prehistoric spiral cephalopod drawn to sunken ruins (+4 food, +2 HP).' }),
+  1156: Object.freeze({ id: 1156, key: 'AbyssalOarfish',      name: '深淵皇帶魚',     enName: 'Abyssal Oarfish',       cat: 'food',    maxStack: 32, food: 6, heal: 2, color: '#58b4ff', desc: '極罕見的深海神話長魚（+6 飽食 / +2 HP），建議留作海鮮盛宴或圖鑑紀錄。', enDesc: 'Mythic deep-sea ribbon fish; prized trophy and feast ingredient (+6 food, +2 HP).' }),
+  1157: Object.freeze({ id: 1157, key: 'AetherSkyRay',        name: '雲穹天鰩',       enName: 'Aether Sky Ray',        cat: 'food',    maxStack: 32, food: 5, heal: 2, color: '#9cf6ec', desc: '僅產於「雲穹浮界 Aetheris」高空水池的夢幻羽鰩（+5 飽食 / +2 HP）。', enDesc: 'Iridescent gliding ray fished from Aetheris sky pools (+5 food, +2 HP).' }),
+  1158: Object.freeze({ id: 1158, key: 'HaloAngelfish',       name: '光環神仙魚',     enName: 'Halo Angelfish',        cat: 'food',    maxStack: 32, food: 5, heal: 3, color: '#f7d87c', desc: '雲穹浮界聖光水域的稀有金環魚種（+5 飽食 / +3 HP）。', enDesc: 'Radiant golden angelfish exclusive to Aetheris (+5 food, +3 HP).' }),
+  1159: Object.freeze({ id: 1159, key: 'MagmaCoelacanth',     name: '熔岩腔棘魚',     enName: 'Magma Coelacanth',      cat: 'food',    maxStack: 32, food: 6, heal: 2, color: '#ff7a36', desc: '必須使用「星輝深海釣竿」於「熾核地淵 Pyroclasm」熔岩中垂釣的遠古活化石！', enDesc: 'Ancient living fossil fished from Pyroclasm lava using a Starlight Rod.' }),
+  1160: Object.freeze({ id: 1160, key: 'AstralKoi',           name: '星淵琉璃錦鯉',   enName: 'Astral Koi',            cat: 'food',    maxStack: 32, food: 6, heal: 4, color: '#d48cff', desc: '「星淵裂境 Astral Rift」終局神話魚種，鱗片如星雲流轉（+6 飽食 / +4 HP）。', enDesc: 'Mythic Astral Rift koi shimmering with live nebula scales (+6 food, +4 HP).' }),
+  1161: Object.freeze({ id: 1161, key: 'SunkenPearl',         name: '深海明珠',       enName: 'Sunken Pearl',          cat: 'mat',     maxStack: 64, color: '#eef4ff', desc: '垂釣沉沒寶藏時偶得的光澤珍珠，用來鍛造「潮汐呼喚護符」。', enDesc: 'Lustrous pearl hauled from sunken treasure; crafts the Tidecaller Charm.' }),
+  1162: Object.freeze({ id: 1162, key: 'AncientAmphora',      name: '沉沒古雙耳瓶',   enName: 'Ancient Amphora',       cat: 'scroll',  maxStack: 16, color: '#c88c58', desc: '右鍵開啟！隨機開出星晶幣、鑽石、共鳴晶粉、明珠、古星殘片或冠飾碎片！', enDesc: 'Use (RMB) to crack open for random coins, gems, pearls, relics, or crown shards.' }),
+  1163: Object.freeze({ id: 1163, key: 'SunkenCrownShard',    name: '海神冠飾碎片',   enName: 'Sunken Crown Shard',    cat: 'mat',     maxStack: 16, color: '#ffd966', desc: '沉沒古城遺落的黃金皇冠殘片，可鍛造強大的「潮汐呼喚護符」。', enDesc: 'Gilded relic shard from sunken ruins; key ingredient for Tidecaller Charm.' }),
+  1164: Object.freeze({ id: 1164, key: 'SeafoodPlatter',      name: '星海豪華海鮮盤', enName: 'Grand Seafood Platter', cat: 'alchemy', maxStack: 16, food: 12, heal: 6, buff: 'regen', buffSec: 120, color: '#f2b868', desc: '右鍵享用：恢復 +12 飽食、+6 生命，並獲得 120 秒生命再生效果！', enDesc: 'Use (RMB): restores +12 food, +6 HP, and 120s HP regeneration.' }),
+  1165: Object.freeze({ id: 1165, key: 'TidecallerCharm',     name: '潮汐呼喚護符',   enName: 'Tidecaller Charm',      cat: 'acc',     maxStack: 1, accessorySlot: 'acc', color: '#4ee6d8', desc: '裝備於「飾品欄」：永久水下呼吸並提升水下移動速度（深海疾行 +1）。', enDesc: 'Equip in Accessory slot: infinite underwater breathing & +1 Depth Strider swim speed.' }),
 });
 
 const ITEM_LIST = Object.freeze(Object.values(ITEMS));
@@ -5041,6 +5099,10 @@ function computeArmorStats(equipment) {
     }
   }
   if (passiveAcc.has('feather_fall')) featherLevel += 1;
+  if (passiveAcc.has('TidecallerCharm')) {
+    depthStrider += 1;
+    passiveAcc.add('aqua_lung');
+  }
   return { defense, coldResist, heatResist, passiveAcc, protLevel, featherLevel, depthStrider, thorns };
 }
 
@@ -5050,8 +5112,8 @@ const CAT_LABELS = Object.freeze({
 });
 
 const TOOL_LABELS = Object.freeze({
-  'zh-Hant': { pickaxe: '十字鎬', axe: '斧頭', shovel: '鏟子', shears: '剪刀', any: '徒手／任意' },
-  en: { pickaxe: 'Pickaxe', axe: 'Axe', shovel: 'Shovel', shears: 'Shears', any: 'Any tool' },
+  'zh-Hant': { pickaxe: '十字鎬', axe: '斧頭', shovel: '鏟子', shears: '剪刀', hoe: '鋤頭', watering: '水壺', rod: '釣竿', any: '徒手／任意' },
+  en: { pickaxe: 'Pickaxe', axe: 'Axe', shovel: 'Shovel', shears: 'Shears', hoe: 'Hoe', watering: 'Watering Can', rod: 'Fishing Rod', any: 'Any tool' },
 });
 
 const BLOCK_SPECIAL_DESC = Object.freeze({
@@ -11444,6 +11506,18 @@ function getItemVoxelBoxes(id, tilePalette = null) {
     if (it.toolType === 'axe') return buildAxeBoxes(c);
     if (it.toolType === 'shovel') return buildShovelBoxes(c);
     if (it.toolType === 'hoe') return buildHoeBoxes(c);
+    if (it.toolType === 'rod') {
+      const isStarRod = key === 'StarlightFishingRod';
+      const tipCol = isStarRod ? [0.42, 0.96, 1.0] : WOOD_DK;
+      return [
+        box(-0.18, -0.26, 0, 0.042, 0.14, 0.042, WOOD_DK, { rotZ: -0.45 }),
+        box(-0.02, 0.04, 0, 0.030, 0.30, 0.030, c, { rotZ: -0.45 }),
+        box(0.14, 0.34, 0, 0.024, 0.13, 0.024, tipCol, { rotZ: -0.52 }),
+        box(-0.09, -0.14, 0.04, 0.055, 0.055, 0.036, isStarRod ? GOLD : IRON),
+        box(0.24, 0.12, 0, 0.010, 0.24, 0.010, isStarRod ? [0.58, 0.98, 1.0] : WHITE),
+        box(0.24, -0.02, 0, 0.038, 0.048, 0.038, [0.96, 0.36, 0.28]),
+      ];
+    }
     if (it.toolType === 'shears') {
       return [
         box(-0.09, 0.10, 0, 0.042, 0.20, 0.026, IRON, { rotZ: -0.25 }),
@@ -11515,11 +11589,86 @@ function getItemVoxelBoxes(id, tilePalette = null) {
       box(-0.07, 0.05, 0, 0.065, 0.04, 0.065, tint(c, WHITE, 0.4)),
     ];
   }
-  if (key === 'RawFish' || key === 'CookedFish') {
+  if (key === 'RawFish' || key === 'CookedFish' || (id >= 1147 && id <= 1160)) {
+    const fin = key === 'AbyssalOarfish' || key === 'AstralKoi' ? GOLD : key === 'MagmaCoelacanth' ? [1.0, 0.42, 0.14] : tint(c, WHITE, 0.25);
+    const bodyLen = key === 'AbyssalOarfish' ? 0.29 : key === 'ReefSeahorse' ? 0.13 : 0.22;
+    if (key === 'MoonJellyfish') {
+      return [
+        box(0, 0.10, 0, 0.20, 0.12, 0.18, c),
+        box(-0.12, -0.14, 0, 0.032, 0.16, 0.032, tint(c, WHITE, 0.4)),
+        box(0, -0.16, 0.04, 0.032, 0.18, 0.032, WHITE),
+        box(0.12, -0.14, -0.02, 0.032, 0.16, 0.032, tint(c, WHITE, 0.4)),
+      ];
+    }
+    if (key === 'StarNautilus') {
+      return [
+        box(0, 0.02, 0, 0.21, 0.20, 0.11, c),
+        box(0.02, 0.04, 0.06, 0.11, 0.11, 0.065, WHITE),
+        box(0.02, 0.04, 0.09, 0.055, 0.055, 0.05, GOLD),
+        box(-0.18, -0.12, 0, 0.065, 0.08, 0.065, [0.92, 0.72, 0.62]),
+      ];
+    }
+    if (key === 'ReefSeahorse') {
+      return [
+        box(0, 0.14, 0, 0.095, 0.095, 0.065, c),
+        box(0.11, 0.14, 0, 0.055, 0.032, 0.032, c),
+        box(-0.02, -0.04, 0, 0.085, 0.13, 0.065, c),
+        box(-0.08, -0.22, 0, 0.055, 0.085, 0.048, fin),
+        box(0.03, 0.17, 0.05, 0.022, 0.022, 0.02, DARK),
+      ];
+    }
     return [
-      box(0.02, 0, 0, 0.21, 0.11, 0.065, c),
-      box(-0.24, 0, 0, 0.085, 0.15, 0.045, mix(c, 0.85)),
-      box(0.14, 0.03, 0.055, 0.028, 0.028, 0.025, DARK),
+      box(0.02, 0, 0, bodyLen, 0.115, 0.068, c),
+      box(-bodyLen - 0.04, 0, 0, 0.09, 0.16, 0.042, fin),
+      box(0.02, 0.14, 0, 0.10, 0.048, 0.028, fin),
+      box(bodyLen - 0.06, 0.03, 0.055, 0.028, 0.028, 0.024, DARK),
+    ];
+  }
+  if (key === 'GlowBait') {
+    return [
+      box(0, 0.02, 0, 0.15, 0.15, 0.12, c),
+      box(0, 0.16, 0, 0.055, 0.095, 0.055, GOLD),
+      box(0, 0.02, 0.07, 0.075, 0.075, 0.065, WHITE),
+    ];
+  }
+  if (key === 'SunkenPearl') {
+    return [
+      box(0, 0, 0, 0.17, 0.17, 0.17, c),
+      box(0, 0, 0, 0.21, 0.12, 0.12, WHITE),
+      box(0.05, 0.06, 0.10, 0.055, 0.055, 0.045, [0.85, 0.96, 1.0]),
+    ];
+  }
+  if (key === 'AncientAmphora') {
+    return [
+      box(0, -0.06, 0, 0.20, 0.20, 0.16, c),
+      box(0, 0.16, 0, 0.095, 0.10, 0.095, mix(c, 0.85)),
+      box(0, 0.26, 0, 0.13, 0.045, 0.13, GOLD),
+      box(-0.21, 0.08, 0, 0.04, 0.11, 0.045, mix(c, 0.72)),
+      box(0.21, 0.08, 0, 0.04, 0.11, 0.045, mix(c, 0.72)),
+    ];
+  }
+  if (key === 'SunkenCrownShard') {
+    return [
+      box(0, -0.06, 0, 0.24, 0.09, 0.065, GOLD),
+      box(-0.16, 0.10, 0, 0.055, 0.12, 0.055, GOLD),
+      box(0, 0.14, 0, 0.065, 0.16, 0.060, tint(GOLD, WHITE, 0.25)),
+      box(0.16, 0.08, 0, 0.055, 0.10, 0.055, GOLD),
+      box(0, -0.04, 0.05, 0.055, 0.055, 0.04, [0.35, 0.92, 0.98]),
+    ];
+  }
+  if (key === 'SeafoodPlatter') {
+    return [
+      box(0, -0.10, 0, 0.30, 0.06, 0.22, [0.88, 0.90, 0.92]),
+      box(-0.10, 0.02, 0, 0.14, 0.08, 0.09, [0.96, 0.62, 0.42]),
+      box(0.10, 0.03, 0.02, 0.12, 0.08, 0.09, [0.46, 0.92, 0.88]),
+      box(0, 0.08, -0.04, 0.08, 0.07, 0.07, GOLD),
+    ];
+  }
+  if (key === 'TidecallerCharm') {
+    return [
+      box(0, 0, 0, 0.18, 0.22, 0.075, GOLD),
+      box(0, 0.02, 0.045, 0.12, 0.14, 0.065, c),
+      box(0, 0.24, 0, 0.075, 0.075, 0.06, WHITE),
     ];
   }
   if (key === 'Venison' || key === 'CookedVenison' || key === 'RawPoultry' || key === 'RoastedPoultry' || key === 'RawCamelMeat' || key === 'SpicedRoast' || key === 'RawFrogLegs' || key === 'GrilledFrogLegs') {
@@ -15254,73 +15403,658 @@ class WorldEventSystem {
 return { WORLD_EVENT_DEFS, WORLD_EVENT_IDS, WorldEventSystem };
 })();
 
-// ---- codex.js ----
+// ---- fishing.js ----
 const __m20 = (() => {
+const { B } = __s0;
+const { itemOf } = __m0;
+const { biomeAt } = __s5;
+// 互動釣魚迷你遊戲與深海生態圖鑑純邏輯系統（支援四大維度、生態域、晝夜、溫泉、熔岩垂釣與 3D 浮標幾何；不碰 DOM）。
+
+
+
+
+const FISH_RARITIES = Object.freeze({
+  common:   Object.freeze({ id: 'common',   name: '常見', enName: 'Common',   color: '#9ec4d8', xp: 6 }),
+  uncommon: Object.freeze({ id: 'uncommon', name: '珍稀', enName: 'Uncommon', color: '#6ee2a8', xp: 12 }),
+  rare:     Object.freeze({ id: 'rare',     name: '稀有', enName: 'Rare',     color: '#6bb8ff', xp: 24 }),
+  mythic:   Object.freeze({ id: 'mythic',   name: '神話', enName: 'Mythic',   color: '#d48cff', xp: 48 }),
+});
+
+const FISH_SPECIES = Object.freeze([
+  Object.freeze({
+    id: 'river_carp', itemId: 1014, name: '溪流青鯉', enName: 'Stream Carp',
+    rarity: 'common', dims: ['overworld'], biomes: ['plains', 'forest', 'birch_forest', 'savanna', 'mountain'],
+    timeOfDay: 'any', fluid: 'water', minCm: 22, maxCm: 64, speed: 0.24, erratic: 0.35, weight: 34,
+    habitat: '主世界溪流與平原湖泊', enHabitat: 'Overworld rivers & lowland lakes',
+  }),
+  Object.freeze({
+    id: 'shore_perch', itemId: 1014, name: '海灣銀鱸', enName: 'Shoreline Perch',
+    rarity: 'common', dims: ['overworld'], biomes: ['beach', 'ocean', 'basalt_prism_coast'],
+    timeOfDay: 'any', fluid: 'water', minCm: 18, maxCm: 52, speed: 0.28, erratic: 0.40, weight: 30,
+    habitat: '主世界海岸與淺海灣', enHabitat: 'Overworld beaches & shallow bays',
+  }),
+  Object.freeze({
+    id: 'blossom_koi', itemId: 1147, name: '櫻華錦鯉', enName: 'Blossom Koi',
+    rarity: 'uncommon', dims: ['overworld'], biomes: ['cherry_grove', 'birch_forest'],
+    timeOfDay: 'day', fluid: 'water', minCm: 26, maxCm: 72, speed: 0.34, erratic: 0.45, weight: 22,
+    habitat: '櫻花林溪畔（白天）', enHabitat: 'Cherry Grove streams (Day)',
+  }),
+  Object.freeze({
+    id: 'mire_loach', itemId: 1148, name: '翠澤泥鰍', enName: 'Mire Loach',
+    rarity: 'common', dims: ['overworld'], biomes: ['swamp', 'jungle', 'amber_canopy', 'crimson_bamboo'],
+    timeOfDay: 'any', fluid: 'water', minCm: 16, maxCm: 48, speed: 0.31, erratic: 0.50, weight: 24,
+    habitat: '沼澤、叢林與緋竹林水域', enHabitat: 'Swamp, Jungle & Crimson Bamboo waters',
+  }),
+  Object.freeze({
+    id: 'frost_sturgeon', itemId: 1149, name: '極地冰鱘', enName: 'Frost Sturgeon',
+    rarity: 'uncommon', dims: ['overworld'], biomes: ['taiga', 'wind_spires', 'mountain'],
+    timeOfDay: 'any', fluid: 'water', minCm: 48, maxCm: 145, speed: 0.38, erratic: 0.46, weight: 18,
+    habitat: '針葉雪原與高山冷水湖', enHabitat: 'Taiga & alpine cold waters',
+  }),
+  Object.freeze({
+    id: 'reef_seahorse', itemId: 1150, name: '珊瑚海馬', enName: 'Reef Seahorse',
+    rarity: 'uncommon', dims: ['overworld'], biomes: ['ocean', 'beach', 'sunken_ruins'],
+    timeOfDay: 'day', fluid: 'water', minCm: 10, maxCm: 28, speed: 0.33, erratic: 0.52, weight: 18,
+    habitat: '海洋珊瑚淺灘與沉城（白天）', enHabitat: 'Ocean reefs & sunken shallows (Day)',
+  }),
+  Object.freeze({
+    id: 'glass_sand_ray', itemId: 1151, name: '沙影玻璃鰩', enName: 'Glass Sand Ray',
+    rarity: 'uncommon', dims: ['overworld'], biomes: ['desert', 'badlands', 'glass_salt_flats'],
+    timeOfDay: 'any', fluid: 'water', minCm: 35, maxCm: 92, speed: 0.36, erratic: 0.48, weight: 20,
+    habitat: '沙漠、惡地與結晶鹽沼綠洲', enHabitat: 'Desert, Badlands & Salt Flat oasis pools',
+  }),
+  Object.freeze({
+    id: 'spring_goldfish', itemId: 1152, name: '溫泉琉璃金魚', enName: 'Spring Goldfish',
+    rarity: 'rare', dims: ['overworld'], biomes: ['*'],
+    timeOfDay: 'any', fluid: 'hot_spring', minCm: 14, maxCm: 36, speed: 0.42, erratic: 0.55, weight: 22,
+    habitat: '地熱溫泉池專屬', enHabitat: 'Exclusive to Geothermal Hot Springs',
+  }),
+  Object.freeze({
+    id: 'abyss_angler', itemId: 1153, name: '深海燈籠魚', enName: 'Abyss Angler',
+    rarity: 'rare', dims: ['overworld'], biomes: ['deep_ocean', 'sunken_ruins'],
+    timeOfDay: 'any', fluid: 'water', minCm: 42, maxCm: 118, speed: 0.48, erratic: 0.58, weight: 14,
+    habitat: '深海溝與沉沒星城遺跡', enHabitat: 'Deep Ocean & Sunken Ruins',
+  }),
+  Object.freeze({
+    id: 'moon_jellyfish', itemId: 1154, name: '月光水母', enName: 'Moon Jellyfish',
+    rarity: 'rare', dims: ['overworld'], biomes: ['ocean', 'deep_ocean', 'beach', 'luminescent_mycelia'],
+    timeOfDay: 'night', fluid: 'water', minCm: 20, maxCm: 58, speed: 0.40, erratic: 0.62, weight: 16,
+    habitat: '海岸、深海與螢光菌林（夜晚）', enHabitat: 'Ocean, Deep Ocean & Mycelia (Night)',
+  }),
+  Object.freeze({
+    id: 'star_nautilus', itemId: 1155, name: '星紋鸚鵡螺', enName: 'Star Nautilus',
+    rarity: 'rare', dims: ['overworld'], biomes: ['deep_ocean', 'sunken_ruins', 'ocean'],
+    timeOfDay: 'any', fluid: 'water', minCm: 24, maxCm: 62, speed: 0.44, erratic: 0.52, weight: 13,
+    habitat: '深海與沉沒星城遺址', enHabitat: 'Deep Ocean & Sunken Ruins',
+  }),
+  Object.freeze({
+    id: 'abyssal_oarfish', itemId: 1156, name: '深淵皇帶魚', enName: 'Abyssal Oarfish',
+    rarity: 'mythic', dims: ['overworld'], biomes: ['deep_ocean', 'sunken_ruins'],
+    timeOfDay: 'any', fluid: 'water', minCm: 210, maxCm: 480, speed: 0.62, erratic: 0.72, weight: 6,
+    habitat: '極深海域罕見神話魚種', enHabitat: 'Rare mythic catch in Deep Ocean',
+  }),
+  Object.freeze({
+    id: 'aether_sky_ray', itemId: 1157, name: '雲穹天鰩', enName: 'Aether Sky Ray',
+    rarity: 'rare', dims: ['aetheris'], biomes: ['*'],
+    timeOfDay: 'any', fluid: 'water', minCm: 60, maxCm: 165, speed: 0.48, erratic: 0.58, weight: 22,
+    habitat: '雲穹浮界 Aetheris 高空水池', enHabitat: 'Aetheris floating-island pools',
+  }),
+  Object.freeze({
+    id: 'halo_angelfish', itemId: 1158, name: '光環神仙魚', enName: 'Halo Angelfish',
+    rarity: 'mythic', dims: ['aetheris'], biomes: ['*'],
+    timeOfDay: 'any', fluid: 'water', minCm: 22, maxCm: 56, speed: 0.56, erratic: 0.68, weight: 9,
+    habitat: '雲穹浮界 Aetheris 聖光水域', enHabitat: 'Aetheris sunlit waters (Mythic)',
+  }),
+  Object.freeze({
+    id: 'magma_coelacanth', itemId: 1159, name: '熔岩腔棘魚', enName: 'Magma Coelacanth',
+    rarity: 'mythic', dims: ['pyroclasm'], biomes: ['*'],
+    timeOfDay: 'any', fluid: 'lava', minCm: 88, maxCm: 215, speed: 0.64, erratic: 0.74, weight: 18,
+    habitat: '熾核地淵熔岩池（需星輝釣竿）', enHabitat: 'Pyroclasm magma pools (Starlight Rod)',
+  }),
+  Object.freeze({
+    id: 'astral_koi', itemId: 1160, name: '星淵琉璃錦鯉', enName: 'Astral Koi',
+    rarity: 'mythic', dims: ['astral_rift'], biomes: ['*'],
+    timeOfDay: 'any', fluid: 'water', minCm: 40, maxCm: 112, speed: 0.60, erratic: 0.70, weight: 16,
+    habitat: '星淵裂境 Astral Rift 星海', enHabitat: 'Astral Rift starlight pools (Mythic)',
+  }),
+]);
+
+const SUNKEN_TREASURES = Object.freeze([
+  Object.freeze({ itemId: 1161, qty: [1, 2], weight: 28, name: '深海明珠',     enName: 'Sunken Pearl' }),
+  Object.freeze({ itemId: 1162, qty: [1, 1], weight: 24, name: '沉沒古雙耳瓶', enName: 'Ancient Amphora' }),
+  Object.freeze({ itemId: 1112, qty: [2, 5], weight: 22, name: '星晶幣',       enName: 'Star Coin' }),
+  Object.freeze({ itemId: 1006, qty: [2, 4], weight: 16, name: '共鳴晶粉',     enName: 'Crystal Shard' }),
+  Object.freeze({ itemId: 1163, qty: [1, 1], weight: 10, name: '海神冠飾碎片', enName: 'Sunken Crown Shard' }),
+  Object.freeze({ itemId: 1005, qty: [1, 1], weight: 6,  name: '星淵鑽石',     enName: 'Horizon Diamond' }),
+  Object.freeze({ itemId: 1139, qty: [1, 1], weight: 4,  name: '附魔星典',     enName: 'Enchanted Tome' }),
+]);
+
+function fishById(id) {
+  return FISH_SPECIES.find(f => f.id === id) || null;
+}
+
+function openSunkenAmphora(rng = Math.random) {
+  const rewards = [];
+  const r = rng();
+  if (r < 0.30) {
+    rewards.push({ id: 1112, qty: 3 + Math.floor(rng() * 5) });
+    rewards.push({ id: 1006, qty: 2 + Math.floor(rng() * 3) });
+  } else if (r < 0.56) {
+    rewards.push({ id: 1161, qty: 1 + Math.floor(rng() * 2) });
+    rewards.push({ id: 1004, qty: 1 + Math.floor(rng() * 2) });
+  } else if (r < 0.76) {
+    rewards.push({ id: 1163, qty: 1 });
+    rewards.push({ id: 1112, qty: 2 + Math.floor(rng() * 3) });
+  } else if (r < 0.90) {
+    rewards.push({ id: 1005, qty: 1 });
+    rewards.push({ id: 1013, qty: 2 });
+  } else {
+    rewards.push({ id: 1114, qty: 2 });
+    rewards.push({ id: 1139, qty: 1 });
+  }
+  return rewards;
+}
+
+function pickFishForContext({ dimId = 'overworld', biome = 'plains', fluid = 'water', isNight = false, usedBait = false, rareBonus = 0, rng = Math.random } = {}) {
+  const pool = FISH_SPECIES.filter((f) => {
+    if (!f.dims.includes(dimId)) return false;
+    if (f.fluid !== fluid) return false;
+    if (!f.biomes.includes('*') && !f.biomes.includes(biome)) return false;
+    if (f.timeOfDay === 'day' && isNight) return false;
+    if (f.timeOfDay === 'night' && !isNight) return false;
+    return true;
+  });
+  const candidates = pool.length > 0 ? pool : [FISH_SPECIES[0], FISH_SPECIES[1]];
+  const luckMult = 1 + rareBonus + (usedBait ? 0.55 : 0);
+  const weights = candidates.map((f) => {
+    if (f.rarity === 'mythic') return f.weight * luckMult * 1.15;
+    if (f.rarity === 'rare') return f.weight * luckMult;
+    if (f.rarity === 'uncommon') return f.weight * (1 + (luckMult - 1) * 0.45);
+    return f.weight;
+  });
+  const total = weights.reduce((a, b) => a + b, 0);
+  let pick = rng() * total;
+  for (let i = 0; i < candidates.length; i++) {
+    pick -= weights[i];
+    if (pick <= 0) return candidates[i];
+  }
+  return candidates[candidates.length - 1];
+}
+
+function rollSunkenTreasure(rng = Math.random) {
+  const total = SUNKEN_TREASURES.reduce((a, t) => a + t.weight, 0);
+  let pick = rng() * total;
+  let chosen = SUNKEN_TREASURES[0];
+  for (const t of SUNKEN_TREASURES) {
+    pick -= t.weight;
+    if (pick <= 0) { chosen = t; break; }
+  }
+  const qty = chosen.qty[0] + Math.floor(rng() * (chosen.qty[1] - chosen.qty[0] + 1));
+  return { itemId: chosen.itemId, qty, name: chosen.name, enName: chosen.enName };
+}
+
+function classifyFluidBlock(b) {
+  if (b === B.Water || b === B.FlowingWater) return 'water';
+  if (b === B.HotSpring) return 'hot_spring';
+  if (b === B.Lava || b === B.FlowingLava) return 'lava';
+  return null;
+}
+
+function pushBox(pos, col, cx, cy, cz, hx, hy, hz, r, g, b) {
+  const x0 = cx - hx, x1 = cx + hx, y0 = cy - hy, y1 = cy + hy, z0 = cz - hz, z1 = cz + hz;
+  const faces = [
+    [[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1], 0.90],
+    [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0], 0.78],
+    [[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0], 1.00],
+    [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1], 0.60],
+    [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1], 0.94],
+    [[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0], 0.82],
+  ];
+  for (const [p0, p1, p2, p3, sh] of faces) {
+    pos.push(p0[0],p0[1],p0[2], p1[0],p1[1],p1[2], p2[0],p2[1],p2[2], p0[0],p0[1],p0[2], p2[0],p2[1],p2[2], p3[0],p3[1],p3[2]);
+    for (let i = 0; i < 6; i++) col.push(r * sh, g * sh, b * sh);
+  }
+}
+
+class FishingSystem {
+  state = 'idle'; // 'idle' | 'casting' | 'waiting' | 'bite' | 'reeling'
+  bobber = null;  // { x, y, z, vx, vy, vz }
+  fluid = 'water';
+  usedBait = false;
+  dimId = 'overworld';
+  waitTimer = 0;
+  biteTimer = 0;
+  reeling = null; // { species, progress, barPos, barSize, barVel, fishPos, fishTarget, fishTimer, treasureBonus, treasurePos, treasureGot, time }
+  lastCatchBanner = null;
+  bannerTimer = 0;
+
+  reset() {
+    this.state = 'idle';
+    this.bobber = null;
+    this.reeling = null;
+    this.waitTimer = 0;
+    this.biteTimer = 0;
+  }
+
+  cast(origin, dir, world, rodItem, { dimId = 'overworld', usedBait = false, rng = Math.random } = {}) {
+    if (!origin || !dir) return { ok: false, reason: 'invalid' };
+    if (this.state !== 'idle') return { ok: false, reason: 'busy' };
+    const len = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+    const dx = dir[0] / len, dy = dir[1] / len, dz = dir[2] / len;
+    const speed = 11.5;
+    this.bobber = {
+      x: origin[0] + dx * 0.8,
+      y: origin[1] + dy * 0.4,
+      z: origin[2] + dz * 0.8,
+      vx: dx * speed,
+      vy: Math.max(2.6, dy * speed + 3.2),
+      vz: dz * speed,
+    };
+    this.dimId = dimId;
+    this.usedBait = Boolean(usedBait);
+    this.fluid = 'water';
+    this.state = 'casting';
+    this.waitTimer = 0;
+    this.biteTimer = 0;
+    this.reeling = null;
+    return { ok: true, rodLavaProof: Boolean(rodItem?.lavaProof), seedWait: rng() };
+  }
+
+  onReelTap(ctx = {}) {
+    const rng = ctx.rng || Math.random;
+    if (this.state === 'waiting' || this.state === 'casting') {
+      this.reset();
+      return { type: 'retract' };
+    }
+    if (this.state === 'bite') {
+      this._beginReeling(ctx, rng);
+      return { type: 'hook', species: this.reeling?.species || null };
+    }
+    return { type: 'none' };
+  }
+
+  _beginReeling({ daylight = 0.8, biome = 'plains', seed = 0, rodItem = null } = {}, rng = Math.random) {
+    const resolvedBiome = biome || (this.bobber ? biomeAt(Math.floor(this.bobber.x), Math.floor(this.bobber.z), seed) : 'plains');
+    const isNight = daylight < 0.35;
+    const rareBonus = Number(rodItem?.rareBonus) || 0;
+    const species = pickFishForContext({
+      dimId: this.dimId,
+      biome: resolvedBiome,
+      fluid: this.fluid,
+      isNight,
+      usedBait: this.usedBait,
+      rareBonus,
+      rng,
+    });
+    const power = Number(rodItem?.rodPower) || 1;
+    const barSize = Math.min(0.42, 0.24 + (power - 1) * 0.08 + (this.usedBait ? 0.04 : 0));
+    const treasureChance = 0.18 + (this.usedBait ? 0.16 : 0) + rareBonus * 0.5;
+    const hasTreasure = rng() < treasureChance;
+    this.reeling = {
+      species,
+      progress: 0.26,
+      barPos: 0.35,
+      barSize,
+      barVel: 0,
+      fishPos: 0.48,
+      fishTarget: 0.30 + rng() * 0.50,
+      fishTimer: 0.6 + rng() * 0.7,
+      hasTreasure,
+      treasurePos: 0.22 + rng() * 0.58,
+      treasureProg: 0,
+      treasureGot: false,
+      time: 0,
+      graceTimer: 0,
+    };
+    this.state = 'reeling';
+  }
+
+  startDemo(origin, speciesId = 'abyss_angler') {
+    const species = fishById(speciesId) || FISH_SPECIES[0];
+    this.bobber = { x: origin[0], y: origin[1], z: origin[2] - 4, vx: 0, vy: 0, vz: 0 };
+    this.fluid = species.fluid || 'water';
+    this.state = 'reeling';
+    this.reeling = {
+      species,
+      progress: 0.52,
+      barPos: 0.38,
+      barSize: 0.28,
+      barVel: 0,
+      fishPos: 0.50,
+      fishTarget: 0.62,
+      fishTimer: 0.9,
+      hasTreasure: true,
+      treasurePos: 0.72,
+      treasureProg: 0.42,
+      treasureGot: false,
+      time: 0,
+      graceTimer: 0,
+    };
+    return this.getHudState();
+  }
+
+  step(dt, opts = {}) {
+    const safeDt = Math.min(0.1, Math.max(0, dt || 0));
+    if (this.bannerTimer > 0) {
+      this.bannerTimer = Math.max(0, this.bannerTimer - safeDt);
+      if (this.bannerTimer <= 0) this.lastCatchBanner = null;
+    }
+    if (this.state === 'idle') return null;
+    const rng = opts.rng || Math.random;
+    const world = opts.world;
+    const rodItem = opts.rodItem || itemOf(1144);
+    const dimId = opts.dimId || this.dimId;
+
+    if (this.state === 'casting' && this.bobber) {
+      const b = this.bobber;
+      b.vy -= 18.0 * safeDt;
+      b.x += b.vx * safeDt;
+      b.y += b.vy * safeDt;
+      b.z += b.vz * safeDt;
+      const dist = opts.playerPos ? Math.hypot(b.x - opts.playerPos[0], b.z - opts.playerPos[2]) : 0;
+      if (dist > 28 || b.y < 0) {
+        this.reset();
+        return { type: 'retract', reason: 'miss' };
+      }
+      if (world && typeof world.get === 'function') {
+        const blk = world.get(Math.floor(b.x), Math.floor(b.y), Math.floor(b.z));
+        const fluid = classifyFluidBlock(blk);
+        if (fluid) {
+          if (fluid === 'lava' && !rodItem?.lavaProof) {
+            this.reset();
+            return { type: 'escape', reason: 'lava_burn' };
+          }
+          b.y = Math.floor(b.y) + 0.92;
+          b.vx = b.vy = b.vz = 0;
+          this.fluid = fluid;
+          this.dimId = dimId;
+          this.state = 'waiting';
+          const baseMin = this.usedBait ? 1.8 : 3.2;
+          const baseSpan = this.usedBait ? 2.4 : 4.2;
+          this.waitTimer = baseMin + rng() * baseSpan;
+          return { type: 'splash', fluid };
+        }
+        if (blk && blk !== B.Air) {
+          this.reset();
+          return { type: 'retract', reason: 'land' };
+        }
+      }
+      return null;
+    }
+
+    if (this.state === 'waiting') {
+      if (opts.playerPos && this.bobber) {
+        const dist = Math.hypot(this.bobber.x - opts.playerPos[0], this.bobber.z - opts.playerPos[2]);
+        if (dist > 24) {
+          this.reset();
+          return { type: 'retract', reason: 'far' };
+        }
+      }
+      const rainBoost = opts.rain ? 1.3 : 1.0;
+      this.waitTimer -= safeDt * rainBoost;
+      if (this.waitTimer <= 0) {
+        this.state = 'bite';
+        this.biteTimer = 2.6;
+        return { type: 'bite' };
+      }
+      return null;
+    }
+
+    if (this.state === 'bite') {
+      this.biteTimer -= safeDt;
+      if (this.biteTimer <= 0) {
+        this.reset();
+        return { type: 'escape', reason: 'timeout' };
+      }
+      return null;
+    }
+
+    if (this.state === 'reeling' && this.reeling) {
+      const r = this.reeling;
+      r.time += safeDt;
+      const sp = r.species;
+      // 玩家按住滑鼠左/右鍵或 Space 抬升綠色控制條
+      const accel = opts.holdingReel ? 2.15 : -1.85;
+      r.barVel = Math.max(-1.25, Math.min(1.25, r.barVel + accel * safeDt));
+      r.barPos += r.barVel * safeDt;
+      if (r.barPos < 0) { r.barPos = 0; r.barVel = Math.max(0, -r.barVel * 0.25); }
+      const maxBar = 1 - r.barSize;
+      if (r.barPos > maxBar) { r.barPos = maxBar; r.barVel = Math.min(0, -r.barVel * 0.25); }
+
+      // 目標魚隻遊動 AI
+      r.fishTimer -= safeDt;
+      if (r.fishTimer <= 0) {
+        const jump = (rng() * 2 - 1) * (0.28 + sp.erratic * 0.42);
+        r.fishTarget = Math.max(0.06, Math.min(0.94, r.fishPos + jump));
+        r.fishTimer = Math.max(0.32, (1.15 - sp.erratic * 0.65) * (0.65 + rng() * 0.7));
+      }
+      const diff = r.fishTarget - r.fishPos;
+      const stepSpd = sp.speed * (0.65 + Math.abs(diff) * 1.45);
+      r.fishPos += Math.sign(diff) * Math.min(Math.abs(diff), stepSpd * safeDt);
+      r.fishPos = Math.max(0.04, Math.min(0.96, r.fishPos));
+
+      const barTop = r.barPos + r.barSize;
+      const inBar = r.fishPos >= r.barPos - 0.025 && r.fishPos <= barTop + 0.025;
+      if (inBar) {
+        r.progress = Math.min(1, r.progress + 0.30 * safeDt);
+        r.graceTimer = 0.08;
+      } else {
+        const drain = r.graceTimer > 0 ? 0.04 : 0.17;
+        r.graceTimer = Math.max(0, r.graceTimer - safeDt);
+        r.progress = Math.max(0, r.progress - drain * safeDt);
+      }
+
+      if (r.hasTreasure && !r.treasureGot) {
+        const onChest = r.treasurePos >= r.barPos - 0.02 && r.treasurePos <= barTop + 0.02;
+        if (onChest) r.treasureProg = Math.min(1, r.treasureProg + 0.48 * safeDt);
+        if (r.treasureProg >= 1) r.treasureGot = true;
+      }
+
+      if (r.progress >= 1) {
+        const sizeCm = Math.round((sp.minCm + (sp.maxCm - sp.minCm) * Math.pow(rng(), 0.78)) * 10) / 10;
+        const treasure = r.treasureGot ? rollSunkenTreasure(rng) : null;
+        this.lastCatchBanner = {
+          speciesId: sp.id,
+          itemId: sp.itemId,
+          name: sp.name,
+          enName: sp.enName,
+          rarity: sp.rarity,
+          sizeCm,
+          treasure,
+        };
+        this.bannerTimer = 4.2;
+        const result = { type: 'catch', species: sp, sizeCm, treasure };
+        this.reset();
+        return result;
+      }
+      if (r.progress <= 0) {
+        const spLost = r.species;
+        this.reset();
+        return { type: 'escape', reason: 'snapped', species: spLost };
+      }
+    }
+    return null;
+  }
+
+  getHudState() {
+    if (this.state === 'idle' && !this.lastCatchBanner) return null;
+    return {
+      state: this.state,
+      fluid: this.fluid,
+      usedBait: this.usedBait,
+      biteLeft: this.biteTimer,
+      banner: this.lastCatchBanner,
+      reeling: this.reeling ? {
+        speciesId: this.reeling.species.id,
+        itemId: this.reeling.species.itemId,
+        name: this.reeling.species.name,
+        enName: this.reeling.species.enName,
+        rarity: this.reeling.species.rarity,
+        rarityColor: FISH_RARITIES[this.reeling.species.rarity]?.color || '#9ec4d8',
+        progress: this.reeling.progress,
+        barPos: this.reeling.barPos,
+        barSize: this.reeling.barSize,
+        fishPos: this.reeling.fishPos,
+        hasTreasure: this.reeling.hasTreasure,
+        treasurePos: this.reeling.treasurePos,
+        treasureProg: this.reeling.treasureProg,
+        treasureGot: this.reeling.treasureGot,
+      } : null,
+    };
+  }
+
+  buildGeometry(handPos, time = 0) {
+    const pos = [], col = [];
+    if (this.state === 'idle' || !this.bobber) return { positions: new Float32Array(0), colors: new Float32Array(0) };
+    const b = this.bobber;
+    const dip = this.state === 'bite' ? Math.sin(time * 28) * 0.14 - 0.10
+      : this.state === 'waiting' ? Math.sin(time * 3.1) * 0.045
+        : this.state === 'reeling' ? Math.sin(time * 18) * 0.07 : 0;
+    const by = b.y + dip;
+    // 浮標主體（白底紅頂）
+    pushBox(pos, col, b.x, by - 0.06, b.z, 0.08, 0.07, 0.08, 0.96, 0.96, 0.98);
+    pushBox(pos, col, b.x, by + 0.06, b.z, 0.09, 0.07, 0.09, 0.98, 0.28, 0.24);
+    pushBox(pos, col, b.x, by + 0.16, b.z, 0.025, 0.07, 0.025, 1.0, 0.90, 0.35);
+
+    // 水面漣漪環
+    if (this.state === 'waiting' || this.state === 'bite' || this.state === 'reeling') {
+      const ripple = 0.22 + ((time * (this.state === 'bite' ? 1.8 : 0.65)) % 1.0) * 0.55;
+      const rc = this.fluid === 'lava' ? [1.0, 0.55, 0.18] : this.state === 'bite' ? [1.0, 0.92, 0.48] : [0.76, 0.96, 1.0];
+      pushBox(pos, col, b.x + ripple, b.y + 0.02, b.z, 0.05, 0.015, ripple * 0.6, rc[0], rc[1], rc[2]);
+      pushBox(pos, col, b.x - ripple, b.y + 0.02, b.z, 0.05, 0.015, ripple * 0.6, rc[0], rc[1], rc[2]);
+      pushBox(pos, col, b.x, b.y + 0.02, b.z + ripple, ripple * 0.6, 0.015, 0.05, rc[0], rc[1], rc[2]);
+      pushBox(pos, col, b.x, b.y + 0.02, b.z - ripple, ripple * 0.6, 0.015, 0.05, rc[0], rc[1], rc[2]);
+    }
+    // 咬鉤感嘆號方塊提示
+    if (this.state === 'bite') {
+      pushBox(pos, col, b.x, by + 0.62, b.z, 0.06, 0.18, 0.06, 1.0, 0.90, 0.22);
+      pushBox(pos, col, b.x, by + 0.34, b.z, 0.06, 0.06, 0.06, 1.0, 0.90, 0.22);
+    }
+    // 釣線節點（從手部垂弧至浮標）
+    if (handPos) {
+      const segs = 10;
+      const slack = this.state === 'reeling' ? 0.08 : 0.48;
+      for (let i = 1; i < segs; i++) {
+        const t = i / segs;
+        const lx = handPos[0] + (b.x - handPos[0]) * t;
+        const ly = handPos[1] + (by + 0.12 - handPos[1]) * t - Math.sin(t * Math.PI) * slack;
+        const lz = handPos[2] + (b.z - handPos[2]) * t;
+        pushBox(pos, col, lx, ly, lz, 0.016, 0.016, 0.016, 0.92, 0.97, 1.0);
+      }
+    }
+    return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+  }
+}
+
+return { FISH_RARITIES, FISH_SPECIES, SUNKEN_TREASURES, fishById, openSunkenAmphora, pickFishForContext, rollSunkenTreasure, FishingSystem };
+})();
+
+// ---- codex.js ----
+const __m21 = (() => {
 const { B } = __s0;
 const { BLOCKS } = __s1;
 const { BOSS_DEFS } = __m17;
-// 探索圖鑑、36 項分類成就里程碑與 4 大季節慶典系統（純邏輯，不碰 DOM）。
+const { FISH_SPECIES } = __m20;
+// 探索圖鑑、64 項循序引導分類成就里程碑、深海魚種紀錄與 4 大季節慶典系統（純邏輯，不碰 DOM）。
 
 
 
+
+
+const LOG_IDS = new Set([B.Log, B.SpruceLog, B.JungleLog, B.BirchLog, B.CherryLog, B.AmberLog]);
+const ORE_IDS = new Set([B.CoalOre, B.IronOre, B.GoldOre, B.DiamondOre, B.AetheriumOre, B.PyriteOre, B.AstraliteOre]);
 
 const ACHIEVEMENT_CATEGORIES = Object.freeze([
-  Object.freeze({ id: 'explore', name: '探索冒險', enName: 'Exploration' }),
+  Object.freeze({ id: 'journey', name: '新手啟程', enName: 'First Steps' }),
   Object.freeze({ id: 'mining',  name: '採掘建築', enName: 'Mining & Building' }),
-  Object.freeze({ id: 'combat',  name: '戰鬥討伐', enName: 'Combat & Bosses' }),
+  Object.freeze({ id: 'explore', name: '探索冒險', enName: 'Exploration' }),
+  Object.freeze({ id: 'fishing', name: '深海垂釣', enName: 'Deep-Sea Fishing' }),
   Object.freeze({ id: 'craft',   name: '鍛造附魔', enName: 'Crafting & Arcane' }),
   Object.freeze({ id: 'farming', name: '農耕料理', enName: 'Farming & Cooking' }),
+  Object.freeze({ id: 'combat',  name: '戰鬥討伐', enName: 'Combat & Bosses' }),
   Object.freeze({ id: 'tech',    name: '科技聚落', enName: 'Tech & Settlements' }),
 ]);
 
 const ACHIEVEMENT_DEFS = Object.freeze([
-  // 探索冒險 (6)
-  Object.freeze({ id: 'biome_5',        cat: 'explore', icon: 'compass',  target: 5,   name: '山海旅人',     enName: 'Wanderer (5)',       desc: '探索 5 種不同生態系',           enDesc: 'Discover 5 distinct biomes',               xpReward: 15 }),
-  Object.freeze({ id: 'biome_12',       cat: 'explore', icon: 'map',      target: 12,  name: '穹頂測繪師',   enName: 'Cartographer (12)',  desc: '探索 12 種不同生態系',          enDesc: 'Discover 12 distinct biomes',              xpReward: 30 }),
-  Object.freeze({ id: 'biome_all',      cat: 'explore', icon: 'globe',    target: 21,  name: '寰宇行者',     enName: 'World Walker (21)',  desc: '踏遍全部 21 種生態系',          enDesc: 'Discover all 21 distinct biomes',          xpReward: 80 }),
-  Object.freeze({ id: 'dim_traveler',   cat: 'explore', icon: 'portal',   target: 2,   name: '異界訪客',     enName: 'Rift Traveler',      desc: '踏入 2 個不同維度',             enDesc: 'Visit 2 distinct dimensions',              xpReward: 25 }),
-  Object.freeze({ id: 'dim_master',     cat: 'explore', icon: 'star',     target: 4,   name: '四界征服者',   enName: 'Dimension Master',   desc: '踏遍主世界、雲穹、熾核與星淵',  enDesc: 'Visit all 4 dimensions',                   xpReward: 75 }),
-  Object.freeze({ id: 'festival_guest', cat: 'explore', icon: 'lantern',  target: 1,   name: '慶典旅者',     enName: 'Festival Guest',     desc: '參與一次世界季節慶典',          enDesc: 'Witness a seasonal world festival',        xpReward: 15 }),
+  // 1. 新手啟程 (8) — 循序引導玩家熟悉核心循環
+  Object.freeze({ id: 'first_log',      cat: 'journey', stage: 1, icon: 'axe',     target: 1,    name: '第一根原木',   enName: 'First Timber',       desc: '徒手或用斧頭砍下 1 個原木',       enDesc: 'Chop 1 log block',                       hint: '對準樹木長按左鍵即可砍伐取得原木。',               enHint: 'Hold LMB on any tree trunk to gather logs.',                     xpReward: 10 }),
+  Object.freeze({ id: 'bench_placed',   cat: 'journey', stage: 1, icon: 'anvil',   target: 1,    name: '工坊立基',     enName: 'Bench Ready',        desc: '合成並放置 1 座手藝工作站',       enDesc: 'Place 1 Artisan Bench',                  hint: '用 4 個木板合出工作站後，按右鍵放在地面。',         enHint: 'Craft an Artisan Bench from 4 Planks and place it with RMB.',    xpReward: 12 }),
+  Object.freeze({ id: 'first_torch',    cat: 'journey', stage: 1, icon: 'torch',   target: 1,    name: '微光初燃',     enName: 'First Light',        desc: '放置 1 支火把照亮四周',           enDesc: 'Place 1 Torch',                          hint: '木炭／煤炭加木棍可做火把，也可直接插在牆壁上！',   enHint: 'Combine Coal/Charcoal + Stick. Torches mount on walls too!',     xpReward: 10 }),
+  Object.freeze({ id: 'first_bed',      cat: 'journey', stage: 1, icon: 'heart',   target: 1,    name: '安營紮寨',     enName: 'Home Camp',          desc: '使用床鋪設定重生點並度過黑夜',   enDesc: 'Sleep in a Bed to set spawn',            hint: '纖維與木板可做露營床，對準右鍵即可休息回血。',     enHint: 'Craft a Camp Bed (Fiber + Planks) and RMB to rest & set spawn.', xpReward: 14 }),
+  Object.freeze({ id: 'jei_scholar',    cat: 'journey', stage: 1, icon: 'book',    target: 1,    name: '查表能手',     enName: 'Recipe Scholar',     desc: '開啟一次遊戲內圖鑑合成表（R/U）', enDesc: 'Open the in-game JEI Recipe Inspector',  hint: '背包內游標對準物品按 R 看配方、按 U 看用途！',     enHint: 'Hover any item and press R for recipes or U for uses.',          xpReward: 10 }),
+  Object.freeze({ id: 'biome_2',        cat: 'journey', stage: 1, icon: 'compass', target: 2,    name: '走出營地',     enName: 'Beyond Camp',        desc: '踏入第 2 種不同生態系',           enDesc: 'Discover 2 distinct biomes',             hint: '朝任一方向出發，留意左上角生態系名稱變化。',       enHint: 'Walk out from spawn and watch the biome indicator update.',      xpReward: 12 }),
+  Object.freeze({ id: 'miner_20',       cat: 'journey', stage: 1, icon: 'pickaxe', target: 20,   name: '採集起步',     enName: 'Getting Started',    desc: '累計開採 20 個方塊',              enDesc: 'Break 20 blocks',                        hint: '做一把木鎬或石鎬往下挖，很快能找到煤炭與鐵礦。',   enHint: 'Craft a Wooden or Stone Pickaxe and mine downhill for Coal.',    xpReward: 14 }),
+  Object.freeze({ id: 'craft_5',        cat: 'journey', stage: 1, icon: 'hammer',  target: 5,    name: '手工熟手',     enName: 'Handy Crafter',      desc: '累計完成 5 次物品合成',           enDesc: 'Craft 5 items',                          hint: '打開背包 [E] 或工作站，將素材排成所需工具與建築。', enHint: 'Open inventory [E] or Artisan Bench and craft 5 tools/items.',   xpReward: 15 }),
 
-  // 採掘建築 (6)
-  Object.freeze({ id: 'miner_100',      cat: 'mining',  icon: 'pickaxe',  target: 100, name: '地心掘進者',   enName: 'Deep Excavator',     desc: '累計開採 100 個方塊',           enDesc: 'Break 100 blocks',                         xpReward: 20 }),
-  Object.freeze({ id: 'miner_500',      cat: 'mining',  icon: 'gem',      target: 500, name: '礦脈之王',     enName: 'Vein Monarch',       desc: '累計開採 500 個方塊',           enDesc: 'Break 500 blocks',                         xpReward: 50 }),
-  Object.freeze({ id: 'block_20',       cat: 'mining',  icon: 'box',      target: 20,  name: '博物採集者',   enName: 'Collector (20)',     desc: '記錄 20 種不同方塊',            enDesc: 'Catalog 20 distinct blocks',               xpReward: 15 }),
-  Object.freeze({ id: 'block_50',       cat: 'mining',  icon: 'archive',  target: 50,  name: '萬物圖鑑',     enName: 'Archivist (50)',     desc: '記錄 50 種不同方塊',            enDesc: 'Catalog 50 distinct blocks',               xpReward: 35 }),
-  Object.freeze({ id: 'torch_bearer',   cat: 'mining',  icon: 'torch',    target: 16,  name: '洞穴點燈人',   enName: 'Torchbearer',        desc: '插上 16 支火把照亮地面或牆壁',  enDesc: 'Place 16 floor or wall torches',           xpReward: 18 }),
-  Object.freeze({ id: 'architect_300',  cat: 'mining',  icon: 'castle',   target: 300, name: '星界建築師',   enName: 'Master Architect',   desc: '累計放置 300 個方塊',           enDesc: 'Place 300 blocks',                         xpReward: 45 }),
+  // 2. 採掘建築 (8) — 含全部 6 項既有 ID + 2 項循序里程碑
+  Object.freeze({ id: 'first_ore',      cat: 'mining',  stage: 1, icon: 'gem',     target: 1,    name: '礦脈初探',     enName: 'First Ore',          desc: '成功開採 1 塊礦石',               enDesc: 'Mine 1 ore block',                       hint: '在山壁與洞窟尋找煤礦或鐵礦石（記得用鎬子開採）。', enHint: 'Look in cliffs or caves for Coal or Iron Ore with a Pickaxe.',   xpReward: 14 }),
+  Object.freeze({ id: 'torch_bearer',   cat: 'mining',  stage: 1, icon: 'torch',   target: 16,   name: '洞穴點燈人',   enName: 'Torchbearer',        desc: '插上 16 支火把照亮地面或牆壁',    enDesc: 'Place 16 floor or wall torches',         hint: '探洞時沿右壁插火把，既防怪又能輕鬆循光返程。',     enHint: 'Place torches along cave walls to light paths and find home.',   xpReward: 18 }),
+  Object.freeze({ id: 'block_20',       cat: 'mining',  stage: 2, icon: 'box',     target: 20,   name: '博物採集者',   enName: 'Collector (20)',     desc: '記錄 20 種不同方塊',              enDesc: 'Catalog 20 distinct blocks',             hint: '多嘗試採集不同木材、花卉、砂岩、黏土與礦物。',     enHint: 'Gather varied logs, flowers, sandstone, clay, and ores.',        xpReward: 15 }),
+  Object.freeze({ id: 'miner_100',      cat: 'mining',  stage: 2, icon: 'pickaxe', target: 100,  name: '地心掘進者',   enName: 'Deep Excavator',     desc: '累計開採 100 個方塊',             enDesc: 'Break 100 blocks',                       hint: '升級為精鐵十字鎬後挖掘效率將提升至 5×！',         enHint: 'Upgrade to an Iron Pickaxe for 5x mining speed.',                xpReward: 20 }),
+  Object.freeze({ id: 'block_50',       cat: 'mining',  stage: 3, icon: 'archive', target: 50,   name: '萬物圖鑑',     enName: 'Archivist (50)',     desc: '記錄 50 種不同方塊',              enDesc: 'Catalog 50 distinct blocks',             hint: '探索地底晶洞、海洋遺址與其他維度收集特色方塊。',   enHint: 'Explore crystal caves, ocean ruins, and other dimensions.',      xpReward: 35 }),
+  Object.freeze({ id: 'miner_500',      cat: 'mining',  stage: 3, icon: 'gem',     target: 500,  name: '礦脈之王',     enName: 'Vein Monarch',       desc: '累計開採 500 個方塊',             enDesc: 'Break 500 blocks',                       hint: '於共鳴祭壇附魔「礦脈連鎖開採」一次清完整條礦脈。', enHint: 'Infuse Vein Cascade at a Resonance Altar for huge yields.',      xpReward: 50 }),
+  Object.freeze({ id: 'architect_300',  cat: 'mining',  stage: 3, icon: 'castle',  target: 300,  name: '星界建築師',   enName: 'Master Architect',   desc: '累計放置 300 個方塊',             enDesc: 'Place 300 blocks',                       hint: '善用半磚、階梯、玻璃與紅磚構築屬於你的基地！',     enHint: 'Combine slabs, stairs, glass, and bricks to build a base.',      xpReward: 45 }),
+  Object.freeze({ id: 'miner_1000',     cat: 'mining',  stage: 4, icon: 'trophy',  target: 1000, name: '地質傳奇',     enName: 'Master Geologist',   desc: '累計開採 1,000 個方塊',           enDesc: 'Break 1,000 blocks',                     hint: '配戴星鋼或星核鎬與急掘螢光茶挑戰千塊里程碑！',     enHint: 'Use Star-Steel/Astral Pickaxes with Haste Glow Tea.',            xpReward: 85 }),
 
-  // 戰鬥討伐 (6)
-  Object.freeze({ id: 'mob_5',          cat: 'combat',  icon: 'paw',      target: 5,   name: '生態學者',     enName: 'Naturalist',         desc: '記錄 5 種以上生物',             enDesc: 'Encounter 5 distinct creatures',           xpReward: 18 }),
-  Object.freeze({ id: 'hunter_10',      cat: 'combat',  icon: 'sword',    target: 10,  name: '荒野獵手',     enName: 'Wilds Hunter',       desc: '累計擊敗 10 隻生物',            enDesc: 'Defeat 10 creatures',                      xpReward: 22 }),
-  Object.freeze({ id: 'slayer_50',      cat: 'combat',  icon: 'shield',   target: 50,  name: '破影戰士',     enName: 'Shadow Slayer',      desc: '累計擊敗 50 隻生物',            enDesc: 'Defeat 50 creatures',                      xpReward: 55 }),
-  Object.freeze({ id: 'first_boss',     cat: 'combat',  icon: 'skull',    target: 1,   name: '首領討伐者',   enName: 'Boss Slayer',        desc: '擊敗任意 1 位世界首領',         enDesc: 'Defeat any World Boss',                    xpReward: 40 }),
-  Object.freeze({ id: 'boss_3',         cat: 'combat',  icon: 'crown',    target: 3,   name: '傳奇獵手',     enName: 'Mythic Hunter',      desc: '累計擊敗 3 位不同首領',         enDesc: 'Defeat 3 distinct World Bosses',           xpReward: 65 }),
-  Object.freeze({ id: 'boss_all',       cat: 'combat',  icon: 'trophy',   target: 7,   name: '七王終結者',   enName: 'Pantheon Vanquisher',desc: '擊敗全部 7 位世界首領',         enDesc: 'Defeat all 7 World Bosses',                xpReward: 120 }),
+  // 3. 探索冒險 (8) — 含全部 6 項既有 ID + 2 項探索指引
+  Object.freeze({ id: 'waypoint_first', cat: 'explore', stage: 1, icon: 'map',     target: 1,    name: '座標先驅',     enName: 'Waypoint Setter',    desc: '新增 1 個地圖座標或放置傳送信標', enDesc: 'Add 1 map waypoint or beacon',           hint: '開大地圖 [M] 記錄重要位置，或製作傳送信標。',       enHint: 'Press [M] to pin a waypoint or place a Waypoint Beacon.',        xpReward: 14 }),
+  Object.freeze({ id: 'glider_flight',  cat: 'explore', stage: 2, icon: 'star',    target: 1,    name: '乘風滑翔',     enName: 'First Glide',        desc: '裝備滑翔翼在空中滑翔 1 次',       enDesc: 'Glide mid-air with Horizon Glider',      hint: '製作「地平線滑翔翼」裝進飾品欄，跳躍後再按 Space！', enHint: 'Equip Horizon Glider and press Space again mid-air.',           xpReward: 22 }),
+  Object.freeze({ id: 'biome_5',        cat: 'explore', stage: 2, icon: 'compass', target: 5,    name: '山海旅人',     enName: 'Wanderer (5)',       desc: '探索 5 種不同生態系',             enDesc: 'Discover 5 distinct biomes',             hint: '可搭乘木質帆船沿海岸航行，快速發現鄰近生態域。',   enHint: 'Sail along the coast in a Wooden Sailboat to scout fast.',       xpReward: 15 }),
+  Object.freeze({ id: 'festival_guest', cat: 'explore', stage: 2, icon: 'lantern', target: 1,    name: '慶典旅者',     enName: 'Festival Guest',     desc: '參與一次世界季節慶典',            enDesc: 'Witness a seasonal world festival',      hint: '每逢季節第 3 天會舉辦慶典，天際會升起繽紛天燈。',   enHint: 'Festivals occur every seasonal cycle with sky lanterns.',        xpReward: 15 }),
+  Object.freeze({ id: 'dim_traveler',   cat: 'explore', stage: 3, icon: 'portal',  target: 2,    name: '異界訪客',     enName: 'Rift Traveler',      desc: '踏入 2 個不同維度',               enDesc: 'Visit 2 distinct dimensions',            hint: '合成「風穹星門鑰匙」右鍵即可前往雲穹浮界！',       enHint: 'Craft an Aetheris Gate Key and RMB to enter Aetheris.',          xpReward: 25 }),
+  Object.freeze({ id: 'biome_12',       cat: 'explore', stage: 3, icon: 'map',     target: 12,   name: '穹頂測繪師',   enName: 'Cartographer (12)',  desc: '探索 12 種不同生態系',            enDesc: 'Discover 12 distinct biomes',            hint: '建議製作「共鳴浮空飛艇」俯瞰全大陸地貌。',         enHint: 'Build a Resonance Skyship to survey distant biomes quickly.',    xpReward: 30 }),
+  Object.freeze({ id: 'dim_master',     cat: 'explore', stage: 4, icon: 'star',    target: 4,    name: '四界征服者',   enName: 'Dimension Master',   desc: '踏遍主世界、雲穹、熾核與星淵',    enDesc: 'Visit all 4 dimensions',                 hint: '依序鍛造風穹、熾核與星淵鑰匙，解鎖四界天空！',     enHint: 'Forge Aetheris, Pyroclasm, and Astral Rift Gate Keys.',          xpReward: 75 }),
+  Object.freeze({ id: 'biome_all',      cat: 'explore', stage: 4, icon: 'globe',   target: 21,   name: '寰宇行者',     enName: 'World Walker (21)',  desc: '踏遍全部 21 種生態系',            enDesc: 'Discover all 21 distinct biomes',        hint: '特別留意深海溝、沉沒星城、塩沼與緋竹林等稀有區域。', enHint: 'Don’t miss Deep Ocean, Sunken Ruins, Salt Flats, and Bamboo.',   xpReward: 80 }),
 
-  // 鍛造附魔 (6)
-  Object.freeze({ id: 'first_craft',    cat: 'craft',   icon: 'hammer',   target: 1,   name: '匠心初醒',     enName: 'First Craft',        desc: '透過合成格完成 1 次物品製作',   enDesc: 'Craft an item in the crafting grid',       xpReward: 10 }),
-  Object.freeze({ id: 'artisan_30',     cat: 'craft',   icon: 'anvil',    target: 30,  name: '巧匠大師',     enName: 'Master Artisan',     desc: '累計完成 30 次物品合成',        enDesc: 'Craft 30 items',                           xpReward: 35 }),
-  Object.freeze({ id: 'builder_50',     cat: 'craft',   icon: 'brick',    target: 50,  name: '築夢工兵',     enName: 'Mason Builder',      desc: '累計放置 50 個建築方塊',        enDesc: 'Place 50 blocks',                          xpReward: 18 }),
-  Object.freeze({ id: 'first_enchant',  cat: 'craft',   icon: 'book',     target: 1,   name: '符文初啟',     enName: 'Arcane Initiate',    desc: '於星紋附魔台完成首次附魔',      enDesc: 'Enchant an item at an Enchanting Table',   xpReward: 18 }),
-  Object.freeze({ id: 'enchant_master', cat: 'craft',   icon: 'sparkle',  target: 5,   name: '附魔宗師',     enName: 'Master Enchanter',   desc: '累計完成 5 次附魔',             enDesc: 'Complete 5 enchantments',                  xpReward: 35 }),
-  Object.freeze({ id: 'relic_awakened', cat: 'craft',   icon: 'relic',    target: 1,   name: '遺物覺醒',     enName: 'Relic Awakened',     desc: '施放一次 Boss 遺物主動技',      enDesc: 'Trigger a Boss Relic active skill',        xpReward: 20 }),
+  // 4. 深海垂釣 (8) — 全新釣魚與深海生態圖鑑成就
+  Object.freeze({ id: 'first_cast',       cat: 'fishing', stage: 1, icon: 'boat',   target: 1,  name: '初拋銀線',     enName: 'First Cast',         desc: '持釣竿朝水域拋出 1 次浮標',       enDesc: 'Cast a fishing bobber into fluid',       hint: '用木棍＋植物纖維合成「旅人木釣竿」，對水域按右鍵。', enHint: 'Craft a Traveler Rod (Stick + Fiber) and RMB toward water.',     xpReward: 10 }),
+  Object.freeze({ id: 'first_fish',       cat: 'fishing', stage: 1, icon: 'soup',   target: 1,  name: '漁獲初成',     enName: 'First Catch',        desc: '成功釣起 1 條魚',                 enDesc: 'Successfully catch 1 fish',              hint: '咬鉤出現「!」時右鍵起竿，按住左鍵或 Space 跟隨魚兒。', enHint: 'Click RMB on "!", then hold LMB/Space to align the reel bar.',   xpReward: 16 }),
+  Object.freeze({ id: 'fish_5_species',   cat: 'fishing', stage: 2, icon: 'map',    target: 5,  name: '垂釣學徒',     enName: 'Angler (5)',         desc: '在圖鑑登錄 5 種不同魚類',         enDesc: 'Log 5 distinct fish species',            hint: '前往櫻花林、雪原、沙漠綠洲與海岸可釣到不同魚種。',   enHint: 'Fish in Cherry Grove, Taiga, Desert Oasis, and Ocean bays.',     xpReward: 28 }),
+  Object.freeze({ id: 'first_treasure',   cat: 'fishing', stage: 2, icon: 'gem',    target: 1,  name: '撈起沉寶',     enName: 'Sunken Loot',        desc: '於收線時順便撈起 1 份沉沒寶藏',   enDesc: 'Reel in 1 sunken treasure chest',        hint: '控制條停在金色寶箱圖示上直到進度滿格即可獲得寶藏！', enHint: 'Keep the reel bar over the golden chest icon while reeling.',    xpReward: 25 }),
+  Object.freeze({ id: 'fish_10_species',  cat: 'fishing', stage: 3, icon: 'archive',target: 10, name: '生態漁師',     enName: 'Ichthyologist (10)', desc: '在圖鑑登錄 10 種不同魚類',        enDesc: 'Log 10 distinct fish species',           hint: '嘗試在夜晚海邊、深海溝或地熱溫泉池垂釣罕見魚種！',   enHint: 'Try Ocean nights, Deep Ocean trenches, and Hot Springs.',        xpReward: 48 }),
+  Object.freeze({ id: 'treasure_5',       cat: 'fishing', stage: 3, icon: 'crown',  target: 5,  name: '深海尋寶王',   enName: 'Treasure Diver',     desc: '累計撈起 5 份沉沒寶藏',           enDesc: 'Fish up 5 sunken treasures',             hint: '攜帶「星螢誘餌」並換用「星輝深海釣竿」大幅提高寶箱率。', enHint: 'Use Glow Bait and a Starlight Rod to boost treasure odds.',     xpReward: 50 }),
+  Object.freeze({ id: 'mythic_angler',    cat: 'fishing', stage: 4, icon: 'star',   target: 1,  name: '傳說垂釣客',   enName: 'Mythic Angler',      desc: '釣起任意 1 種神話稀有度魚種',     enDesc: 'Catch any Mythic-tier fish species',     hint: '挑戰深海「深淵皇帶魚」、熔岩「腔棘魚」或「星淵錦鯉」！', enHint: 'Hunt Abyssal Oarfish, Halo Angelfish, Magma Coelacanth, or Astral Koi.', xpReward: 70 }),
+  Object.freeze({ id: 'fish_all_species', cat: 'fishing', stage: 4, icon: 'trophy', target: 16, name: '萬海生態宗師', enName: 'Grand Piscator',     desc: '收齊全部 16 種四大維度生態魚種',  enDesc: 'Catalog all 16 fish species',            hint: '主世界 12 種＋雲穹 2 種＋熾核熔岩 1 種＋星淵 1 種。',   enHint: '12 Overworld + 2 Aetheris + 1 Pyroclasm + 1 Astral Rift fish.',  xpReward: 130 }),
 
-  // 農耕料理 (6)
-  Object.freeze({ id: 'first_harvest',  cat: 'farming', icon: 'sprout',   target: 1,   name: '初嘗豐收',     enName: 'First Harvest',      desc: '收穫第一株成熟農作物',          enDesc: 'Harvest your first mature crop',           xpReward: 10 }),
-  Object.freeze({ id: 'farm_master',    cat: 'farming', icon: 'wheat',    target: 12,  name: '四季農師',     enName: 'Seasonal Farmer',    desc: '累計收穫 12 株成熟作物',        enDesc: 'Harvest 12 mature crops',                  xpReward: 25 }),
-  Object.freeze({ id: 'crop_all',       cat: 'farming', icon: 'lotus',    target: 4,   name: '四時佳禾',     enName: 'Four-Season Crops',  desc: '收穫全部 4 種季節農作物',       enDesc: 'Harvest all 4 seasonal crop types',        xpReward: 40 }),
-  Object.freeze({ id: 'first_cook',     cat: 'farming', icon: 'soup',     target: 1,   name: '星夜主廚',     enName: 'Campfire Chef',      desc: '烹調或釀造 1 道進階料理',       enDesc: 'Cook or brew an advanced dish/elixir',     xpReward: 12 }),
-  Object.freeze({ id: 'chef_10',        cat: 'farming', icon: 'cake',     target: 10,  name: '宮廷御廚',     enName: 'Royal Chef',         desc: '累計烹調／釀造 10 道料理藥劑',  enDesc: 'Cook or brew 10 dishes or elixirs',        xpReward: 38 }),
-  Object.freeze({ id: 'tamer_1',        cat: 'farming', icon: 'heart',    target: 1,   name: '牧野知音',     enName: 'Beast Friend',       desc: '成功馴服 1 隻動物夥伴',         enDesc: 'Tame a wild animal companion',             xpReward: 22 }),
+  // 5. 鍛造附魔 (8) — 含全部 6 項既有 ID + 2 項進階引導
+  Object.freeze({ id: 'first_craft',    cat: 'craft',   stage: 1, icon: 'hammer',  target: 1,  name: '匠心初醒',     enName: 'First Craft',        desc: '透過合成格完成 1 次物品製作',     enDesc: 'Craft an item in the crafting grid',     hint: '打開背包 [E] 右側的 2×2 合成格即可製作木板與木棍。', enHint: 'Use the 2x2 grid in inventory [E] to craft planks or sticks.',  xpReward: 10 }),
+  Object.freeze({ id: 'builder_50',     cat: 'craft',   stage: 1, icon: 'brick',   target: 50, name: '築夢工兵',     enName: 'Mason Builder',      desc: '累計放置 50 個建築方塊',          enDesc: 'Place 50 blocks',                        hint: '為自己蓋一間遮風擋雨的小屋並擺放工作站與儲物箱。',   enHint: 'Build a cozy shelter with benches, kilns, and storage chests.',  xpReward: 18 }),
+  Object.freeze({ id: 'first_smelt',    cat: 'craft',   stage: 2, icon: 'torch',   target: 1,  name: '爐火純青',     enName: 'First Smelt',        desc: '從風箱熔煉窯取出 1 次冶煉成品',   enDesc: 'Retrieve 1 smelted item from a Kiln',    hint: '用 8 顆鵝卵石合出熔煉窯，投入鐵礦／生魚與木炭燒製。', enHint: 'Craft a Kiln from 8 Cobble; smelt ores or cook raw fish.',       xpReward: 16 }),
+  Object.freeze({ id: 'first_affix',    cat: 'craft',   stage: 2, icon: 'sparkle', target: 1,  name: '共鳴刻紋',     enName: 'First Infusion',     desc: '於共鳴祭壇為裝備刻上 1 個詞條',   enDesc: 'Apply 1 affix at a Resonance Altar',     hint: '準備共鳴晶粉，對準共鳴祭壇右鍵強化工具或護甲。',     enHint: 'Gather Crystal Shards and infuse gear at a Resonance Altar.',    xpReward: 22 }),
+  Object.freeze({ id: 'artisan_30',     cat: 'craft',   stage: 2, icon: 'anvil',   target: 30, name: '巧匠大師',     enName: 'Master Artisan',     desc: '累計完成 30 次物品合成',          enDesc: 'Craft 30 items',                         hint: '在配方書中可點選「全部製作」或直接查表快速合成。',   enHint: 'Use the recipe book or JEI autofill to craft gear efficiently.', xpReward: 35 }),
+  Object.freeze({ id: 'first_enchant',  cat: 'craft',   stage: 3, icon: 'book',    target: 1,  name: '符文初啟',     enName: 'Arcane Initiate',    desc: '於星紋附魔台完成首次附魔',        enDesc: 'Enchant an item at an Enchanting Table', hint: '以黑曜石、鑽石與青金星晶建造附魔台並注入符文。',     enHint: 'Build an Enchanting Table with Obsidian, Diamond, and Lapis.',   xpReward: 18 }),
+  Object.freeze({ id: 'enchant_master', cat: 'craft',   stage: 4, icon: 'sparkle', target: 5,  name: '附魔宗師',     enName: 'Master Enchanter',   desc: '累計完成 5 次附魔',               enDesc: 'Complete 5 enchantments',                hint: '在「極光冬至典」期間附魔等級需求還可降低 25%！',     enHint: 'Aurora Solstice lowers enchanting level requirements by 25%.',   xpReward: 35 }),
+  Object.freeze({ id: 'relic_awakened', cat: 'craft',   stage: 4, icon: 'relic',   target: 1,  name: '遺物覺醒',     enName: 'Relic Awakened',     desc: '施放一次 Boss 遺物主動技',        enDesc: 'Trigger a Boss Relic active skill',      hint: '擊敗首領獲得遺物後，將遺物放入快捷欄並按 [X] 施放！', enHint: 'Hold a Boss Relic in your hotbar and press [X] to cast.',        xpReward: 20 }),
 
-  // 科技聚落 (6)
-  Object.freeze({ id: 'set_sail',       cat: 'tech',    icon: 'boat',     target: 1,   name: '乘風破浪',     enName: 'Maiden Voyage',      desc: '建造並部署一艘載具',            enDesc: 'Craft and deploy a Sailboat or Skyship',   xpReward: 20 }),
-  Object.freeze({ id: 'sky_captain',    cat: 'tech',    icon: 'ship',     target: 3,   name: '蒼穹艦長',     enName: 'Sky Captain',        desc: '累計部署 3 艘帆船或飛艇',       enDesc: 'Deploy 3 Sailboats or Skyships',           xpReward: 45 }),
-  Object.freeze({ id: 'rail_pioneer',   cat: 'tech',    icon: 'rail',     target: 1,   name: '軌道先驅',     enName: 'Rail Pioneer',       desc: '部署 1 輛鐵軌礦車或貨運礦車',   enDesc: 'Deploy a Minecart on rails',               xpReward: 20 }),
-  Object.freeze({ id: 'merchant_friend',cat: 'tech',    icon: 'coin',     target: 3,   name: '商隊貴賓',     enName: 'Caravan Patron',     desc: '與聚落 NPC 完成 3 次交易',      enDesc: 'Complete 3 trades with settlement NPCs',   xpReward: 28 }),
-  Object.freeze({ id: 'quest_hero',     cat: 'tech',    icon: 'scroll',   target: 2,   name: '聚落英雄',     enName: 'Settlement Hero',    desc: '完成並交付 2 項聚落委託',       enDesc: 'Complete 2 settlement quests',             xpReward: 38 }),
-  Object.freeze({ id: 'event_witness',  cat: 'tech',    icon: 'meteor',   target: 1,   name: '天象見證者',   enName: 'Event Witness',      desc: '親歷 1 次世界奇遇或天象事件',   enDesc: 'Witness a dynamic world event',            xpReward: 20 }),
+  // 6. 農耕料理 (8) — 含全部 6 項既有 ID + 2 項農牧指引
+  Object.freeze({ id: 'first_plant',    cat: 'farming', stage: 1, icon: 'sprout',  target: 1,  name: '播下希望',     enName: 'First Sowing',       desc: '在耕地上播種 1 株季節作物',       enDesc: 'Plant 1 crop seed on Farmland',          hint: '先用木鋤右鍵翻土，再手持麥種／星果種右鍵播種。',     enHint: 'Till grass/dirt with a Hoe (RMB), then plant seeds on it.',      xpReward: 10 }),
+  Object.freeze({ id: 'first_harvest',  cat: 'farming', stage: 1, icon: 'sprout',  target: 1,  name: '初嘗豐收',     enName: 'First Harvest',      desc: '收穫第一株成熟農作物',            enDesc: 'Harvest your first mature crop',         hint: '使用灌溉水壺加速生長，作物成熟後採收即可獲得果實！', enHint: 'Use a Watering Can to hydrate crops and speed up growth.',       xpReward: 10 }),
+  Object.freeze({ id: 'first_cook',     cat: 'farming', stage: 1, icon: 'soup',    target: 1,  name: '星夜主廚',     enName: 'Campfire Chef',      desc: '烹調或釀造 1 道進階料理',         enDesc: 'Cook or brew an advanced dish/elixir',   hint: '在煉金鍋中煮湯、泡茶，或製作「星海豪華海鮮盤」！',     enHint: 'Brew elixirs, teas, or a Grand Seafood Platter at a Cauldron.',  xpReward: 12 }),
+  Object.freeze({ id: 'tamer_1',        cat: 'farming', stage: 2, icon: 'heart',   target: 1,  name: '牧野知音',     enName: 'Beast Friend',       desc: '成功馴服 1 隻動物夥伴',           enDesc: 'Tame a wild animal companion',           hint: '靠近溫馴動物右鍵餵食牧草飼料或野生花朵即可馴服。',   enHint: 'Right-click friendly wildlife with Pasture Feed Mix to tame.',   xpReward: 22 }),
+  Object.freeze({ id: 'farm_master',    cat: 'farming', stage: 2, icon: 'wheat',   target: 12, name: '四季農師',     enName: 'Seasonal Farmer',    desc: '累計收穫 12 株成熟作物',          enDesc: 'Harvest 12 mature crops',                hint: '在「金穗豐收祭」當日採收還可享有雙倍作物產量！',     enHint: 'Harvest during Golden Harvest Fest for double crop yields!',     xpReward: 25 }),
+  Object.freeze({ id: 'tamer_3',        cat: 'farming', stage: 3, icon: 'paw',     target: 3,  name: '牧場總管',     enName: 'Ranch Keeper',       desc: '累計馴服 3 隻動物夥伴',           enDesc: 'Tame 3 wild animal companions',          hint: '用「馴獸哨笛」隨時把所有馴服夥伴召回營地身邊！',     enHint: 'Use the Beast Whistle (RMB) to summon tamed companions.',        xpReward: 34 }),
+  Object.freeze({ id: 'crop_all',       cat: 'farming', stage: 3, icon: 'lotus',   target: 4,  name: '四時佳禾',     enName: 'Four-Season Crops',  desc: '收穫全部 4 種季節農作物',         enDesc: 'Harvest all 4 seasonal crop types',      hint: '分別栽培金穗小麥、星光果、螢光茶與寒霜雪蓮。',       enHint: 'Grow Golden Wheat, Starfruit, Glow Tea, and Snow Lotus.',        xpReward: 40 }),
+  Object.freeze({ id: 'chef_10',        cat: 'farming', stage: 4, icon: 'cake',    target: 10, name: '宮廷御廚',     enName: 'Royal Chef',         desc: '累計烹調／釀造 10 道料理藥劑',    enDesc: 'Cook or brew 10 dishes or elixirs',      hint: '把釣到的稀有魚種、鮮乳與季節作物做成強力料理！',     enHint: 'Combine rare fish, milk, and seasonal crops in a Cauldron.',     xpReward: 38 }),
+
+  // 7. 戰鬥討伐 (8) — 含全部 6 項既有 ID + 2 項進階獵殺
+  Object.freeze({ id: 'first_kill',     cat: 'combat',  stage: 1, icon: 'sword',   target: 1,  name: '自衛初勝',     enName: 'First Victory',      desc: '擊敗任意 1 隻生物',               enDesc: 'Defeat 1 creature',                      hint: '打造木劍或石矛並適時右鍵持盾格擋反擊！',             enHint: 'Craft a sword or spear and hold RMB with a Shield to block.',    xpReward: 12 }),
+  Object.freeze({ id: 'mob_5',          cat: 'combat',  stage: 2, icon: 'paw',     target: 5,  name: '生態學者',     enName: 'Naturalist',         desc: '記錄 5 種以上生物',               enDesc: 'Encounter 5 distinct creatures',         hint: '晝夜交替與不同生態系會出現各種獨特的野生生物。',     enHint: 'Explore different biomes at day and night to spot fauna.',       xpReward: 18 }),
+  Object.freeze({ id: 'hunter_10',      cat: 'combat',  stage: 2, icon: 'sword',   target: 10, name: '荒野獵手',     enName: 'Wilds Hunter',       desc: '累計擊敗 10 隻生物',              enDesc: 'Defeat 10 creatures',                    hint: '搭配反曲弓與羽箭進行遠距風箏，有效降低受傷。',       enHint: 'Use a Recurve Bow with Feathered Arrows for safe ranged kills.', xpReward: 22 }),
+  Object.freeze({ id: 'hunter_25',      cat: 'combat',  stage: 3, icon: 'shield',  target: 25, name: '巡林衛士',     enName: 'Warden Hunter',      desc: '累計擊敗 25 隻生物',              enDesc: 'Defeat 25 creatures',                    hint: '挑戰首領前先備妥星鑽套裝與瞬補精華藥水。',           enHint: 'Gear up with Diamond Armor and Vitality Elixirs first.',         xpReward: 38 }),
+  Object.freeze({ id: 'slayer_50',      cat: 'combat',  stage: 3, icon: 'shield',  target: 50, name: '破影戰士',     enName: 'Shadow Slayer',      desc: '累計擊敗 50 隻生物',              enDesc: 'Defeat 50 creatures',                    hint: '使用「星鋼長劍」與力量釀迅速清場夜間襲擊。',         enHint: 'Pair a Star-Steel Sword with Strength Brew for night waves.',    xpReward: 55 }),
+  Object.freeze({ id: 'first_boss',     cat: 'combat',  stage: 3, icon: 'skull',   target: 1,  name: '首領討伐者',   enName: 'Boss Slayer',        desc: '擊敗任意 1 位世界首領',           enDesc: 'Defeat any World Boss',                  hint: '用星象儀桌定位鄰近遺跡，或深入林地與海淵尋找首領。',   enHint: 'Locate ruins with an Astrolabe Table to challenge a Boss.',      xpReward: 40 }),
+  Object.freeze({ id: 'boss_3',         cat: 'combat',  stage: 4, icon: 'crown',   target: 3,  name: '傳奇獵手',     enName: 'Mythic Hunter',      desc: '累計擊敗 3 位不同首領',           enDesc: 'Defeat 3 distinct World Bosses',         hint: '留意首領預警音效並以翻滾閃避（Shift）躲開致命招式！', enHint: 'Watch telegraphs and dodge roll carefully against Boss skills.', xpReward: 65 }),
+  Object.freeze({ id: 'boss_all',       cat: 'combat',  stage: 4, icon: 'trophy',  target: 7,  name: '七王終結者',   enName: 'Pantheon Vanquisher',desc: '擊敗全部 7 位世界首領',           enDesc: 'Defeat all 7 World Bosses',              hint: '跨足四大維度與試煉地城，收集七大傳奇首領遺物！',       enHint: 'Conquer all 4 dimensions and Trial Dungeons for 7 relics.',      xpReward: 120 }),
+
+  // 8. 科技聚落 (8) — 含全部 6 項既有 ID + 2 項聚落鐵道進階
+  Object.freeze({ id: 'event_witness',  cat: 'tech',    stage: 1, icon: 'meteor',  target: 1,  name: '天象見證者',   enName: 'Event Witness',      desc: '親歷 1 次世界奇遇或天象事件',     enDesc: 'Witness a dynamic world event',          hint: '留意畫面頂部提示，跟隨流星雨、商隊或極光潮事件！',     enHint: 'Watch HUD alerts for meteor showers, caravans, or auroras.',     xpReward: 20 }),
+  Object.freeze({ id: 'set_sail',       cat: 'tech',    stage: 2, icon: 'boat',    target: 1,  name: '乘風破浪',     enName: 'Maiden Voyage',      desc: '建造並部署一艘載具',              enDesc: 'Craft and deploy a Sailboat or Skyship', hint: '以植物纖維與木板合成「木質遠航帆船」並放置於水面。',   enHint: 'Craft a Wooden Sailboat (Fiber + Planks) and place on water.',   xpReward: 20 }),
+  Object.freeze({ id: 'rail_pioneer',   cat: 'tech',    stage: 2, icon: 'rail',    target: 1,  name: '軌道先驅',     enName: 'Rail Pioneer',       desc: '部署 1 輛鐵軌礦車或貨運礦車',     enDesc: 'Deploy a Minecart on rails',             hint: '鋪設鐵軌與共鳴動力軌，右鍵放上礦車按 [F] 搭乘。',     enHint: 'Lay rails, place a Minecart (RMB), and press [F] to ride.',      xpReward: 20 }),
+  Object.freeze({ id: 'merchant_friend',cat: 'tech',    stage: 2, icon: 'coin',    target: 3,  name: '商隊貴賓',     enName: 'Caravan Patron',     desc: '與聚落 NPC 完成 3 次交易',        enDesc: 'Complete 3 trades with settlement NPCs', hint: '把多餘的礦石、古星殘片或漁獲帶到聚落兌換星晶幣！',     enHint: 'Trade ores, relic shards, or treasures for Star Coins.',         xpReward: 28 }),
+  Object.freeze({ id: 'companion_hire', cat: 'tech',    stage: 3, icon: 'scroll',  target: 1,  name: '同行誓約',     enName: 'Trusted Companion',  desc: '招募 1 位冒險同伴同行',           enDesc: 'Recruit 1 adventure companion',          hint: '持「同行契約印」或星晶幣向聚落 NPC 締結同行契約。',   enHint: 'Use a Contract Seal or Star Coins at an NPC to hire an ally.',   xpReward: 34 }),
+  Object.freeze({ id: 'quest_hero',     cat: 'tech',    stage: 3, icon: 'scroll',  target: 2,  name: '聚落英雄',     enName: 'Settlement Hero',    desc: '完成並交付 2 項聚落委託',         enDesc: 'Complete 2 settlement quests',           hint: '與村莊 NPC 對話接取委託任務，完成後可大幅提升聲望。',   enHint: 'Talk to settlement NPCs to accept and turn in quests.',          xpReward: 38 }),
+  Object.freeze({ id: 'rail_network',   cat: 'tech',    stage: 3, icon: 'rail',    target: 3,  name: '鐵路總工程師', enName: 'Rail Engineer',      desc: '累計部署 3 輛鐵軌礦車或貨運車',   enDesc: 'Deploy 3 Minecarts or Cargo Carts',      hint: '搭配漏斗搬運槽與貨運礦車打造全自動礦坑運輸網！',       enHint: 'Pair Cargo Minecarts with Hopper Chutes to automate hauling.',   xpReward: 42 }),
+  Object.freeze({ id: 'sky_captain',    cat: 'tech',    stage: 4, icon: 'ship',    target: 3,  name: '蒼穹艦長',     enName: 'Sky Captain',        desc: '累計部署 3 艘帆船或飛艇',         enDesc: 'Deploy 3 Sailboats or Skyships',         hint: '星鋼錠加上晶能即可建造可自由飛行的「共鳴浮空飛艇」。', enHint: 'Craft a Resonance Skyship with Star-Steel for free 3D flight.',  xpReward: 45 }),
 ]);
 
 const SEASONAL_FESTIVALS = Object.freeze([
@@ -15377,6 +16111,8 @@ class CodexSystem {
   bosses = new Set();
   crops = new Set();
   dimensions = new Set();
+  fishSpecies = new Set();
+  fishBestCm = {};
   unlocked = new Set();
   counters = {
     blocksBroken: 0,
@@ -15395,48 +16131,92 @@ class CodexSystem {
     questsCompleted: 0,
     festivalsJoined: 0,
     eventsJoined: 0,
+    // v3.5.0 新增引導與釣魚計數器
+    logsChopped: 0,
+    oresMined: 0,
+    benchesPlaced: 0,
+    smeltsDone: 0,
+    bedsUsed: 0,
+    waypointsAdded: 0,
+    jeiOpened: 0,
+    glidesDone: 0,
+    fishCasts: 0,
+    fishCaught: 0,
+    treasuresFished: 0,
+    mythicFishCaught: 0,
+    affixesApplied: 0,
+    cropsPlanted: 0,
+    companionsRecruited: 0,
   };
 
   _rawProgress(id) {
     const c = this.counters;
     switch (id) {
+      case 'first_log':        return c.logsChopped;
+      case 'bench_placed':     return c.benchesPlaced;
+      case 'first_torch':
+      case 'torch_bearer':     return c.torchesPlaced;
+      case 'first_bed':        return c.bedsUsed;
+      case 'jei_scholar':      return c.jeiOpened;
+      case 'biome_2':
       case 'biome_5':
       case 'biome_12':
-      case 'biome_all':       return this.biomes.size;
-      case 'dim_traveler':
-      case 'dim_master':      return this.dimensions.size;
-      case 'festival_guest':  return c.festivalsJoined;
+      case 'biome_all':        return this.biomes.size;
+      case 'miner_20':
       case 'miner_100':
-      case 'miner_500':       return c.blocksBroken;
+      case 'miner_500':
+      case 'miner_1000':       return c.blocksBroken;
+      case 'first_ore':        return c.oresMined;
       case 'block_20':
-      case 'block_50':        return this.blocks.size;
-      case 'torch_bearer':    return c.torchesPlaced;
+      case 'block_50':         return this.blocks.size;
       case 'builder_50':
-      case 'architect_300':   return c.blocksPlaced;
-      case 'mob_5':           return this.mobs.size;
+      case 'architect_300':    return c.blocksPlaced;
+      case 'waypoint_first':   return c.waypointsAdded;
+      case 'glider_flight':    return c.glidesDone;
+      case 'dim_traveler':
+      case 'dim_master':       return this.dimensions.size;
+      case 'festival_guest':   return c.festivalsJoined;
+      case 'first_cast':       return c.fishCasts;
+      case 'first_fish':       return c.fishCaught;
+      case 'fish_5_species':
+      case 'fish_10_species':
+      case 'fish_all_species': return this.fishSpecies.size;
+      case 'first_treasure':
+      case 'treasure_5':       return c.treasuresFished;
+      case 'mythic_angler':    return c.mythicFishCaught;
+      case 'first_kill':
       case 'hunter_10':
-      case 'slayer_50':       return c.mobsDefeated;
+      case 'hunter_25':
+      case 'slayer_50':        return c.mobsDefeated;
+      case 'mob_5':            return this.mobs.size;
       case 'first_boss':
       case 'boss_3':
-      case 'boss_all':        return this.bosses.size;
+      case 'boss_all':         return this.bosses.size;
       case 'first_craft':
-      case 'artisan_30':      return c.itemsCrafted;
+      case 'craft_5':
+      case 'artisan_30':       return c.itemsCrafted;
+      case 'first_smelt':      return c.smeltsDone;
+      case 'first_affix':      return c.affixesApplied;
       case 'first_enchant':
-      case 'enchant_master':  return c.enchantsDone;
-      case 'relic_awakened':  return c.relicUses;
+      case 'enchant_master':   return c.enchantsDone;
+      case 'relic_awakened':   return c.relicUses;
+      case 'first_plant':      return c.cropsPlanted;
       case 'first_harvest':
-      case 'farm_master':     return c.cropsHarvested;
-      case 'crop_all':        return this.crops.size;
+      case 'farm_master':      return c.cropsHarvested;
+      case 'crop_all':         return this.crops.size;
       case 'first_cook':
-      case 'chef_10':         return c.dishesCooked;
-      case 'tamer_1':         return c.tamedCount;
+      case 'chef_10':          return c.dishesCooked;
+      case 'tamer_1':
+      case 'tamer_3':          return c.tamedCount;
       case 'set_sail':
-      case 'sky_captain':     return c.vehiclesBuilt;
-      case 'rail_pioneer':    return c.cartsPlaced;
-      case 'merchant_friend': return c.tradesDone;
-      case 'quest_hero':      return c.questsCompleted;
-      case 'event_witness':   return c.eventsJoined;
-      default:                return 0;
+      case 'sky_captain':      return c.vehiclesBuilt;
+      case 'rail_pioneer':
+      case 'rail_network':     return c.cartsPlaced;
+      case 'merchant_friend':  return c.tradesDone;
+      case 'companion_hire':   return c.companionsRecruited;
+      case 'quest_hero':       return c.questsCompleted;
+      case 'event_witness':    return c.eventsJoined;
+      default:                 return 0;
     }
   }
 
@@ -15449,6 +16229,22 @@ class CodexSystem {
     const done = this.unlocked.has(def.id);
     const cur = done ? max : Math.min(max, Math.max(0, this._rawProgress(def.id)));
     return { cur, max, pct: Math.min(100, Math.round((cur / max) * 100)), done };
+  }
+
+  getNextRecommended(limit = 3) {
+    const pending = [];
+    for (const def of ACHIEVEMENT_DEFS) {
+      if (this.unlocked.has(def.id)) continue;
+      const prog = this.getAchievementProgress(def);
+      pending.push({ def, prog, rem: prog.max - prog.cur });
+    }
+    pending.sort((a, b) => {
+      const sa = a.def.stage || 1, sb = b.def.stage || 1;
+      if (sa !== sb) return sa - sb;
+      if (a.prog.pct !== b.prog.pct) return b.prog.pct - a.prog.pct;
+      return a.rem - b.rem;
+    });
+    return pending.slice(0, Math.max(1, limit));
   }
 
   _unlock(id, newly) {
@@ -15484,7 +16280,11 @@ class CodexSystem {
 
   recordBlock(blockId, broken = false) {
     if (Number.isInteger(blockId) && blockId > 0) this.blocks.add(blockId);
-    if (broken) this.counters.blocksBroken += 1;
+    if (broken) {
+      this.counters.blocksBroken += 1;
+      if (LOG_IDS.has(blockId)) this.counters.logsChopped += 1;
+      if (ORE_IDS.has(blockId)) this.counters.oresMined += 1;
+    }
     return this._checkAll();
   }
 
@@ -15492,11 +16292,71 @@ class CodexSystem {
     if (Number.isInteger(blockId) && blockId > 0) this.blocks.add(blockId);
     this.counters.blocksPlaced += 1;
     if (blockId === B.Torch) this.counters.torchesPlaced += 1;
+    if (blockId === B.ArtisanBench) this.counters.benchesPlaced += 1;
     return this._checkAll();
   }
 
   recordCraft(qty = 1) {
     this.counters.itemsCrafted += Math.max(1, Math.floor(Number(qty) || 1));
+    return this._checkAll();
+  }
+
+  recordSmelt(qty = 1) {
+    this.counters.smeltsDone += Math.max(1, Math.floor(Number(qty) || 1));
+    return this._checkAll();
+  }
+
+  recordBedUse() {
+    this.counters.bedsUsed += 1;
+    return this._checkAll();
+  }
+
+  recordWaypoint() {
+    this.counters.waypointsAdded += 1;
+    return this._checkAll();
+  }
+
+  recordJeiOpen() {
+    this.counters.jeiOpened += 1;
+    return this._checkAll();
+  }
+
+  recordGlide() {
+    this.counters.glidesDone += 1;
+    return this._checkAll();
+  }
+
+  recordFishCast() {
+    this.counters.fishCasts += 1;
+    return this._checkAll();
+  }
+
+  recordFishCatch(speciesId, sizeCm = 0, rarity = 'common', gotTreasure = false) {
+    if (speciesId) {
+      this.fishSpecies.add(String(speciesId));
+      const cm = Number(sizeCm) || 0;
+      if (cm > (this.fishBestCm[speciesId] || 0)) {
+        this.fishBestCm[speciesId] = Math.round(cm * 10) / 10;
+      }
+    }
+    this.counters.fishCaught += 1;
+    if (rarity === 'mythic') this.counters.mythicFishCaught += 1;
+    if (gotTreasure) this.counters.treasuresFished += 1;
+    return this._checkAll();
+  }
+
+  recordAffix() {
+    this.counters.affixesApplied += 1;
+    return this._checkAll();
+  }
+
+  recordPlant() {
+    this.counters.cropsPlanted += 1;
+    return this._checkAll();
+  }
+
+  recordCompanion() {
+    this.counters.companionsRecruited += 1;
     return this._checkAll();
   }
 
@@ -15580,6 +16440,8 @@ class CodexSystem {
       bossesTotal: Object.keys(BOSS_DEFS).length,
       dimensions: this.dimensions.size,
       dimensionsTotal: 4,
+      fish: this.fishSpecies.size,
+      fishTotal: FISH_SPECIES.length,
       achievements: this.unlocked.size,
       achievementsTotal: ACHIEVEMENT_DEFS.length,
     };
@@ -15593,6 +16455,8 @@ class CodexSystem {
       bosses: [...this.bosses],
       crops: [...this.crops],
       dimensions: [...this.dimensions],
+      fishSpecies: [...this.fishSpecies],
+      fishBestCm: { ...this.fishBestCm },
       unlocked: [...this.unlocked],
       counters: { ...this.counters },
     };
@@ -15605,6 +16469,8 @@ class CodexSystem {
     this.bosses.clear();
     this.crops.clear();
     this.dimensions.clear();
+    this.fishSpecies.clear();
+    this.fishBestCm = {};
     this.unlocked.clear();
     for (const k of Object.keys(this.counters)) this.counters[k] = 0;
   }
@@ -15618,6 +16484,14 @@ class CodexSystem {
     this.bosses = new Set(Array.isArray(raw.bosses) ? raw.bosses : []);
     this.crops = new Set(Array.isArray(raw.crops) ? raw.crops : []);
     this.dimensions = new Set(Array.isArray(raw.dimensions) ? raw.dimensions : []);
+    this.fishSpecies = new Set(Array.isArray(raw.fishSpecies) ? raw.fishSpecies : []);
+    this.fishBestCm = {};
+    if (raw.fishBestCm && typeof raw.fishBestCm === 'object') {
+      for (const [k, v] of Object.entries(raw.fishBestCm)) {
+        const n = Number(v);
+        if (Number.isFinite(n) && n > 0) this.fishBestCm[k] = n;
+      }
+    }
     this.unlocked = new Set(Array.isArray(raw.unlocked) ? raw.unlocked : []);
     if (raw.counters && typeof raw.counters === 'object') {
       for (const k of Object.keys(this.counters)) {
@@ -15632,7 +16506,7 @@ return { ACHIEVEMENT_CATEGORIES, ACHIEVEMENT_DEFS, SEASONAL_FESTIVALS, getActive
 })();
 
 // ---- i18n.js ----
-const __m21 = (() => {
+const __m22 = (() => {
 const { blockOf } = __s1;
 const { itemOf } = __m0;
 // 多語系字串表與翻譯工具（純邏輯，不碰 DOM）。
@@ -16154,6 +17028,29 @@ const STRINGS = Object.freeze({
     codexStatDishes: '烹飪／釀造次數',
     codexStatTrades: '聚落交易次數',
     codexStatQuests: '完成委託數量',
+    codexTabFish: '深海魚鑑',
+    codexFishCount: '魚種',
+    codexGuideTitle: '下一步推薦目標（循序引導）',
+    codexStageLabel: '階段 {n}',
+    codexStatFish: '累計釣起魚數',
+    codexStatTreasures: '撈起沉沒寶藏',
+    codexStatCasts: '累計拋竿次數',
+    codexStatSmelts: '熔煉取出次數',
+    codexFishBest: '最高紀錄：{cm} cm',
+    codexFishUndiscovered: '尚未釣獲',
+    codexFishRarityCommon: '常見',
+    codexFishRarityUncommon: '珍稀',
+    codexFishRarityRare: '稀有',
+    codexFishRarityMythic: '神話',
+    fishCastWaiting: '等待魚兒上鉤…（右鍵收回）',
+    fishCastWaitingBait: '已使用星螢誘餌 · 等待咬鉤…',
+    fishBitePrompt: '咬鉤了！快按右鍵起竿！',
+    fishReelHint: '按住左鍵／右鍵／Space 讓綠條跟住目標魚！',
+    fishCaughtMsg: '釣獲 {name}（{cm} cm）！',
+    fishTreasureMsg: '額外撈起沉沒寶藏：{name} ×{qty}！',
+    fishEscapedMsg: '魚兒脫鉤溜走了…',
+    fishLavaBurnMsg: '木質釣竿無法承受熔岩！請換用「星輝深海釣竿」。',
+    fishAmphoraOpen: '開啟沉沒古雙耳瓶：{items}',
     achievementUnlocked: '成就解鎖：{name}（+{xp} XP）',
     festivalStarted: '季節慶典展開：{name}！',
     buffHaste: '急掘',
@@ -16795,6 +17692,29 @@ const STRINGS = Object.freeze({
     codexStatDishes: 'Dishes Brewed',
     codexStatTrades: 'NPC Trades',
     codexStatQuests: 'Quests Done',
+    codexTabFish: 'Fish Codex',
+    codexFishCount: 'Species',
+    codexGuideTitle: 'Recommended Next Steps',
+    codexStageLabel: 'Stage {n}',
+    codexStatFish: 'Fish Caught',
+    codexStatTreasures: 'Treasures Fished',
+    codexStatCasts: 'Rod Casts',
+    codexStatSmelts: 'Kiln Smelts',
+    codexFishBest: 'Best Record: {cm} cm',
+    codexFishUndiscovered: 'Undiscovered',
+    codexFishRarityCommon: 'Common',
+    codexFishRarityUncommon: 'Uncommon',
+    codexFishRarityRare: 'Rare',
+    codexFishRarityMythic: 'Mythic',
+    fishCastWaiting: 'Waiting for a bite… (RMB to reel)',
+    fishCastWaitingBait: 'Glow Bait active · waiting…',
+    fishBitePrompt: 'Bite! Press RMB now!',
+    fishReelHint: 'Hold LMB / RMB / Space to keep the bar on the fish!',
+    fishCaughtMsg: 'Caught {name} ({cm} cm)!',
+    fishTreasureMsg: 'Bonus Sunken Treasure: {name} ×{qty}!',
+    fishEscapedMsg: 'The fish slipped away…',
+    fishLavaBurnMsg: 'Wood rod cannot survive lava! Use a Starlight Rod.',
+    fishAmphoraOpen: 'Opened Ancient Amphora: {items}',
     achievementUnlocked: 'Achievement: {name} (+{xp} XP)',
     festivalStarted: 'Festival Begun: {name}!',
     buffHaste: 'Haste',
@@ -17161,7 +18081,7 @@ return { BIOMES, COMPASS, STRINGS, t, localizedBlockName, localizedRecipeName, l
 })();
 
 // ---- commands.js ----
-const __m22 = (() => {
+const __m23 = (() => {
 const { chunkCoord } = __s0;
 const { BLOCKS } = __s1;
 const { ITEM_LIST, isValidEntryId } = __m0;
@@ -17175,8 +18095,8 @@ const { ANIMAL_TYPES, HOSTILE_TYPES } = __m16;
 const { BOSS_DEFS } = __m17;
 const { ENCHANTMENTS, grantXp } = __m18;
 const { WORLD_EVENT_IDS } = __m19;
-const { ACHIEVEMENT_DEFS } = __m20;
-const { t, localizedBlockName } = __m21;
+const { ACHIEVEMENT_DEFS } = __m21;
+const { t, localizedBlockName } = __m22;
 // 遊戲內指令解析器、自動補全與純邏輯執行引擎（不碰 DOM，由注入 ctx 運作）。
 
 
@@ -17936,7 +18856,7 @@ return { COMMAND_DEFS, parseCommand, getCommandSuggestions, executeCommand };
 })();
 
 // ---- save.js ----
-const __m23 = (() => {
+const __m24 = (() => {
 const { DEFAULT_DIM } = __s0;
 const { BlockEntityStore } = __s7;
 const { normalizeWaypoints } = __m11;
@@ -18343,8 +19263,8 @@ return { SAVE_FORMAT, LEGACY_SAVE_FORMAT, SAVE_VERSION, WORLDS_KEY, worldKey, LE
 })();
 
 // ---- storage.js ----
-const __m24 = (() => {
-const { WORLDS_KEY, worldKey, LEGACY_WORLDS_KEY, legacyWorldKey } = __m23;
+const __m25 = (() => {
+const { WORLDS_KEY, worldKey, LEGACY_WORLDS_KEY, legacyWorldKey } = __m24;
 // 世界儲存封裝：主用 localStorage（支援同步 beforeunload），大型存檔或配額不足時備援鏡像至 IndexedDB。
 
 
@@ -18754,7 +19674,7 @@ return { createWorldStorage };
 })();
 
 // ---- crafting.js ----
-const __m25 = (() => {
+const __m26 = (() => {
 const { B } = __s0;
 const { isValidEntryId, entryName } = __m0;
 const { addItem, consumeItems, countItem } = __m1;
@@ -18813,6 +19733,13 @@ const I = {
   SwiftTonic: 1133, StrengthBrew: 1134, RegenNectar: 1135, LapisCrystal: 1136,
   Sailboat: 1137, Skyship: 1138, FeedMix: 1140,
   Minecart: 1142, CargoMinecart: 1143,
+  WoodRod: 1144, StarRod: 1145, GlowBait: 1146,
+  BlossomKoi: 1147, MireLoach: 1148, FrostSturgeon: 1149, ReefSeahorse: 1150,
+  GlassSandRay: 1151, SpringGoldfish: 1152, AbyssAngler: 1153, MoonJellyfish: 1154,
+  StarNautilus: 1155, AbyssalOarfish: 1156, AetherSkyRay: 1157, HaloAngelfish: 1158,
+  MagmaCoelacanth: 1159, AstralKoi: 1160,
+  SunkenPearl: 1161, AncientAmphora: 1162, SunkenCrownShard: 1163,
+  SeafoodPlatter: 1164, TidecallerCharm: 1165,
 };
 
 function compileRecipe(spec) {
@@ -19027,6 +19954,14 @@ const RAW_RECIPES = [
   { id: 'piston_door',            category: 'resonance',   pattern: ['ISI', 'ICI', 'ISI'], key: { I: I.IronIngot, S: B.Stone, C: I.CrystalShard }, out: [B.PistonDoor, 1] },
   { id: 'minecart_craft',         category: 'tools',       pattern: ['I I', 'III'], key: { I: I.IronIngot }, out: [I.Minecart, 1] },
   { id: 'cargo_minecart_craft',   category: 'tools',       ingredients: [[I.Minecart, 1], [B.Chest, 1]], out: [I.CargoMinecart, 1] },
+  // ---- v3.5.0 釣竿、誘餌、深海盛宴與潮汐護符 ----
+  { id: 'wooden_fishing_rod',     category: 'tools',       pattern: ['  S', ' SF', 'S F'], key: { S: I.Stick, F: I.Fiber }, out: [I.WoodRod, 1] },
+  { id: 'starlight_fishing_rod',  category: 'tools',       pattern: ['  I', ' IC', 'R P'], key: { I: I.StarSteel, C: I.CrystalShard, R: I.WoodRod, P: I.SunkenPearl }, out: [I.StarRod, 1] },
+  { id: 'glow_bait_craft',        category: 'alchemy',     ingredients: [[I.Fiber, 1], [I.CrystalShard, 1]], out: [I.GlowBait, 4] },
+  { id: 'glow_bait_crystal',      category: 'alchemy',     ingredients: [[I.RawFish, 1], [I.CrystalShard, 1]], out: [I.GlowBait, 6] },
+  { id: 'seafood_platter_craft',  category: 'alchemy',     station: 'cauldron', ingredients: [[I.CookedFish, 1], [I.ReefSeahorse, 1], [I.StarNautilus, 1]], out: [I.SeafoodPlatter, 1] },
+  { id: 'seafood_platter_koi',    category: 'alchemy',     station: 'cauldron', ingredients: [[I.BlossomKoi, 1], [I.AbyssAngler, 1], [I.SunkenPearl, 1]], out: [I.SeafoodPlatter, 1] },
+  { id: 'tidecaller_charm_craft', category: 'resonance',   pattern: [' P ', 'SCS', ' P '], key: { P: I.SunkenPearl, S: I.SunkenCrownShard, C: I.AquaTalisman }, out: [I.TidecallerCharm, 1] },
 ];
 
 const CRAFTING_RECIPES = Object.freeze(RAW_RECIPES.map(compileRecipe));
@@ -19260,11 +20195,11 @@ return { RECIPE_CATEGORIES, LOG_GROUP, LEAF_GROUP, CRAFTING_RECIPES, ingredientG
 })();
 
 // ---- stations.js ----
-const __m26 = (() => {
+const __m27 = (() => {
 const { B } = __s0;
 const { addItem, consumeItems, normalizeSlot } = __m1;
 const { AFFIXES, applyAffix, entryMaxStack } = __m0;
-const { CRAFTING_RECIPES, canCraftRecipe } = __m25;
+const { CRAFTING_RECIPES, canCraftRecipe } = __m26;
 const { findNearestStructure } = __s4;
 const { sampleColumn } = __s5;
 // 五大工藝工作站、儲物箱、告示牌與營火/床鋪純邏輯系統（搭配 BlockEntityStore 持久化；不碰 DOM）。
@@ -19299,6 +20234,20 @@ const SMELT_MAP = Object.freeze({
   1105: { out: 1106, qty: 1, time: 2.5 },
   1107: { out: 1108, qty: 1, time: 2.5 },
   1124: { out: 1129, qty: 1, time: 2.5 },
+  1147: { out: 1015, qty: 1, time: 2.5 },
+  1148: { out: 1015, qty: 1, time: 2.5 },
+  1149: { out: 1015, qty: 1, time: 2.5 },
+  1150: { out: 1015, qty: 1, time: 2.5 },
+  1151: { out: 1015, qty: 1, time: 2.5 },
+  1152: { out: 1015, qty: 1, time: 2.5 },
+  1153: { out: 1015, qty: 1, time: 2.5 },
+  1154: { out: 1015, qty: 1, time: 2.5 },
+  1155: { out: 1015, qty: 1, time: 2.5 },
+  1156: { out: 1015, qty: 1, time: 2.5 },
+  1157: { out: 1015, qty: 1, time: 2.5 },
+  1158: { out: 1015, qty: 1, time: 2.5 },
+  1159: { out: 1015, qty: 1, time: 2.5 },
+  1160: { out: 1015, qty: 1, time: 2.5 },
 });
 
 const FUEL_BURN = Object.freeze({
@@ -19470,7 +20419,7 @@ return { CHEST_SIZE, SMELT_MAP, FUEL_BURN, ensureKilnEntity, stepKilns, infuseTo
 })();
 
 // ---- falling.js ----
-const __m27 = (() => {
+const __m28 = (() => {
 const { B } = __s0;
 const { isSolid, blockOf, blockShape } = __s1;
 // 重力方塊實體與鬆動洞頂坍塌模擬系統（沙、紅沙、礫石、雪；純邏輯，不碰 DOM）。
@@ -19634,7 +20583,7 @@ return { GRAVITY_BLOCKS, FallingBlockSystem };
 })();
 
 // ---- fluid.js ----
-const __m28 = (() => {
+const __m29 = (() => {
 const { B, HEIGHT } = __s0;
 const { isSolid } = __s1;
 // 元胞自動機流體模擬引擎（水流／熔岩流／無限水源／水岩化合黑曜石與溫泉水；純邏輯，不碰 DOM）。
@@ -19848,7 +20797,7 @@ return { MAX_FLUID_UPDATES, FluidSystem };
 })();
 
 // ---- glider.js ----
-const __m29 = (() => {
+const __m30 = (() => {
 const { B } = __s0;
 const { isSolid } = __s1;
 const { ray } = __m8;
@@ -19982,7 +20931,7 @@ return { GliderGrappleController };
 })();
 
 // ---- resonance.js ----
-const __m30 = (() => {
+const __m31 = (() => {
 const { B, HEIGHT, SIZE } = __s0;
 const { isSolid } = __s1;
 // 原創共鳴晶能無線光束網路：風車/太陽/地熱採能、16 格點對點無線光束、邏輯稜鏡（OR/AND/NOT/PULSE）防迴圈求解與執行機械（純邏輯，不碰 DOM）。
@@ -20294,7 +21243,7 @@ return { ResonanceNetwork };
 })();
 
 // ---- audio.js ----
-const __m31 = (() => {
+const __m32 = (() => {
 const { B } = __s0;
 // WebAudio 程序化音效與環境音合成（不需外部音檔；無 AudioContext 時安全降級）。
 
@@ -20579,6 +21528,26 @@ class AudioEngine {
     this.emitTone(1320, 0.18, 0.22, 'sine', 1680);
   }
 
+  playFishCast() {
+    this.emitNoise(920, 0.9, 0.16, 0.22, 1850);
+    this.emitTone(360, 0.14, 0.12, 'triangle', 620);
+  }
+
+  playFishBite() {
+    this.emitNoise(1100, 0.85, 0.18, 0.34, 420);
+    this.emitTone(640, 0.09, 0.20, 'sine', 920);
+    this.emitTone(960, 0.11, 0.16, 'triangle', 1240);
+  }
+
+  playFishCatch(rarity = 'common') {
+    const notes = rarity === 'mythic' ? [523, 659, 784, 1046]
+      : rarity === 'rare' ? [523, 659, 784]
+        : [440, 587];
+    notes.forEach((f, idx) => {
+      this.emitTone(f, 0.18 + idx * 0.06, 0.18, 'sine', f * 1.12);
+    });
+  }
+
   playBossRoar() {
     this.emitTone(110, 0.45, 0.34, 'sawtooth', 52);
     this.emitNoise(160, 0.6, 0.42, 0.36, 70);
@@ -20749,7 +21718,7 @@ return { materialOf, AudioEngine };
 })();
 
 // ---- music.js ----
-const __m32 = (() => {
+const __m33 = (() => {
 
 // 程序化適應配樂引擎（純 WebAudio 五聲音階古箏/鋼琴＋Pad＋洞窟迴音，無外部音檔；Node 環境安全空轉）。
 const PENTA_HZ = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
@@ -20927,7 +21896,7 @@ return { MusicEngine };
 })();
 
 // ---- shaders.js ----
-const __m33 = (() => {
+const __m34 = (() => {
 const { ATLAS_COLS, ATLAS_ROWS } = __s10;
 // WebGL 2 分級原創著色器建構器（Low / Medium / High / Ultra＋Sky Dome＋Shadow Map＋Bloom/God Rays Post；純字串模組，不碰 DOM）。
 
@@ -21393,38 +22362,343 @@ uniform float uDaylight;
 uniform float uTime;
 uniform float uAurora;
 uniform float uLightning;
+uniform int uDimId;
+uniform float uWorldTime;
+uniform float uRainMist;
 out vec4 outColor;
+
+float skyHash(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float skyNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(skyHash(i), skyHash(i + vec2(1.0, 0.0)), u.x),
+    mix(skyHash(i + vec2(0.0, 1.0)), skyHash(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float skyFbm(vec2 p) {
+  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+  float v = 0.0;
+  float a = 0.52;
+  for (int i = 0; i < 3; i++) {
+    v += a * skyNoise(p);
+    p = rot * p * 2.04 + vec2(17.1, 9.3);
+    a *= 0.5;
+  }
+  return v;
+}
+
+vec3 starField(vec3 dir, float t, float density, vec3 tintMix) {
+  // Cube-face projection avoids polar pinching at zenith.
+  vec3 ad = abs(dir);
+  vec2 uv;
+  float face = 0.0;
+  if (ad.y >= ad.x && ad.y >= ad.z) { uv = dir.xz / max(0.001, ad.y); face = dir.y > 0.0 ? 1.0 : 2.0; }
+  else if (ad.x >= ad.z) { uv = dir.yz / max(0.001, ad.x); face = dir.x > 0.0 ? 3.0 : 4.0; }
+  else { uv = dir.xy / max(0.001, ad.z); face = dir.z > 0.0 ? 5.0 : 6.0; }
+
+  vec3 col = vec3(0.0);
+  for (int layer = 0; layer < 2; layer++) {
+    float scale = layer == 0 ? 52.0 : 96.0;
+    vec2 g = uv * scale + vec2(face * 13.7 + float(layer) * 41.3);
+    vec2 cell = floor(g);
+    vec2 f = fract(g) - 0.5;
+    float rnd = skyHash(cell + float(layer) * 7.1);
+    float thresh = 1.0 - density * (layer == 0 ? 0.045 : 0.09);
+    if (rnd > thresh) {
+      vec2 off = vec2(skyHash(cell + 19.3), skyHash(cell + 47.9)) - 0.5;
+      float d = length(f - off * 0.55);
+      float core = exp(-d * d * (layer == 0 ? 120.0 : 210.0));
+      float twinkle = 0.70 + 0.30 * sin(t * (1.8 + rnd * 3.8) + rnd * 62.8);
+      vec3 sCol = mix(vec3(0.76, 0.88, 1.0), vec3(1.0, 0.90, 0.74), fract(rnd * 17.3));
+      sCol = mix(sCol, tintMix, 0.28);
+      col += sCol * core * twinkle * (layer == 0 ? 1.35 : 0.82);
+    }
+  }
+
+  // Occasional drifting shooting star streak across upper sky
+  float cycle = floor(t * 0.28);
+  float phase = fract(t * 0.28);
+  if (phase < 0.22 && dir.y > 0.14) {
+    float seed = skyHash(vec2(cycle, 3.7));
+    vec3 head = normalize(vec3(sin(seed * 6.2831) * 0.85, 0.42 + fract(seed * 9.1) * 0.38, cos(seed * 6.2831) * 0.85));
+    vec3 tailDir = normalize(cross(head, vec3(0.2, 1.0, 0.1)));
+    float prog = phase / 0.22;
+    vec3 meteorPos = normalize(head + tailDir * (prog - 0.5) * 0.52 - vec3(0.0, prog * 0.14, 0.0));
+    float along = dot(dir - meteorPos, tailDir);
+    float perp = length(dir - meteorPos - tailDir * along);
+    float trail = (1.0 - smoothstep(0.0, 0.0045, perp)) * smoothstep(-0.14, 0.0, along) * (1.0 - smoothstep(0.0, 0.012, along));
+    float fade = sin(prog * 3.14159);
+    col += vec3(0.95, 0.98, 1.0) * trail * fade * 1.45;
+  }
+  return col;
+}
+
+vec3 milkyWayBand(vec3 dir, vec3 cCore, vec3 cEdge, float intensity) {
+  vec3 gDir = normalize(vec3(dir.x * 0.76 - dir.y * 0.45, dir.y * 0.86 + dir.x * 0.34, dir.z * 0.88 - dir.y * 0.18));
+  float band = exp(-gDir.y * gDir.y * 10.5);
+  vec2 p = vec2(atan(gDir.z, gDir.x) * 2.2, gDir.y * 5.0);
+  float neb = skyFbm(p + vec2(3.1, -1.7));
+  float dust = skyFbm(p * 2.3 + vec2(9.4, 4.2));
+  float lane = mix(0.55, 1.0, smoothstep(0.32, 0.72, dust));
+  vec3 col = mix(cEdge, cCore, smoothstep(0.30, 0.78, neb));
+  return col * band * (0.28 + neb * 0.95) * lane * intensity;
+}
+
+vec3 auroraCurtains(vec3 dir, float t, vec3 colA, vec3 colB) {
+  if (dir.y <= 0.04) return vec3(0.0);
+  vec2 p = dir.xz / (dir.y + 0.22);
+  float w1 = sin(p.x * 2.1 + t * 0.36 + sin(p.y * 1.6 - t * 0.24) * 1.2);
+  float w2 = sin(p.x * 3.4 - t * 0.28 + cos(p.y * 2.1 + t * 0.19) * 0.9);
+  float curtain1 = exp(-pow(p.y - 0.55 + w1 * 0.28, 2.0) * 6.0);
+  float curtain2 = exp(-pow(p.y + 0.75 + w2 * 0.24, 2.0) * 7.5);
+  float rays = 0.55 + 0.45 * skyNoise(vec2(p.x * 9.5 + t * 0.45, dir.y * 3.0 - t * 0.12));
+  float vFade = smoothstep(0.05, 0.26, dir.y) * (1.0 - smoothstep(0.52, 0.92, dir.y));
+  vec3 c1 = mix(colA, colB, clamp(dir.y * 1.45 - 0.08, 0.0, 1.0));
+  vec3 c2 = mix(colB, colA, clamp(0.5 + 0.5 * sin(p.x * 1.7 + t * 0.18), 0.0, 1.0));
+  return (c1 * curtain1 + c2 * curtain2 * 0.75) * rays * vFade;
+}
+
+float highCirrus(vec3 dir, float t) {
+  if (dir.y <= 0.02) return 0.0;
+  vec2 uv = dir.xz / (dir.y + 0.18) * 1.35 + vec2(t * 0.014, -t * 0.008);
+  float f = skyFbm(uv);
+  float f2 = skyNoise(uv * 2.8 + vec2(-t * 0.018, t * 0.01));
+  float fade = smoothstep(0.02, 0.18, dir.y) * (1.0 - smoothstep(0.75, 1.0, dir.y));
+  return smoothstep(0.42, 0.80, f * 0.76 + f2 * 0.24) * fade;
+}
+
+vec3 drawMoonDisc(vec3 dir, vec3 mDir, float radiusCos, vec3 baseCol, vec3 craterCol) {
+  float md = dot(dir, mDir);
+  if (md < radiusCos - 0.08) return vec3(0.0);
+  float halo = exp(-(1.0 - max(0.0, md)) * 28.0) * 0.34;
+  float disc = smoothstep(radiusCos, radiusCos + 0.0007, md);
+  if (disc <= 0.001) return baseCol * halo;
+  vec3 upRef = abs(mDir.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+  vec3 mX = normalize(cross(upRef, mDir));
+  vec3 mY = cross(mDir, mX);
+  vec2 mp = vec2(dot(dir - mDir, mX), dot(dir - mDir, mY)) * 18.0;
+  float cr = skyFbm(mp * 1.45 + 4.1);
+  float crescent = smoothstep(-0.6, 0.85, dot(normalize(vec3(mp, 0.65)), normalize(vec3(-0.45, 0.35, 0.82))));
+  vec3 surf = mix(craterCol, baseCol, clamp(0.45 + cr * 0.55, 0.0, 1.0)) * mix(0.62, 1.05, crescent);
+  return mix(baseCol * halo, surf, disc);
+}
 
 void main() {
   vec4 farP = uInvVP * vec4(vNdc, 1.0, 1.0);
   vec3 dir = normalize(farP.xyz / max(0.0001, farP.w) - uEye);
-  float h = clamp(dir.y, -0.2, 1.0);
+  float h = clamp(dir.y, -0.35, 1.0);
+  float upH = max(0.0, h);
+  vec3 sDir = normalize(uSunDir);
+  float sunElev = sDir.y;
+  float wt = fract(uWorldTime);
 
-  vec3 zenithDay = vec3(0.28, 0.56, 0.82);
-  vec3 horizonDay = uSkyColor;
-  vec3 twilight = vec3(0.92, 0.46, 0.30);
-  vec3 nightZenith = vec3(0.03, 0.05, 0.12);
+  // ---- Dimension 1: Aetheris (雲穹浮界) ----
+  if (uDimId == 1) {
+    float dayF = smoothstep(-0.18, 0.25, sunElev);
+    float nightF = 1.0 - smoothstep(-0.14, 0.16, sunElev);
+    float dawnF = exp(-pow(sunElev - 0.05, 2.0) * 32.0);
 
-  float sunsetMask = (1.0 - smoothstep(0.25, 0.65, uDaylight)) * smoothstep(0.18, 0.42, uDaylight);
-  vec3 baseSky = mix(horizonDay, mix(nightZenith, zenithDay, smoothstep(0.25, 0.78, uDaylight)), smoothstep(0.0, 0.65, max(0.0, h)));
+    vec3 dayZen = vec3(0.14, 0.54, 0.82);
+    vec3 dayHor = vec3(0.76, 0.94, 0.96);
+    vec3 dawnZen = vec3(0.32, 0.44, 0.78);
+    vec3 dawnHor = vec3(1.00, 0.72, 0.80);
+    vec3 nitZen = vec3(0.04, 0.08, 0.22);
+    vec3 nitHor = vec3(0.16, 0.34, 0.48);
 
-  float sunDot = max(0.0, dot(dir, normalize(uSunDir)));
-  vec3 mieHalo = mix(vec3(1.0, 0.72, 0.42), vec3(1.0, 0.95, 0.80), smoothstep(0.2, 0.8, uDaylight)) * pow(sunDot, 7.0) * (0.45 + sunsetMask * 0.85);
-  baseSky += mieHalo * smoothstep(-0.1, 0.2, uSunDir.y + 0.15);
+    vec3 zen = mix(nitZen, dayZen, dayF);
+    zen = mix(zen, dawnZen, dawnF * 0.75);
+    vec3 hor = mix(nitHor, dayHor, dayF);
+    hor = mix(hor, dawnHor, dawnF * 0.92);
 
-  if (h > 0.08 && uDaylight < 0.48 && uAurora > 0.05) {
-    float wave = sin(dir.x * 5.2 + uTime * 0.45 + sin(dir.z * 3.8 - uTime * 0.3)) * 0.5 + 0.5;
-    float band = smoothstep(0.15, 0.42, h) * (1.0 - smoothstep(0.35, 0.88, h)) * smoothstep(0.35, 0.88, wave);
-    vec3 aurCol = mix(vec3(0.15, 0.92, 0.68), vec3(0.56, 0.42, 0.95), sin(dir.z * 3.0 + uTime * 0.2) * 0.5 + 0.5);
-    baseSky += aurCol * band * uAurora * clamp((0.48 - uDaylight) * 2.5, 0.0, 1.0) * 0.55;
+    vec3 col = mix(hor, zen, pow(upH, 0.58));
+    // Soft opal cloud-sea glow beneath floating islands
+    if (h < 0.02) {
+      vec3 belowCol = mix(vec3(0.12, 0.22, 0.36), vec3(0.84, 0.90, 0.98), dayF * 0.78 + dawnF * 0.22);
+      col = mix(belowCol, col, smoothstep(-0.22, 0.02, h));
+    }
+
+    // Pastel pearl cirrus clouds
+    float cir = highCirrus(dir, uTime * 1.15);
+    vec3 cirCol = mix(vec3(0.56, 0.76, 0.96), vec3(1.0, 0.96, 0.98), dayF);
+    cirCol = mix(cirCol, vec3(1.0, 0.80, 0.88), dawnF * 0.85);
+    col = mix(col, cirCol, cir * (0.42 + dawnF * 0.22));
+
+    // Sun with iridescent rainbow sun-dog halo
+    float sDot = max(0.0, dot(dir, sDir));
+    float sVis = smoothstep(-0.12, 0.06, sunElev);
+    float sDisc = smoothstep(0.9984, 0.9992, sDot);
+    float sGlow = pow(sDot, 10.0) * 0.65;
+    float dogDist = abs(sDot - 0.935);
+    float dogRing = exp(-dogDist * dogDist * 1400.0) * sVis * (0.28 + dawnF * 0.25);
+    vec3 rainbow = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + (sDot - 0.935) * 18.0));
+    col += mix(vec3(1.0, 0.84, 0.68), vec3(1.0, 0.98, 0.90), dayF) * (sGlow + sDisc * 1.45) * sVis;
+    col += rainbow * dogRing;
+
+    // Dreamy night features: giant dual celestial rings + aurora + diamond stars + twin moons
+    if (nightF > 0.02 || uAurora > 0.05) {
+      float nf = max(nightF, dawnF * 0.45);
+      col += milkyWayBand(dir, vec3(0.58, 0.92, 0.98), vec3(0.64, 0.42, 0.88), nf * 0.52);
+      col += starField(dir, uTime, 0.92, vec3(0.72, 0.96, 1.0)) * nf * 0.95;
+      col += auroraCurtains(dir, uTime * 1.1, vec3(0.24, 0.96, 0.82), vec3(0.96, 0.56, 0.84)) * (0.35 + nf * 0.55) * (0.65 + uAurora * 0.5);
+      // Giant translucent sky-arch ring
+      vec3 rNorm = normalize(vec3(0.32, 0.82, -0.46));
+      float rBand = exp(-pow(dot(dir, rNorm) - 0.14, 2.0) * 680.0) * smoothstep(0.04, 0.22, dir.y);
+      col += mix(vec3(0.55, 0.94, 0.96), vec3(1.0, 0.82, 0.92), sin(dir.x * 4.0 + uTime * 0.15) * 0.5 + 0.5) * rBand * (0.14 + nf * 0.36);
+    }
+    vec3 m1 = normalize(-sDir);
+    vec3 m2 = normalize(vec3(-sDir.x * 0.72 + 0.42, max(0.12, -sDir.y * 0.78 + 0.26), -sDir.z * 0.72 - 0.30));
+    col += drawMoonDisc(dir, m1, 0.9985, vec3(0.86, 0.96, 1.0), vec3(0.58, 0.74, 0.90)) * max(nightF, 0.18);
+    col += drawMoonDisc(dir, m2, 0.9991, vec3(0.98, 0.80, 0.94), vec3(0.70, 0.52, 0.78)) * max(nightF, 0.25);
+
+    col = mix(col, uSkyColor * 0.85, uRainMist * 0.42);
+    col += vec3(0.55, 0.68, 0.88) * uLightning * 0.42;
+    outColor = vec4(col, 1.0);
+    return;
   }
 
-  vec3 m2Dir = normalize(vec3(-uSunDir.x * 0.85 + 0.25, -uSunDir.y * 0.85 + 0.22, -uSunDir.z * 0.85 - 0.18));
-  float m2 = smoothstep(0.9988, 0.9994, dot(dir, m2Dir));
-  baseSky = mix(baseSky, vec3(0.84, 0.76, 0.98), m2 * (1.0 - smoothstep(0.28, 0.52, uDaylight)));
+  // ---- Dimension 2: Pyroclasm Core (熾核地淵) ----
+  if (uDimId == 2) {
+    float surge = 0.5 + 0.5 * sin(wt * 6.2831853);
+    vec3 deepCanopy = mix(vec3(0.08, 0.02, 0.03), vec3(0.24, 0.06, 0.04), surge);
+    vec3 midGlow = mix(vec3(0.28, 0.06, 0.05), vec3(0.62, 0.20, 0.07), surge);
+    vec3 magmaHor = mix(vec3(0.46, 0.12, 0.06), vec3(0.92, 0.38, 0.12), surge);
+    vec3 col = mix(magmaHor, midGlow, smoothstep(0.0, 0.42, upH));
+    col = mix(col, deepCanopy, smoothstep(0.32, 0.92, upH));
+    if (h < 0.0) col = mix(vec3(0.98, 0.42, 0.12) * (0.65 + 0.35 * surge), col, smoothstep(-0.22, 0.0, h));
 
-  baseSky += vec3(0.55, 0.65, 0.82) * uLightning * 0.45;
-  outColor = vec4(baseSky, 1.0);
+    // Swirling volcanic ash & ember canopy wisps
+    vec2 wUv = dir.xz / (abs(dir.y) + 0.35) * 1.8 + vec2(uTime * 0.05, -uTime * 0.03);
+    float plume = skyFbm(wUv);
+    float heat = skyFbm(wUv * 2.1 + vec2(-uTime * 0.07, uTime * 0.05));
+    col += vec3(0.95, 0.32, 0.09) * smoothstep(0.50, 0.86, plume * heat * 1.45) * (0.28 + 0.42 * surge);
+    col += vec3(0.48, 0.16, 0.44) * smoothstep(0.58, 0.90, heat) * (1.0 - surge) * 0.18 * smoothstep(0.1, 0.7, upH);
+
+    // Rising ember sparks
+    vec2 spUv = vec2(atan(dir.z, dir.x) * 18.0, dir.y * 22.0 - uTime * 1.6);
+    vec2 spCell = floor(spUv);
+    vec2 spF = fract(spUv) - 0.5;
+    float spR = skyHash(spCell);
+    if (spR > 0.945) {
+      float spD = length(spF);
+      float spGlow = exp(-spD * spD * 45.0) * (0.6 + 0.4 * sin(uTime * 5.0 + spR * 40.0));
+      col += mix(vec3(1.0, 0.45, 0.12), vec3(1.0, 0.86, 0.38), fract(spR * 31.0)) * spGlow * 1.15;
+    }
+    col += vec3(0.9, 0.4, 0.2) * uLightning * 0.28;
+    outColor = vec4(col, 1.0);
+    return;
+  }
+
+  // ---- Dimension 3: Astral Rift (星淵裂境) ----
+  if (uDimId == 3) {
+    float breath = 0.5 + 0.5 * sin(wt * 6.2831853);
+    vec3 voidZen = mix(vec3(0.02, 0.02, 0.08), vec3(0.07, 0.05, 0.18), breath);
+    vec3 riftHor = mix(vec3(0.09, 0.11, 0.28), vec3(0.22, 0.14, 0.40), breath);
+    vec3 col = mix(riftHor, voidZen, pow(upH, 0.55));
+    if (h < 0.0) col = mix(vec3(0.06, 0.04, 0.16), col, smoothstep(-0.25, 0.0, h));
+
+    // Twin swirling cosmic nebula bands
+    col += milkyWayBand(dir, vec3(0.86, 0.42, 0.98), vec3(0.18, 0.82, 0.98), 0.72 + 0.35 * breath);
+    vec3 altDir = vec3(dir.z, dir.y * 0.85 - dir.x * 0.35, -dir.x);
+    col += milkyWayBand(altDir, vec3(0.24, 0.94, 0.86), vec3(0.54, 0.24, 0.86), 0.42 + 0.28 * (1.0 - breath));
+
+    // Colossal tilted astrolabe planetary ring across zenith
+    vec3 pNorm = normalize(vec3(-0.38, 0.80, 0.46));
+    float ringD = abs(dot(dir, pNorm) - 0.12);
+    float ringMain = exp(-ringD * ringD * 1400.0);
+    float ringGap = 1.0 - 0.65 * exp(-pow(ringD - 0.018, 2.0) * 18000.0);
+    float ringFine = exp(-pow(dot(dir, pNorm) - 0.19, 2.0) * 3200.0);
+    vec3 ringCol = mix(vec3(0.32, 0.96, 0.92), vec3(0.95, 0.64, 1.0), 0.5 + 0.5 * sin(atan(dir.z, dir.x) * 3.0 + uTime * 0.2));
+    col += ringCol * (ringMain * ringGap * 0.72 + ringFine * 0.38);
+
+    // Ultra-dense diamond starfield & vivid astral auroras
+    col += starField(dir, uTime * 1.15, 1.0, vec3(0.88, 0.68, 1.0)) * 1.25;
+    col += auroraCurtains(dir, uTime * 1.25, vec3(0.18, 0.98, 0.82), vec3(0.86, 0.32, 1.0)) * (0.58 + uAurora * 0.35);
+
+    // Glowing rift moon / star-singularity orb
+    vec3 orbDir = normalize(vec3(cos(wt * 6.2831) * 0.45 + 0.32, 0.58 + sin(wt * 6.2831) * 0.12, sin(wt * 6.2831) * 0.45 - 0.35));
+    col += drawMoonDisc(dir, orbDir, 0.9978, vec3(0.76, 0.96, 1.0), vec3(0.56, 0.34, 0.92));
+
+    col += vec3(0.65, 0.70, 1.0) * uLightning * 0.45;
+    outColor = vec4(col, 1.0);
+    return;
+  }
+
+  // ---- Dimension 0: Overworld (主世界) ----
+  float dayF = smoothstep(-0.14, 0.26, sunElev);
+  float nightF = 1.0 - smoothstep(-0.14, 0.14, sunElev);
+  float dawnGlow = exp(-pow(sunElev - 0.04, 2.0) * 28.0);
+  float goldenMask = exp(-pow(sunElev - 0.14, 2.0) * 18.0);
+
+  vec3 dayZen = vec3(0.16, 0.46, 0.84);
+  vec3 dayHor = vec3(0.72, 0.88, 0.92);
+  vec3 dawnZen = vec3(0.24, 0.30, 0.58);
+  vec3 dawnHor = vec3(0.98, 0.56, 0.36);
+  vec3 duskRose = vec3(0.92, 0.42, 0.54);
+  vec3 nitZen = vec3(0.02, 0.04, 0.11);
+  vec3 nitHor = vec3(0.08, 0.14, 0.26);
+
+  vec3 zen = mix(nitZen, dayZen, dayF);
+  zen = mix(zen, dawnZen, dawnGlow * 0.72);
+  vec3 hor = mix(nitHor, dayHor, dayF);
+  hor = mix(hor, mix(dawnHor, duskRose, clamp(dir.y * 2.2, 0.0, 1.0)), dawnGlow * 0.95);
+  hor = mix(hor, vec3(0.96, 0.78, 0.54), goldenMask * 0.35);
+
+  vec3 col = mix(hor, zen, pow(upH, 0.55));
+  if (h < 0.0) col = mix(hor * 0.55, col, smoothstep(-0.18, 0.0, h));
+
+  // Directional Rayleigh/Mie sunrise & sunset glow + solar disc & corona
+  float sDot = max(0.0, dot(dir, sDir));
+  float sunVis = smoothstep(-0.14, 0.04, sunElev) * (1.0 - uRainMist * 0.72);
+  vec3 sunTint = mix(vec3(1.0, 0.58, 0.28), vec3(1.0, 0.96, 0.86), smoothstep(0.02, 0.38, sunElev));
+  float sunCorona = pow(sDot, 8.0) * (0.42 + dawnGlow * 0.72);
+  float sunDisc = smoothstep(0.9986, 0.9993, sDot) * 1.65;
+  col += sunTint * (sunCorona + sunDisc) * sunVis;
+  // Soft warm belt opposite/near sunset
+  col += vec3(0.88, 0.44, 0.38) * dawnGlow * exp(-upH * 4.5) * (0.28 + 0.42 * pow(sDot, 2.0));
+
+  // Realistic high-altitude wispy cirrus clouds tinted by sun angle
+  float cir = highCirrus(dir, uTime);
+  vec3 cDay = vec3(0.98, 0.99, 1.0);
+  vec3 cDawn = mix(vec3(1.0, 0.70, 0.58), vec3(1.0, 0.88, 0.72), pow(sDot, 2.0));
+  vec3 cNight = vec3(0.14, 0.20, 0.34);
+  vec3 cCol = mix(cNight, cDay, dayF);
+  cCol = mix(cCol, cDawn, dawnGlow * 0.92);
+  cCol = mix(cCol, vec3(0.46, 0.52, 0.58), uRainMist * 0.62);
+  col = mix(col, cCol, cir * (0.38 + dawnGlow * 0.25 + uRainMist * 0.18));
+
+  // Night sky: Milky Way, crisp twinkling starfield, shooting stars, Aurora & Twin Moons
+  float starMask = clamp(nightF * (1.0 - uRainMist * 0.85), 0.0, 1.0);
+  if (starMask > 0.02) {
+    col += milkyWayBand(dir, vec3(0.46, 0.72, 0.98), vec3(0.50, 0.34, 0.76), starMask * 0.48);
+    col += starField(dir, uTime, 0.88, vec3(0.84, 0.94, 1.0)) * starMask;
+  }
+  if (uAurora > 0.04 && (nightF > 0.05 || uDaylight < 0.48)) {
+    float aFade = clamp(max(nightF, (0.48 - uDaylight) * 2.4), 0.0, 1.0) * (1.0 - uRainMist * 0.72);
+    col += auroraCurtains(dir, uTime, vec3(0.14, 0.94, 0.66), vec3(0.56, 0.38, 0.98)) * uAurora * aFade * 0.62;
+  }
+
+  vec3 m1Dir = normalize(-sDir);
+  if (m1Dir.y > -0.18) {
+    col += drawMoonDisc(dir, m1Dir, 0.9985, vec3(0.92, 0.95, 1.0), vec3(0.62, 0.68, 0.78)) * clamp(nightF * 1.15, 0.0, 1.0) * (1.0 - uRainMist * 0.75);
+  }
+  vec3 m2Dir = normalize(vec3(-sDir.x * 0.82 + 0.28, -sDir.y * 0.82 + 0.24, -sDir.z * 0.82 - 0.22));
+  if (m2Dir.y > -0.12) {
+    col += drawMoonDisc(dir, m2Dir, 0.9992, vec3(0.88, 0.78, 0.99), vec3(0.56, 0.46, 0.72)) * clamp(nightF * 1.05, 0.0, 1.0) * (1.0 - uRainMist * 0.75);
+  }
+
+  vec3 overcast = mix(vec3(0.10, 0.14, 0.20), vec3(0.58, 0.65, 0.70), dayF);
+  col = mix(col, overcast, uRainMist * 0.46);
+  col += vec3(0.60, 0.70, 0.88) * uLightning * (0.42 + cir * 0.35);
+  outColor = vec4(col, 1.0);
 }`;
   return { vs, fs };
 }
@@ -21551,10 +22825,10 @@ return { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, 
 })();
 
 // ---- renderer.js ----
-const __m34 = (() => {
+const __m35 = (() => {
 const { SIZE, HEIGHT, SEA } = __s0;
 const { buildAtlases } = __m7;
-const { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } = __m33;
+const { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } = __m34;
 // WebGL 2 分級原創光影渲染器：Low/Medium/High/Ultra、大氣 Sky Dome＋雙月極光、風格化水體、1024×1024 PCF 陰影、Bloom＋God Rays＋ACES。
 
 
@@ -21564,18 +22838,6 @@ const SKY = [.72, .83, .86];
 const SHADOW_RES = 2048;
 
 const HIGHLIGHT_EDGES = [0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7];
-
-const SKY_STOPS = [
-  [0.00, [0.88, 0.56, 0.42], 0.55],
-  [0.12, [0.72, 0.83, 0.86], 0.92],
-  [0.25, [0.72, 0.83, 0.86], 1.00],
-  [0.40, [0.72, 0.83, 0.86], 0.92],
-  [0.50, [0.84, 0.46, 0.38], 0.55],
-  [0.62, [0.08, 0.12, 0.22], 0.28],
-  [0.75, [0.06, 0.10, 0.18], 0.25],
-  [0.88, [0.08, 0.12, 0.22], 0.28],
-  [1.00, [0.88, 0.56, 0.42], 0.55],
-];
 
 function highlight(h, out = new Float32Array(72), box = null) {
   const pad = 0.003;
@@ -21665,10 +22927,53 @@ function crackGeometry(h, box, stage, out = new Float32Array(180)) {
   return out;
 }
 
-function skyState(time) {
+const SKY_STOPS = [
+  [0.00, [0.96, 0.58, 0.40], 0.56],
+  [0.08, [0.92, 0.76, 0.68], 0.84],
+  [0.16, [0.72, 0.86, 0.91], 0.96],
+  [0.25, [0.70, 0.87, 0.93], 1.00],
+  [0.36, [0.74, 0.86, 0.89], 0.94],
+  [0.45, [0.94, 0.66, 0.48], 0.76],
+  [0.50, [0.90, 0.44, 0.46], 0.52],
+  [0.58, [0.14, 0.16, 0.30], 0.30],
+  [0.75, [0.05, 0.09, 0.19], 0.24],
+  [0.92, [0.14, 0.16, 0.30], 0.30],
+  [1.00, [0.96, 0.58, 0.40], 0.56],
+];
+
+const DIM_SKY_STOPS = {
+  overworld: SKY_STOPS,
+  aetheris: [
+    [0.00, [0.98, 0.74, 0.82], 0.66],
+    [0.15, [0.74, 0.93, 0.96], 0.96],
+    [0.35, [0.76, 0.94, 0.97], 1.00],
+    [0.48, [0.98, 0.72, 0.84], 0.70],
+    [0.62, [0.18, 0.30, 0.48], 0.38],
+    [0.78, [0.12, 0.26, 0.42], 0.34],
+    [0.92, [0.24, 0.34, 0.54], 0.42],
+    [1.00, [0.98, 0.74, 0.82], 0.66],
+  ],
+  pyroclasm: [
+    [0.00, [0.52, 0.16, 0.08], 0.30],
+    [0.25, [0.76, 0.28, 0.11], 0.36],
+    [0.50, [0.52, 0.16, 0.08], 0.30],
+    [0.75, [0.28, 0.07, 0.06], 0.26],
+    [1.00, [0.52, 0.16, 0.08], 0.30],
+  ],
+  astral_rift: [
+    [0.00, [0.14, 0.13, 0.32], 0.28],
+    [0.25, [0.22, 0.16, 0.42], 0.34],
+    [0.50, [0.14, 0.13, 0.32], 0.28],
+    [0.75, [0.06, 0.08, 0.20], 0.22],
+    [1.00, [0.14, 0.13, 0.32], 0.28],
+  ],
+};
+
+function skyState(time, dimId = 'overworld') {
   const t = ((time % 1) + 1) % 1;
-  for (let i = 0; i < SKY_STOPS.length - 1; i++) {
-    const [t0, c0, l0] = SKY_STOPS[i], [t1, c1, l1] = SKY_STOPS[i + 1];
+  const stops = DIM_SKY_STOPS[dimId] || SKY_STOPS;
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [t0, c0, l0] = stops[i], [t1, c1, l1] = stops[i + 1];
     if (t >= t0 && t <= t1) {
       const k = (t - t0) / (t1 - t0);
       return {
@@ -22122,6 +23427,9 @@ class Renderer {
       time: g.getUniformLocation(this.skyProgram, 'uTime'),
       aurora: g.getUniformLocation(this.skyProgram, 'uAurora'),
       lightning: g.getUniformLocation(this.skyProgram, 'uLightning'),
+      dimId: g.getUniformLocation(this.skyProgram, 'uDimId'),
+      worldTime: g.getUniformLocation(this.skyProgram, 'uWorldTime'),
+      rainMist: g.getUniformLocation(this.skyProgram, 'uRainMist'),
     };
 
     const shS = buildShadowShaders();
@@ -22467,7 +23775,8 @@ class Renderer {
     const dimCfg = env?.dim ?? null;
     const hasSun = dimCfg ? dimCfg.hasSun !== false : true;
     const cloudY = dimCfg?.cloudY ?? (HEIGHT - 16);
-    const { sky: baseSky, daylight: baseDaylight } = skyState(time);
+    const dimName = dimCfg?.id || 'overworld';
+    const { sky: baseSky, daylight: baseDaylight } = skyState(time, dimName);
     const lightning = Math.max(0, Math.min(1, Number(env?.lightning) || 0));
     const rainMist = Math.max(0, Math.min(1, Number(env?.rainMist) || 0));
     const seasonTint = env?.season?.tint ?? [1, 1, 1];
@@ -22475,15 +23784,8 @@ class Renderer {
 
     let sky = underwater === true ? [0.09, 0.32, 0.42] : [...baseSky];
     let daylight = baseDaylight;
-    if (underwater !== true && dimCfg?.skyColor) {
-      const dc = dimCfg.skyColor;
-      if (!hasSun) {
-        sky = [dc[0], dc[1], dc[2]];
-        daylight = dimCfg.id === 'pyroclasm' ? 0.30 : 0.24;
-      } else {
-        const sc = 0.28 + 0.72 * baseDaylight;
-        sky = [dc[0] * sc, dc[1] * sc, dc[2] * sc];
-      }
+    if (underwater !== true && !hasSun) {
+      daylight = dimName === 'pyroclasm' ? Math.max(0.28, baseDaylight) : Math.max(0.22, baseDaylight);
     }
     if (underwater !== true && lightning > 0) {
       sky = [Math.min(1, sky[0] + lightning * 0.45), Math.min(1, sky[1] + lightning * 0.5), Math.min(1, sky[2] + lightning * 0.65)];
@@ -22608,8 +23910,9 @@ class Renderer {
     g.clearColor(sky[0], sky[1], sky[2], 1);
     g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
 
-    // Medium+：大氣 Sky Dome（熾核地淵為密閉熔洞不繪製室外天空）
-    if (tier >= 1 && underwater !== true && dimCfg?.id !== 'pyroclasm') {
+    // Medium+：四大維度專屬大氣／夢幻 Sky Dome
+    if (tier >= 1 && underwater !== true) {
+      const dimInt = dimName === 'aetheris' ? 1 : dimName === 'pyroclasm' ? 2 : dimName === 'astral_rift' ? 3 : 0;
       g.disable(g.DEPTH_TEST);
       g.depthMask(false);
       g.useProgram(this.skyProgram);
@@ -22621,6 +23924,9 @@ class Renderer {
       g.uniform1f(this.skyLoc.time, tWrap);
       g.uniform1f(this.skyLoc.aurora, auroraStrength);
       g.uniform1f(this.skyLoc.lightning, lightning);
+      if (this.skyLoc.dimId) g.uniform1i(this.skyLoc.dimId, dimInt);
+      if (this.skyLoc.worldTime) g.uniform1f(this.skyLoc.worldTime, ((time % 1) + 1) % 1);
+      if (this.skyLoc.rainMist) g.uniform1f(this.skyLoc.rainMist, rainMist);
       g.bindVertexArray(this.emptyVao);
       g.drawArrays(g.TRIANGLES, 0, 3);
       calls++;
@@ -22676,40 +23982,42 @@ class Renderer {
       g.uniformMatrix4fv(this.loc.lightVP, false, lightVP || this._ident);
     }
 
-    // 星空、太陽與主月亮 billboard
-    g.disable(g.DEPTH_TEST);
-    g.disable(g.CULL_FACE);
-    g.depthMask(false);
-    if (!underwater && (!hasSun || baseDaylight < 0.45) && dimCfg?.id !== 'pyroclasm' && this.starVertCount > 0) {
-      g.uniform3f(this.loc.origin, eye.x, eye.y, eye.z);
-      g.uniform1f(this.loc.posScale, skyDist);
+    // Low 階保留簡易 billboard 星空／太陽／主月亮；Medium+ 由大氣 Sky Dome 繪製圓盤日暈、銀河、流星與雙月
+    if (tier === 0) {
+      g.disable(g.DEPTH_TEST);
+      g.disable(g.CULL_FACE);
+      g.depthMask(false);
+      if (!underwater && (!hasSun || baseDaylight < 0.45) && dimCfg?.id !== 'pyroclasm' && this.starVertCount > 0) {
+        g.uniform3f(this.loc.origin, eye.x, eye.y, eye.z);
+        g.uniform1f(this.loc.posScale, skyDist);
+        g.uniform1i(this.loc.packUV, 0);
+        g.uniform1i(this.loc.mode, 6);
+        g.bindVertexArray(this.starVao);
+        g.drawArrays(g.TRIANGLES, 0, this.starVertCount);
+        calls++;
+        triangles += this.starVertCount / 3;
+      }
+      g.uniform3f(this.loc.origin, 0, 0, 0);
+      g.uniform1f(this.loc.posScale, 1);
       g.uniform1i(this.loc.packUV, 0);
-      g.uniform1i(this.loc.mode, 6);
-      g.bindVertexArray(this.starVao);
-      g.drawArrays(g.TRIANGLES, 0, this.starVertCount);
-      calls++;
-      triangles += this.starVertCount / 3;
+      g.uniform1i(this.loc.mode, 2);
+      g.bindVertexArray(this.line);
+      if (hasSun && sunDir.y > -0.2) {
+        g.uniform3f(this.loc.flatColor, 1.0, 0.95, 0.76);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.lineBuffer, billboardQuad(eye, sunDir, skyDist, 9 * skyDist / 180, this._billboard));
+        g.drawArrays(g.TRIANGLES, 0, 6);
+        calls++;
+      }
+      if (hasSun && moonDir.y > -0.2) {
+        g.uniform3f(this.loc.flatColor, 0.84, 0.90, 0.98);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.lineBuffer, billboardQuad(eye, moonDir, skyDist, 7 * skyDist / 180, this._billboard));
+        g.drawArrays(g.TRIANGLES, 0, 6);
+        calls++;
+      }
+      g.depthMask(true);
+      g.enable(g.CULL_FACE);
+      g.enable(g.DEPTH_TEST);
     }
-    g.uniform3f(this.loc.origin, 0, 0, 0);
-    g.uniform1f(this.loc.posScale, 1);
-    g.uniform1i(this.loc.packUV, 0);
-    g.uniform1i(this.loc.mode, 2);
-    g.bindVertexArray(this.line);
-    if (hasSun && sunDir.y > -0.2) {
-      g.uniform3f(this.loc.flatColor, 1.0, 0.95, 0.76);
-      this._uploadDynBuf(g.ARRAY_BUFFER, this.lineBuffer, billboardQuad(eye, sunDir, skyDist, 9 * skyDist / 180, this._billboard));
-      g.drawArrays(g.TRIANGLES, 0, 6);
-      calls++;
-    }
-    if (hasSun && moonDir.y > -0.2) {
-      g.uniform3f(this.loc.flatColor, 0.84, 0.90, 0.98);
-      this._uploadDynBuf(g.ARRAY_BUFFER, this.lineBuffer, billboardQuad(eye, moonDir, skyDist, 7 * skyDist / 180, this._billboard));
-      g.drawArrays(g.TRIANGLES, 0, 6);
-      calls++;
-    }
-    g.depthMask(true);
-    g.enable(g.CULL_FACE);
-    g.enable(g.DEPTH_TEST);
 
     const visible = (b) => b.count > 0 && !planes.some(p =>
       p[0] * b.bounds[p[0] >= 0 ? 3 : 0] + p[1] * b.bounds[p[1] >= 0 ? 4 : 1] + p[2] * b.bounds[p[2] >= 0 ? 5 : 2] + p[3] < 0);
@@ -23004,7 +24312,7 @@ return { SKY, highlight, skyState, Renderer };
 })();
 
 // ---- minimap.js ----
-const __m35 = (() => {
+const __m36 = (() => {
 const { SIZE, HEIGHT, SEA, B, chunkCoord, key, index } = __s0;
 const { BLOCKS, blockTile } = __s1;
 const { DEFAULT_TILES_RGB } = __m6;
@@ -23595,7 +24903,7 @@ return { MAP_ZOOM_SPANS, CORNER_MAP_MODES, blockMapColor, Minimap };
 })();
 
 // ---- wildlife.js ----
-const __m36 = (() => {
+const __m37 = (() => {
 const { B, SEA, HEIGHT } = __s0;
 const { blockOf, blockTile } = __s1;
 const { DEFAULT_TILES_RGB } = __m6;
@@ -24409,7 +25717,7 @@ return { BIRD_MIN_Y, BIRD_MAX_Y, blockParticleColor, ParticleSystem, WildlifeMan
 })();
 
 // ---- icons.js ----
-const __m37 = (() => {
+const __m38 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockOf, blockTile, blockShape } = __s1;
 const { itemOf, describeEntry } = __m0;
@@ -24792,6 +26100,21 @@ function drawItemGlyph(ctx, it) {
     ctx.beginPath(); ctx.arc(12, 23, 4, 0, Math.PI * 2); ctx.stroke();
     return;
   }
+  if (it.toolType === 'rod') {
+    const isStarRod = it.key === 'StarlightFishingRod';
+    ctx.strokeStyle = isStarRod ? '#7ef8ff' : '#d8e4e8'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(25, 6); ctx.lineTo(25, 22); ctx.stroke();
+    ctx.strokeStyle = dark; ctx.lineWidth = 4.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(6, 26); ctx.quadraticCurveTo(16, 10, 25, 6); ctx.stroke();
+    ctx.strokeStyle = c; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(6, 26); ctx.quadraticCurveTo(16, 10, 25, 6); ctx.stroke();
+    ctx.fillStyle = isStarRod ? '#ffd86b' : '#b8c4ce';
+    ctx.beginPath(); ctx.arc(11, 21, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff5c4a';
+    ctx.beginPath(); ctx.arc(25, 23, 2.8, 0, Math.PI * 2); ctx.fill();
+    if (isStarRod) drawGoldStarCrest(ctx, 25, 6, 3.2);
+    return;
+  }
 
   if (it.key === 'WoodSword' || it.key === 'IronSword' || it.key === 'DiamondSword' || it.key === 'StarSword') {
     if (isStar) {
@@ -24896,10 +26219,11 @@ function drawItemGlyph(ctx, it) {
       ctx.strokeRect(18, 11, 9, 9);
       ctx.fillStyle = c; ctx.fillRect(6, 12, 7, 7); ctx.fillRect(19, 12, 7, 7);
       ctx.fillStyle = '#384650'; ctx.fillRect(14, 14, 4, 2);
-    } else if (it.key === 'AquaTalisman') {
-      ctx.strokeStyle = '#d4b66c'; ctx.lineWidth = 1.6;
+    } else if (it.key === 'AquaTalisman' || it.key === 'TidecallerCharm') {
+      ctx.strokeStyle = it.key === 'TidecallerCharm' ? '#ffd86b' : '#d4b66c'; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.arc(16, 10, 5, Math.PI, 0); ctx.stroke();
       strokeOutlinedPoly(ctx, [[16, 11], [23, 21], [16, 27], [9, 21]], c, dark);
+      if (it.key === 'TidecallerCharm') drawGoldStarCrest(ctx, 16, 20, 3.6);
     } else if (it.key === 'MagnetRing') {
       ctx.strokeStyle = '#d6b868'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(16, 18, 7, 0, Math.PI * 2); ctx.stroke();
@@ -24931,6 +26255,11 @@ function drawItemGlyph(ctx, it) {
       ctx.fillStyle = c; ctx.fillRect(8, 14, 16, 4);
       ctx.strokeStyle = '#e8fafa'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(12, 11); ctx.lineTo(13, 6); ctx.moveTo(19, 11); ctx.lineTo(20, 6); ctx.stroke();
+    } else if (it.key === 'SeafoodPlatter') {
+      strokeOutlinedPoly(ctx, [[3, 18], [29, 18], [25, 26], [7, 26]], '#e6eef2', dark);
+      strokeOutlinedPoly(ctx, [[6, 17], [13, 11], [20, 15], [13, 21]], '#f59862', dark);
+      strokeOutlinedPoly(ctx, [[14, 14], [22, 10], [26, 16], [19, 20]], '#62e8dc', dark);
+      ctx.fillStyle = '#ffd86b'; ctx.beginPath(); ctx.arc(16, 11, 2.5, 0, Math.PI * 2); ctx.fill();
     } else {
       ctx.fillStyle = '#9a7048'; ctx.fillRect(13, 4, 6, 3);
       ctx.fillStyle = '#c8edf2'; ctx.fillRect(12, 7, 8, 4);
@@ -24952,6 +26281,13 @@ function drawItemGlyph(ctx, it) {
       ctx.fillRect(14, 11, 13, 3);
       ctx.fillRect(21, 14, 2, 5);
       ctx.fillRect(25, 14, 2, 4);
+    } else if (it.key === 'AncientAmphora') {
+      ctx.strokeStyle = dark; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(9, 14, 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(23, 14, 4, 0, Math.PI * 2); ctx.stroke();
+      strokeOutlinedPoly(ctx, [[12, 6], [20, 6], [19, 11], [24, 18], [21, 27], [11, 27], [8, 18], [13, 11]], c, dark);
+      ctx.fillStyle = '#ffd86b'; ctx.fillRect(11, 17, 10, 2.5);
+      ctx.fillRect(12, 5, 8, 2.5);
     } else {
       strokeOutlinedPoly(ctx, [[6, 8], [26, 6], [24, 24], [8, 26]], c, dark);
       ctx.fillStyle = '#c94c4c';
@@ -24993,8 +26329,57 @@ function drawItemGlyph(ctx, it) {
     ctx.fillStyle = '#ffffff88'; ctx.fillRect(11, 16, 2, 7);
     return;
   }
-  if (it.key === 'RawFish' || it.key === 'CookedFish') {
+  if (it.key === 'GlowBait') {
+    ctx.fillStyle = 'rgba(123, 248, 224, 0.35)';
+    ctx.beginPath(); ctx.arc(16, 17, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.arc(16, 17, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = dark; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.strokeStyle = '#ffd86b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(16, 9, 3, Math.PI, 0); ctx.stroke();
+    return;
+  }
+  if (it.key === 'SunkenPearl') {
+    ctx.beginPath(); ctx.arc(16, 16, 9, 0, Math.PI * 2);
+    ctx.fillStyle = c; ctx.fill();
+    ctx.strokeStyle = '#5c7896'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(13, 13, 3, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  if (it.key === 'SunkenCrownShard') {
+    strokeOutlinedPoly(ctx, [[5, 22], [7, 10], [12, 16], [16, 7], [20, 16], [25, 10], [27, 22]], c, dark);
+    ctx.fillStyle = '#4ee6f8'; ctx.beginPath(); ctx.arc(16, 19, 2.5, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  if (it.key === 'RawFish' || it.key === 'CookedFish' || (it.id >= 1147 && it.id <= 1160)) {
+    if (it.key === 'MoonJellyfish') {
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.arc(16, 13, 8, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.strokeStyle = '#e8e2ff'; ctx.lineWidth = 1.6;
+      for (const tx of [11, 16, 21]) {
+        ctx.beginPath(); ctx.moveTo(tx, 14); ctx.quadraticCurveTo(tx + 2, 20, tx - 1, 26); ctx.stroke();
+      }
+      return;
+    }
+    if (it.key === 'StarNautilus') {
+      ctx.beginPath(); ctx.arc(16, 16, 9.5, 0, Math.PI * 2);
+      ctx.fillStyle = c; ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.strokeStyle = '#fff5c8'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(17, 16, 5, 0, Math.PI * 1.6); ctx.stroke();
+      ctx.fillStyle = '#ffd86b'; ctx.beginPath(); ctx.arc(16, 16, 2.2, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+    if (it.key === 'ReefSeahorse') {
+      strokeOutlinedPoly(ctx, [[12, 8], [19, 7], [24, 11], [19, 13], [20, 20], [16, 26], [11, 24], [14, 18], [11, 13]], c, dark);
+      ctx.fillStyle = '#142024'; ctx.fillRect(16, 9, 2, 2);
+      return;
+    }
     strokeOutlinedPoly(ctx, [[4, 11], [10, 15], [20, 9], [28, 16], [20, 23], [10, 17], [4, 21]], c, dark);
+    if (it.key === 'AstralKoi' || it.key === 'AbyssalOarfish' || it.key === 'HaloAngelfish' || it.key === 'MagmaCoelacanth') {
+      drawGoldStarCrest(ctx, 16, 15, 2.8);
+    }
     ctx.fillStyle = '#142024'; ctx.fillRect(22, 14, 2, 2);
     return;
   }
@@ -25252,7 +26637,7 @@ return { createIconFactory, createTooltipController };
 })();
 
 // ---- relics.js ----
-const __m38 = (() => {
+const __m39 = (() => {
 const { isSolid } = __s1;
 // 七大 Boss 傳奇遺物主動技能系統（按 X 施放、獨立冷卻與 3D 特效；純邏輯，不碰 DOM）。
 
@@ -25455,7 +26840,7 @@ return { RELIC_SKILLS, findEquippedRelic, RelicSystem };
 })();
 
 // ---- farming.js ----
-const __m39 = (() => {
+const __m40 = (() => {
 const { B, SIZE, HEIGHT, chunkCoord, key, index } = __s0;
 // 農耕畜牧系統：開墾耕地、灌溉濕潤度、四季作物生長、收穫時運與馴服動物採集（純邏輯，不碰 DOM）。
 
@@ -25682,19 +27067,21 @@ return { CROP_DEFS, SEED_TO_CROP, isFarmCrop, tillGround, hasNearbyWater, waterF
 })();
 
 // ---- encyclopedia.js ----
-const __m40 = (() => {
+const __m41 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockOf } = __s1;
 const { ITEMS, ITEM_LIST, AFFIXES, itemOf } = __m0;
-const { CRAFTING_RECIPES, LOG_GROUP, LEAF_GROUP } = __m25;
-const { SMELT_MAP, FUEL_BURN } = __m26;
+const { CRAFTING_RECIPES, LOG_GROUP, LEAF_GROUP } = __m26;
+const { SMELT_MAP, FUEL_BURN } = __m27;
 const { MOB_DEFS } = __m16;
 const { BOSS_DEFS } = __m17;
 const { NPC_ROLES, TRADES_BY_ROLE } = __m3;
-const { CROP_DEFS } = __m39;
-const { RELIC_SKILLS } = __m38;
-const { localizedBlockName } = __m21;
+const { CROP_DEFS } = __m40;
+const { RELIC_SKILLS } = __m39;
+const { FISH_SPECIES, SUNKEN_TREASURES } = __m20;
+const { localizedBlockName } = __m22;
 // 遊戲內 JEI 配方／用途查詢引擎與 Wiki 共用圖鑑資料（純邏輯、不碰 DOM，遵守 PLAN.md §3.1）。
+
 
 
 
@@ -25914,6 +27301,15 @@ const SYNERGY_PAIRS = [
   [B.WaypointBeacon, 1077, '搭配返鄉捲軸建立清楚的地標網', 'Pair with Recall Scroll landmarks'],
   [B.Torch, 1048, '照明晶球著地後自動點亮斜插火把', 'Flare Orb plants mounted Torches'],
   [B.Water, B.Farmland, '濕潤 4 格內耕地加速作物成長', 'Hydrates Farmland within 4 blocks'],
+  [1144, 1146, '背包持有星螢誘餌時拋竿自動消耗，大幅縮短咬鉤時間', 'Auto-consumes Glow Bait on cast for faster bites'],
+  [1145, 1146, '搭配星螢誘餌大幅提升神話魚與沉沒寶箱出現率', 'Pairs with Glow Bait for peak mythic & treasure odds'],
+  [1145, B.Lava, '耐熱共鳴釣線可直接於熾核地淵熔岩池垂釣', 'Lava-proof rod capable of fishing in Pyroclasm magma'],
+  [1145, 1159, '於熾核地淵熔岩垂釣熔岩腔棘魚的必要釣竿', 'Required rod for catching Magma Coelacanth in lava'],
+  [1144, B.Water, '對準任何水域或深海按右鍵拋竿垂釣', 'Right-click water or oceans to cast and reel'],
+  [1162, 1161, '開啟沉沒古雙耳瓶有機率獲得深海明珠', 'Cracking Ancient Amphorae can yield Sunken Pearls'],
+  [1162, 1163, '開啟沉沒古雙耳瓶有機率開出海神冠飾碎片', 'Cracking Ancient Amphorae can yield Crown Shards'],
+  [1165, 1064, '由避水呼吸護符進階鍛造，額外附帶深海疾行加速', 'Upgraded from Aqua Talisman with +1 Depth Strider'],
+  [1164, 1155, '以星紋鸚鵡螺與海馬烹製的頂級海鮮盛宴', 'Grand feast cooked with Star Nautilus and Seahorse'],
 ];
 
 function expandRecipeGrid(recipe) {
@@ -25960,7 +27356,7 @@ function classifyEntry(id) {
     if (!it) return 'materials';
     if (it.cat === 'food' || it.cat === 'alchemy') return 'farming';
     if (numId >= 1117 && numId <= 1135) return 'farming';
-    if (numId === 1140) return 'farming';
+    if (numId === 1140 || numId === 1146) return 'farming';
     if (numId === 1142 || numId === 1143 || numId === 1062 || numId === 1065) return 'tools';
     if (it.cat === 'tool') return 'tools';
     if (it.cat === 'weapon' || it.cat === 'armor' || it.cat === 'acc' || it.cat === 'relic') return 'combat';
@@ -26104,6 +27500,23 @@ function buildRelationGraph() {
   for (const lp of LOOT_SOURCES) {
     for (const id of lp.ids) {
       if (rels[id]) rels[id].loot.push({ n: lp.pool, e: lp.en });
+    }
+  }
+
+  for (const sp of FISH_SPECIES) {
+    const target = rels[sp.itemId];
+    if (!target) continue;
+    const zn = `垂釣 · ${sp.habitat}`;
+    if (!target.loot.some(l => l.n === zn)) {
+      target.loot.push({ n: zn, e: `Fishing · ${sp.enHabitat}` });
+    }
+  }
+  for (const tr of SUNKEN_TREASURES) {
+    const target = rels[tr.itemId];
+    if (!target) continue;
+    const zn = '垂釣 · 沉沒寶藏箱';
+    if (!target.loot.some(l => l.n === zn)) {
+      target.loot.push({ n: zn, e: 'Fishing · Sunken Treasure' });
     }
   }
 
@@ -26266,29 +27679,31 @@ return { JEI_CATEGORIES, MOB_NAMES, BLOCK_DOCS, LOOT_SOURCES, SYNERGY_PAIRS, exp
 })();
 
 // ---- hud.js ----
-const __m41 = (() => {
+const __m42 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockOf, blockTile } = __s1;
 const { biomeAt, sampleColumn } = __s5;
 const { DIMENSION_IDS, getDimension } = __s6;
-const { createIconFactory, createTooltipController } = __m37;
+const { createIconFactory, createTooltipController } = __m38;
 const { ITEM_LIST, AFFIXES, itemOf, entryMaxStack } = __m0;
 const { addItem, removeItem, MAX_STACK, canStackMerge, applyDragDistribute, normalizeSlot } = __m1;
-const { getCommandSuggestions } = __m22;
-const { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } = __m25;
-const { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } = __m26;
+const { getCommandSuggestions } = __m23;
+const { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } = __m26;
+const { SMELT_MAP, FUEL_BURN, BREW_RECIPES, ensureKilnEntity, ensureChestEntity, infuseToolWithAffix, brewAlchemyRecipe, quickTransferSlot, sortChestSlots, getSignLines, setSignLines, computeAstrolabeClue } = __m27;
 const { SETTLEMENT_CULTURES } = __s4;
 const { COMPANION_STANCES, TRADES_BY_ROLE, executeTrade, repairGear } = __m3;
 const { DIALOGUE_TREES, QUEST_DEFS, QUEST_MAP, QUEST_STATUS, MAX_ACTIVE_QUESTS } = __m4;
-const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m21;
+const { t, COMPASS, localizedBlockName, localizedBiomeName } = __m22;
 const { MAX_WAYPOINTS, WAYPOINT_COLORS, addWaypoint, removeWaypoint, waypointBearing } = __m11;
-const { MAP_ZOOM_SPANS, CORNER_MAP_MODES } = __m35;
+const { MAP_ZOOM_SPANS, CORNER_MAP_MODES } = __m36;
 const { ENCHANTMENTS, toRoman, xpForNextLevel, countNearbyBookshelves, generateEnchantOffers, applyEnchantOffer, combineEnchantedItems } = __m18;
-const { findEquippedRelic } = __m38;
-const { ACHIEVEMENT_DEFS, ACHIEVEMENT_CATEGORIES, SEASONAL_FESTIVALS } = __m20;
+const { findEquippedRelic } = __m39;
+const { ACHIEVEMENT_DEFS, ACHIEVEMENT_CATEGORIES, SEASONAL_FESTIVALS } = __m21;
+const { FISH_SPECIES, FISH_RARITIES } = __m20;
 const { countItem } = __m1;
-const { JEI_CATEGORIES, getEntryDoc, getEntryGuide, searchEncyclopediaEntries } = __m40;
+const { JEI_CATEGORIES, getEntryDoc, getEntryGuide, searchEncyclopediaEntries } = __m41;
 // HUD、熱鍵列、背包、3×3 自由合成與配方書、五大工藝站視窗、生理條與地標管理（DOM 層）。
+
 
 
 
@@ -27016,6 +28431,7 @@ function createHud(state, settings, callbacks) {
           if (res.ok) {
             state.altarItem = tmp[0];
             for (let i = 0; i < state.inventory.length; i++) state.inventory[i] = tmp[i + 1];
+            callbacks.grantCodexAchievements?.(state.codex?.recordAffix?.());
             renderHotbar();
             renderInvModal();
             show(nm);
@@ -27093,6 +28509,7 @@ function createHud(state, settings, callbacks) {
             dim: state.world.activeDim,
           });
           callbacks.resetMinimap();
+          callbacks.grantCodexAchievements?.(state.codex?.recordWaypoint?.());
           show(tr('astrolabePinned', { name: clue.name, x: clue.x, z: clue.z }));
         };
         box.append(clueBtn);
@@ -28210,6 +29627,7 @@ function createHud(state, settings, callbacks) {
         }
       }
       state.world.blockEntities.set(state.world.activeDim, state.activeStation.x, state.activeStation.y, state.activeStation.z, k);
+      callbacks.grantCodexAchievements?.(state.codex?.recordSmelt?.(1));
       state.quests?.syncInventoryCounts?.(state.inventory);
       renderCursorItem(e.clientX, e.clientY);
       renderHotbar();
@@ -28745,6 +30163,7 @@ function createHud(state, settings, callbacks) {
     });
     $('wpName').value = '';
     callbacks.resetMinimap();
+    callbacks.grantCodexAchievements?.(state.codex?.recordWaypoint?.());
     callbacks.autosave(false);
     renderWpModal();
     show(tr('wpAdded', { name: wpName }));
@@ -29327,6 +30746,7 @@ function createHud(state, settings, callbacks) {
           }
           renderHotbar();
           callbacks.resetMinimap();
+          callbacks.grantCodexAchievements?.(state.codex?.recordCompanion?.());
           callbacks.autosave(false);
           show(tr('recruitSuccess'));
           closeNpcModal(false);
@@ -29836,10 +31256,43 @@ function createHud(state, settings, callbacks) {
   let codexTab = 'summary';
   let codexAchCat = 'all';
 
+  function buildCodexGuideBox(cx, isEn) {
+    const recs = cx.getNextRecommended ? cx.getNextRecommended(3) : [];
+    if (!recs.length) return null;
+    const box = document.createElement('div');
+    box.className = 'codex-guide-box';
+    const title = document.createElement('div');
+    title.className = 'codex-guide-title';
+    title.textContent = tr('codexGuideTitle');
+    const list = document.createElement('div');
+    list.className = 'codex-guide-list';
+    for (const { def, prog } of recs) {
+      const card = document.createElement('div');
+      card.className = 'codex-guide-card';
+      const top = document.createElement('div');
+      top.className = 'codex-card-head';
+      const st = document.createElement('strong');
+      st.textContent = isEn ? def.enName : def.name;
+      const stg = document.createElement('span');
+      const sNum = def.stage || 1;
+      stg.className = `codex-stage-tag s${sNum}`;
+      stg.textContent = tr('codexStageLabel', { n: sNum });
+      top.append(st, stg);
+      const hint = document.createElement('div');
+      hint.className = 'codex-hint';
+      hint.textContent = `${isEn ? def.enHint : def.hint} (${prog.cur}/${prog.max})`;
+      card.append(top, hint);
+      list.append(card);
+    }
+    box.append(title, list);
+    return box;
+  }
+
   function renderCodexModal() {
     const body = $('codexBody');
     const cx = state.codex;
     if (!body || !cx) return;
+    const isEn = settings.language === 'en';
     body.innerHTML = '';
 
     const tabs = document.createElement('div');
@@ -29847,6 +31300,7 @@ function createHud(state, settings, callbacks) {
     for (const [tid, lbl] of [
       ['summary', tr('codexTabSummary')],
       ['ach', tr('codexTabAch')],
+      ['fish', tr('codexTabFish')],
       ['fest', tr('codexTabFest')],
     ]) {
       const tb = document.createElement('button');
@@ -29868,6 +31322,7 @@ function createHud(state, settings, callbacks) {
         `${tr('codexBlocks')}: ${sum.blocks}/${sum.blocksTotal}`,
         `${tr('codexMobs')}: ${sum.mobs}/${sum.mobsTotal}`,
         `${tr('codexBosses')}: ${sum.bosses}/${sum.bossesTotal}`,
+        `${tr('codexFishCount')}: ${sum.fish ?? 0}/${sum.fishTotal ?? FISH_SPECIES.length}`,
         `${tr('codexAchCount')}: ${sum.achievements}/${sum.achievementsTotal}`,
       ]) {
         const sp = document.createElement('span');
@@ -29876,6 +31331,8 @@ function createHud(state, settings, callbacks) {
         stats.append(sp);
       }
       body.append(stats);
+      const guideBox = buildCodexGuideBox(cx, isEn);
+      if (guideBox) body.append(guideBox);
       const grid = document.createElement('div');
       grid.className = 'codex-grid';
       for (const [lbl, cnt] of [
@@ -29883,6 +31340,7 @@ function createHud(state, settings, callbacks) {
         [tr('codexStatPlaced'), cx.counters.blocksPlaced || 0],
         [tr('codexStatTorches'), cx.counters.torchesPlaced || 0],
         [tr('codexStatCrafted'), cx.counters.itemsCrafted || 0],
+        [tr('codexStatSmelts'), cx.counters.smeltsDone || 0],
         [tr('codexStatDefeated'), cx.counters.mobsDefeated || 0],
         [tr('codexStatHarvest'), cx.counters.cropsHarvested || 0],
         [tr('codexStatEnchants'), cx.counters.enchantsDone || 0],
@@ -29891,6 +31349,9 @@ function createHud(state, settings, callbacks) {
         [tr('codexStatDishes'), cx.counters.dishesCooked || 0],
         [tr('codexStatTrades'), cx.counters.tradesDone || 0],
         [tr('codexStatQuests'), cx.counters.questsCompleted || 0],
+        [tr('codexStatCasts'), cx.counters.fishCasts || 0],
+        [tr('codexStatFish'), cx.counters.fishCaught || 0],
+        [tr('codexStatTreasures'), cx.counters.treasuresFished || 0],
       ]) {
         const card = document.createElement('div');
         card.className = 'codex-card unlocked';
@@ -29903,7 +31364,6 @@ function createHud(state, settings, callbacks) {
       }
       body.append(grid);
     } else if (codexTab === 'ach') {
-      const isEn = settings.language === 'en';
       const totalXp = ACHIEVEMENT_DEFS.reduce((s, a) => s + (cx.unlocked.has(a.id) ? a.xpReward : 0), 0);
       const maxXp = ACHIEVEMENT_DEFS.reduce((s, a) => s + a.xpReward, 0);
       const pctAll = Math.round((sum.achievements / Math.max(1, sum.achievementsTotal)) * 100);
@@ -29926,6 +31386,9 @@ function createHud(state, settings, callbacks) {
       hBar.append(hFill);
       hero.append(heroTop, hBar);
       body.append(hero);
+
+      const guideBox = buildCodexGuideBox(cx, isEn);
+      if (guideBox) body.append(guideBox);
 
       const catBar = document.createElement('div');
       catBar.className = 'codex-cat-bar';
@@ -29954,10 +31417,19 @@ function createHud(state, settings, callbacks) {
         head.className = 'codex-card-head';
         const stEl = document.createElement('strong');
         stEl.textContent = `${prog.done ? '✓ ' : '○ '}${isEn ? a.enName : a.name}`;
+        const tagWrap = document.createElement('span');
+        tagWrap.style.display = 'inline-flex';
+        tagWrap.style.gap = '4px';
+        tagWrap.style.alignItems = 'center';
+        const sNum = a.stage || 1;
+        const stg = document.createElement('span');
+        stg.className = `codex-stage-tag s${sNum}`;
+        stg.textContent = tr('codexStageLabel', { n: sNum });
         const xpTag = document.createElement('span');
         xpTag.className = 'codex-xp-tag';
         xpTag.textContent = `+${a.xpReward} XP`;
-        head.append(stEl, xpTag);
+        tagWrap.append(stg, xpTag);
+        head.append(stEl, tagWrap);
 
         const dEl = document.createElement('div');
         dEl.className = 'codex-card-desc';
@@ -29977,6 +31449,66 @@ function createHud(state, settings, callbacks) {
         pWrap.append(pBar, pTxt);
 
         card.append(head, dEl, pWrap);
+        const hintTxt = isEn ? a.enHint : a.hint;
+        if (hintTxt) {
+          const hEl = document.createElement('div');
+          hEl.className = 'codex-hint';
+          hEl.textContent = `💡 ${hintTxt}`;
+          card.append(hEl);
+        }
+        grid.append(card);
+      }
+      body.append(grid);
+    } else if (codexTab === 'fish') {
+      const fCount = cx.fishSpecies?.size || 0;
+      const fTotal = FISH_SPECIES.length;
+      const fPct = Math.round((fCount / Math.max(1, fTotal)) * 100);
+      const hero = document.createElement('div');
+      hero.className = 'codex-ach-hero';
+      const heroTop = document.createElement('div');
+      heroTop.className = 'codex-ach-hero-top';
+      const heroTitle = document.createElement('strong');
+      heroTitle.textContent = `${tr('codexTabFish')}: ${fCount} / ${fTotal} (${fPct}%)`;
+      const tTag = document.createElement('span');
+      tTag.className = 'codex-xp-tag';
+      tTag.textContent = `${tr('codexStatTreasures')}: ${cx.counters.treasuresFished || 0}`;
+      heroTop.append(heroTitle, tTag);
+      const hBar = document.createElement('div');
+      hBar.className = 'codex-prog-bar';
+      const hFill = document.createElement('div');
+      hFill.className = 'codex-prog-fill';
+      hFill.style.width = `${fPct}%`;
+      hBar.append(hFill);
+      hero.append(heroTop, hBar);
+      body.append(hero);
+
+      const grid = document.createElement('div');
+      grid.className = 'fish-codex-grid';
+      for (const sp of FISH_SPECIES) {
+        const caught = Boolean(cx.fishSpecies?.has(sp.id));
+        const rar = FISH_RARITIES[sp.rarity] || FISH_RARITIES.common;
+        const card = document.createElement('div');
+        card.className = 'fish-card ' + (caught ? 'caught' : 'locked');
+        card.dataset.entryId = String(sp.itemId);
+        card.append(makeIcon(sp.itemId, 34));
+        const meta = document.createElement('div');
+        meta.className = 'fish-meta';
+        const nm = document.createElement('strong');
+        nm.textContent = isEn ? sp.enName : sp.name;
+        const rTag = document.createElement('span');
+        rTag.className = 'fish-rarity';
+        rTag.style.color = rar.color;
+        rTag.textContent = isEn ? rar.enName : rar.name;
+        nm.append(rTag);
+        const hab = document.createElement('div');
+        hab.textContent = isEn ? sp.enHabitat : sp.habitat;
+        const rec = document.createElement('div');
+        const best = cx.fishBestCm?.[sp.id];
+        rec.textContent = caught && best ? tr('codexFishBest', { cm: best }) : tr('codexFishUndiscovered');
+        meta.append(nm, hab, rec);
+        card.append(meta);
+        card.style.cursor = 'pointer';
+        card.onclick = () => openJeiModal(sp.itemId, 'all', true);
         grid.append(card);
       }
       body.append(grid);
@@ -29989,10 +31521,10 @@ function createHud(state, settings, callbacks) {
         const card = document.createElement('div');
         card.className = 'codex-card' + (isNow ? ' unlocked' : '');
         const stEl = document.createElement('strong');
-        stEl.textContent = `${isNow ? '★ ' : ''}${settings.language === 'en' ? f.enName : f.name}`;
+        stEl.textContent = `${isNow ? '★ ' : ''}${isEn ? f.enName : f.name}`;
         const dEl = document.createElement('div');
         dEl.className = 'codex-card-desc';
-        dEl.textContent = settings.language === 'en' ? f.enDesc : f.desc;
+        dEl.textContent = isEn ? f.enDesc : f.desc;
         card.append(stEl, dEl);
         grid.append(card);
       }
@@ -30000,9 +31532,12 @@ function createHud(state, settings, callbacks) {
     }
   }
 
-  function openCodexModal() {
+  function openCodexModal(initialTab = null) {
     const dlg = $('codexDialog');
     if (!dlg) return;
+    if (initialTab && ['summary', 'ach', 'fish', 'fest'].includes(initialTab)) {
+      codexTab = initialTab;
+    }
     state.modalMode = 'codex';
     state.playing = false;
     state.keys.clear();
@@ -30017,6 +31552,116 @@ function createHud(state, settings, callbacks) {
     state.modalMode = null;
     if ($('codexDialog')?.open) $('codexDialog').close();
     if (resume && state.started && !state.dead) callbacks.enterPlay(true);
+  }
+
+  let _lastFishSig = '';
+  function updateFishingHud(fState) {
+    const el = $('fishingHud');
+    if (!el) return;
+    if (!fState || (fState.state === 'idle' && !fState.banner)) {
+      if (!el.hidden) el.hidden = true;
+      _lastFishSig = '';
+      return;
+    }
+    const isEn = settings.language === 'en';
+    el.hidden = false;
+    el.classList.toggle('bite', fState.state === 'bite');
+    if (fState.state === 'reeling' && fState.reeling) {
+      const r = fState.reeling;
+      const sig = `reel:${r.speciesId}:${r.hasTreasure}:${r.treasureGot}`;
+      if (_lastFishSig !== sig) {
+        _lastFishSig = sig;
+        el.innerHTML = '';
+        const title = document.createElement('div');
+        title.className = 'fishing-title';
+        const dot = document.createElement('span');
+        dot.className = 'rarity-dot';
+        dot.style.background = r.rarityColor || '#72e8ff';
+        const txt = document.createElement('span');
+        txt.textContent = isEn ? r.enName : r.name;
+        title.append(dot, txt);
+        const row = document.createElement('div');
+        row.className = 'fishing-track-row';
+        const track = document.createElement('div');
+        track.className = 'fishing-track';
+        const bar = document.createElement('div');
+        bar.className = 'fishing-bar';
+        bar.dataset.role = 'bar';
+        const fish = document.createElement('div');
+        fish.className = 'fishing-fish';
+        fish.dataset.role = 'fish';
+        track.append(bar, fish);
+        if (r.hasTreasure) {
+          const chest = document.createElement('div');
+          chest.className = 'fishing-treasure';
+          chest.dataset.role = 'treasure';
+          chest.style.bottom = `${Math.round(r.treasurePos * 100)}%`;
+          track.append(chest);
+        }
+        const progCol = document.createElement('div');
+        progCol.className = 'fishing-prog-col';
+        const progFill = document.createElement('div');
+        progFill.className = 'fishing-prog-fill';
+        progFill.dataset.role = 'prog';
+        progCol.append(progFill);
+        row.append(track, progCol);
+        const sub = document.createElement('div');
+        sub.className = 'fishing-sub';
+        sub.textContent = tr('fishReelHint');
+        el.append(title, row, sub);
+      }
+      const bar = el.querySelector('[data-role="bar"]');
+      const fish = el.querySelector('[data-role="fish"]');
+      const prog = el.querySelector('[data-role="prog"]');
+      const chest = el.querySelector('[data-role="treasure"]');
+      if (bar) {
+        bar.style.bottom = `${(r.barPos * 100).toFixed(1)}%`;
+        bar.style.height = `${(r.barSize * 100).toFixed(1)}%`;
+      }
+      if (fish) fish.style.bottom = `${(r.fishPos * 100).toFixed(1)}%`;
+      if (prog) prog.style.height = `${Math.round(r.progress * 100)}%`;
+      if (chest) chest.style.opacity = r.treasureGot ? '0.2' : '1';
+      return;
+    }
+    if (fState.state === 'bite') {
+      const sig = 'bite';
+      if (_lastFishSig !== sig) {
+        _lastFishSig = sig;
+        el.innerHTML = '';
+        const title = document.createElement('div');
+        title.className = 'fishing-title';
+        title.textContent = `❗ ${tr('fishBitePrompt')}`;
+        el.append(title);
+      }
+      return;
+    }
+    if (fState.state === 'waiting' || fState.state === 'casting') {
+      const sig = `wait:${fState.usedBait}`;
+      if (_lastFishSig !== sig) {
+        _lastFishSig = sig;
+        el.innerHTML = '';
+        const sub = document.createElement('div');
+        sub.className = 'fishing-sub';
+        sub.textContent = tr(fState.usedBait ? 'fishCastWaitingBait' : 'fishCastWaiting');
+        el.append(sub);
+      }
+      return;
+    }
+    if (fState.banner) {
+      const b = fState.banner;
+      const sig = `ban:${b.speciesId}:${b.sizeCm}`;
+      if (_lastFishSig !== sig) {
+        _lastFishSig = sig;
+        el.innerHTML = '';
+        const ban = document.createElement('div');
+        ban.className = 'fishing-banner';
+        ban.append(makeIcon(b.itemId, 28));
+        const info = document.createElement('div');
+        info.textContent = tr('fishCaughtMsg', { name: isEn ? b.enName : b.name, cm: b.sizeCm });
+        ban.append(info);
+        el.append(ban);
+      }
+    }
   }
 
   if ($('codexClose')) $('codexClose').onclick = () => closeCodexModal(true);
@@ -30912,6 +32557,7 @@ function createHud(state, settings, callbacks) {
     tooltip.hide();
     hoveredEl = null;
     hoveredEntryId = 0;
+    callbacks.grantCodexAchievements?.(state.codex?.recordJeiOpen?.());
 
     renderJeiModal();
     renderJeiSidebar();
@@ -31072,6 +32718,7 @@ function createHud(state, settings, callbacks) {
     toggleHoveredJeiBookmark,
     jeiBack,
     openJeiFromWorld,
+    updateFishingHud,
   };
 }
 
@@ -31079,16 +32726,16 @@ return { createHud };
 })();
 
 // ---- menu.js ----
-const __m42 = (() => {
+const __m43 = (() => {
 const { DEFAULT_HOTBAR } = __s1;
 const { isValidEntryId } = __m0;
 const { seedOf, generateRandomSeed } = __s2;
 const { GAME_MODES } = __m12;
 const { HAIR_STYLES, CLOAK_STYLES, PLAYER_SKIN_PRESETS, normalizePlayerSkin, skinFromId } = __m9;
 const { saveSettings } = __m10;
-const { serialize, deserialize, summaryOf } = __m23;
+const { serialize, deserialize, summaryOf } = __m24;
 const { createInventory, normalizeInventory, normalizeSlot } = __m1;
-const { t } = __m21;
+const { t } = __m22;
 const { normalizeWaypoints } = __m11;
 // 主選單、世界清單存讀（經 storage.js）、匯入匯出與設定 UI 綁定。
 
@@ -32248,7 +33895,7 @@ return { createMenu };
 })();
 
 // ---- touch.js ----
-const __m43 = (() => {
+const __m44 = (() => {
 
 // 觸控虛擬搖桿、觸控視角與行動裝置按鈕（需要 DOM）。
 function initTouch(handlers) {
@@ -32363,12 +34010,12 @@ return { initTouch };
 })();
 
 // ---- input.js ----
-const __m44 = (() => {
+const __m45 = (() => {
 const { blockOf } = __s1;
 const { ray } = __m8;
 const { saveSettings } = __m10;
-const { t, localizedBlockName } = __m21;
-const { initTouch } = __m43;
+const { t, localizedBlockName } = __m22;
+const { initTouch } = __m44;
 // 輸入系統：鍵盤、滑鼠、指標鎖定、觸控橋接與視窗焦點事件。
 
 
@@ -32513,6 +34160,7 @@ function createInput(canvas, state, settings, callbacks) {
           state.playing = false;
           state.keys.clear();
           state.mouseHeld = false;
+          state.rmbHeld = false;
           callbacks.resetMining();
         } else {
           callbacks.pause();
@@ -32528,6 +34176,7 @@ function createInput(canvas, state, settings, callbacks) {
     addEventListener('blur', () => {
       state.keys.clear();
       state.mouseHeld = false;
+      state.rmbHeld = false;
       callbacks.resetMining();
       if (state.playing) {
         if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -32745,7 +34394,7 @@ function createInput(canvas, state, settings, callbacks) {
 
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) {
         e.preventDefault();
-        if (e.code === 'Space' && !e.repeat && state.mode !== 'spectator' && !state.player.grounded && !state.player.flying) {
+        if (e.code === 'Space' && !e.repeat && state.fishing?.state !== 'reeling' && state.mode !== 'spectator' && !state.player.grounded && !state.player.flying) {
           callbacks.onSpaceAir?.();
         }
         state.keys.add(e.code);
@@ -32855,6 +34504,10 @@ function createInput(canvas, state, settings, callbacks) {
       if (state.mode === 'spectator') return;
       if (e.button === 0 || e.button === 1 || e.button === 2) e.preventDefault();
       if (e.button === 0) {
+        if (state.fishing?.state === 'reeling') {
+          state.mouseHeld = true;
+          return;
+        }
         if (callbacks.attackMelee?.()) return;
         state.hit = ray(state.world, state.player.eye(), state.player.direction());
         if (state.mode === 'creative') {
@@ -32865,6 +34518,7 @@ function createInput(canvas, state, settings, callbacks) {
           state.mouseHeld = true;
         }
       } else if (e.button === 2) {
+        state.rmbHeld = true;
         callbacks.placeBlock();
       } else if (e.button === 1 && state.mode === 'creative') {
         state.hit = ray(state.world, state.player.eye(), state.player.direction());
@@ -32880,6 +34534,8 @@ function createInput(canvas, state, settings, callbacks) {
       if (e.button === 0) {
         state.mouseHeld = false;
         callbacks.resetMining();
+      } else if (e.button === 2) {
+        state.rmbHeld = false;
       }
     });
   }
@@ -32896,7 +34552,7 @@ return { createInput };
 })();
 
 // ---- workerPool.js ----
-const __m45 = (() => {
+const __m46 = (() => {
 const { key, chunkCoord } = __s0;
 const { computeChunkLight } = __s9;
 const { meshChunk } = __s10;
@@ -33231,10 +34887,10 @@ return { createWorkerPool };
 })();
 
 // ---- actions.js ----
-const __m46 = (() => {
+const __m47 = (() => {
 const { HEIGHT, B, chunkCoord } = __s0;
 const { blockOf, blockShape, DEFAULT_HOTBAR } = __s1;
-const { elevation, findSpawn, sampleColumn } = __s5;
+const { elevation, findSpawn, sampleColumn, biomeAt } = __s5;
 const { DIMENSION_IDS, getDimension, findSafeDimLanding } = __s6;
 const { findNearestSettlement, isProtectedSettlementBlock } = __s4;
 const { QuestSystem } = __m4;
@@ -33245,15 +34901,19 @@ const { Player, BODY, CROUCH_BODY, collides, overlaps, collectPlayerBoxes, ray, 
 const { GAME_MODES } = __m12;
 const { itemOf, isBlockId, canHarvest, damageTool, computeArmorStats: getArmorStats, entryMaxStack } = __m0;
 const { computeWeaponHit, sweepMeleeTargets, tryDodgeRoll, applyIncomingDamage } = __m15;
-const { addItem, removeItem, consumeItems } = __m1;
-const { unlockRecipesForItem } = __m25;
-const { computeAstrolabeClue } = __m26;
+const { addItem, removeItem, consumeItems, countItem } = __m1;
+const { unlockRecipesForItem } = __m26;
+const { computeAstrolabeClue } = __m27;
 const { WAYPOINT_COLORS, addWaypoint, normalizeWaypoints } = __m11;
-const { tillGround, waterFarmlandArea, plantCrop, harvestCrop, isFarmCrop, ranchInteract } = __m39;
+const { tillGround, waterFarmlandArea, plantCrop, harvestCrop, isFarmCrop, ranchInteract } = __m40;
 const { grantXp, getEnchantLevel } = __m18;
-const { getActiveFestival } = __m20;
-const { t, localizedBlockName } = __m21;
+const { getActiveFestival } = __m21;
+const { openSunkenAmphora } = __m20;
+const { skyState } = __m35;
+const { t, localizedBlockName } = __m22;
 // 玩家互動動作、世界重置、多維度切換、存檔套用與重生控制（從 game.js 抽出）。
+
+
 
 
 
@@ -33279,7 +34939,7 @@ const { t, localizedBlockName } = __m21;
 const $ = (id) => document.getElementById(id);
 
 function createActions(state, settings, systems, callbacks) {
-  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, npcSystem, bossManager, glider, resonance, hud, workerPool, relics, vehicles, codex, rails, worldEvents } = systems;
+  const { renderer, audio, minimap, particles, wildlife, weather, falling, fluid, entities, mobSystem, npcSystem, bossManager, glider, resonance, hud, workerPool, relics, vehicles, codex, rails, worldEvents, fishing } = systems;
   const tr = (k, vars) => t(settings.language, k, vars);
   const bName = (id) => localizedBlockName(id, settings.language);
 
@@ -34160,6 +35820,7 @@ function createActions(state, settings, systems, callbacks) {
           dim: state.world.activeDim,
         });
         minimap.reset();
+        if (codex) grantCodexAchievements(codex.recordWaypoint());
         hud.show(tr('astrolabePinned', { name: clue.name, x: clue.x, z: clue.z }));
       }
       if (state.mode === 'survival') {
@@ -34168,6 +35829,69 @@ function createActions(state, settings, systems, callbacks) {
         hud.renderVitals();
       }
       audio.playSplash();
+      return true;
+    }
+
+    if (heldItem?.toolType === 'rod' && fishing) {
+      if (fishing.state === 'idle') {
+        const hasBait = state.mode === 'survival' && countItem(state.inventory, 1146) > 0;
+        if (hasBait) consumeItems(state.inventory, [[1146, 1]]);
+        const eye = state.player.eye();
+        const dir = state.player.direction();
+        const castRes = fishing.cast([eye.x, eye.y - 0.25, eye.z], [dir.x, dir.y, dir.z], state.world, heldItem, {
+          dimId: state.world.activeDim,
+          usedBait: hasBait || state.mode === 'creative',
+        });
+        if (castRes.ok) {
+          audio.playFishCast?.();
+          if (codex) grantCodexAchievements(codex.recordFishCast());
+          if (state.mode === 'survival' && slot) {
+            state.inventory[state.selected - 1] = damageTool(slot, 1);
+            hud.renderHotbar();
+          }
+          hud.show(tr(hasBait ? 'fishCastWaitingBait' : 'fishCastWaiting'));
+        }
+        return true;
+      }
+      if (fishing.state === 'casting' || fishing.state === 'waiting' || fishing.state === 'bite') {
+        const bx = fishing.bobber ? Math.floor(fishing.bobber.x) : Math.floor(state.player.pos.x);
+        const bz = fishing.bobber ? Math.floor(fishing.bobber.z) : Math.floor(state.player.pos.z);
+        const dimNow = state.world.activeDim || 'overworld';
+        const curBiome = dimNow === 'overworld' ? biomeAt(bx, bz, state.world.seed) : getDimension(dimNow).biomeId;
+        const r = fishing.onReelTap({
+          daylight: skyState(state.worldTime, dimNow).daylight,
+          biome: curBiome,
+          seed: state.world.seed,
+          rodItem: heldItem,
+        });
+        if (r?.type === 'hook') {
+          audio.playFishBite?.();
+          hud.show(tr('fishReelHint'));
+        }
+        return true;
+      }
+      if (fishing.state === 'reeling') {
+        return true;
+      }
+    }
+
+    if (heldItem && heldItem.key === 'AncientAmphora') {
+      const rewards = openSunkenAmphora();
+      const labels = [];
+      for (const rw of rewards) {
+        const nm = settings.language === 'en' ? (itemOf(rw.id)?.enName || bName(rw.id)) : (itemOf(rw.id)?.name || bName(rw.id));
+        labels.push(`${nm} ×${rw.qty}`);
+        if (state.mode === 'survival') {
+          const rem = addItem(state.inventory, rw.id, rw.qty);
+          if (rem > 0) entities.spawnDrop(rw.id, rem, state.player.pos.x, state.player.pos.y + 0.5, state.player.pos.z);
+        } else {
+          addItem(state.inventory, rw.id, rw.qty);
+        }
+      }
+      if (state.mode === 'survival') removeItem(state.inventory, state.selected - 1, 1);
+      audio.playEnchant?.();
+      hud.renderHotbar();
+      hud.show(tr('fishAmphoraOpen', { items: labels.join('、') }));
       return true;
     }
 
@@ -34262,6 +35986,7 @@ function createActions(state, settings, systems, callbacks) {
           removeItem(state.inventory, state.selected - 1, 1);
           hud.renderHotbar();
         }
+        if (codex) grantCodexAchievements(codex.recordPlant());
         audio.playPlace(B.Grass);
         return true;
       }
@@ -34278,6 +36003,7 @@ function createActions(state, settings, systems, callbacks) {
         dim: state.world.activeDim,
       });
       minimap.reset();
+      if (codex) grantCodexAchievements(codex.recordWaypoint());
       audio.playEnchant?.();
       hud.show(tr('beaconPinnedNotice'));
       return true;
@@ -34314,6 +36040,7 @@ function createActions(state, settings, systems, callbacks) {
     }
     if (hitInfo.station === 'bed') {
       state.spawn = { x: state.hit.x + 0.5, y: state.hit.y + 0.6, z: state.hit.z + 0.5, dim: state.world.activeDim };
+      if (codex) grantCodexAchievements(codex.recordBedUse());
       const dimCfg = getDimension(state.world.activeDim);
       if (dimCfg.hasSun === false) {
         hud.show(tr('bedNoDayCycle'));
@@ -34786,7 +36513,7 @@ return { createActions };
 })();
 
 // ---- protocol.js ----
-const __m47 = (() => {
+const __m48 = (() => {
 const { SIZE, HEIGHT, B, key, chunkCoord, index } = __s0;
 const { BLOCKS, blockOf, isSolid } = __s1;
 const { DIMENSION_IDS } = __s6;
@@ -35211,7 +36938,7 @@ return { PROTOCOL_VERSION, MAX_REACH_DIST, DEFAULT_AOI_RADIUS, MAGIC_PLAYER_STAT
 })();
 
 // ---- net.js ----
-const __m48 = (() => {
+const __m49 = (() => {
 const { B, SIZE, HEIGHT, chunkCoord, key } = __s0;
 const { DIMENSION_IDS } = __s6;
 const { blockTile } = __s1;
@@ -35220,9 +36947,9 @@ const { DEFAULT_TILES_RGB } = __m6;
 const { sampleAnimationPose, appendRigGeometry } = __m2;
 const { collides, blockCollisionBox, collectPlayerBoxes, BODY, CROUCH_BODY } = __m8;
 const { DEFAULT_PLAYER_SKIN, normalizePlayerSkin, skinFromId, skinToRigPalette, skinToOverlayBoxes, skinSwatchColor, hexToRgb01 } = __m9;
-const { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } = __m47;
+const { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } = __m48;
 const { normalizeWaypoints } = __m11;
-const { serialize } = __m23;
+const { serialize } = __m24;
 // WebRTC P2P 雙軌連線層（Track A 零伺服器邀請碼 / Track B 邊緣 6 碼房間）、100ms 插值、AOI、遠端玩家與雙層影子建置（純邏輯，不碰 DOM）。
 
 
@@ -37073,7 +38800,7 @@ return { INTERP_DELAY_MS, DEFAULT_STUN_URLS, MockLoopbackTransport, createMockNe
 })();
 
 // ---- vehicles.js ----
-const __m49 = (() => {
+const __m50 = (() => {
 const { B, SEA, HEIGHT } = __s0;
 const { isSolid } = __s1;
 // 可建造載具系統：木質遠航帆船（9 格貨艙／水上浮航）與共鳴浮空飛艇（18 格貨艙／3D 自由飛行；純邏輯，不碰 DOM）。
@@ -37385,7 +39112,7 @@ return { VEHICLE_DEFS, VehicleSystem };
 })();
 
 // ---- viewmodel.js ----
-const __m50 = (() => {
+const __m51 = (() => {
 const { HEIGHT } = __s0;
 const { blockTile } = __s1;
 const { itemOf } = __m0;
@@ -37667,12 +39394,12 @@ return { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry };
 })();
 
 // ---- rails.js ----
-const __m51 = (() => {
+const __m52 = (() => {
 const { B, HEIGHT } = __s0;
 const { isSolid } = __s1;
 const { entryMaxStack } = __m0;
 const { addItem } = __m1;
-const { SMELT_MAP, FUEL_BURN, ensureChestEntity, ensureKilnEntity } = __m26;
+const { SMELT_MAP, FUEL_BURN, ensureChestEntity, ensureKilnEntity } = __m27;
 // 地下礦車軌道與自動化漏斗搬運系統（直線／轉角／斜坡／共鳴動力軌／貨運礦車 18 格；純邏輯，不碰 DOM）。
 
 
@@ -38251,7 +39978,7 @@ return { CART_DEFS, isRailBlock, RailSystem };
 })();
 
 // ---- game.js ----
-const __m52 = (() => {
+const __m53 = (() => {
 const { HEIGHT, SEA, B, key, chunkCoord } = __s0;
 const { blockOf } = __s1;
 const { biomeAt, sampleColumn } = __s5;
@@ -38267,40 +39994,44 @@ const { ray, fallDamage, stepPhysiology, blockHighlightBox, resolvePlayerOverlap
 const { World } = __s8;
 const { generateRandomSeed } = __s2;
 const { loadSettings, saveSettings } = __m10;
-const { executeCommand } = __m22;
-const { createWorldStorage } = __m24;
-const { miningSpeed, computeArmorStats } = __m0;
-const { CRAFTING_RECIPES } = __m25;
-const { stepKilns } = __m26;
-const { FallingBlockSystem } = __m27;
-const { FluidSystem } = __m28;
+const { executeCommand } = __m23;
+const { createWorldStorage } = __m25;
+const { miningSpeed, computeArmorStats, itemOf } = __m0;
+const { addItem } = __m1;
+const { CRAFTING_RECIPES } = __m26;
+const { stepKilns } = __m27;
+const { FallingBlockSystem } = __m28;
+const { FluidSystem } = __m29;
 const { EntitySystem, MobSystem } = __m16;
 const { BossManager, BOSS_DEFS } = __m17;
 const { stepDodge, computeWeaponHit } = __m15;
-const { GliderGrappleController } = __m29;
-const { ResonanceNetwork } = __m30;
-const { AudioEngine } = __m31;
-const { MusicEngine } = __m32;
-const { skyState } = __m34;
-const { t } = __m21;
-const { Minimap } = __m35;
-const { ParticleSystem, WildlifeManager } = __m36;
+const { GliderGrappleController } = __m30;
+const { ResonanceNetwork } = __m31;
+const { AudioEngine } = __m32;
+const { MusicEngine } = __m33;
+const { skyState } = __m35;
+const { t } = __m22;
+const { Minimap } = __m36;
+const { ParticleSystem, WildlifeManager } = __m37;
 const { createGameState } = __m12;
-const { createHud } = __m41;
-const { createMenu } = __m42;
-const { createInput } = __m44;
-const { createWorkerPool } = __m45;
-const { createActions } = __m46;
-const { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } = __m48;
-const { RelicSystem } = __m38;
-const { VehicleSystem } = __m49;
-const { CodexSystem, getActiveFestival, buildFestivalGeometry } = __m20;
-const { stepFarming } = __m39;
-const { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } = __m50;
-const { RailSystem } = __m51;
+const { createHud } = __m42;
+const { createMenu } = __m43;
+const { createInput } = __m45;
+const { createWorkerPool } = __m46;
+const { createActions } = __m47;
+const { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } = __m49;
+const { RelicSystem } = __m39;
+const { VehicleSystem } = __m50;
+const { CodexSystem, getActiveFestival, buildFestivalGeometry } = __m21;
+const { stepFarming } = __m40;
+const { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } = __m51;
+const { RailSystem } = __m52;
 const { WorldEventSystem } = __m19;
 const { grantXp, getEnchantLevel } = __m18;
+const { FishingSystem, FISH_RARITIES } = __m20;
 // 遊戲主迴圈與各模組協調器（串接 state / hud / menu / input / workerPool / actions / renderer）。
+
+
 
 
 
@@ -38392,6 +40123,7 @@ function start(factory) {
   const codex = new CodexSystem();
   const rails = new RailSystem();
   const worldEvents = new WorldEventSystem();
+  const fishing = new FishingSystem();
   state.npcs = npcSystem;
   state.quests = new QuestSystem();
   state.relics = relics;
@@ -38399,6 +40131,7 @@ function start(factory) {
   state.codex = codex;
   state.rails = rails;
   state.worldEvents = worldEvents;
+  state.fishing = fishing;
   let lastFestId = '';
   let regenBuffAcc = 0;
   const glider = new GliderGrappleController();
@@ -38617,6 +40350,7 @@ function start(factory) {
     codex,
     rails,
     worldEvents,
+    fishing,
   }, {
     canvas,
     autosave: (n) => menu?.autosave(n) ?? false,
@@ -38911,7 +40645,10 @@ function start(factory) {
       const { passiveAcc } = computeArmorStats(state.equipment);
       const canGlide = state.mode === 'creative' || Boolean(state.astralWings) || passiveAcc.has('HorizonGlider');
       const on = glider.toggleGlide(state.player, canGlide);
-      if (canGlide) hud.show(tr(on ? 'gliderOn' : 'gliderOff'));
+      if (canGlide) {
+        if (on && codex) actions.grantCodexAchievements?.(codex.recordGlide());
+        hud.show(tr(on ? 'gliderOn' : 'gliderOff'));
+      }
     },
     onGrapple() {
       const { passiveAcc } = computeArmorStats(state.equipment);
@@ -39043,6 +40780,21 @@ function start(factory) {
       openJei(id, mode = 'all') {
         return hud.openJeiModal(id, mode, true);
       },
+      openCodex(tab = 'ach') {
+        hud.openCodexModal(tab);
+        return Boolean($('codexDialog')?.open);
+      },
+      startFishingDemo(speciesId = 'abyss_angler') {
+        fishing._demoActive = true;
+        const s = fishing.startDemo([state.player.pos.x, state.player.pos.y, state.player.pos.z], speciesId);
+        hud.updateFishingHud?.(s);
+        return s;
+      },
+      stopFishingDemo() {
+        fishing._demoActive = false;
+        fishing.reset();
+        hud.updateFishingHud?.(null);
+      },
       state() {
         return { ...diag(), worldId: state.currentWorldId, worldName: state.currentWorldName, time: state.worldTime };
       },
@@ -39059,7 +40811,7 @@ function start(factory) {
     const nowSec = now / 1000;
     const remotePlayersPre = net.isOnline ? net.getRemotePlayers(nowMs) : [];
     const remoteCollisionBoxes = net.isOnline ? getRemotePlayerCollisionBoxes(remotePlayersPre, state.world.activeDim) : null;
-    const frameSky = skyState(state.worldTime);
+    const frameSky = skyState(state.worldTime, state.world.activeDim);
     const frameBiome = getCachedBiome(state.player.pos.x, state.player.pos.z);
     const frameSeason = weather.getSeason();
     const frameFestival = getActiveFestival(state.dayCount || 0, frameSeason?.id);
@@ -39099,6 +40851,60 @@ function start(factory) {
         onEventEnd: (def) => hud.show(tr('eventEndedNotice', { name: settings.language === 'en' ? def.enName : def.name })),
       });
       hud.updateEventBanner?.(worldEvents.getHudInfo());
+      const frameHeldItem = frameHeldId >= 1000 ? itemOf(frameHeldId) : null;
+      if (fishing.state !== 'idle' && !fishing._demoActive && (frameHeldItem?.toolType !== 'rod' || fishing.dimId !== state.world.activeDim)) {
+        fishing.reset();
+      }
+      const holdingReel = Boolean(state.mouseHeld || state.rmbHeld || state.keys.has('Space'));
+      const fishEv = fishing.step(dt, {
+        world: state.world,
+        playerPos: [state.player.pos.x, state.player.pos.y, state.player.pos.z],
+        dimId: state.world.activeDim,
+        rodItem: frameHeldItem,
+        holdingReel,
+        rain: frameWeatherEff === 'rain' || frameWeatherEff === 'storm',
+      });
+      if (fishEv) {
+        if (fishEv.type === 'splash' && fishing.bobber) {
+          audio.playSplash?.();
+          particles.spawnSplash(fishing.bobber.x, fishing.bobber.y, fishing.bobber.z);
+        } else if (fishEv.type === 'bite') {
+          audio.playFishBite?.();
+          hud.show(tr('fishBitePrompt'));
+        } else if (fishEv.type === 'catch') {
+          const sp = fishEv.species;
+          const isEn = settings.language === 'en';
+          const spName = isEn ? sp.enName : sp.name;
+          if (state.mode === 'survival') {
+            const rem = addItem(state.inventory, sp.itemId, 1);
+            if (rem > 0) entities.spawnDrop(sp.itemId, rem, state.player.pos.x, state.player.pos.y + 0.5, state.player.pos.z);
+          } else {
+            addItem(state.inventory, sp.itemId, 1);
+          }
+          if (fishEv.treasure) {
+            const trIt = fishEv.treasure;
+            if (state.mode === 'survival') {
+              const remT = addItem(state.inventory, trIt.itemId, trIt.qty);
+              if (remT > 0) entities.spawnDrop(trIt.itemId, remT, state.player.pos.x, state.player.pos.y + 0.5, state.player.pos.z);
+            } else {
+              addItem(state.inventory, trIt.itemId, trIt.qty);
+            }
+          }
+          audio.playFishCatch?.(sp.rarity);
+          grantXp(state, FISH_RARITIES[sp.rarity]?.xp || 10);
+          actions.grantCodexAchievements?.(codex.recordFishCatch(sp.id, fishEv.sizeCm, sp.rarity, Boolean(fishEv.treasure)));
+          hud.renderHotbar();
+          hud.updateXpAndBuffs?.();
+          const msg = tr('fishCaughtMsg', { name: spName, cm: fishEv.sizeCm });
+          const tMsg = fishEv.treasure ? ' ' + tr('fishTreasureMsg', { name: isEn ? fishEv.treasure.enName : fishEv.treasure.name, qty: fishEv.treasure.qty }) : '';
+          hud.show(msg + tMsg);
+          fishing._demoActive = false;
+        } else if (fishEv.type === 'escape') {
+          fishing._demoActive = false;
+          hud.show(tr(fishEv.reason === 'lava_burn' ? 'fishLavaBurnMsg' : 'fishEscapedMsg'));
+        }
+      }
+      hud.updateFishingHud?.(fishing.getHudState());
       if ((state.buffs?.regenUntil || 0) > nowSec && state.mode === 'survival') {
         regenBuffAcc += dt;
         if (regenBuffAcc >= 2.5) {
@@ -39691,6 +41497,12 @@ function start(factory) {
     const relGeom = relics.buildGeometry(state.world.activeDim);
     const festGeom = frameFestival ? buildFestivalGeometry(state.player.pos, frameFestival, nowSec) : null;
     const beaconGeom = buildWaypointBeaconsGeometry(state.waypoints, state.world.activeDim, state.player.pos, nowSec, settings.showBeacons !== false);
+    const fishHandPos = fishing.state !== 'idle' ? [
+      eye.x + dir.x * 0.65 - dir.z * 0.28,
+      eye.y - 0.22 + dir.y * 0.35,
+      eye.z + dir.z * 0.65 + dir.x * 0.28,
+    ] : null;
+    const fishGeom = fishing.state !== 'idle' ? fishing.buildGeometry(fishHandPos, nowSec) : null;
 
     const hMoveSpeed = Math.hypot(state.player.pos.x - (state._prevPx ?? state.player.pos.x), state.player.pos.z - (state._prevPz ?? state.player.pos.z)) / Math.max(0.001, dt);
     state._prevPx = state.player.pos.x;
@@ -39711,7 +41523,7 @@ function start(factory) {
     const remotePlayers = net.isOnline ? net.getRemotePlayers(nowMs) : [];
     const remoteGeom = remotePlayers.length > 0 ? buildRemotePlayersGeometry(remotePlayers, state.world.activeDim, nowSec) : null;
 
-    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, railCartGeom, evGeom, relGeom, festGeom, beaconGeom].filter(g => g && g.positions.length > 0);
+    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, railCartGeom, evGeom, relGeom, festGeom, beaconGeom, fishGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);
@@ -39908,9 +41720,9 @@ return { start };
 })();
 
 // ---- main.js ----
-const __m53 = (() => {
-const { start } = __m52;
-const { Renderer } = __m34;
+const __m54 = (() => {
+const { start } = __m53;
+const { Renderer } = __m35;
 
 
 

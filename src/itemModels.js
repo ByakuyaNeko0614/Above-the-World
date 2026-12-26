@@ -412,6 +412,18 @@ export function getItemVoxelBoxes(id, tilePalette = null) {
     if (it.toolType === 'axe') return buildAxeBoxes(c);
     if (it.toolType === 'shovel') return buildShovelBoxes(c);
     if (it.toolType === 'hoe') return buildHoeBoxes(c);
+    if (it.toolType === 'rod') {
+      const isStarRod = key === 'StarlightFishingRod';
+      const tipCol = isStarRod ? [0.42, 0.96, 1.0] : WOOD_DK;
+      return [
+        box(-0.18, -0.26, 0, 0.042, 0.14, 0.042, WOOD_DK, { rotZ: -0.45 }),
+        box(-0.02, 0.04, 0, 0.030, 0.30, 0.030, c, { rotZ: -0.45 }),
+        box(0.14, 0.34, 0, 0.024, 0.13, 0.024, tipCol, { rotZ: -0.52 }),
+        box(-0.09, -0.14, 0.04, 0.055, 0.055, 0.036, isStarRod ? GOLD : IRON),
+        box(0.24, 0.12, 0, 0.010, 0.24, 0.010, isStarRod ? [0.58, 0.98, 1.0] : WHITE),
+        box(0.24, -0.02, 0, 0.038, 0.048, 0.038, [0.96, 0.36, 0.28]),
+      ];
+    }
     if (it.toolType === 'shears') {
       return [
         box(-0.09, 0.10, 0, 0.042, 0.20, 0.026, IRON, { rotZ: -0.25 }),
@@ -483,11 +495,86 @@ export function getItemVoxelBoxes(id, tilePalette = null) {
       box(-0.07, 0.05, 0, 0.065, 0.04, 0.065, tint(c, WHITE, 0.4)),
     ];
   }
-  if (key === 'RawFish' || key === 'CookedFish') {
+  if (key === 'RawFish' || key === 'CookedFish' || (id >= 1147 && id <= 1160)) {
+    const fin = key === 'AbyssalOarfish' || key === 'AstralKoi' ? GOLD : key === 'MagmaCoelacanth' ? [1.0, 0.42, 0.14] : tint(c, WHITE, 0.25);
+    const bodyLen = key === 'AbyssalOarfish' ? 0.29 : key === 'ReefSeahorse' ? 0.13 : 0.22;
+    if (key === 'MoonJellyfish') {
+      return [
+        box(0, 0.10, 0, 0.20, 0.12, 0.18, c),
+        box(-0.12, -0.14, 0, 0.032, 0.16, 0.032, tint(c, WHITE, 0.4)),
+        box(0, -0.16, 0.04, 0.032, 0.18, 0.032, WHITE),
+        box(0.12, -0.14, -0.02, 0.032, 0.16, 0.032, tint(c, WHITE, 0.4)),
+      ];
+    }
+    if (key === 'StarNautilus') {
+      return [
+        box(0, 0.02, 0, 0.21, 0.20, 0.11, c),
+        box(0.02, 0.04, 0.06, 0.11, 0.11, 0.065, WHITE),
+        box(0.02, 0.04, 0.09, 0.055, 0.055, 0.05, GOLD),
+        box(-0.18, -0.12, 0, 0.065, 0.08, 0.065, [0.92, 0.72, 0.62]),
+      ];
+    }
+    if (key === 'ReefSeahorse') {
+      return [
+        box(0, 0.14, 0, 0.095, 0.095, 0.065, c),
+        box(0.11, 0.14, 0, 0.055, 0.032, 0.032, c),
+        box(-0.02, -0.04, 0, 0.085, 0.13, 0.065, c),
+        box(-0.08, -0.22, 0, 0.055, 0.085, 0.048, fin),
+        box(0.03, 0.17, 0.05, 0.022, 0.022, 0.02, DARK),
+      ];
+    }
     return [
-      box(0.02, 0, 0, 0.21, 0.11, 0.065, c),
-      box(-0.24, 0, 0, 0.085, 0.15, 0.045, mix(c, 0.85)),
-      box(0.14, 0.03, 0.055, 0.028, 0.028, 0.025, DARK),
+      box(0.02, 0, 0, bodyLen, 0.115, 0.068, c),
+      box(-bodyLen - 0.04, 0, 0, 0.09, 0.16, 0.042, fin),
+      box(0.02, 0.14, 0, 0.10, 0.048, 0.028, fin),
+      box(bodyLen - 0.06, 0.03, 0.055, 0.028, 0.028, 0.024, DARK),
+    ];
+  }
+  if (key === 'GlowBait') {
+    return [
+      box(0, 0.02, 0, 0.15, 0.15, 0.12, c),
+      box(0, 0.16, 0, 0.055, 0.095, 0.055, GOLD),
+      box(0, 0.02, 0.07, 0.075, 0.075, 0.065, WHITE),
+    ];
+  }
+  if (key === 'SunkenPearl') {
+    return [
+      box(0, 0, 0, 0.17, 0.17, 0.17, c),
+      box(0, 0, 0, 0.21, 0.12, 0.12, WHITE),
+      box(0.05, 0.06, 0.10, 0.055, 0.055, 0.045, [0.85, 0.96, 1.0]),
+    ];
+  }
+  if (key === 'AncientAmphora') {
+    return [
+      box(0, -0.06, 0, 0.20, 0.20, 0.16, c),
+      box(0, 0.16, 0, 0.095, 0.10, 0.095, mix(c, 0.85)),
+      box(0, 0.26, 0, 0.13, 0.045, 0.13, GOLD),
+      box(-0.21, 0.08, 0, 0.04, 0.11, 0.045, mix(c, 0.72)),
+      box(0.21, 0.08, 0, 0.04, 0.11, 0.045, mix(c, 0.72)),
+    ];
+  }
+  if (key === 'SunkenCrownShard') {
+    return [
+      box(0, -0.06, 0, 0.24, 0.09, 0.065, GOLD),
+      box(-0.16, 0.10, 0, 0.055, 0.12, 0.055, GOLD),
+      box(0, 0.14, 0, 0.065, 0.16, 0.060, tint(GOLD, WHITE, 0.25)),
+      box(0.16, 0.08, 0, 0.055, 0.10, 0.055, GOLD),
+      box(0, -0.04, 0.05, 0.055, 0.055, 0.04, [0.35, 0.92, 0.98]),
+    ];
+  }
+  if (key === 'SeafoodPlatter') {
+    return [
+      box(0, -0.10, 0, 0.30, 0.06, 0.22, [0.88, 0.90, 0.92]),
+      box(-0.10, 0.02, 0, 0.14, 0.08, 0.09, [0.96, 0.62, 0.42]),
+      box(0.10, 0.03, 0.02, 0.12, 0.08, 0.09, [0.46, 0.92, 0.88]),
+      box(0, 0.08, -0.04, 0.08, 0.07, 0.07, GOLD),
+    ];
+  }
+  if (key === 'TidecallerCharm') {
+    return [
+      box(0, 0, 0, 0.18, 0.22, 0.075, GOLD),
+      box(0, 0.02, 0.045, 0.12, 0.14, 0.065, c),
+      box(0, 0.24, 0, 0.075, 0.075, 0.06, WHITE),
     ];
   }
   if (key === 'Venison' || key === 'CookedVenison' || key === 'RawPoultry' || key === 'RoastedPoultry' || key === 'RawCamelMeat' || key === 'SpicedRoast' || key === 'RawFrogLegs' || key === 'GrilledFrogLegs') {

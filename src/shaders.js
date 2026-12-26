@@ -462,38 +462,343 @@ uniform float uDaylight;
 uniform float uTime;
 uniform float uAurora;
 uniform float uLightning;
+uniform int uDimId;
+uniform float uWorldTime;
+uniform float uRainMist;
 out vec4 outColor;
+
+float skyHash(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float skyNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(skyHash(i), skyHash(i + vec2(1.0, 0.0)), u.x),
+    mix(skyHash(i + vec2(0.0, 1.0)), skyHash(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float skyFbm(vec2 p) {
+  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+  float v = 0.0;
+  float a = 0.52;
+  for (int i = 0; i < 3; i++) {
+    v += a * skyNoise(p);
+    p = rot * p * 2.04 + vec2(17.1, 9.3);
+    a *= 0.5;
+  }
+  return v;
+}
+
+vec3 starField(vec3 dir, float t, float density, vec3 tintMix) {
+  // Cube-face projection avoids polar pinching at zenith.
+  vec3 ad = abs(dir);
+  vec2 uv;
+  float face = 0.0;
+  if (ad.y >= ad.x && ad.y >= ad.z) { uv = dir.xz / max(0.001, ad.y); face = dir.y > 0.0 ? 1.0 : 2.0; }
+  else if (ad.x >= ad.z) { uv = dir.yz / max(0.001, ad.x); face = dir.x > 0.0 ? 3.0 : 4.0; }
+  else { uv = dir.xy / max(0.001, ad.z); face = dir.z > 0.0 ? 5.0 : 6.0; }
+
+  vec3 col = vec3(0.0);
+  for (int layer = 0; layer < 2; layer++) {
+    float scale = layer == 0 ? 52.0 : 96.0;
+    vec2 g = uv * scale + vec2(face * 13.7 + float(layer) * 41.3);
+    vec2 cell = floor(g);
+    vec2 f = fract(g) - 0.5;
+    float rnd = skyHash(cell + float(layer) * 7.1);
+    float thresh = 1.0 - density * (layer == 0 ? 0.045 : 0.09);
+    if (rnd > thresh) {
+      vec2 off = vec2(skyHash(cell + 19.3), skyHash(cell + 47.9)) - 0.5;
+      float d = length(f - off * 0.55);
+      float core = exp(-d * d * (layer == 0 ? 120.0 : 210.0));
+      float twinkle = 0.70 + 0.30 * sin(t * (1.8 + rnd * 3.8) + rnd * 62.8);
+      vec3 sCol = mix(vec3(0.76, 0.88, 1.0), vec3(1.0, 0.90, 0.74), fract(rnd * 17.3));
+      sCol = mix(sCol, tintMix, 0.28);
+      col += sCol * core * twinkle * (layer == 0 ? 1.35 : 0.82);
+    }
+  }
+
+  // Occasional drifting shooting star streak across upper sky
+  float cycle = floor(t * 0.28);
+  float phase = fract(t * 0.28);
+  if (phase < 0.22 && dir.y > 0.14) {
+    float seed = skyHash(vec2(cycle, 3.7));
+    vec3 head = normalize(vec3(sin(seed * 6.2831) * 0.85, 0.42 + fract(seed * 9.1) * 0.38, cos(seed * 6.2831) * 0.85));
+    vec3 tailDir = normalize(cross(head, vec3(0.2, 1.0, 0.1)));
+    float prog = phase / 0.22;
+    vec3 meteorPos = normalize(head + tailDir * (prog - 0.5) * 0.52 - vec3(0.0, prog * 0.14, 0.0));
+    float along = dot(dir - meteorPos, tailDir);
+    float perp = length(dir - meteorPos - tailDir * along);
+    float trail = (1.0 - smoothstep(0.0, 0.0045, perp)) * smoothstep(-0.14, 0.0, along) * (1.0 - smoothstep(0.0, 0.012, along));
+    float fade = sin(prog * 3.14159);
+    col += vec3(0.95, 0.98, 1.0) * trail * fade * 1.45;
+  }
+  return col;
+}
+
+vec3 milkyWayBand(vec3 dir, vec3 cCore, vec3 cEdge, float intensity) {
+  vec3 gDir = normalize(vec3(dir.x * 0.76 - dir.y * 0.45, dir.y * 0.86 + dir.x * 0.34, dir.z * 0.88 - dir.y * 0.18));
+  float band = exp(-gDir.y * gDir.y * 10.5);
+  vec2 p = vec2(atan(gDir.z, gDir.x) * 2.2, gDir.y * 5.0);
+  float neb = skyFbm(p + vec2(3.1, -1.7));
+  float dust = skyFbm(p * 2.3 + vec2(9.4, 4.2));
+  float lane = mix(0.55, 1.0, smoothstep(0.32, 0.72, dust));
+  vec3 col = mix(cEdge, cCore, smoothstep(0.30, 0.78, neb));
+  return col * band * (0.28 + neb * 0.95) * lane * intensity;
+}
+
+vec3 auroraCurtains(vec3 dir, float t, vec3 colA, vec3 colB) {
+  if (dir.y <= 0.04) return vec3(0.0);
+  vec2 p = dir.xz / (dir.y + 0.22);
+  float w1 = sin(p.x * 2.1 + t * 0.36 + sin(p.y * 1.6 - t * 0.24) * 1.2);
+  float w2 = sin(p.x * 3.4 - t * 0.28 + cos(p.y * 2.1 + t * 0.19) * 0.9);
+  float curtain1 = exp(-pow(p.y - 0.55 + w1 * 0.28, 2.0) * 6.0);
+  float curtain2 = exp(-pow(p.y + 0.75 + w2 * 0.24, 2.0) * 7.5);
+  float rays = 0.55 + 0.45 * skyNoise(vec2(p.x * 9.5 + t * 0.45, dir.y * 3.0 - t * 0.12));
+  float vFade = smoothstep(0.05, 0.26, dir.y) * (1.0 - smoothstep(0.52, 0.92, dir.y));
+  vec3 c1 = mix(colA, colB, clamp(dir.y * 1.45 - 0.08, 0.0, 1.0));
+  vec3 c2 = mix(colB, colA, clamp(0.5 + 0.5 * sin(p.x * 1.7 + t * 0.18), 0.0, 1.0));
+  return (c1 * curtain1 + c2 * curtain2 * 0.75) * rays * vFade;
+}
+
+float highCirrus(vec3 dir, float t) {
+  if (dir.y <= 0.02) return 0.0;
+  vec2 uv = dir.xz / (dir.y + 0.18) * 1.35 + vec2(t * 0.014, -t * 0.008);
+  float f = skyFbm(uv);
+  float f2 = skyNoise(uv * 2.8 + vec2(-t * 0.018, t * 0.01));
+  float fade = smoothstep(0.02, 0.18, dir.y) * (1.0 - smoothstep(0.75, 1.0, dir.y));
+  return smoothstep(0.42, 0.80, f * 0.76 + f2 * 0.24) * fade;
+}
+
+vec3 drawMoonDisc(vec3 dir, vec3 mDir, float radiusCos, vec3 baseCol, vec3 craterCol) {
+  float md = dot(dir, mDir);
+  if (md < radiusCos - 0.08) return vec3(0.0);
+  float halo = exp(-(1.0 - max(0.0, md)) * 28.0) * 0.34;
+  float disc = smoothstep(radiusCos, radiusCos + 0.0007, md);
+  if (disc <= 0.001) return baseCol * halo;
+  vec3 upRef = abs(mDir.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+  vec3 mX = normalize(cross(upRef, mDir));
+  vec3 mY = cross(mDir, mX);
+  vec2 mp = vec2(dot(dir - mDir, mX), dot(dir - mDir, mY)) * 18.0;
+  float cr = skyFbm(mp * 1.45 + 4.1);
+  float crescent = smoothstep(-0.6, 0.85, dot(normalize(vec3(mp, 0.65)), normalize(vec3(-0.45, 0.35, 0.82))));
+  vec3 surf = mix(craterCol, baseCol, clamp(0.45 + cr * 0.55, 0.0, 1.0)) * mix(0.62, 1.05, crescent);
+  return mix(baseCol * halo, surf, disc);
+}
 
 void main() {
   vec4 farP = uInvVP * vec4(vNdc, 1.0, 1.0);
   vec3 dir = normalize(farP.xyz / max(0.0001, farP.w) - uEye);
-  float h = clamp(dir.y, -0.2, 1.0);
+  float h = clamp(dir.y, -0.35, 1.0);
+  float upH = max(0.0, h);
+  vec3 sDir = normalize(uSunDir);
+  float sunElev = sDir.y;
+  float wt = fract(uWorldTime);
 
-  vec3 zenithDay = vec3(0.28, 0.56, 0.82);
-  vec3 horizonDay = uSkyColor;
-  vec3 twilight = vec3(0.92, 0.46, 0.30);
-  vec3 nightZenith = vec3(0.03, 0.05, 0.12);
+  // ---- Dimension 1: Aetheris (雲穹浮界) ----
+  if (uDimId == 1) {
+    float dayF = smoothstep(-0.18, 0.25, sunElev);
+    float nightF = 1.0 - smoothstep(-0.14, 0.16, sunElev);
+    float dawnF = exp(-pow(sunElev - 0.05, 2.0) * 32.0);
 
-  float sunsetMask = (1.0 - smoothstep(0.25, 0.65, uDaylight)) * smoothstep(0.18, 0.42, uDaylight);
-  vec3 baseSky = mix(horizonDay, mix(nightZenith, zenithDay, smoothstep(0.25, 0.78, uDaylight)), smoothstep(0.0, 0.65, max(0.0, h)));
+    vec3 dayZen = vec3(0.14, 0.54, 0.82);
+    vec3 dayHor = vec3(0.76, 0.94, 0.96);
+    vec3 dawnZen = vec3(0.32, 0.44, 0.78);
+    vec3 dawnHor = vec3(1.00, 0.72, 0.80);
+    vec3 nitZen = vec3(0.04, 0.08, 0.22);
+    vec3 nitHor = vec3(0.16, 0.34, 0.48);
 
-  float sunDot = max(0.0, dot(dir, normalize(uSunDir)));
-  vec3 mieHalo = mix(vec3(1.0, 0.72, 0.42), vec3(1.0, 0.95, 0.80), smoothstep(0.2, 0.8, uDaylight)) * pow(sunDot, 7.0) * (0.45 + sunsetMask * 0.85);
-  baseSky += mieHalo * smoothstep(-0.1, 0.2, uSunDir.y + 0.15);
+    vec3 zen = mix(nitZen, dayZen, dayF);
+    zen = mix(zen, dawnZen, dawnF * 0.75);
+    vec3 hor = mix(nitHor, dayHor, dayF);
+    hor = mix(hor, dawnHor, dawnF * 0.92);
 
-  if (h > 0.08 && uDaylight < 0.48 && uAurora > 0.05) {
-    float wave = sin(dir.x * 5.2 + uTime * 0.45 + sin(dir.z * 3.8 - uTime * 0.3)) * 0.5 + 0.5;
-    float band = smoothstep(0.15, 0.42, h) * (1.0 - smoothstep(0.35, 0.88, h)) * smoothstep(0.35, 0.88, wave);
-    vec3 aurCol = mix(vec3(0.15, 0.92, 0.68), vec3(0.56, 0.42, 0.95), sin(dir.z * 3.0 + uTime * 0.2) * 0.5 + 0.5);
-    baseSky += aurCol * band * uAurora * clamp((0.48 - uDaylight) * 2.5, 0.0, 1.0) * 0.55;
+    vec3 col = mix(hor, zen, pow(upH, 0.58));
+    // Soft opal cloud-sea glow beneath floating islands
+    if (h < 0.02) {
+      vec3 belowCol = mix(vec3(0.12, 0.22, 0.36), vec3(0.84, 0.90, 0.98), dayF * 0.78 + dawnF * 0.22);
+      col = mix(belowCol, col, smoothstep(-0.22, 0.02, h));
+    }
+
+    // Pastel pearl cirrus clouds
+    float cir = highCirrus(dir, uTime * 1.15);
+    vec3 cirCol = mix(vec3(0.56, 0.76, 0.96), vec3(1.0, 0.96, 0.98), dayF);
+    cirCol = mix(cirCol, vec3(1.0, 0.80, 0.88), dawnF * 0.85);
+    col = mix(col, cirCol, cir * (0.42 + dawnF * 0.22));
+
+    // Sun with iridescent rainbow sun-dog halo
+    float sDot = max(0.0, dot(dir, sDir));
+    float sVis = smoothstep(-0.12, 0.06, sunElev);
+    float sDisc = smoothstep(0.9984, 0.9992, sDot);
+    float sGlow = pow(sDot, 10.0) * 0.65;
+    float dogDist = abs(sDot - 0.935);
+    float dogRing = exp(-dogDist * dogDist * 1400.0) * sVis * (0.28 + dawnF * 0.25);
+    vec3 rainbow = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + (sDot - 0.935) * 18.0));
+    col += mix(vec3(1.0, 0.84, 0.68), vec3(1.0, 0.98, 0.90), dayF) * (sGlow + sDisc * 1.45) * sVis;
+    col += rainbow * dogRing;
+
+    // Dreamy night features: giant dual celestial rings + aurora + diamond stars + twin moons
+    if (nightF > 0.02 || uAurora > 0.05) {
+      float nf = max(nightF, dawnF * 0.45);
+      col += milkyWayBand(dir, vec3(0.58, 0.92, 0.98), vec3(0.64, 0.42, 0.88), nf * 0.52);
+      col += starField(dir, uTime, 0.92, vec3(0.72, 0.96, 1.0)) * nf * 0.95;
+      col += auroraCurtains(dir, uTime * 1.1, vec3(0.24, 0.96, 0.82), vec3(0.96, 0.56, 0.84)) * (0.35 + nf * 0.55) * (0.65 + uAurora * 0.5);
+      // Giant translucent sky-arch ring
+      vec3 rNorm = normalize(vec3(0.32, 0.82, -0.46));
+      float rBand = exp(-pow(dot(dir, rNorm) - 0.14, 2.0) * 680.0) * smoothstep(0.04, 0.22, dir.y);
+      col += mix(vec3(0.55, 0.94, 0.96), vec3(1.0, 0.82, 0.92), sin(dir.x * 4.0 + uTime * 0.15) * 0.5 + 0.5) * rBand * (0.14 + nf * 0.36);
+    }
+    vec3 m1 = normalize(-sDir);
+    vec3 m2 = normalize(vec3(-sDir.x * 0.72 + 0.42, max(0.12, -sDir.y * 0.78 + 0.26), -sDir.z * 0.72 - 0.30));
+    col += drawMoonDisc(dir, m1, 0.9985, vec3(0.86, 0.96, 1.0), vec3(0.58, 0.74, 0.90)) * max(nightF, 0.18);
+    col += drawMoonDisc(dir, m2, 0.9991, vec3(0.98, 0.80, 0.94), vec3(0.70, 0.52, 0.78)) * max(nightF, 0.25);
+
+    col = mix(col, uSkyColor * 0.85, uRainMist * 0.42);
+    col += vec3(0.55, 0.68, 0.88) * uLightning * 0.42;
+    outColor = vec4(col, 1.0);
+    return;
   }
 
-  vec3 m2Dir = normalize(vec3(-uSunDir.x * 0.85 + 0.25, -uSunDir.y * 0.85 + 0.22, -uSunDir.z * 0.85 - 0.18));
-  float m2 = smoothstep(0.9988, 0.9994, dot(dir, m2Dir));
-  baseSky = mix(baseSky, vec3(0.84, 0.76, 0.98), m2 * (1.0 - smoothstep(0.28, 0.52, uDaylight)));
+  // ---- Dimension 2: Pyroclasm Core (熾核地淵) ----
+  if (uDimId == 2) {
+    float surge = 0.5 + 0.5 * sin(wt * 6.2831853);
+    vec3 deepCanopy = mix(vec3(0.08, 0.02, 0.03), vec3(0.24, 0.06, 0.04), surge);
+    vec3 midGlow = mix(vec3(0.28, 0.06, 0.05), vec3(0.62, 0.20, 0.07), surge);
+    vec3 magmaHor = mix(vec3(0.46, 0.12, 0.06), vec3(0.92, 0.38, 0.12), surge);
+    vec3 col = mix(magmaHor, midGlow, smoothstep(0.0, 0.42, upH));
+    col = mix(col, deepCanopy, smoothstep(0.32, 0.92, upH));
+    if (h < 0.0) col = mix(vec3(0.98, 0.42, 0.12) * (0.65 + 0.35 * surge), col, smoothstep(-0.22, 0.0, h));
 
-  baseSky += vec3(0.55, 0.65, 0.82) * uLightning * 0.45;
-  outColor = vec4(baseSky, 1.0);
+    // Swirling volcanic ash & ember canopy wisps
+    vec2 wUv = dir.xz / (abs(dir.y) + 0.35) * 1.8 + vec2(uTime * 0.05, -uTime * 0.03);
+    float plume = skyFbm(wUv);
+    float heat = skyFbm(wUv * 2.1 + vec2(-uTime * 0.07, uTime * 0.05));
+    col += vec3(0.95, 0.32, 0.09) * smoothstep(0.50, 0.86, plume * heat * 1.45) * (0.28 + 0.42 * surge);
+    col += vec3(0.48, 0.16, 0.44) * smoothstep(0.58, 0.90, heat) * (1.0 - surge) * 0.18 * smoothstep(0.1, 0.7, upH);
+
+    // Rising ember sparks
+    vec2 spUv = vec2(atan(dir.z, dir.x) * 18.0, dir.y * 22.0 - uTime * 1.6);
+    vec2 spCell = floor(spUv);
+    vec2 spF = fract(spUv) - 0.5;
+    float spR = skyHash(spCell);
+    if (spR > 0.945) {
+      float spD = length(spF);
+      float spGlow = exp(-spD * spD * 45.0) * (0.6 + 0.4 * sin(uTime * 5.0 + spR * 40.0));
+      col += mix(vec3(1.0, 0.45, 0.12), vec3(1.0, 0.86, 0.38), fract(spR * 31.0)) * spGlow * 1.15;
+    }
+    col += vec3(0.9, 0.4, 0.2) * uLightning * 0.28;
+    outColor = vec4(col, 1.0);
+    return;
+  }
+
+  // ---- Dimension 3: Astral Rift (星淵裂境) ----
+  if (uDimId == 3) {
+    float breath = 0.5 + 0.5 * sin(wt * 6.2831853);
+    vec3 voidZen = mix(vec3(0.02, 0.02, 0.08), vec3(0.07, 0.05, 0.18), breath);
+    vec3 riftHor = mix(vec3(0.09, 0.11, 0.28), vec3(0.22, 0.14, 0.40), breath);
+    vec3 col = mix(riftHor, voidZen, pow(upH, 0.55));
+    if (h < 0.0) col = mix(vec3(0.06, 0.04, 0.16), col, smoothstep(-0.25, 0.0, h));
+
+    // Twin swirling cosmic nebula bands
+    col += milkyWayBand(dir, vec3(0.86, 0.42, 0.98), vec3(0.18, 0.82, 0.98), 0.72 + 0.35 * breath);
+    vec3 altDir = vec3(dir.z, dir.y * 0.85 - dir.x * 0.35, -dir.x);
+    col += milkyWayBand(altDir, vec3(0.24, 0.94, 0.86), vec3(0.54, 0.24, 0.86), 0.42 + 0.28 * (1.0 - breath));
+
+    // Colossal tilted astrolabe planetary ring across zenith
+    vec3 pNorm = normalize(vec3(-0.38, 0.80, 0.46));
+    float ringD = abs(dot(dir, pNorm) - 0.12);
+    float ringMain = exp(-ringD * ringD * 1400.0);
+    float ringGap = 1.0 - 0.65 * exp(-pow(ringD - 0.018, 2.0) * 18000.0);
+    float ringFine = exp(-pow(dot(dir, pNorm) - 0.19, 2.0) * 3200.0);
+    vec3 ringCol = mix(vec3(0.32, 0.96, 0.92), vec3(0.95, 0.64, 1.0), 0.5 + 0.5 * sin(atan(dir.z, dir.x) * 3.0 + uTime * 0.2));
+    col += ringCol * (ringMain * ringGap * 0.72 + ringFine * 0.38);
+
+    // Ultra-dense diamond starfield & vivid astral auroras
+    col += starField(dir, uTime * 1.15, 1.0, vec3(0.88, 0.68, 1.0)) * 1.25;
+    col += auroraCurtains(dir, uTime * 1.25, vec3(0.18, 0.98, 0.82), vec3(0.86, 0.32, 1.0)) * (0.58 + uAurora * 0.35);
+
+    // Glowing rift moon / star-singularity orb
+    vec3 orbDir = normalize(vec3(cos(wt * 6.2831) * 0.45 + 0.32, 0.58 + sin(wt * 6.2831) * 0.12, sin(wt * 6.2831) * 0.45 - 0.35));
+    col += drawMoonDisc(dir, orbDir, 0.9978, vec3(0.76, 0.96, 1.0), vec3(0.56, 0.34, 0.92));
+
+    col += vec3(0.65, 0.70, 1.0) * uLightning * 0.45;
+    outColor = vec4(col, 1.0);
+    return;
+  }
+
+  // ---- Dimension 0: Overworld (主世界) ----
+  float dayF = smoothstep(-0.14, 0.26, sunElev);
+  float nightF = 1.0 - smoothstep(-0.14, 0.14, sunElev);
+  float dawnGlow = exp(-pow(sunElev - 0.04, 2.0) * 28.0);
+  float goldenMask = exp(-pow(sunElev - 0.14, 2.0) * 18.0);
+
+  vec3 dayZen = vec3(0.16, 0.46, 0.84);
+  vec3 dayHor = vec3(0.72, 0.88, 0.92);
+  vec3 dawnZen = vec3(0.24, 0.30, 0.58);
+  vec3 dawnHor = vec3(0.98, 0.56, 0.36);
+  vec3 duskRose = vec3(0.92, 0.42, 0.54);
+  vec3 nitZen = vec3(0.02, 0.04, 0.11);
+  vec3 nitHor = vec3(0.08, 0.14, 0.26);
+
+  vec3 zen = mix(nitZen, dayZen, dayF);
+  zen = mix(zen, dawnZen, dawnGlow * 0.72);
+  vec3 hor = mix(nitHor, dayHor, dayF);
+  hor = mix(hor, mix(dawnHor, duskRose, clamp(dir.y * 2.2, 0.0, 1.0)), dawnGlow * 0.95);
+  hor = mix(hor, vec3(0.96, 0.78, 0.54), goldenMask * 0.35);
+
+  vec3 col = mix(hor, zen, pow(upH, 0.55));
+  if (h < 0.0) col = mix(hor * 0.55, col, smoothstep(-0.18, 0.0, h));
+
+  // Directional Rayleigh/Mie sunrise & sunset glow + solar disc & corona
+  float sDot = max(0.0, dot(dir, sDir));
+  float sunVis = smoothstep(-0.14, 0.04, sunElev) * (1.0 - uRainMist * 0.72);
+  vec3 sunTint = mix(vec3(1.0, 0.58, 0.28), vec3(1.0, 0.96, 0.86), smoothstep(0.02, 0.38, sunElev));
+  float sunCorona = pow(sDot, 8.0) * (0.42 + dawnGlow * 0.72);
+  float sunDisc = smoothstep(0.9986, 0.9993, sDot) * 1.65;
+  col += sunTint * (sunCorona + sunDisc) * sunVis;
+  // Soft warm belt opposite/near sunset
+  col += vec3(0.88, 0.44, 0.38) * dawnGlow * exp(-upH * 4.5) * (0.28 + 0.42 * pow(sDot, 2.0));
+
+  // Realistic high-altitude wispy cirrus clouds tinted by sun angle
+  float cir = highCirrus(dir, uTime);
+  vec3 cDay = vec3(0.98, 0.99, 1.0);
+  vec3 cDawn = mix(vec3(1.0, 0.70, 0.58), vec3(1.0, 0.88, 0.72), pow(sDot, 2.0));
+  vec3 cNight = vec3(0.14, 0.20, 0.34);
+  vec3 cCol = mix(cNight, cDay, dayF);
+  cCol = mix(cCol, cDawn, dawnGlow * 0.92);
+  cCol = mix(cCol, vec3(0.46, 0.52, 0.58), uRainMist * 0.62);
+  col = mix(col, cCol, cir * (0.38 + dawnGlow * 0.25 + uRainMist * 0.18));
+
+  // Night sky: Milky Way, crisp twinkling starfield, shooting stars, Aurora & Twin Moons
+  float starMask = clamp(nightF * (1.0 - uRainMist * 0.85), 0.0, 1.0);
+  if (starMask > 0.02) {
+    col += milkyWayBand(dir, vec3(0.46, 0.72, 0.98), vec3(0.50, 0.34, 0.76), starMask * 0.48);
+    col += starField(dir, uTime, 0.88, vec3(0.84, 0.94, 1.0)) * starMask;
+  }
+  if (uAurora > 0.04 && (nightF > 0.05 || uDaylight < 0.48)) {
+    float aFade = clamp(max(nightF, (0.48 - uDaylight) * 2.4), 0.0, 1.0) * (1.0 - uRainMist * 0.72);
+    col += auroraCurtains(dir, uTime, vec3(0.14, 0.94, 0.66), vec3(0.56, 0.38, 0.98)) * uAurora * aFade * 0.62;
+  }
+
+  vec3 m1Dir = normalize(-sDir);
+  if (m1Dir.y > -0.18) {
+    col += drawMoonDisc(dir, m1Dir, 0.9985, vec3(0.92, 0.95, 1.0), vec3(0.62, 0.68, 0.78)) * clamp(nightF * 1.15, 0.0, 1.0) * (1.0 - uRainMist * 0.75);
+  }
+  vec3 m2Dir = normalize(vec3(-sDir.x * 0.82 + 0.28, -sDir.y * 0.82 + 0.24, -sDir.z * 0.82 - 0.22));
+  if (m2Dir.y > -0.12) {
+    col += drawMoonDisc(dir, m2Dir, 0.9992, vec3(0.88, 0.78, 0.99), vec3(0.56, 0.46, 0.72)) * clamp(nightF * 1.05, 0.0, 1.0) * (1.0 - uRainMist * 0.75);
+  }
+
+  vec3 overcast = mix(vec3(0.10, 0.14, 0.20), vec3(0.58, 0.65, 0.70), dayF);
+  col = mix(col, overcast, uRainMist * 0.46);
+  col += vec3(0.60, 0.70, 0.88) * uLightning * (0.42 + cir * 0.35);
+  outColor = vec4(col, 1.0);
 }`;
   return { vs, fs };
 }

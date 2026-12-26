@@ -18,6 +18,7 @@ import { MAP_ZOOM_SPANS, CORNER_MAP_MODES } from './minimap.js';
 import { ENCHANTMENTS, toRoman, xpForNextLevel, countNearbyBookshelves, generateEnchantOffers, applyEnchantOffer, combineEnchantedItems } from './enchanting.js';
 import { findEquippedRelic } from './relics.js';
 import { ACHIEVEMENT_DEFS, ACHIEVEMENT_CATEGORIES, SEASONAL_FESTIVALS } from './codex.js';
+import { FISH_SPECIES, FISH_RARITIES } from './fishing.js';
 import { countItem } from './inventory.js';
 import { JEI_CATEGORIES, getEntryDoc, getEntryGuide, searchEncyclopediaEntries } from './encyclopedia.js';
 
@@ -726,6 +727,7 @@ export function createHud(state, settings, callbacks) {
           if (res.ok) {
             state.altarItem = tmp[0];
             for (let i = 0; i < state.inventory.length; i++) state.inventory[i] = tmp[i + 1];
+            callbacks.grantCodexAchievements?.(state.codex?.recordAffix?.());
             renderHotbar();
             renderInvModal();
             show(nm);
@@ -803,6 +805,7 @@ export function createHud(state, settings, callbacks) {
             dim: state.world.activeDim,
           });
           callbacks.resetMinimap();
+          callbacks.grantCodexAchievements?.(state.codex?.recordWaypoint?.());
           show(tr('astrolabePinned', { name: clue.name, x: clue.x, z: clue.z }));
         };
         box.append(clueBtn);
@@ -1920,6 +1923,7 @@ export function createHud(state, settings, callbacks) {
         }
       }
       state.world.blockEntities.set(state.world.activeDim, state.activeStation.x, state.activeStation.y, state.activeStation.z, k);
+      callbacks.grantCodexAchievements?.(state.codex?.recordSmelt?.(1));
       state.quests?.syncInventoryCounts?.(state.inventory);
       renderCursorItem(e.clientX, e.clientY);
       renderHotbar();
@@ -2455,6 +2459,7 @@ export function createHud(state, settings, callbacks) {
     });
     $('wpName').value = '';
     callbacks.resetMinimap();
+    callbacks.grantCodexAchievements?.(state.codex?.recordWaypoint?.());
     callbacks.autosave(false);
     renderWpModal();
     show(tr('wpAdded', { name: wpName }));
@@ -3037,6 +3042,7 @@ export function createHud(state, settings, callbacks) {
           }
           renderHotbar();
           callbacks.resetMinimap();
+          callbacks.grantCodexAchievements?.(state.codex?.recordCompanion?.());
           callbacks.autosave(false);
           show(tr('recruitSuccess'));
           closeNpcModal(false);
@@ -3546,10 +3552,43 @@ export function createHud(state, settings, callbacks) {
   let codexTab = 'summary';
   let codexAchCat = 'all';
 
+  function buildCodexGuideBox(cx, isEn) {
+    const recs = cx.getNextRecommended ? cx.getNextRecommended(3) : [];
+    if (!recs.length) return null;
+    const box = document.createElement('div');
+    box.className = 'codex-guide-box';
+    const title = document.createElement('div');
+    title.className = 'codex-guide-title';
+    title.textContent = tr('codexGuideTitle');
+    const list = document.createElement('div');
+    list.className = 'codex-guide-list';
+    for (const { def, prog } of recs) {
+      const card = document.createElement('div');
+      card.className = 'codex-guide-card';
+      const top = document.createElement('div');
+      top.className = 'codex-card-head';
+      const st = document.createElement('strong');
+      st.textContent = isEn ? def.enName : def.name;
+      const stg = document.createElement('span');
+      const sNum = def.stage || 1;
+      stg.className = `codex-stage-tag s${sNum}`;
+      stg.textContent = tr('codexStageLabel', { n: sNum });
+      top.append(st, stg);
+      const hint = document.createElement('div');
+      hint.className = 'codex-hint';
+      hint.textContent = `${isEn ? def.enHint : def.hint} (${prog.cur}/${prog.max})`;
+      card.append(top, hint);
+      list.append(card);
+    }
+    box.append(title, list);
+    return box;
+  }
+
   function renderCodexModal() {
     const body = $('codexBody');
     const cx = state.codex;
     if (!body || !cx) return;
+    const isEn = settings.language === 'en';
     body.innerHTML = '';
 
     const tabs = document.createElement('div');
@@ -3557,6 +3596,7 @@ export function createHud(state, settings, callbacks) {
     for (const [tid, lbl] of [
       ['summary', tr('codexTabSummary')],
       ['ach', tr('codexTabAch')],
+      ['fish', tr('codexTabFish')],
       ['fest', tr('codexTabFest')],
     ]) {
       const tb = document.createElement('button');
@@ -3578,6 +3618,7 @@ export function createHud(state, settings, callbacks) {
         `${tr('codexBlocks')}: ${sum.blocks}/${sum.blocksTotal}`,
         `${tr('codexMobs')}: ${sum.mobs}/${sum.mobsTotal}`,
         `${tr('codexBosses')}: ${sum.bosses}/${sum.bossesTotal}`,
+        `${tr('codexFishCount')}: ${sum.fish ?? 0}/${sum.fishTotal ?? FISH_SPECIES.length}`,
         `${tr('codexAchCount')}: ${sum.achievements}/${sum.achievementsTotal}`,
       ]) {
         const sp = document.createElement('span');
@@ -3586,6 +3627,8 @@ export function createHud(state, settings, callbacks) {
         stats.append(sp);
       }
       body.append(stats);
+      const guideBox = buildCodexGuideBox(cx, isEn);
+      if (guideBox) body.append(guideBox);
       const grid = document.createElement('div');
       grid.className = 'codex-grid';
       for (const [lbl, cnt] of [
@@ -3593,6 +3636,7 @@ export function createHud(state, settings, callbacks) {
         [tr('codexStatPlaced'), cx.counters.blocksPlaced || 0],
         [tr('codexStatTorches'), cx.counters.torchesPlaced || 0],
         [tr('codexStatCrafted'), cx.counters.itemsCrafted || 0],
+        [tr('codexStatSmelts'), cx.counters.smeltsDone || 0],
         [tr('codexStatDefeated'), cx.counters.mobsDefeated || 0],
         [tr('codexStatHarvest'), cx.counters.cropsHarvested || 0],
         [tr('codexStatEnchants'), cx.counters.enchantsDone || 0],
@@ -3601,6 +3645,9 @@ export function createHud(state, settings, callbacks) {
         [tr('codexStatDishes'), cx.counters.dishesCooked || 0],
         [tr('codexStatTrades'), cx.counters.tradesDone || 0],
         [tr('codexStatQuests'), cx.counters.questsCompleted || 0],
+        [tr('codexStatCasts'), cx.counters.fishCasts || 0],
+        [tr('codexStatFish'), cx.counters.fishCaught || 0],
+        [tr('codexStatTreasures'), cx.counters.treasuresFished || 0],
       ]) {
         const card = document.createElement('div');
         card.className = 'codex-card unlocked';
@@ -3613,7 +3660,6 @@ export function createHud(state, settings, callbacks) {
       }
       body.append(grid);
     } else if (codexTab === 'ach') {
-      const isEn = settings.language === 'en';
       const totalXp = ACHIEVEMENT_DEFS.reduce((s, a) => s + (cx.unlocked.has(a.id) ? a.xpReward : 0), 0);
       const maxXp = ACHIEVEMENT_DEFS.reduce((s, a) => s + a.xpReward, 0);
       const pctAll = Math.round((sum.achievements / Math.max(1, sum.achievementsTotal)) * 100);
@@ -3636,6 +3682,9 @@ export function createHud(state, settings, callbacks) {
       hBar.append(hFill);
       hero.append(heroTop, hBar);
       body.append(hero);
+
+      const guideBox = buildCodexGuideBox(cx, isEn);
+      if (guideBox) body.append(guideBox);
 
       const catBar = document.createElement('div');
       catBar.className = 'codex-cat-bar';
@@ -3664,10 +3713,19 @@ export function createHud(state, settings, callbacks) {
         head.className = 'codex-card-head';
         const stEl = document.createElement('strong');
         stEl.textContent = `${prog.done ? '✓ ' : '○ '}${isEn ? a.enName : a.name}`;
+        const tagWrap = document.createElement('span');
+        tagWrap.style.display = 'inline-flex';
+        tagWrap.style.gap = '4px';
+        tagWrap.style.alignItems = 'center';
+        const sNum = a.stage || 1;
+        const stg = document.createElement('span');
+        stg.className = `codex-stage-tag s${sNum}`;
+        stg.textContent = tr('codexStageLabel', { n: sNum });
         const xpTag = document.createElement('span');
         xpTag.className = 'codex-xp-tag';
         xpTag.textContent = `+${a.xpReward} XP`;
-        head.append(stEl, xpTag);
+        tagWrap.append(stg, xpTag);
+        head.append(stEl, tagWrap);
 
         const dEl = document.createElement('div');
         dEl.className = 'codex-card-desc';
@@ -3687,6 +3745,66 @@ export function createHud(state, settings, callbacks) {
         pWrap.append(pBar, pTxt);
 
         card.append(head, dEl, pWrap);
+        const hintTxt = isEn ? a.enHint : a.hint;
+        if (hintTxt) {
+          const hEl = document.createElement('div');
+          hEl.className = 'codex-hint';
+          hEl.textContent = `💡 ${hintTxt}`;
+          card.append(hEl);
+        }
+        grid.append(card);
+      }
+      body.append(grid);
+    } else if (codexTab === 'fish') {
+      const fCount = cx.fishSpecies?.size || 0;
+      const fTotal = FISH_SPECIES.length;
+      const fPct = Math.round((fCount / Math.max(1, fTotal)) * 100);
+      const hero = document.createElement('div');
+      hero.className = 'codex-ach-hero';
+      const heroTop = document.createElement('div');
+      heroTop.className = 'codex-ach-hero-top';
+      const heroTitle = document.createElement('strong');
+      heroTitle.textContent = `${tr('codexTabFish')}: ${fCount} / ${fTotal} (${fPct}%)`;
+      const tTag = document.createElement('span');
+      tTag.className = 'codex-xp-tag';
+      tTag.textContent = `${tr('codexStatTreasures')}: ${cx.counters.treasuresFished || 0}`;
+      heroTop.append(heroTitle, tTag);
+      const hBar = document.createElement('div');
+      hBar.className = 'codex-prog-bar';
+      const hFill = document.createElement('div');
+      hFill.className = 'codex-prog-fill';
+      hFill.style.width = `${fPct}%`;
+      hBar.append(hFill);
+      hero.append(heroTop, hBar);
+      body.append(hero);
+
+      const grid = document.createElement('div');
+      grid.className = 'fish-codex-grid';
+      for (const sp of FISH_SPECIES) {
+        const caught = Boolean(cx.fishSpecies?.has(sp.id));
+        const rar = FISH_RARITIES[sp.rarity] || FISH_RARITIES.common;
+        const card = document.createElement('div');
+        card.className = 'fish-card ' + (caught ? 'caught' : 'locked');
+        card.dataset.entryId = String(sp.itemId);
+        card.append(makeIcon(sp.itemId, 34));
+        const meta = document.createElement('div');
+        meta.className = 'fish-meta';
+        const nm = document.createElement('strong');
+        nm.textContent = isEn ? sp.enName : sp.name;
+        const rTag = document.createElement('span');
+        rTag.className = 'fish-rarity';
+        rTag.style.color = rar.color;
+        rTag.textContent = isEn ? rar.enName : rar.name;
+        nm.append(rTag);
+        const hab = document.createElement('div');
+        hab.textContent = isEn ? sp.enHabitat : sp.habitat;
+        const rec = document.createElement('div');
+        const best = cx.fishBestCm?.[sp.id];
+        rec.textContent = caught && best ? tr('codexFishBest', { cm: best }) : tr('codexFishUndiscovered');
+        meta.append(nm, hab, rec);
+        card.append(meta);
+        card.style.cursor = 'pointer';
+        card.onclick = () => openJeiModal(sp.itemId, 'all', true);
         grid.append(card);
       }
       body.append(grid);
@@ -3699,10 +3817,10 @@ export function createHud(state, settings, callbacks) {
         const card = document.createElement('div');
         card.className = 'codex-card' + (isNow ? ' unlocked' : '');
         const stEl = document.createElement('strong');
-        stEl.textContent = `${isNow ? '★ ' : ''}${settings.language === 'en' ? f.enName : f.name}`;
+        stEl.textContent = `${isNow ? '★ ' : ''}${isEn ? f.enName : f.name}`;
         const dEl = document.createElement('div');
         dEl.className = 'codex-card-desc';
-        dEl.textContent = settings.language === 'en' ? f.enDesc : f.desc;
+        dEl.textContent = isEn ? f.enDesc : f.desc;
         card.append(stEl, dEl);
         grid.append(card);
       }
@@ -3710,9 +3828,12 @@ export function createHud(state, settings, callbacks) {
     }
   }
 
-  function openCodexModal() {
+  function openCodexModal(initialTab = null) {
     const dlg = $('codexDialog');
     if (!dlg) return;
+    if (initialTab && ['summary', 'ach', 'fish', 'fest'].includes(initialTab)) {
+      codexTab = initialTab;
+    }
     state.modalMode = 'codex';
     state.playing = false;
     state.keys.clear();
@@ -3727,6 +3848,116 @@ export function createHud(state, settings, callbacks) {
     state.modalMode = null;
     if ($('codexDialog')?.open) $('codexDialog').close();
     if (resume && state.started && !state.dead) callbacks.enterPlay(true);
+  }
+
+  let _lastFishSig = '';
+  function updateFishingHud(fState) {
+    const el = $('fishingHud');
+    if (!el) return;
+    if (!fState || (fState.state === 'idle' && !fState.banner)) {
+      if (!el.hidden) el.hidden = true;
+      _lastFishSig = '';
+      return;
+    }
+    const isEn = settings.language === 'en';
+    el.hidden = false;
+    el.classList.toggle('bite', fState.state === 'bite');
+    if (fState.state === 'reeling' && fState.reeling) {
+      const r = fState.reeling;
+      const sig = `reel:${r.speciesId}:${r.hasTreasure}:${r.treasureGot}`;
+      if (_lastFishSig !== sig) {
+        _lastFishSig = sig;
+        el.innerHTML = '';
+        const title = document.createElement('div');
+        title.className = 'fishing-title';
+        const dot = document.createElement('span');
+        dot.className = 'rarity-dot';
+        dot.style.background = r.rarityColor || '#72e8ff';
+        const txt = document.createElement('span');
+        txt.textContent = isEn ? r.enName : r.name;
+        title.append(dot, txt);
+        const row = document.createElement('div');
+        row.className = 'fishing-track-row';
+        const track = document.createElement('div');
+        track.className = 'fishing-track';
+        const bar = document.createElement('div');
+        bar.className = 'fishing-bar';
+        bar.dataset.role = 'bar';
+        const fish = document.createElement('div');
+        fish.className = 'fishing-fish';
+        fish.dataset.role = 'fish';
+        track.append(bar, fish);
+        if (r.hasTreasure) {
+          const chest = document.createElement('div');
+          chest.className = 'fishing-treasure';
+          chest.dataset.role = 'treasure';
+          chest.style.bottom = `${Math.round(r.treasurePos * 100)}%`;
+          track.append(chest);
+        }
+        const progCol = document.createElement('div');
+        progCol.className = 'fishing-prog-col';
+        const progFill = document.createElement('div');
+        progFill.className = 'fishing-prog-fill';
+        progFill.dataset.role = 'prog';
+        progCol.append(progFill);
+        row.append(track, progCol);
+        const sub = document.createElement('div');
+        sub.className = 'fishing-sub';
+        sub.textContent = tr('fishReelHint');
+        el.append(title, row, sub);
+      }
+      const bar = el.querySelector('[data-role="bar"]');
+      const fish = el.querySelector('[data-role="fish"]');
+      const prog = el.querySelector('[data-role="prog"]');
+      const chest = el.querySelector('[data-role="treasure"]');
+      if (bar) {
+        bar.style.bottom = `${(r.barPos * 100).toFixed(1)}%`;
+        bar.style.height = `${(r.barSize * 100).toFixed(1)}%`;
+      }
+      if (fish) fish.style.bottom = `${(r.fishPos * 100).toFixed(1)}%`;
+      if (prog) prog.style.height = `${Math.round(r.progress * 100)}%`;
+      if (chest) chest.style.opacity = r.treasureGot ? '0.2' : '1';
+      return;
+    }
+    if (fState.state === 'bite') {
+      const sig = 'bite';
+      if (_lastFishSig !== sig) {
+        _lastFishSig = sig;
+        el.innerHTML = '';
+        const title = document.createElement('div');
+        title.className = 'fishing-title';
+        title.textContent = `❗ ${tr('fishBitePrompt')}`;
+        el.append(title);
+      }
+      return;
+    }
+    if (fState.state === 'waiting' || fState.state === 'casting') {
+      const sig = `wait:${fState.usedBait}`;
+      if (_lastFishSig !== sig) {
+        _lastFishSig = sig;
+        el.innerHTML = '';
+        const sub = document.createElement('div');
+        sub.className = 'fishing-sub';
+        sub.textContent = tr(fState.usedBait ? 'fishCastWaitingBait' : 'fishCastWaiting');
+        el.append(sub);
+      }
+      return;
+    }
+    if (fState.banner) {
+      const b = fState.banner;
+      const sig = `ban:${b.speciesId}:${b.sizeCm}`;
+      if (_lastFishSig !== sig) {
+        _lastFishSig = sig;
+        el.innerHTML = '';
+        const ban = document.createElement('div');
+        ban.className = 'fishing-banner';
+        ban.append(makeIcon(b.itemId, 28));
+        const info = document.createElement('div');
+        info.textContent = tr('fishCaughtMsg', { name: isEn ? b.enName : b.name, cm: b.sizeCm });
+        ban.append(info);
+        el.append(ban);
+      }
+    }
   }
 
   if ($('codexClose')) $('codexClose').onclick = () => closeCodexModal(true);
@@ -4622,6 +4853,7 @@ export function createHud(state, settings, callbacks) {
     tooltip.hide();
     hoveredEl = null;
     hoveredEntryId = 0;
+    callbacks.grantCodexAchievements?.(state.codex?.recordJeiOpen?.());
 
     renderJeiModal();
     renderJeiSidebar();
@@ -4782,5 +5014,6 @@ export function createHud(state, settings, callbacks) {
     toggleHoveredJeiBookmark,
     jeiBack,
     openJeiFromWorld,
+    updateFishingHud,
   };
 }

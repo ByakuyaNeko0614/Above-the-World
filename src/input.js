@@ -142,6 +142,7 @@ export function createInput(canvas, state, settings, callbacks) {
           state.playing = false;
           state.keys.clear();
           state.mouseHeld = false;
+          state.rmbHeld = false;
           callbacks.resetMining();
         } else {
           callbacks.pause();
@@ -157,6 +158,7 @@ export function createInput(canvas, state, settings, callbacks) {
     addEventListener('blur', () => {
       state.keys.clear();
       state.mouseHeld = false;
+      state.rmbHeld = false;
       callbacks.resetMining();
       if (state.playing) {
         if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -374,7 +376,7 @@ export function createInput(canvas, state, settings, callbacks) {
 
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) {
         e.preventDefault();
-        if (e.code === 'Space' && !e.repeat && state.mode !== 'spectator' && !state.player.grounded && !state.player.flying) {
+        if (e.code === 'Space' && !e.repeat && state.fishing?.state !== 'reeling' && state.mode !== 'spectator' && !state.player.grounded && !state.player.flying) {
           callbacks.onSpaceAir?.();
         }
         state.keys.add(e.code);
@@ -484,6 +486,10 @@ export function createInput(canvas, state, settings, callbacks) {
       if (state.mode === 'spectator') return;
       if (e.button === 0 || e.button === 1 || e.button === 2) e.preventDefault();
       if (e.button === 0) {
+        if (state.fishing?.state === 'reeling') {
+          state.mouseHeld = true;
+          return;
+        }
         if (callbacks.attackMelee?.()) return;
         state.hit = ray(state.world, state.player.eye(), state.player.direction());
         if (state.mode === 'creative') {
@@ -494,6 +500,7 @@ export function createInput(canvas, state, settings, callbacks) {
           state.mouseHeld = true;
         }
       } else if (e.button === 2) {
+        state.rmbHeld = true;
         callbacks.placeBlock();
       } else if (e.button === 1 && state.mode === 'creative') {
         state.hit = ray(state.world, state.player.eye(), state.player.direction());
@@ -509,6 +516,8 @@ export function createInput(canvas, state, settings, callbacks) {
       if (e.button === 0) {
         state.mouseHeld = false;
         callbacks.resetMining();
+      } else if (e.button === 2) {
+        state.rmbHeld = false;
       }
     });
   }

@@ -203,7 +203,7 @@ kbd{display:inline-block;min-width:78px;background:#0d211c;border:1px solid rgba
 .death-box h2{margin:0 0 8px;color:#ffb4a8}
 .death-box p{color:#d8c3c0;font-size:13px;margin:0 0 18px}
 @media(max-width:530px){.slot{width:34px;height:38px}.inv-grid{gap:3px}.inv-slot canvas{width:20px;height:20px}}
-#hud.hud-min .top,#hud.hud-min #stats,#hud.hud-min #compass,#hud.hud-min #mapWrap,#hud.hud-min #questTracker,#hud.hud-min #bottom,#hud.hud-min #target,#hud.hud-min #touchUi,#hud.hud-min #bossBar,#hud.hud-min #eventBanner,#hud.hud-min #festivalBadge,#hud.hud-min #relicSkillHud,#hud.hud-min #buffBar,#hud.hud-min #xpBar,#hud.hud-min #attackCharge,#hud.hud-min #mpHudBadge{display:none!important}
+#hud.hud-min .top,#hud.hud-min #stats,#hud.hud-min #compass,#hud.hud-min #mapWrap,#hud.hud-min #questTracker,#hud.hud-min #bottom,#hud.hud-min #target,#hud.hud-min #touchUi,#hud.hud-min #bossBar,#hud.hud-min #eventBanner,#hud.hud-min #festivalBadge,#hud.hud-min #relicSkillHud,#hud.hud-min #buffBar,#hud.hud-min #xpBar,#hud.hud-min #attackCharge,#hud.hud-min #mpHudBadge,#hud.hud-min #fishingHud{display:none!important}
 #touchUi{position:fixed;inset:0;pointer-events:none;z-index:5;touch-action:none}
 #touchLook{position:fixed;right:0;top:70px;bottom:110px;left:45%;pointer-events:auto}
 #touchStick{position:fixed;left:22px;bottom:112px;width:116px;height:116px;border-radius:50%;background:rgba(21,43,39,0.55);border:2px solid rgba(215,232,209,0.3);pointer-events:auto;display:flex;align-items:center;justify-content:center}
@@ -502,4 +502,38 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   .jei-main,.jei-content,.jei-sidebar,.jei-item-grid{overflow:visible;max-height:none}
   .jei-item-grid{max-height:220px;overflow-y:auto}
 }
+/* v3.5.0 Fishing Mini-Game HUD & Guided Codex / Deep-Sea Fish Collection */
+.fishing-hud{position:fixed;right:24px;top:50%;transform:translateY(-50%);z-index:8;width:196px;padding:12px;border-radius:14px;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;border:1px solid rgba(134,250,232,0.34);box-shadow:0 12px 32px rgba(4,12,18,0.58)}
+.fishing-hud.bite{border-color:#ffd86b;box-shadow:0 0 28px rgba(255,216,107,0.42)}
+.fishing-title{font-size:12px;font-weight:700;color:#eaf6f0;text-align:center;display:flex;align-items:center;gap:6px}
+.fishing-title .rarity-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.fishing-sub{font-size:11px;color:#b2d4c8;text-align:center;line-height:1.35}
+.fishing-track-row{display:flex;gap:10px;align-items:stretch;height:186px}
+.fishing-track{position:relative;width:36px;border-radius:10px;background:linear-gradient(180deg,rgba(16,44,58,0.92),rgba(8,22,30,0.96));border:1px solid rgba(134,250,232,0.32);overflow:hidden}
+.fishing-bar{position:absolute;left:3px;right:3px;border-radius:6px;background:linear-gradient(180deg,rgba(126,245,168,0.88),rgba(66,196,132,0.82));border:1px solid #d4ffe4;box-shadow:0 0 12px rgba(102,240,164,0.45)}
+.fishing-fish{position:absolute;left:50%;transform:translate(-50%,50%);width:22px;height:16px;border-radius:50%;background:radial-gradient(circle at 65% 40%,#fff5d0,#72e8ff 55%,#2b78a8);border:1px solid #0c2230;box-shadow:0 0 10px rgba(114,232,255,0.65);z-index:2}
+.fishing-treasure{position:absolute;left:50%;transform:translate(-50%,50%);width:18px;height:14px;border-radius:4px;background:linear-gradient(180deg,#ffd966,#b8781e);border:1px solid #3c2606;box-shadow:0 0 8px rgba(255,217,102,0.7);z-index:1}
+.fishing-treasure::after{content:'';position:absolute;left:6px;right:6px;top:5px;height:3px;background:#fff4b8;border-radius:1px}
+.fishing-prog-col{width:14px;border-radius:8px;background:rgba(6,16,22,0.92);border:1px solid rgba(215,232,209,0.22);position:relative;overflow:hidden}
+.fishing-prog-fill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,#7effbc,#e6bd80);transition:height .05s linear}
+.fishing-banner{width:100%;padding:7px 9px;border-radius:9px;background:rgba(16,38,34,0.92);border:1px solid rgba(255,216,107,0.5);display:flex;align-items:center;gap:8px;font-size:12px;color:#fff2c6}
+.fishing-banner canvas{width:28px;height:28px;flex:none;image-rendering:pixelated}
+.codex-guide-box{margin:10px 0 12px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,rgba(25,58,52,0.62),rgba(18,36,42,0.72));border:1px solid rgba(134,250,232,0.28)}
+.codex-guide-title{font-size:12px;font-weight:700;color:#86fae8;margin-bottom:8px;letter-spacing:.03em}
+.codex-guide-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.codex-guide-card{padding:8px 10px;border-radius:9px;background:rgba(10,24,22,0.72);border:1px solid rgba(215,232,209,0.16);display:flex;flex-direction:column;gap:4px}
+.codex-stage-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(230,189,128,0.16);border:1px solid rgba(230,189,128,0.42);color:#ffd885}
+.codex-stage-tag.s2{background:rgba(110,226,168,0.16);border-color:rgba(110,226,168,0.42);color:#98f2c2}
+.codex-stage-tag.s3{background:rgba(107,184,255,0.16);border-color:rgba(107,184,255,0.42);color:#9cd0ff}
+.codex-stage-tag.s4{background:rgba(212,140,255,0.18);border-color:rgba(212,140,255,0.45);color:#e4baff}
+.codex-hint{font-size:11px;color:#99c8be;line-height:1.38;border-top:1px dashed rgba(215,232,209,0.14);padding-top:4px;margin-top:2px}
+.fish-codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px;margin-top:10px}
+.fish-card{padding:9px 10px;border-radius:10px;background:rgba(12,26,28,0.76);border:1px solid rgba(215,232,209,0.16);display:flex;gap:10px;align-items:flex-start}
+.fish-card.caught{border-color:rgba(134,250,232,0.45);background:rgba(18,42,40,0.84)}
+.fish-card.locked canvas{filter:brightness(0.18) saturate(0)}
+.fish-card canvas{width:34px;height:34px;flex:none;image-rendering:pixelated;border-radius:6px;background:rgba(6,16,18,0.6);padding:2px}
+.fish-meta{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;font-size:11px;color:#b8d0c4}
+.fish-meta strong{font-size:13px;color:#eef6ee;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fish-rarity{font-size:10px;padding:1px 6px;border-radius:999px;border:1px solid currentColor;font-weight:700}
+
 

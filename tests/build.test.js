@@ -11,7 +11,7 @@ import { serialize, deserialize } from '../src/save.js';
 test('bundle 拓撲順序正確且語法有效', () => {
   const { js, order } = bundle();
   assert.equal(order.at(-1), 'main.js');
-  for (const mod of ['constants.js', 'pack.js', 'items.js', 'crafting.js', 'stations.js', 'icons.js', 'falling.js', 'fluid.js', 'entities.js', 'glider.js', 'resonance.js', 'rails.js', 'events.js', 'loot.js', 'structures.js', 'dimensions.js', 'music.js', 'lighting.js', 'weather.js', 'shaders.js', 'blockEntities.js', 'world.js', 'skins.js', 'settings.js', 'waypoints.js', 'state.js', 'ai.js', 'combat.js', 'bosses.js', 'enchanting.js', 'farming.js', 'relics.js', 'vehicles.js', 'codex.js', 'viewmodel.js', 'i18n.js', 'commands.js', 'save.js', 'storage.js', 'npc.js', 'quests.js', 'encyclopedia.js', 'hud.js', 'menu.js', 'input.js', 'workerPool.js', 'actions.js', 'protocol.js', 'net.js', 'game.js']) {
+  for (const mod of ['constants.js', 'pack.js', 'items.js', 'fishing.js', 'crafting.js', 'stations.js', 'icons.js', 'falling.js', 'fluid.js', 'entities.js', 'glider.js', 'resonance.js', 'rails.js', 'events.js', 'loot.js', 'structures.js', 'dimensions.js', 'music.js', 'lighting.js', 'weather.js', 'shaders.js', 'blockEntities.js', 'world.js', 'skins.js', 'settings.js', 'waypoints.js', 'state.js', 'ai.js', 'combat.js', 'bosses.js', 'enchanting.js', 'farming.js', 'relics.js', 'vehicles.js', 'codex.js', 'viewmodel.js', 'i18n.js', 'commands.js', 'save.js', 'storage.js', 'npc.js', 'quests.js', 'encyclopedia.js', 'hud.js', 'menu.js', 'input.js', 'workerPool.js', 'actions.js', 'protocol.js', 'net.js', 'game.js']) {
     assert.ok(order.includes(mod), `缺少模組 ${mod}`);
   }
   assert.ok(order.indexOf('constants.js') < order.indexOf('world.js'));

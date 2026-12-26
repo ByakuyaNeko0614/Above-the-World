@@ -53,6 +53,13 @@ const I = {
   SwiftTonic: 1133, StrengthBrew: 1134, RegenNectar: 1135, LapisCrystal: 1136,
   Sailboat: 1137, Skyship: 1138, FeedMix: 1140,
   Minecart: 1142, CargoMinecart: 1143,
+  WoodRod: 1144, StarRod: 1145, GlowBait: 1146,
+  BlossomKoi: 1147, MireLoach: 1148, FrostSturgeon: 1149, ReefSeahorse: 1150,
+  GlassSandRay: 1151, SpringGoldfish: 1152, AbyssAngler: 1153, MoonJellyfish: 1154,
+  StarNautilus: 1155, AbyssalOarfish: 1156, AetherSkyRay: 1157, HaloAngelfish: 1158,
+  MagmaCoelacanth: 1159, AstralKoi: 1160,
+  SunkenPearl: 1161, AncientAmphora: 1162, SunkenCrownShard: 1163,
+  SeafoodPlatter: 1164, TidecallerCharm: 1165,
 };
 
 function compileRecipe(spec) {
@@ -267,6 +274,14 @@ const RAW_RECIPES = [
   { id: 'piston_door',            category: 'resonance',   pattern: ['ISI', 'ICI', 'ISI'], key: { I: I.IronIngot, S: B.Stone, C: I.CrystalShard }, out: [B.PistonDoor, 1] },
   { id: 'minecart_craft',         category: 'tools',       pattern: ['I I', 'III'], key: { I: I.IronIngot }, out: [I.Minecart, 1] },
   { id: 'cargo_minecart_craft',   category: 'tools',       ingredients: [[I.Minecart, 1], [B.Chest, 1]], out: [I.CargoMinecart, 1] },
+  // ---- v3.5.0 釣竿、誘餌、深海盛宴與潮汐護符 ----
+  { id: 'wooden_fishing_rod',     category: 'tools',       pattern: ['  S', ' SF', 'S F'], key: { S: I.Stick, F: I.Fiber }, out: [I.WoodRod, 1] },
+  { id: 'starlight_fishing_rod',  category: 'tools',       pattern: ['  I', ' IC', 'R P'], key: { I: I.StarSteel, C: I.CrystalShard, R: I.WoodRod, P: I.SunkenPearl }, out: [I.StarRod, 1] },
+  { id: 'glow_bait_craft',        category: 'alchemy',     ingredients: [[I.Fiber, 1], [I.CrystalShard, 1]], out: [I.GlowBait, 4] },
+  { id: 'glow_bait_crystal',      category: 'alchemy',     ingredients: [[I.RawFish, 1], [I.CrystalShard, 1]], out: [I.GlowBait, 6] },
+  { id: 'seafood_platter_craft',  category: 'alchemy',     station: 'cauldron', ingredients: [[I.CookedFish, 1], [I.ReefSeahorse, 1], [I.StarNautilus, 1]], out: [I.SeafoodPlatter, 1] },
+  { id: 'seafood_platter_koi',    category: 'alchemy',     station: 'cauldron', ingredients: [[I.BlossomKoi, 1], [I.AbyssAngler, 1], [I.SunkenPearl, 1]], out: [I.SeafoodPlatter, 1] },
+  { id: 'tidecaller_charm_craft', category: 'resonance',   pattern: [' P ', 'SCS', ' P '], key: { P: I.SunkenPearl, S: I.SunkenCrownShard, C: I.AquaTalisman }, out: [I.TidecallerCharm, 1] },
 ];
 
 export const CRAFTING_RECIPES = Object.freeze(RAW_RECIPES.map(compileRecipe));

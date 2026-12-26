@@ -376,6 +376,21 @@ function drawItemGlyph(ctx, it) {
     ctx.beginPath(); ctx.arc(12, 23, 4, 0, Math.PI * 2); ctx.stroke();
     return;
   }
+  if (it.toolType === 'rod') {
+    const isStarRod = it.key === 'StarlightFishingRod';
+    ctx.strokeStyle = isStarRod ? '#7ef8ff' : '#d8e4e8'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(25, 6); ctx.lineTo(25, 22); ctx.stroke();
+    ctx.strokeStyle = dark; ctx.lineWidth = 4.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(6, 26); ctx.quadraticCurveTo(16, 10, 25, 6); ctx.stroke();
+    ctx.strokeStyle = c; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(6, 26); ctx.quadraticCurveTo(16, 10, 25, 6); ctx.stroke();
+    ctx.fillStyle = isStarRod ? '#ffd86b' : '#b8c4ce';
+    ctx.beginPath(); ctx.arc(11, 21, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff5c4a';
+    ctx.beginPath(); ctx.arc(25, 23, 2.8, 0, Math.PI * 2); ctx.fill();
+    if (isStarRod) drawGoldStarCrest(ctx, 25, 6, 3.2);
+    return;
+  }
 
   if (it.key === 'WoodSword' || it.key === 'IronSword' || it.key === 'DiamondSword' || it.key === 'StarSword') {
     if (isStar) {
@@ -480,10 +495,11 @@ function drawItemGlyph(ctx, it) {
       ctx.strokeRect(18, 11, 9, 9);
       ctx.fillStyle = c; ctx.fillRect(6, 12, 7, 7); ctx.fillRect(19, 12, 7, 7);
       ctx.fillStyle = '#384650'; ctx.fillRect(14, 14, 4, 2);
-    } else if (it.key === 'AquaTalisman') {
-      ctx.strokeStyle = '#d4b66c'; ctx.lineWidth = 1.6;
+    } else if (it.key === 'AquaTalisman' || it.key === 'TidecallerCharm') {
+      ctx.strokeStyle = it.key === 'TidecallerCharm' ? '#ffd86b' : '#d4b66c'; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.arc(16, 10, 5, Math.PI, 0); ctx.stroke();
       strokeOutlinedPoly(ctx, [[16, 11], [23, 21], [16, 27], [9, 21]], c, dark);
+      if (it.key === 'TidecallerCharm') drawGoldStarCrest(ctx, 16, 20, 3.6);
     } else if (it.key === 'MagnetRing') {
       ctx.strokeStyle = '#d6b868'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(16, 18, 7, 0, Math.PI * 2); ctx.stroke();
@@ -515,6 +531,11 @@ function drawItemGlyph(ctx, it) {
       ctx.fillStyle = c; ctx.fillRect(8, 14, 16, 4);
       ctx.strokeStyle = '#e8fafa'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(12, 11); ctx.lineTo(13, 6); ctx.moveTo(19, 11); ctx.lineTo(20, 6); ctx.stroke();
+    } else if (it.key === 'SeafoodPlatter') {
+      strokeOutlinedPoly(ctx, [[3, 18], [29, 18], [25, 26], [7, 26]], '#e6eef2', dark);
+      strokeOutlinedPoly(ctx, [[6, 17], [13, 11], [20, 15], [13, 21]], '#f59862', dark);
+      strokeOutlinedPoly(ctx, [[14, 14], [22, 10], [26, 16], [19, 20]], '#62e8dc', dark);
+      ctx.fillStyle = '#ffd86b'; ctx.beginPath(); ctx.arc(16, 11, 2.5, 0, Math.PI * 2); ctx.fill();
     } else {
       ctx.fillStyle = '#9a7048'; ctx.fillRect(13, 4, 6, 3);
       ctx.fillStyle = '#c8edf2'; ctx.fillRect(12, 7, 8, 4);
@@ -536,6 +557,13 @@ function drawItemGlyph(ctx, it) {
       ctx.fillRect(14, 11, 13, 3);
       ctx.fillRect(21, 14, 2, 5);
       ctx.fillRect(25, 14, 2, 4);
+    } else if (it.key === 'AncientAmphora') {
+      ctx.strokeStyle = dark; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(9, 14, 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(23, 14, 4, 0, Math.PI * 2); ctx.stroke();
+      strokeOutlinedPoly(ctx, [[12, 6], [20, 6], [19, 11], [24, 18], [21, 27], [11, 27], [8, 18], [13, 11]], c, dark);
+      ctx.fillStyle = '#ffd86b'; ctx.fillRect(11, 17, 10, 2.5);
+      ctx.fillRect(12, 5, 8, 2.5);
     } else {
       strokeOutlinedPoly(ctx, [[6, 8], [26, 6], [24, 24], [8, 26]], c, dark);
       ctx.fillStyle = '#c94c4c';
@@ -577,8 +605,57 @@ function drawItemGlyph(ctx, it) {
     ctx.fillStyle = '#ffffff88'; ctx.fillRect(11, 16, 2, 7);
     return;
   }
-  if (it.key === 'RawFish' || it.key === 'CookedFish') {
+  if (it.key === 'GlowBait') {
+    ctx.fillStyle = 'rgba(123, 248, 224, 0.35)';
+    ctx.beginPath(); ctx.arc(16, 17, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.arc(16, 17, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = dark; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.strokeStyle = '#ffd86b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(16, 9, 3, Math.PI, 0); ctx.stroke();
+    return;
+  }
+  if (it.key === 'SunkenPearl') {
+    ctx.beginPath(); ctx.arc(16, 16, 9, 0, Math.PI * 2);
+    ctx.fillStyle = c; ctx.fill();
+    ctx.strokeStyle = '#5c7896'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(13, 13, 3, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  if (it.key === 'SunkenCrownShard') {
+    strokeOutlinedPoly(ctx, [[5, 22], [7, 10], [12, 16], [16, 7], [20, 16], [25, 10], [27, 22]], c, dark);
+    ctx.fillStyle = '#4ee6f8'; ctx.beginPath(); ctx.arc(16, 19, 2.5, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  if (it.key === 'RawFish' || it.key === 'CookedFish' || (it.id >= 1147 && it.id <= 1160)) {
+    if (it.key === 'MoonJellyfish') {
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.arc(16, 13, 8, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.strokeStyle = '#e8e2ff'; ctx.lineWidth = 1.6;
+      for (const tx of [11, 16, 21]) {
+        ctx.beginPath(); ctx.moveTo(tx, 14); ctx.quadraticCurveTo(tx + 2, 20, tx - 1, 26); ctx.stroke();
+      }
+      return;
+    }
+    if (it.key === 'StarNautilus') {
+      ctx.beginPath(); ctx.arc(16, 16, 9.5, 0, Math.PI * 2);
+      ctx.fillStyle = c; ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.strokeStyle = '#fff5c8'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(17, 16, 5, 0, Math.PI * 1.6); ctx.stroke();
+      ctx.fillStyle = '#ffd86b'; ctx.beginPath(); ctx.arc(16, 16, 2.2, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+    if (it.key === 'ReefSeahorse') {
+      strokeOutlinedPoly(ctx, [[12, 8], [19, 7], [24, 11], [19, 13], [20, 20], [16, 26], [11, 24], [14, 18], [11, 13]], c, dark);
+      ctx.fillStyle = '#142024'; ctx.fillRect(16, 9, 2, 2);
+      return;
+    }
     strokeOutlinedPoly(ctx, [[4, 11], [10, 15], [20, 9], [28, 16], [20, 23], [10, 17], [4, 21]], c, dark);
+    if (it.key === 'AstralKoi' || it.key === 'AbyssalOarfish' || it.key === 'HaloAngelfish' || it.key === 'MagmaCoelacanth') {
+      drawGoldStarCrest(ctx, 16, 15, 2.8);
+    }
     ctx.fillStyle = '#142024'; ctx.fillRect(22, 14, 2, 2);
     return;
   }

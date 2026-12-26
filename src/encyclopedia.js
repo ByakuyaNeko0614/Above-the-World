@@ -9,6 +9,7 @@ import { BOSS_DEFS } from './bosses.js';
 import { NPC_ROLES, TRADES_BY_ROLE } from './npc.js';
 import { CROP_DEFS } from './farming.js';
 import { RELIC_SKILLS } from './relics.js';
+import { FISH_SPECIES, SUNKEN_TREASURES } from './fishing.js';
 import { localizedBlockName } from './i18n.js';
 
 export const JEI_CATEGORIES = Object.freeze(['all', 'blocks', 'materials', 'tools', 'combat', 'farming', 'tech']);
@@ -218,6 +219,15 @@ export const SYNERGY_PAIRS = [
   [B.WaypointBeacon, 1077, '搭配返鄉捲軸建立清楚的地標網', 'Pair with Recall Scroll landmarks'],
   [B.Torch, 1048, '照明晶球著地後自動點亮斜插火把', 'Flare Orb plants mounted Torches'],
   [B.Water, B.Farmland, '濕潤 4 格內耕地加速作物成長', 'Hydrates Farmland within 4 blocks'],
+  [1144, 1146, '背包持有星螢誘餌時拋竿自動消耗，大幅縮短咬鉤時間', 'Auto-consumes Glow Bait on cast for faster bites'],
+  [1145, 1146, '搭配星螢誘餌大幅提升神話魚與沉沒寶箱出現率', 'Pairs with Glow Bait for peak mythic & treasure odds'],
+  [1145, B.Lava, '耐熱共鳴釣線可直接於熾核地淵熔岩池垂釣', 'Lava-proof rod capable of fishing in Pyroclasm magma'],
+  [1145, 1159, '於熾核地淵熔岩垂釣熔岩腔棘魚的必要釣竿', 'Required rod for catching Magma Coelacanth in lava'],
+  [1144, B.Water, '對準任何水域或深海按右鍵拋竿垂釣', 'Right-click water or oceans to cast and reel'],
+  [1162, 1161, '開啟沉沒古雙耳瓶有機率獲得深海明珠', 'Cracking Ancient Amphorae can yield Sunken Pearls'],
+  [1162, 1163, '開啟沉沒古雙耳瓶有機率開出海神冠飾碎片', 'Cracking Ancient Amphorae can yield Crown Shards'],
+  [1165, 1064, '由避水呼吸護符進階鍛造，額外附帶深海疾行加速', 'Upgraded from Aqua Talisman with +1 Depth Strider'],
+  [1164, 1155, '以星紋鸚鵡螺與海馬烹製的頂級海鮮盛宴', 'Grand feast cooked with Star Nautilus and Seahorse'],
 ];
 
 export function expandRecipeGrid(recipe) {
@@ -264,7 +274,7 @@ export function classifyEntry(id) {
     if (!it) return 'materials';
     if (it.cat === 'food' || it.cat === 'alchemy') return 'farming';
     if (numId >= 1117 && numId <= 1135) return 'farming';
-    if (numId === 1140) return 'farming';
+    if (numId === 1140 || numId === 1146) return 'farming';
     if (numId === 1142 || numId === 1143 || numId === 1062 || numId === 1065) return 'tools';
     if (it.cat === 'tool') return 'tools';
     if (it.cat === 'weapon' || it.cat === 'armor' || it.cat === 'acc' || it.cat === 'relic') return 'combat';
@@ -408,6 +418,23 @@ export function buildRelationGraph() {
   for (const lp of LOOT_SOURCES) {
     for (const id of lp.ids) {
       if (rels[id]) rels[id].loot.push({ n: lp.pool, e: lp.en });
+    }
+  }
+
+  for (const sp of FISH_SPECIES) {
+    const target = rels[sp.itemId];
+    if (!target) continue;
+    const zn = `垂釣 · ${sp.habitat}`;
+    if (!target.loot.some(l => l.n === zn)) {
+      target.loot.push({ n: zn, e: `Fishing · ${sp.enHabitat}` });
+    }
+  }
+  for (const tr of SUNKEN_TREASURES) {
+    const target = rels[tr.itemId];
+    if (!target) continue;
+    const zn = '垂釣 · 沉沒寶藏箱';
+    if (!target.loot.some(l => l.n === zn)) {
+      target.loot.push({ n: zn, e: 'Fishing · Sunken Treasure' });
     }
   }
 

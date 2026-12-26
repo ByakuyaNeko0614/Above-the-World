@@ -8,6 +8,7 @@ import { DEFAULT_TILES_RGB } from '../src/pack.js';
 import { CRAFTING_RECIPES } from '../src/crafting.js';
 import { SMELT_MAP, FUEL_BURN } from '../src/stations.js';
 import { ACHIEVEMENT_DEFS, ACHIEVEMENT_CATEGORIES, SEASONAL_FESTIVALS } from '../src/codex.js';
+import { FISH_SPECIES, FISH_RARITIES, SUNKEN_TREASURES } from '../src/fishing.js';
 import { BOSS_DEFS } from '../src/bosses.js';
 import { COMMAND_DEFS } from '../src/commands.js';
 import { localizedBlockName } from '../src/i18n.js';
@@ -112,12 +113,38 @@ export function buildWikiData() {
   const achievements = ACHIEVEMENT_DEFS.map(a => ({
     id: a.id,
     cat: a.cat,
+    stage: a.stage || 1,
     t: a.target,
     n: a.name,
     e: a.enName,
     d: a.desc,
     ed: a.enDesc,
+    h: a.hint || '',
+    eh: a.enHint || '',
     xp: a.xpReward,
+  }));
+
+  const fishSpecies = FISH_SPECIES.map(f => ({
+    id: f.id,
+    itemId: f.itemId,
+    n: f.name,
+    e: f.enName,
+    r: f.rarity,
+    rc: FISH_RARITIES[f.rarity]?.color || '#9ec4d8',
+    dims: [...f.dims],
+    tod: f.timeOfDay,
+    fl: f.fluid,
+    min: f.minCm,
+    max: f.maxCm,
+    hab: f.habitat,
+    ehab: f.enHabitat,
+  }));
+
+  const sunkenTreasures = SUNKEN_TREASURES.map(t => ({
+    itemId: t.itemId,
+    qty: [...t.qty],
+    n: t.name,
+    e: t.enName,
   }));
 
   const festivals = SEASONAL_FESTIVALS.map(f => ({
@@ -158,6 +185,7 @@ export function buildWikiData() {
       recipes: recipes.length,
       smelt: smelt.length,
       achievements: achievements.length,
+      fishSpecies: fishSpecies.length,
       bosses: bosses.length,
       commands: commands.length,
     },
@@ -170,6 +198,8 @@ export function buildWikiData() {
     affixes,
     achCategories,
     achievements,
+    fishSpecies,
+    sunkenTreasures,
     festivals,
     bosses,
     commands,

@@ -76,6 +76,7 @@ export const TRADES_BY_ROLE = Object.freeze({
     Object.freeze({ id: 's_buy_sword', role: 'blacksmith', cost: Object.freeze([[1112, 10]]), reward: Object.freeze([1041, 1]), minRep: 0 }),
     Object.freeze({ id: 's_buy_shield', role: 'blacksmith', cost: Object.freeze([[1112, 14]]), reward: Object.freeze([1085, 1]), minRep: 10 }),
     Object.freeze({ id: 's_buy_starsteel', role: 'blacksmith', cost: Object.freeze([[1112, 12], [1006, 2]]), reward: Object.freeze([1007, 1]), minRep: 15 }),
+    Object.freeze({ id: 's_buy_pyrite', role: 'blacksmith', cost: Object.freeze([[1112, 14], [1006, 2]]), reward: Object.freeze([1018, 1]), minRep: 15 }),
   ]),
   cartographer: Object.freeze([
     Object.freeze({ id: 'c_buy_astromap', role: 'cartographer', cost: Object.freeze([[1112, 6]]), reward: Object.freeze([1076, 1]), minRep: 0 }),
@@ -89,12 +90,16 @@ export const TRADES_BY_ROLE = Object.freeze({
     Object.freeze({ id: 'h_buy_warm', role: 'herbalist', cost: Object.freeze([[1112, 4]]), reward: Object.freeze([1072, 1]), minRep: 0 }),
     Object.freeze({ id: 'h_buy_cavesight', role: 'herbalist', cost: Object.freeze([[1112, 6]]), reward: Object.freeze([1073, 1]), minRep: 0 }),
     Object.freeze({ id: 'h_buy_phial', role: 'herbalist', cost: Object.freeze([[1112, 2]]), reward: Object.freeze([1009, 3]), minRep: 0 }),
+    Object.freeze({ id: 'h_buy_bait', role: 'herbalist', cost: Object.freeze([[1112, 3]]), reward: Object.freeze([1146, 4]), minRep: 0 }),
+    Object.freeze({ id: 'h_buy_lotus', role: 'herbalist', cost: Object.freeze([[1112, 7]]), reward: Object.freeze([1132, 1]), minRep: 10 }),
   ]),
   wandering_astrologer: Object.freeze([
     Object.freeze({ id: 'w_buy_lantern', role: 'wandering_astrologer', cost: Object.freeze([[1112, 16]]), reward: Object.freeze([1113, 1]), minRep: 0 }),
     Object.freeze({ id: 'w_buy_essence', role: 'wandering_astrologer', cost: Object.freeze([[1112, 10]]), reward: Object.freeze([1013, 3]), minRep: 0 }),
     Object.freeze({ id: 'w_sell_amber', role: 'wandering_astrologer', cost: Object.freeze([[B.AmberBlock, 1]]), reward: Object.freeze([1112, 6]), minRep: 0 }),
     Object.freeze({ id: 'w_buy_aetherkey', role: 'wandering_astrologer', cost: Object.freeze([[1112, 28]]), reward: Object.freeze([1078, 1]), minRep: 25 }),
+    Object.freeze({ id: 'w_buy_pyrokey', role: 'wandering_astrologer', cost: Object.freeze([[1112, 32]]), reward: Object.freeze([1079, 1]), minRep: 25 }),
+    Object.freeze({ id: 'w_buy_astralkey', role: 'wandering_astrologer', cost: Object.freeze([[1112, 38]]), reward: Object.freeze([1080, 1]), minRep: 35 }),
     Object.freeze({ id: 'w_buy_stylescroll', role: 'wandering_astrologer', cost: Object.freeze([[1112, 18]]), reward: Object.freeze([1116, 1]), minRep: 30 }),
   ]),
 });

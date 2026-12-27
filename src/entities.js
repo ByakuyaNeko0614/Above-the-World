@@ -559,6 +559,54 @@ export const MOB_DEFS = Object.freeze({
     drops: [[1019, 1]],
     palette: { body: [0.32, 0.20, 0.48], head: [0.46, 0.28, 0.68], limb: [0.22, 0.14, 0.34], accent: [0.82, 0.48, 1.0], eye: [0.88, 0.58, 1.0], pupil: [0.10, 0.04, 0.16], snout: [0.38, 0.22, 0.56], belly: [0.44, 0.28, 0.64] },
   }),
+  // ---- v3.6.0 異界生態擴充（+6 生物，共 29 種） ----
+  cloud_deer: Object.freeze({
+    id: 'cloud_deer', rigId: 'quadruped', hostile: false, dim: 'aetheris',
+    biomes: ['wind_spires'],
+    hp: 20, speed: 4.2, scale: 1.05,
+    tameable: true,
+    preferredFood: [B.SkyBlossom, 1013],
+    drops: [[1013, 1], [B.SkyBlossom, 1]],
+    palette: { body: [0.84, 0.94, 0.98], head: [0.92, 0.98, 1.0], limb: [0.68, 0.82, 0.90], accent: [0.56, 0.96, 0.92], eye: [0.98, 0.90, 0.56], pupil: [0.10, 0.18, 0.28], snout: [0.78, 0.88, 0.94], belly: [0.96, 0.99, 1.0] },
+  }),
+  zephyr_sprite: Object.freeze({
+    id: 'zephyr_sprite', rigId: 'avian', hostile: false, dim: 'aetheris',
+    biomes: ['wind_spires'], flying: true,
+    hp: 14, speed: 4.6, scale: 0.78,
+    preferredFood: [B.SkyBlossom],
+    drops: [[1006, 1], [1013, 1]],
+    palette: { body: [0.64, 0.96, 0.92], head: [0.92, 1.0, 0.96], limb: [0.52, 0.84, 0.82], accent: [0.98, 0.92, 0.54], eye: [1.0, 0.96, 0.72], pupil: [0.10, 0.26, 0.30], snout: [0.96, 0.86, 0.48], belly: [0.92, 1.0, 0.98] },
+  }),
+  ember_salamander: Object.freeze({
+    id: 'ember_salamander', rigId: 'frog', hostile: false, dim: 'pyroclasm',
+    biomes: ['badlands'], lavaSafe: true,
+    hp: 14, speed: 2.8, scale: 0.85,
+    preferredFood: [1002, B.AmberBlock],
+    drops: [[B.AmberBlock, 1], [1002, 1]],
+    palette: { body: [0.72, 0.28, 0.16], head: [0.88, 0.42, 0.18], limb: [0.46, 0.18, 0.14], accent: [1.0, 0.72, 0.24], eye: [1.0, 0.88, 0.34], pupil: [0.18, 0.05, 0.03], snout: [0.82, 0.36, 0.16], belly: [0.98, 0.66, 0.28] },
+  }),
+  cinder_wraith: Object.freeze({
+    id: 'cinder_wraith', rigId: 'weaver', hostile: true, dim: 'pyroclasm',
+    flying: true, lavaSafe: true, attackType: 'ranged',
+    hp: 26, damage: 6, speed: 3.3, scale: 0.96, aggroRange: 19, kiteMin: 5.5, kiteMax: 11.5,
+    drops: [[1018, 1], [1013, 1]],
+    palette: { body: [0.30, 0.12, 0.12], head: [0.52, 0.18, 0.14], limb: [0.22, 0.10, 0.10], accent: [1.0, 0.56, 0.16], eye: [1.0, 0.88, 0.36], pupil: [0.28, 0.06, 0.04], snout: [0.48, 0.18, 0.14], belly: [0.88, 0.34, 0.12] },
+  }),
+  nebula_jelly: Object.freeze({
+    id: 'nebula_jelly', rigId: 'aquatic', hostile: false, dim: 'astral_rift',
+    biomes: ['luminescent_mycelia'], flying: true,
+    hp: 16, speed: 2.6, scale: 1.12,
+    preferredFood: [B.GlowCrystal, 1013],
+    drops: [[1013, 1], [1006, 2]],
+    palette: { body: [0.54, 0.38, 0.86], head: [0.68, 0.52, 0.96], limb: [0.38, 0.26, 0.68], accent: [0.76, 0.52, 1.0], eye: [0.52, 0.98, 1.0], pupil: [0.14, 0.10, 0.30], snout: [0.62, 0.46, 0.92], belly: [0.48, 0.90, 0.98] },
+  }),
+  prism_stalker: Object.freeze({
+    id: 'prism_stalker', rigId: 'quadruped', hostile: true, dim: 'astral_rift',
+    darkSpawn: true,
+    hp: 30, damage: 6, speed: 3.1, scale: 1.02, aggroRange: 18, attackRange: 2.2,
+    drops: [[1019, 1], [1013, 1]],
+    palette: { body: [0.26, 0.22, 0.46], head: [0.38, 0.32, 0.68], limb: [0.20, 0.16, 0.38], accent: [0.74, 0.50, 1.0], eye: [0.56, 0.98, 1.0], pupil: [0.12, 0.08, 0.26], snout: [0.34, 0.28, 0.58], belly: [0.40, 0.36, 0.72] },
+  }),
 });
 
 export const ANIMAL_TYPES = Object.freeze(Object.values(MOB_DEFS).filter(d => !d.hostile).map(d => d.id));
@@ -880,7 +928,7 @@ export class MobSystem {
     return best;
   }
 
-  #findGroundSpawnPos(world, px, py, pz, dist, ang) {
+  #findGroundSpawnPos(world, px, py, pz, dist, ang, allowLava = false) {
     const sx = Math.floor(px + Math.cos(ang) * dist) + 0.5;
     const sz = Math.floor(pz + Math.sin(ang) * dist) + 0.5;
     const bx = Math.floor(sx), bz = Math.floor(sz);
@@ -888,8 +936,26 @@ export class MobSystem {
       const b = world.get(bx, y, bz);
       const a = world.get(bx, y + 1, bz);
       const a2 = world.get(bx, y + 2, bz);
-      if (isSolid(b) && a === B.Air && a2 === B.Air) {
-        return { x: sx, y: y + 1, z: sz };
+      if ((isSolid(b) || (allowLava && b === B.Lava)) && a === B.Air && a2 === B.Air) {
+        return { x: sx, y: y + 1, z: sz, onLava: b === B.Lava };
+      }
+    }
+    return null;
+  }
+
+  #findAirSpawnPos(world, px, py, pz, dist, ang, dim = 'overworld') {
+    const sx = Math.floor(px + Math.cos(ang) * dist) + 0.5;
+    const sz = Math.floor(pz + Math.sin(ang) * dist) + 0.5;
+    const bx = Math.floor(sx), bz = Math.floor(sz);
+    const dimMax = dim === 'pyroclasm' ? 118 : HEIGHT - 6;
+    const dimMin = dim === 'pyroclasm' ? 46 : 24;
+    const targetY = Math.max(dimMin, Math.min(dimMax, Math.floor(py + 3 + ((this.clock * 11) % 9))));
+    for (let off = 0; off <= 8; off++) {
+      for (const y of off === 0 ? [targetY] : [targetY + off, targetY - off]) {
+        if (y < dimMin || y > dimMax) continue;
+        if (world.get(bx, y, bz) === B.Air && world.get(bx, y + 1, bz) === B.Air) {
+          return { x: sx, y: y + 0.2, z: sz };
+        }
       }
     }
     return null;
@@ -935,25 +1001,41 @@ export class MobSystem {
       }
     }
 
-    const spot = this.#findGroundSpawnPos(world, px, py, pz, dist, ang);
-    if (!spot) return;
+    const groundSpot = this.#findGroundSpawnPos(world, px, py, pz, dist, ang, dim === 'pyroclasm');
+    const tryAirFirst = dim !== 'overworld' && (!groundSpot || ((Math.floor(this.clock * 7) & 1) === 1));
+    if (tryAirFirst) {
+      const airSpot = this.#findAirSpawnPos(world, px, py, pz, dist, ang, dim);
+      if (airSpot) {
+        const flyers = HOSTILE_TYPES.filter(t => {
+          const d = MOB_DEFS[t];
+          return d.dim === dim && d.flying && this.canSpawnHostileAt(world, airSpot.x, airSpot.y, airSpot.z, t, wt, dim);
+        });
+        if (flyers.length > 0) {
+          this.spawnMob(flyers[Math.floor(this.clock * 13) % flyers.length], airSpot, { dim });
+          return;
+        }
+      }
+    }
 
-    const packed = world.getLight(Math.floor(spot.x), Math.floor(spot.y), Math.floor(spot.z));
+    if (!groundSpot) return;
+
+    const packed = world.getLight(Math.floor(groundSpot.x), Math.floor(groundSpot.y), Math.floor(groundSpot.z));
     const sky = unpackSky(packed);
     const blkMax = Math.max(unpackR(packed), unpackG(packed), unpackB(packed));
     const effLight = Math.max(sky * daylight, blkMax);
 
-    const bio = dim === 'overworld' ? biomeAt(Math.floor(spot.x), Math.floor(spot.z), world.seed) : MOB_DEFS[ANIMAL_TYPES[0]].biomes[0];
+    const bio = dim === 'overworld' ? biomeAt(Math.floor(groundSpot.x), Math.floor(groundSpot.z), world.seed) : MOB_DEFS[ANIMAL_TYPES[0]].biomes[0];
     const candidates = HOSTILE_TYPES.filter(t => {
       const d = MOB_DEFS[t];
       if (d.dim !== dim || d.aquatic) return false;
+      if (groundSpot.onLava && !d.lavaSafe) return false;
       if (d.darkSpawn && effLight > 6) return false;
-      if (d.biomes && !d.biomes.includes(bio)) return false;
-      return this.canSpawnHostileAt(world, spot.x, spot.y, spot.z, t, wt, dim);
+      if (dim === 'overworld' && d.biomes && !d.biomes.includes(bio)) return false;
+      return this.canSpawnHostileAt(world, groundSpot.x, groundSpot.y, groundSpot.z, t, wt, dim);
     });
     if (candidates.length > 0) {
       const pick = candidates[Math.floor(this.clock * 13) % candidates.length];
-      this.spawnMob(pick, spot, { dim });
+      this.spawnMob(pick, groundSpot, { dim });
     }
   }
 
@@ -980,13 +1062,27 @@ export class MobSystem {
       }
     }
 
-    const spot = this.#findGroundSpawnPos(world, px, py, pz, dist, ang);
+    const spot = this.#findGroundSpawnPos(world, px, py, pz, dist, ang, dim === 'pyroclasm');
+    if (dim !== 'overworld' && (!spot || ((Math.floor(this.clock * 5) & 1) === 1))) {
+      const airSpot = this.#findAirSpawnPos(world, px, py, pz, dist, ang, dim);
+      if (airSpot) {
+        const flyers = ANIMAL_TYPES.filter(t => {
+          const d = MOB_DEFS[t];
+          return d.dim === dim && d.flying;
+        });
+        if (flyers.length > 0) {
+          this.spawnMob(flyers[Math.floor(this.clock * 17) % flyers.length], airSpot, { dim });
+          return;
+        }
+      }
+    }
     if (!spot) return;
 
     const bio = dim === 'overworld' ? biomeAt(Math.floor(spot.x), Math.floor(spot.z), world.seed) : MOB_DEFS[ANIMAL_TYPES[0]].biomes[0];
     const animals = ANIMAL_TYPES.filter(t => {
       const d = MOB_DEFS[t];
       if (d.dim !== dim) return false;
+      if (spot.onLava && !d.lavaSafe) return false;
       if (dim === 'overworld' && d.biomes && !d.biomes.includes(bio)) return false;
       return !d.aquatic;
     });

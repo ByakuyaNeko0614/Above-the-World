@@ -73,9 +73,35 @@ export const SETTLEMENT_CULTURES = Object.freeze({
     roadBlock: B.Cobblestone,
     stationBlocks: Object.freeze([B.ArtisanBench, B.Kiln]),
   }),
+  pyro_foundry: Object.freeze({
+    id: 'pyro_foundry',
+    name: '熾核鍛匠據點',
+    enName: 'Pyroclasm Obsidian Foundry',
+    dim: 'pyroclasm',
+    floorBlock: B.ObsidianBrick,
+    wallBlock: B.BasaltHex,
+    pillarBlock: B.Obsidian,
+    roofBlock: B.ObsidianBrick,
+    stairBlock: B.StoneStairs,
+    roadBlock: B.ObsidianBrick,
+    stationBlocks: Object.freeze([B.Kiln, B.ResonanceAltar]),
+  }),
+  astral_enclave: Object.freeze({
+    id: 'astral_enclave',
+    name: '星淵觀星隱修院',
+    enName: 'Astral Starlight Enclave',
+    dim: 'astral_rift',
+    floorBlock: B.AstralStone,
+    wallBlock: B.ObsidianBrick,
+    pillarBlock: B.AstralCrystalBlock,
+    roofBlock: B.FloatStone,
+    stairBlock: B.StoneStairs,
+    roadBlock: B.AstralStone,
+    stationBlocks: Object.freeze([B.EnchantTable, B.AstrolabeTable]),
+  }),
 });
 
-const CULTURE_ORDER = Object.freeze([
+const OVERWORLD_CULTURE_ORDER = Object.freeze([
   'coastal_port',
   'cherry_shrine',
   'desert_oasis',
@@ -87,11 +113,17 @@ function pickSettlementCulture(rx, rz, s, dimId, col) {
   if (dimId === 'aetheris') {
     return { culture: 'aether_observatory', ay: 94 };
   }
+  if (dimId === 'pyroclasm') {
+    return { culture: 'pyro_foundry', ay: 50 };
+  }
+  if (dimId === 'astral_rift') {
+    return { culture: 'astral_enclave', ay: 90 };
+  }
   if (dimId !== 'overworld') return null;
 
   if (!col) {
-    const idx = Math.floor(hash(rx, rz, s ^ 0x517d) * CULTURE_ORDER.length) % CULTURE_ORDER.length;
-    const culture = CULTURE_ORDER[idx];
+    const idx = Math.floor(hash(rx, rz, s ^ 0x517d) * OVERWORLD_CULTURE_ORDER.length) % OVERWORLD_CULTURE_ORDER.length;
+    const culture = OVERWORLD_CULTURE_ORDER[idx];
     const ay = culture === 'crystal_camp' ? 30 : culture === 'aether_observatory' ? 98 : SEA + 4;
     return { culture, ay };
   }
@@ -127,20 +159,36 @@ function pickSettlementCulture(rx, rz, s, dimId, col) {
   return { culture: 'crystal_camp', ay: 30 };
 }
 
+function isSettlementDim(dimId) {
+  return dimId === 'overworld' || dimId === 'aetheris' || dimId === 'pyroclasm' || dimId === 'astral_rift';
+}
+
+function dimSettlementSalt(dimId) {
+  if (dimId === 'aetheris') return 0x2f1a7b3d;
+  if (dimId === 'pyroclasm') return 0x6b41c895;
+  if (dimId === 'astral_rift') return 0x9e74b521;
+  return 0x54a9e31f;
+}
+
 export function settlementForRegion(rx, rz, seed = 0, sampleColFn = null, dimId = 'overworld') {
-  if (dimId !== 'overworld' && dimId !== 'aetheris') return null;
-  const dimSalt = dimId === 'aetheris' ? 0x2f1a7b3d : 0x54a9e31f;
-  const s = ((seed >>> 0) ^ dimSalt) >>> 0;
+  if (!isSettlementDim(dimId)) return null;
+  const s = ((seed >>> 0) ^ dimSettlementSalt(dimId)) >>> 0;
 
   let offX = 3 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 12);
   let offZ = 3 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 12);
-  // 確保第一環正側邊界區域 (1,0) / (0,1) 能穩定落於距原點 400..460 格左右（同時維持 >= 384 安全距離）
-  if (rx === 1 && rz === 0) {
-    offX = 6 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 6);
-    offZ = 3 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 7);
-  } else if (rx === 0 && rz === 1) {
-    offX = 3 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 7);
-    offZ = 6 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 6);
+  if (dimId === 'overworld') {
+    // 確保第一環正側邊界區域 (1,0) / (0,1) 能穩定落於距原點 400..460 格左右（同時維持 >= 384 安全距離）
+    if (rx === 1 && rz === 0) {
+      offX = 6 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 6);
+      offZ = 3 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 7);
+    } else if (rx === 0 && rz === 1) {
+      offX = 3 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 7);
+      offZ = 6 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 6);
+    }
+  } else if (rx === 0 && rz === 0) {
+    // 異界於 (0,0) 區域保證在抵達星門約 140..240 格處有一座特色據點
+    offX = 7 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 5);
+    offZ = 7 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 5);
   }
 
   const acx = rx * SETTLEMENT_REGION_CHUNKS + offX;
@@ -148,8 +196,9 @@ export function settlementForRegion(rx, rz, seed = 0, sampleColFn = null, dimId 
   const ax = acx * SIZE + 8;
   const az = acz * SIZE + 8;
 
-  // 嚴格排除出生點搜尋範圍 (r <= 320 + 48m buffer) 與測試區塊 (0,0)、(5,-3)
-  if (Math.hypot(ax, az) < 384) return null;
+  // 主世界嚴格排除出生點搜尋範圍 (r <= 320 + 48m buffer)；異界僅避開抵達星門近圈 (r < 96)
+  const minDist = dimId === 'overworld' ? 384 : 96;
+  if (Math.hypot(ax, az) < minDist) return null;
 
   const col = typeof sampleColFn === 'function' && dimId === 'overworld'
     ? sampleColFn(ax, az, seed)
@@ -201,7 +250,7 @@ export function settlementForRegion(rx, rz, seed = 0, sampleColFn = null, dimId 
 }
 
 export function getSettlementsInRange(px, pz, range = 512, dimId = 'overworld', seed = 0, sampleColFn = null) {
-  if (dimId !== 'overworld' && dimId !== 'aetheris') return [];
+  if (!isSettlementDim(dimId)) return [];
   const regionW = SIZE * SETTLEMENT_REGION_CHUNKS;
   const rx0 = Math.floor(px / regionW);
   const rz0 = Math.floor(pz / regionW);
@@ -220,7 +269,7 @@ export function getSettlementsInRange(px, pz, range = 512, dimId = 'overworld', 
 }
 
 export function findNearestSettlement(px, pz, dimId = 'overworld', seed = 0, sampleColFn = null, cultureFilter = null) {
-  if (dimId !== 'overworld' && dimId !== 'aetheris') return null;
+  if (!isSettlementDim(dimId)) return null;
   const regionW = SIZE * SETTLEMENT_REGION_CHUNKS;
   const rx0 = Math.floor(px / regionW);
   const rz0 = Math.floor(pz / regionW);
@@ -239,7 +288,7 @@ export function findNearestSettlement(px, pz, dimId = 'overworld', seed = 0, sam
 }
 
 export function isProtectedSettlementBlock(x, y, z, dimId = 'overworld', seed = 0, sampleColFn = null) {
-  if (dimId !== 'overworld' && dimId !== 'aetheris') return false;
+  if (!isSettlementDim(dimId)) return false;
   const rx = Math.floor(chunkCoord(x) / SETTLEMENT_REGION_CHUNKS);
   const rz = Math.floor(chunkCoord(z) / SETTLEMENT_REGION_CHUNKS);
   const s = settlementForRegion(rx, rz, seed, sampleColFn, dimId);
@@ -274,8 +323,9 @@ export function isProtectedSettlementBlock(x, y, z, dimId = 'overworld', seed = 
     }
   }
 
-  // 觀星塔核心基座
-  if (s.culture === 'aether_observatory' && Math.abs(x - s.ax) <= 2 && Math.abs(z - s.az + 6) <= 2 && y >= s.ay && y <= s.ay + 9) {
+  // 觀星塔／熔爐煙囪／星淵紀念碑核心基座
+  if ((s.culture === 'aether_observatory' || s.culture === 'pyro_foundry' || s.culture === 'astral_enclave')
+    && Math.abs(x - s.ax) <= 2 && Math.abs(z - s.az + 6) <= 2 && y >= s.ay && y <= s.ay + 9) {
     return true;
   }
 
@@ -747,9 +797,11 @@ function stampSettlementBlocks(s, ox, oz, put, fillFoundation, putMeta = null) {
   const { ax, ay, az } = s;
   const foundMat = s.culture === 'desert_oasis' ? B.Sandstone
     : s.culture === 'aether_observatory' ? B.AetherStone
-      : s.culture === 'crystal_camp' ? B.DeepSlate
-        : B.Cobblestone;
-  const foundDepth = s.culture === 'coastal_port' ? 20 : 14;
+      : s.culture === 'pyro_foundry' ? B.Obsidian
+        : s.culture === 'astral_enclave' ? B.AstralStone
+          : s.culture === 'crystal_camp' ? B.DeepSlate
+            : B.Cobblestone;
+  const foundDepth = s.culture === 'coastal_port' ? 20 : s.culture === 'pyro_foundry' ? 16 : 14;
 
   // 地底晶匠避風營地先挖出拱形石窟空間
   if (s.culture === 'crystal_camp') {
@@ -765,6 +817,13 @@ function stampSettlementBlocks(s, ox, oz, put, fillFoundation, putMeta = null) {
     }
     put(ax - 7, ay + 3, az - 7, B.GlowCrystal);
     put(ax + 7, ay + 3, az + 7, B.GlowCrystal);
+  } else if (s.culture === 'pyro_foundry') {
+    for (let dz = -10; dz <= 10; dz++) {
+      for (let dx = -10; dx <= 10; dx++) {
+        if (dx * dx + dz * dz > 115) continue;
+        for (let h = 1; h <= 7; h++) put(ax + dx, ay + h, az + dz, B.Air);
+      }
+    }
   }
 
   // 1. 中央廣場與連通道（含階梯與防浮空填地）
@@ -790,17 +849,20 @@ function stampSettlementBlocks(s, ox, oz, put, fillFoundation, putMeta = null) {
   put(ax, ay, az + 5, style.stairBlock);
   put(ax, ay, az - 5, style.stairBlock);
 
-  // 2. 水井（3×3 石木井框＋清水）
+  // 2. 水井（3×3 石木井框＋清水／溫泉）
   const wl = s.well;
+  const wellLiquid = s.culture === 'pyro_foundry' ? B.HotSpring : B.Water;
   for (let dz = -1; dz <= 1; dz++) {
     for (let dx = -1; dx <= 1; dx++) {
       const center = dx === 0 && dz === 0;
-      put(wl.x + dx, ay, wl.z + dz, center ? B.Water : style.floorBlock);
+      const isCorner = Math.abs(dx) === 1 && Math.abs(dz) === 1;
+      const rimBlk = (s.culture === 'astral_enclave' && isCorner) ? B.SeaLanternBlock : style.floorBlock;
+      put(wl.x + dx, ay, wl.z + dz, center ? wellLiquid : rimBlk);
       fillFoundation(wl.x + dx, ay, wl.z + dz, foundMat, foundDepth);
       if (center) {
         put(wl.x + dx, ay - 1, wl.z + dz, foundMat);
         put(wl.x + dx, ay + 1, wl.z + dz, B.Air);
-      } else if (Math.abs(dx) === 1 && Math.abs(dz) === 1) {
+      } else if (isCorner) {
         put(wl.x + dx, ay + 1, wl.z + dz, B.WoodFence);
         put(wl.x + dx, ay + 2, wl.z + dz, B.WoodFence);
       } else {
@@ -889,6 +951,45 @@ function stampSettlementBlocks(s, ox, oz, put, fillFoundation, putMeta = null) {
     }
     put(tx, ay + 1, tz, B.AstrolabeTable);
     put(tx, ay + 9, tz, B.StarMonument);
+  } else if (s.culture === 'pyro_foundry') {
+    const tx = ax, tz = az - 6;
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        put(tx + dx, ay, tz + dz, B.ObsidianBrick);
+        fillFoundation(tx + dx, ay, tz + dz, B.Obsidian, foundDepth);
+        const corner = Math.abs(dx) === 2 && Math.abs(dz) === 2;
+        for (let dy = 1; dy <= 7; dy++) {
+          if (corner && dy <= 5) put(tx + dx, ay + dy, tz + dz, dy === 5 ? B.AmberBlock : B.BasaltHex);
+          else put(tx + dx, ay + dy, tz + dz, B.Air);
+        }
+      }
+    }
+    // 安全黑曜石熔岩火盆＋鍛爐煙囪＋星界紀念碑
+    put(tx, ay - 1, tz - 1, B.Obsidian);
+    put(tx, ay, tz - 1, B.Lava);
+    put(tx - 1, ay + 1, tz - 1, B.Obsidian);
+    put(tx + 1, ay + 1, tz - 1, B.Obsidian);
+    put(tx, ay + 1, tz - 2, B.Obsidian);
+    put(tx - 1, ay + 1, tz, B.Kiln);
+    put(tx + 1, ay + 1, tz, B.AmberBlock);
+    put(tx, ay + 1, tz, B.StarMonument);
+  } else if (s.culture === 'astral_enclave') {
+    const tx = ax, tz = az - 6;
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        put(tx + dx, ay, tz + dz, B.AstralStone);
+        fillFoundation(tx + dx, ay, tz + dz, B.FloatStone, 8);
+        for (let dy = 1; dy <= 8; dy++) put(tx + dx, ay + dy, tz + dz, B.Air);
+      }
+    }
+    // 雙生星淵晶柱尖塔＋星界紀念碑
+    for (const sx of [-2, 2]) {
+      for (let dy = 1; dy <= 6; dy++) {
+        put(tx + sx, ay + dy, tz - 1, dy === 6 ? B.SeaLanternBlock : B.AstralCrystalBlock);
+      }
+    }
+    put(tx, ay + 1, tz - 2, B.EnchantTable);
+    put(tx, ay + 1, tz, B.StarMonument);
   }
 
   // 6. 聚落燈柱與夜間自動亮燈燈籠
@@ -1060,24 +1161,334 @@ export function stampDimensionStructures(dimId, cx, cz, baseSeed, blocks) {
     }
   }
 
-  if (dimId === 'aetheris') {
-    const srx = Math.floor(cx / SETTLEMENT_REGION_CHUNKS);
-    const srz = Math.floor(cz / SETTLEMENT_REGION_CHUNKS);
-    const settlement = settlementForRegion(srx, srz, baseSeed, null, 'aetheris');
+  if (dimId === 'aetheris' || dimId === 'pyroclasm' || dimId === 'astral_rift') {
+    const fillDimFoundation = (wx, wy, wz, mat, maxDepth = 10) => {
+      if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
+      const lx = wx - ox, lz = wz - oz;
+      for (let d = 1; d <= maxDepth; d++) {
+        const yy = wy - d;
+        if (yy <= 2) break;
+        if (blocks[index(lx, yy, lz)] !== B.Air && blocks[index(lx, yy, lz)] !== B.Lava) break;
+        blocks[index(lx, yy, lz)] = mat;
+      }
+    };
+
+    const srx0 = Math.floor(cx / SETTLEMENT_REGION_CHUNKS);
+    const srz0 = Math.floor(cz / SETTLEMENT_REGION_CHUNKS);
+    const settlement = settlementForRegion(srx0, srz0, baseSeed, null, dimId);
     if (settlement) {
-      const fillDimFoundation = (wx, wy, wz, mat, maxDepth = 10) => {
-        if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
-        const lx = wx - ox, lz = wz - oz;
-        for (let d = 1; d <= maxDepth; d++) {
-          const yy = wy - d;
-          if (yy <= 2) break;
-          if (blocks[index(lx, yy, lz)] !== B.Air) break;
-          blocks[index(lx, yy, lz)] = mat;
-        }
-      };
       stampSettlementBlocks(settlement, ox, oz, put, fillDimFoundation, null);
+    }
+
+    const prx0 = Math.floor(cx / DIM_POI_CHUNKS);
+    const prz0 = Math.floor(cz / DIM_POI_CHUNKS);
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const poi = getDimensionPoiForCell(dimId, prx0 + dx, prz0 + dz, baseSeed);
+        if (!poi) continue;
+        if (Math.abs(ox + 8 - poi.x) > 16 || Math.abs(oz + 8 - poi.z) > 16) continue;
+        stampDimensionPoi(poi, put, fillDimFoundation);
+      }
     }
   }
 
   return { chests, bossAltars };
+}
+
+export const DIM_POI_CHUNKS = 6;
+
+const DIM_POI_KINDS = Object.freeze({
+  aetheris: Object.freeze([
+    { kind: 'aether_wind_ring', y: 98, radius: 5 },
+    { kind: 'aether_pavilion', y: 92, radius: 5 },
+    { kind: 'aether_skyfall', y: 94, radius: 5 },
+  ]),
+  pyroclasm: Object.freeze([
+    { kind: 'pyro_forge_shrine', y: 50, radius: 5 },
+    { kind: 'pyro_geyser', y: 45, radius: 5 },
+    { kind: 'pyro_watch_bridge', y: 47, radius: 6 },
+  ]),
+  astral_rift: Object.freeze([
+    { kind: 'astral_orrery', y: 92, radius: 5 },
+    { kind: 'astral_star_pool', y: 88, radius: 6 },
+    { kind: 'astral_lev_spire', y: 88, radius: 5 },
+  ]),
+});
+
+export function getDimensionPoiForCell(dimId, prx, prz, baseSeed = 0) {
+  const kinds = DIM_POI_KINDS[dimId];
+  if (!kinds) return null;
+  const s = ((baseSeed >>> 0) ^ dimSettlementSalt(dimId) ^ 0x4b7d21) >>> 0;
+  const offX = 1 + Math.floor(hash(prx, prz, s ^ 0x19a1) * (DIM_POI_CHUNKS - 2));
+  const offZ = 1 + Math.floor(hash(prx, prz, s ^ 0x28b2) * (DIM_POI_CHUNKS - 2));
+  const px = (prx * DIM_POI_CHUNKS + offX) * SIZE + 8;
+  const pz = (prz * DIM_POI_CHUNKS + offZ) * SIZE + 8;
+
+  // 避開同區域的 14×14 主聖殿／首領祭壇與聚落核心
+  const regX = Math.floor(chunkCoord(px) / DIM_REGION_CHUNKS);
+  const regZ = Math.floor(chunkCoord(pz) / DIM_REGION_CHUNKS);
+  const rs = ((baseSeed >>> 0) ^ dimSettlementSalt(dimId)) >>> 0;
+  const acx = regX * DIM_REGION_CHUNKS + 3 + Math.floor(hash(regX, regZ, rs ^ 0x1234) * 8);
+  const acz = regZ * DIM_REGION_CHUNKS + 3 + Math.floor(hash(regX, regZ, rs ^ 0x2345) * 8);
+  if (Math.hypot(px - (acx * SIZE + 8), pz - (acz * SIZE + 8)) < 24) return null;
+  const bcx = regX * DIM_REGION_CHUNKS + 3 + ((acx - regX * DIM_REGION_CHUNKS + 4) % 8);
+  const bcz = regZ * DIM_REGION_CHUNKS + 3 + ((acz - regZ * DIM_REGION_CHUNKS + 4) % 8);
+  if (Math.hypot(px - (bcx * SIZE + 8), pz - (bcz * SIZE + 8)) < 24) return null;
+
+  const srx = Math.floor(chunkCoord(px) / SETTLEMENT_REGION_CHUNKS);
+  const srz = Math.floor(chunkCoord(pz) / SETTLEMENT_REGION_CHUNKS);
+  const settle = settlementForRegion(srx, srz, baseSeed, null, dimId);
+  if (settle && Math.hypot(px - settle.ax, pz - settle.az) < 26) return null;
+
+  const pickIdx = Math.floor(hash(prx, prz, s ^ 0x37c3) * kinds.length) % kinds.length;
+  const spec = kinds[pickIdx];
+  return {
+    id: `${dimId}:poi:${prx},${prz}:${spec.kind}`,
+    dim: dimId,
+    prx,
+    prz,
+    kind: spec.kind,
+    x: px,
+    y: spec.y,
+    z: pz,
+    radius: spec.radius,
+  };
+}
+
+export function getDimensionPoisInRange(px, pz, range = 96, dimId = 'aetheris', baseSeed = 0) {
+  if (!DIM_POI_KINDS[dimId]) return [];
+  const cellW = SIZE * DIM_POI_CHUNKS;
+  const prx0 = Math.floor(px / cellW);
+  const prz0 = Math.floor(pz / cellW);
+  const ring = Math.max(1, Math.min(4, Math.ceil((range + cellW) / cellW)));
+  const out = [];
+  for (let dz = -ring; dz <= ring; dz++) {
+    for (let dx = -ring; dx <= ring; dx++) {
+      const poi = getDimensionPoiForCell(dimId, prx0 + dx, prz0 + dz, baseSeed);
+      if (!poi) continue;
+      const dist = Math.hypot(poi.x - px, poi.z - pz);
+      if (dist <= range) out.push({ ...poi, dist: Math.round(dist) });
+    }
+  }
+  out.sort((a, b) => a.dist - b.dist);
+  return out;
+}
+
+export function findNearestDimensionLandmark(px, pz, dimId, baseSeed = 0) {
+  if (!DIM_POI_KINDS[dimId]) return null;
+  const candidates = [];
+  const pois = getDimensionPoisInRange(px, pz, 240, dimId, baseSeed);
+  for (const p of pois) candidates.push({ type: p.kind, x: p.x, y: p.y + 1, z: p.z, dist: p.dist });
+  const settle = findNearestSettlement(px, pz, dimId, baseSeed, null);
+  if (settle) candidates.push({ type: settle.culture, x: settle.ax, y: settle.ay + 1, z: settle.az, dist: settle.dist });
+
+  const regW = SIZE * DIM_REGION_CHUNKS;
+  const rx0 = Math.floor(px / regW), rz0 = Math.floor(pz / regW);
+  const s = ((baseSeed >>> 0) ^ dimSettlementSalt(dimId)) >>> 0;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const rx = rx0 + dx, rz = rz0 + dz;
+      const acx = rx * DIM_REGION_CHUNKS + 3 + Math.floor(hash(rx, rz, s ^ 0x1234) * 8);
+      const acz = rz * DIM_REGION_CHUNKS + 3 + Math.floor(hash(rx, rz, s ^ 0x2345) * 8);
+      const sx = acx * SIZE + 8, sz = acz * SIZE + 8;
+      const sy = dimId === 'pyroclasm' ? 51 : dimId === 'aetheris' ? 95 : 91;
+      const sType = dimId === 'pyroclasm' ? 'pyro_forge_sanctum' : dimId === 'aetheris' ? 'aether_sanctuary' : 'astral_nexus';
+      candidates.push({ type: sType, x: sx, y: sy, z: sz, dist: Math.round(Math.hypot(sx - px, sz - pz)) });
+    }
+  }
+  candidates.sort((a, b) => a.dist - b.dist);
+  return candidates[0] || null;
+}
+
+function stampDimensionPoi(poi, put, fillFoundation) {
+  const { x: px, y: py, z: pz, kind } = poi;
+
+  if (kind === 'aether_wind_ring') {
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        put(px + dx, py - 4, pz + dz, B.AetherStone);
+        for (let h = -3; h <= 4; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    put(px, py - 3, pz + 2, B.LevitationPad);
+    for (let dy = -4; dy <= 4; dy++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const r = Math.hypot(dx, dy);
+        if (r >= 3.3 && r <= 4.35) {
+          const isCardinal = (Math.abs(dx) === 4 && dy === 0) || (Math.abs(dy) === 4 && dx === 0);
+          put(px + dx, py + dy, pz, isCardinal ? B.GlowCrystal : B.FloatStone);
+        }
+      }
+    }
+    return;
+  }
+
+  if (kind === 'aether_pavilion') {
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const isCorner = Math.abs(dx) === 3 && Math.abs(dz) === 3;
+        put(px + dx, py, pz + dz, (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) ? B.FloatStone : B.AetherStone);
+        fillFoundation(px + dx, py, pz + dz, B.FloatStone, 4);
+        for (let h = 1; h <= 4; h++) put(px + dx, py + h, pz + dz, B.Air);
+        put(px + dx, py + 5, pz + dz, (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) ? B.Glass : B.AetherStone);
+        if (isCorner) {
+          for (let h = 1; h <= 4; h++) put(px + dx, py + h, pz + dz, B.BasaltPillar);
+          put(px + dx, py + 6, pz + dz, B.Lantern);
+        }
+      }
+    }
+    put(px, py + 1, pz, B.StarMonument);
+    put(px - 2, py + 1, pz + 2, B.SkyBlossom);
+    put(px + 2, py + 1, pz - 2, B.SkyBlossom);
+    put(px + 4, py, pz, B.AetherStone);
+    put(px + 4, py + 1, pz, B.LevitationPad);
+    put(px - 4, py, pz, B.AetherStone);
+    put(px - 4, py + 1, pz, B.Windmill);
+    return;
+  }
+
+  if (kind === 'aether_skyfall') {
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const edge = Math.abs(dx) === 3 || Math.abs(dz) === 3;
+        put(px + dx, py - 2, pz + dz, B.AetherStone);
+        put(px + dx, py - 1, pz + dz, edge ? B.AetherStone : B.Water);
+        put(px + dx, py, pz + dz, edge ? B.AetherGrass : B.Water);
+        for (let h = 1; h <= 5; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    put(px + 3, py, pz, B.Water);
+    for (let y = py - 8; y < py; y++) put(px + 4, y, pz, B.Water);
+    put(px - 2, py + 1, pz - 2, B.AetheriumOre);
+    put(px + 2, py + 1, pz + 2, B.AetheriumOre);
+    for (let dy = 1; dy <= 4; dy++) put(px - 3, py + dy, pz + 2, B.CherryLog);
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) put(px - 3 + dx, py + 5, pz + 2 + dz, B.CherryLeaves);
+    }
+    return;
+  }
+
+  if (kind === 'pyro_forge_shrine') {
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const isCorner = Math.abs(dx) === 3 && Math.abs(dz) === 3;
+        put(px + dx, py - 1, pz + dz, B.Obsidian);
+        put(px + dx, py, pz + dz, B.ObsidianBrick);
+        if (isCorner) fillFoundation(px + dx, py - 1, pz + dz, B.BasaltHex, 12);
+        for (let h = 1; h <= 5; h++) put(px + dx, py + h, pz + dz, B.Air);
+        if (isCorner) {
+          put(px + dx, py + 1, pz + dz, B.BasaltHex);
+          put(px + dx, py + 2, pz + dz, B.AmberBlock);
+        }
+      }
+    }
+    put(px, py + 1, pz, B.StarMonument);
+    put(px - 2, py + 1, pz, B.Kiln);
+    put(px + 2, py, pz + 2, B.HotSpring);
+    put(px + 2, py, pz + 1, B.HotSpring);
+    return;
+  }
+
+  if (kind === 'pyro_geyser') {
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const inner = Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
+        const rim = Math.max(Math.abs(dx), Math.abs(dz)) === 2;
+        put(px + dx, py - 1, pz + dz, B.Obsidian);
+        put(px + dx, py, pz + dz, inner ? B.Lava : (rim ? B.BasaltHex : B.PyroStone));
+        if (rim && (dx === 0 || dz === 0)) put(px + dx, py + 1, pz + dz, B.GlowCrystal);
+        else if (Math.abs(dx) === 2 && Math.abs(dz) === 2) put(px + dx, py + 1, pz + dz, B.PyriteOre);
+        for (let h = (rim ? 2 : 1); h <= 11; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    return;
+  }
+
+  if (kind === 'pyro_watch_bridge') {
+    for (let dx = -5; dx <= 5; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        put(px + dx, py - 1, pz + dz, B.Obsidian);
+        put(px + dx, py, pz + dz, B.ObsidianBrick);
+        for (let h = 1; h <= 5; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    for (const sx of [-5, 5]) {
+      fillFoundation(px + sx, py - 1, pz - 1, B.BasaltHex, 10);
+      fillFoundation(px + sx, py - 1, pz + 1, B.BasaltHex, 10);
+      for (let h = 1; h <= 3; h++) {
+        put(px + sx, py + h, pz - 1, B.BasaltPillar);
+        put(px + sx, py + h, pz + 1, B.BasaltPillar);
+      }
+      put(px + sx, py + 4, pz - 1, B.Lantern);
+      put(px + sx, py + 4, pz + 1, B.Lantern);
+      put(px + sx, py + 1, pz, B.Air);
+    }
+    put(px, py + 1, pz - 1, B.AmberBlock);
+    put(px, py + 1, pz + 1, B.PyriteOre);
+    return;
+  }
+
+  if (kind === 'astral_orrery') {
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 > 11) continue;
+        put(px + dx, py - 1, pz + dz, B.FloatStone);
+        put(px + dx, py, pz + dz, d2 <= 4 ? B.AstralStone : B.ObsidianBrick);
+        for (let h = 1; h <= 7; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    put(px, py + 1, pz, B.StarMonument);
+    for (let dz = -4; dz <= 4; dz++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const r = Math.hypot(dx, dz);
+        if (r >= 3.5 && r <= 4.35) {
+          put(px + dx, py + 5, pz + dz, (dx === 0 || dz === 0) ? B.SeaLanternBlock : B.AstralCrystalBlock);
+        }
+      }
+    }
+    return;
+  }
+
+  if (kind === 'astral_star_pool') {
+    for (let dz = -4; dz <= 4; dz++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 > 18) continue;
+        const inPool = Math.abs(dx) <= 2 && Math.abs(dz) <= 2;
+        put(px + dx, py - 3, pz + dz, B.AstralStone);
+        put(px + dx, py - 2, pz + dz, inPool ? (((dx + dz) & 1) === 0 ? B.SeaLanternBlock : B.AstralCrystalBlock) : B.AstralStone);
+        put(px + dx, py - 1, pz + dz, inPool ? B.Water : B.AstralStone);
+        put(px + dx, py, pz + dz, inPool ? B.Water : B.MyceliumGrass);
+        for (let h = 1; h <= 6; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    for (let dy = 1; dy <= 5; dy++) put(px - 3, py + dy, pz - 1, B.StarShroomStem);
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) put(px - 3 + dx, py + 6, pz - 1 + dz, B.StarShroomCap);
+    }
+    put(px + 3, py + 1, pz + 1, B.SkyBlossom);
+    put(px + 3, py + 1, pz - 1, B.SkyBlossom);
+    return;
+  }
+
+  if (kind === 'astral_lev_spire') {
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        put(px + dx, py, pz + dz, B.ObsidianBrick);
+        for (let h = 1; h <= 11; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    put(px, py + 1, pz, B.LevitationPad);
+    put(px - 2, py + 1, pz, B.SolarCrystal);
+    put(px + 2, py + 1, pz, B.ResonancePillar);
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (Math.abs(dx) === 2 || Math.abs(dz) === 2) {
+          put(px + dx, py + 10, pz + dz, (dx === 0 || dz === 0) ? B.AstraliteOre : B.AstralCrystalBlock);
+        }
+      }
+    }
+    put(px, py + 10, pz, B.SeaLanternBlock);
+  }
 }

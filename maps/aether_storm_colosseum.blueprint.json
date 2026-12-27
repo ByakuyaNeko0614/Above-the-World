@@ -1,0 +1,348 @@
+{
+  "format": "above-the-world-blueprint",
+  "version": 1,
+  "name": "天穹雷暴競技場",
+  "dim": "aetheris",
+  "seedText": "aether-storm-colosseum-v1",
+  "mode": "survival",
+  "time": 0.14000000000000012,
+  "origin": [
+    0,
+    88,
+    0
+  ],
+  "spawn": {
+    "x": 0,
+    "y": 89,
+    "z": 46,
+    "yaw": 0,
+    "pitch": -0.05
+  },
+  "palette": {
+    "wall": "AetherStone",
+    "trim": "BasaltPillar",
+    "roof": "ObsidianBrick",
+    "glow": "SeaLanternBlock",
+    "ground": "AetherGrass"
+  },
+  "starterKit": [
+    [
+      "StarSword",
+      1
+    ],
+    [
+      "ResonanceStaff",
+      1
+    ],
+    [
+      "RecurveBow",
+      1
+    ],
+    [
+      "Arrow",
+      64
+    ],
+    [
+      "HorizonGlider",
+      1
+    ],
+    [
+      "FeatherDew",
+      6
+    ],
+    [
+      "VitalityElixir",
+      6
+    ],
+    [
+      "StarfruitCake",
+      8
+    ]
+  ],
+  "starterArmor": {
+    "head": "StarCrown",
+    "chest": "StarArmor",
+    "legs": "StarGreaves",
+    "feet": "StarBoots",
+    "acc1": "StarlightLantern",
+    "acc2": "AquaTalisman"
+  },
+  "ops": [
+    {
+      "op": "island",
+      "x": 0,
+      "y": 0,
+      "z": 46,
+      "rx": 11,
+      "rz": 9,
+      "depth": 10,
+      "clearH": 14,
+      "top": "$ground",
+      "body": "$wall",
+      "crystals": true
+    },
+    {
+      "op": "gatehouse",
+      "x": 0,
+      "y": 0,
+      "z": 38,
+      "w": 13,
+      "h": 11,
+      "d": 7,
+      "gateW": 5,
+      "gateH": 5,
+      "wall": "$wall",
+      "trim": "$trim",
+      "roof": "$roof",
+      "facing": "south",
+      "portcullis": false
+    },
+    {
+      "op": "bridge",
+      "x1": 0,
+      "y1": 1,
+      "z1": 35,
+      "x2": 0,
+      "y2": 1,
+      "z2": 22,
+      "width": 5,
+      "archHeight": 2,
+      "deck": "$wall",
+      "arch": "$trim",
+      "rail": "WoodFence",
+      "pierDepth": 0
+    },
+    {
+      "op": "island",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "rx": 26,
+      "rz": 26,
+      "depth": 15,
+      "clearH": 14,
+      "top": "$wall",
+      "body": "BasaltHex",
+      "crystals": true,
+      "waterfall": true
+    },
+    {
+      "op": "cylinder",
+      "x": 0,
+      "y": 1,
+      "z": 0,
+      "radius": 24,
+      "height": 3,
+      "block": "$wall",
+      "hollow": true
+    },
+    {
+      "op": "cylinder",
+      "x": 0,
+      "y": 4,
+      "z": 0,
+      "radius": 22,
+      "height": 3,
+      "block": "$wall",
+      "hollow": true
+    },
+    {
+      "op": "cylinder",
+      "x": 0,
+      "y": 7,
+      "z": 0,
+      "radius": 20,
+      "height": 3,
+      "block": "$trim",
+      "hollow": true
+    },
+    {
+      "op": "box",
+      "x1": -3,
+      "y1": 1,
+      "z1": 18,
+      "x2": 3,
+      "y2": 9,
+      "z2": 25,
+      "block": "Air"
+    },
+    {
+      "op": "radial",
+      "count": 4,
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "tower",
+          "x": 0,
+          "y": 1,
+          "z": -22,
+          "radius": 3,
+          "height": 18,
+          "wall": "$wall",
+          "trim": "$trim",
+          "roof": "$roof",
+          "glow": "$glow",
+          "roofStyle": "spire"
+        }
+      ]
+    },
+    {
+      "op": "mirror",
+      "axis": "x",
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "island",
+          "x": 35,
+          "y": 1,
+          "z": 0,
+          "rx": 9,
+          "rz": 9,
+          "depth": 9,
+          "clearH": 14,
+          "top": "$ground",
+          "body": "$wall",
+          "crystals": true
+        },
+        {
+          "op": "bridge",
+          "x1": 23,
+          "y1": 1,
+          "z1": 0,
+          "x2": 29,
+          "y2": 2,
+          "z2": 0,
+          "width": 3,
+          "archHeight": 2,
+          "deck": "$wall",
+          "arch": "$trim",
+          "rail": "WoodFence",
+          "pierDepth": 0
+        },
+        {
+          "op": "box",
+          "x1": 18,
+          "y1": 1,
+          "z1": -2,
+          "x2": 25,
+          "y2": 8,
+          "z2": 2,
+          "block": "Air"
+        },
+        {
+          "op": "tower",
+          "x": 35,
+          "y": 2,
+          "z": 0,
+          "radius": 3,
+          "height": 13,
+          "wall": "$wall",
+          "trim": "$trim",
+          "roof": "$roof",
+          "glow": "$glow",
+          "roofStyle": "dome"
+        }
+      ]
+    },
+    {
+      "op": "boss_altar",
+      "x": 0,
+      "y": 1,
+      "z": 0,
+      "bossId": "aether_archon",
+      "pedestal": true,
+      "ring": true,
+      "ringRadius": 6,
+      "base": "$wall",
+      "pillar": "$trim",
+      "glow": "$glow"
+    },
+    {
+      "op": "sphere",
+      "x": 0,
+      "y": 24,
+      "z": 0,
+      "radius": 4,
+      "block": "$glow",
+      "hollow": true
+    },
+    {
+      "op": "chest",
+      "x": 35,
+      "y": 2,
+      "z": 5,
+      "loot": [
+        [
+          "AetheriumIngot",
+          16
+        ],
+        [
+          "ResonanceGrapple",
+          1
+        ],
+        [
+          "StarCoin",
+          50
+        ],
+        [
+          "FeatherDew",
+          4
+        ]
+      ]
+    },
+    {
+      "op": "chest",
+      "x": -5,
+      "y": 1,
+      "z": 46,
+      "loot": [
+        [
+          "HorizonGlider",
+          1
+        ],
+        [
+          "FeatherDew",
+          4
+        ],
+        [
+          "VitalityElixir",
+          4
+        ],
+        [
+          "GoldenBread",
+          12
+        ]
+      ]
+    },
+    {
+      "op": "sign",
+      "x": 3,
+      "y": 1,
+      "z": 44,
+      "lines": [
+        "天穹雷暴競技場",
+        "Aether Colosseum",
+        "前方挑戰：天穹執政官",
+        "善用滑翔翼與羽毛露！"
+      ]
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 46,
+      "name": "天穹登陸港",
+      "color": "#86fae8"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 3,
+      "z": 0,
+      "name": "天穹執政官壇",
+      "color": "#ffd86b"
+    }
+  ]
+}

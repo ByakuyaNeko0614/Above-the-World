@@ -1,0 +1,515 @@
+{
+  "format": "above-the-world-blueprint",
+  "version": 1,
+  "name": "結晶深淵地下城",
+  "dim": "overworld",
+  "seedText": "abyssal-catacombs-v1",
+  "mode": "survival",
+  "time": 0.72,
+  "origin": [
+    0,
+    38,
+    0
+  ],
+  "spawn": {
+    "x": 0,
+    "y": 39,
+    "z": 46,
+    "yaw": 0,
+    "pitch": -0.04
+  },
+  "palette": {
+    "wall": "DeepSlate",
+    "floor": "BasaltHex",
+    "ceil": "ObsidianBrick",
+    "pillar": "BasaltPillar",
+    "glow": "SeaLanternBlock",
+    "crystal": "GlowCrystal"
+  },
+  "starterKit": [
+    [
+      "DiamondSword",
+      1
+    ],
+    [
+      "DiamondPickaxe",
+      1
+    ],
+    [
+      "RecurveBow",
+      1
+    ],
+    [
+      "Arrow",
+      48
+    ],
+    [
+      "VitalityElixir",
+      6
+    ],
+    [
+      "CaveSightElixir",
+      4
+    ],
+    [
+      "GoldenBread",
+      16
+    ],
+    [
+      "Torch",
+      32
+    ]
+  ],
+  "starterArmor": {
+    "head": "DiamondHelm",
+    "chest": "DiamondChest",
+    "legs": "DiamondGreaves",
+    "feet": "DiamondBoots",
+    "acc1": "StarlightLantern",
+    "acc2": "AquaTalisman"
+  },
+  "ops": [
+    {
+      "op": "dungeon_room",
+      "x": 0,
+      "y": 0,
+      "z": 46,
+      "w": 17,
+      "h": 8,
+      "d": 13,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$pillar",
+      "trim": "$glow",
+      "archDoors": [
+        "n"
+      ],
+      "doorW": 5,
+      "doorH": 4,
+      "lights": true
+    },
+    {
+      "op": "corridor",
+      "x1": 0,
+      "y1": 0,
+      "z1": 40,
+      "x2": 0,
+      "y2": 0,
+      "z2": 13,
+      "width": 5,
+      "height": 6,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "trim": "$pillar",
+      "archEvery": 6,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 27,
+      "h": 11,
+      "d": 27,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$pillar",
+      "trim": "$crystal",
+      "archDoors": [
+        "n",
+        "s",
+        "e",
+        "w"
+      ],
+      "doorW": 5,
+      "doorH": 5,
+      "lights": true,
+      "pit": true,
+      "pitLiquid": "Water"
+    },
+    {
+      "op": "portal_plaza",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "radius": 5,
+      "floor": "$floor",
+      "trim": "$crystal",
+      "pillar": "$pillar",
+      "glow": "$glow",
+      "center": "monument"
+    },
+    {
+      "op": "corridor",
+      "x1": -13,
+      "y1": 0,
+      "z1": 0,
+      "x2": -23,
+      "y2": 0,
+      "z2": 0,
+      "width": 5,
+      "height": 5,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "trim": "$pillar",
+      "archEvery": 5,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": -30,
+      "y": 0,
+      "z": 0,
+      "w": 15,
+      "h": 8,
+      "d": 15,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$pillar",
+      "trim": "$glow",
+      "archDoors": [
+        "e"
+      ],
+      "doorW": 5,
+      "doorH": 4,
+      "lights": true
+    },
+    {
+      "op": "set",
+      "x": -32,
+      "y": 1,
+      "z": -3,
+      "block": "EnchantTable"
+    },
+    {
+      "op": "chest",
+      "x": -32,
+      "y": 1,
+      "z": 3,
+      "loot": [
+        [
+          "Diamond",
+          8
+        ],
+        [
+          "StarCoin",
+          45
+        ],
+        [
+          "VitalityElixir",
+          4
+        ],
+        [
+          "RegenNectar",
+          3
+        ]
+      ]
+    },
+    {
+      "op": "corridor",
+      "x1": 13,
+      "y1": 0,
+      "z1": 0,
+      "x2": 23,
+      "y2": 0,
+      "z2": 0,
+      "width": 5,
+      "height": 5,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "trim": "$pillar",
+      "archEvery": 5,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": 30,
+      "y": 0,
+      "z": 0,
+      "w": 15,
+      "h": 8,
+      "d": 15,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$pillar",
+      "trim": "$crystal",
+      "archDoors": [
+        "w"
+      ],
+      "doorW": 5,
+      "doorH": 4,
+      "lights": true
+    },
+    {
+      "op": "set",
+      "x": 32,
+      "y": 1,
+      "z": -3,
+      "block": "ArtisanBench"
+    },
+    {
+      "op": "set",
+      "x": 32,
+      "y": 1,
+      "z": -1,
+      "block": "Kiln"
+    },
+    {
+      "op": "chest",
+      "x": 32,
+      "y": 1,
+      "z": 3,
+      "loot": [
+        [
+          "IronIngot",
+          20
+        ],
+        [
+          "Arrow",
+          48
+        ],
+        [
+          "HeartyStew",
+          6
+        ],
+        [
+          "AetheriumIngot",
+          6
+        ]
+      ]
+    },
+    {
+      "op": "corridor",
+      "x1": 0,
+      "y1": 0,
+      "z1": -13,
+      "x2": 0,
+      "y2": 0,
+      "z2": -26,
+      "width": 5,
+      "height": 6,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "trim": "$crystal",
+      "archEvery": 5,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": 0,
+      "y": 0,
+      "z": -36,
+      "w": 25,
+      "h": 12,
+      "d": 21,
+      "wall": "$ceil",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$crystal",
+      "trim": "$glow",
+      "archDoors": [
+        "s",
+        "e",
+        "w"
+      ],
+      "doorW": 5,
+      "doorH": 5,
+      "lights": true
+    },
+    {
+      "op": "boss_altar",
+      "x": 0,
+      "y": 1,
+      "z": -36,
+      "bossId": "crystal_monarch",
+      "pedestal": true,
+      "ring": true,
+      "ringRadius": 5,
+      "base": "$ceil",
+      "pillar": "$crystal",
+      "glow": "$glow"
+    },
+    {
+      "op": "corridor",
+      "x1": 12,
+      "y1": 0,
+      "z1": -36,
+      "x2": 23,
+      "y2": -3,
+      "z2": -36,
+      "width": 5,
+      "height": 6,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "trim": "$glow",
+      "archEvery": 5,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": 34,
+      "y": -3,
+      "z": -36,
+      "w": 23,
+      "h": 12,
+      "d": 23,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$pillar",
+      "trim": "$glow",
+      "archDoors": [
+        "w"
+      ],
+      "doorW": 5,
+      "doorH": 5,
+      "lights": true,
+      "pit": true,
+      "pitLiquid": "Water"
+    },
+    {
+      "op": "boss_altar",
+      "x": 34,
+      "y": -2,
+      "z": -36,
+      "bossId": "abyssal_leviathan",
+      "pedestal": true,
+      "ring": true,
+      "ringRadius": 5,
+      "base": "$ceil",
+      "pillar": "$pillar",
+      "glow": "$glow"
+    },
+    {
+      "op": "corridor",
+      "x1": -12,
+      "y1": 0,
+      "z1": -36,
+      "x2": -23,
+      "y2": 0,
+      "z2": -36,
+      "width": 5,
+      "height": 5,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "trim": "$pillar",
+      "archEvery": 5,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": -30,
+      "y": 0,
+      "z": -36,
+      "w": 15,
+      "h": 8,
+      "d": 15,
+      "wall": "$ceil",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$crystal",
+      "trim": "$glow",
+      "archDoors": [
+        "e"
+      ],
+      "doorW": 5,
+      "doorH": 4,
+      "lights": true
+    },
+    {
+      "op": "chest",
+      "x": -32,
+      "y": 1,
+      "z": -36,
+      "loot": [
+        [
+          "AstraliteGem",
+          6
+        ],
+        [
+          "StarCoin",
+          60
+        ],
+        [
+          "StarfruitCake",
+          4
+        ],
+        [
+          "ResonanceGrapple",
+          1
+        ]
+      ]
+    },
+    {
+      "op": "chest",
+      "x": -5,
+      "y": 1,
+      "z": 48,
+      "loot": [
+        [
+          "GoldenBread",
+          16
+        ],
+        [
+          "VitalityElixir",
+          4
+        ],
+        [
+          "Lantern",
+          8
+        ],
+        [
+          "StarCoin",
+          20
+        ]
+      ]
+    },
+    {
+      "op": "sign",
+      "x": 3,
+      "y": 1,
+      "z": 43,
+      "lines": [
+        "結晶深淵地下城",
+        "雙首領討伐試煉",
+        "北廳：結晶君王",
+        "東北：深淵利維坦"
+      ]
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 46,
+      "name": "深淵入口大廳",
+      "color": "#86fae8"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 3,
+      "z": -36,
+      "name": "結晶君王王座",
+      "color": "#ff6b8b"
+    },
+    {
+      "op": "waypoint",
+      "x": 34,
+      "y": 0,
+      "z": -36,
+      "name": "深淵利維坦窟",
+      "color": "#58b8ff"
+    }
+  ]
+}

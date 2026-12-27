@@ -28,11 +28,51 @@ export const WORLD_EVENT_DEFS = Object.freeze({
     desc: '附近出現發光商隊寶箱補給空投',
     enDesc: 'Rare mirage supply cache spawned nearby',
   }),
+  aether_gale: Object.freeze({
+    id: 'aether_gale',
+    name: '天穹極風潮',
+    enName: 'Aether Wind Tide',
+    duration: 105,
+    color: '#7cf8e2',
+    dim: 'aetheris',
+    desc: '氣流升力增強 · 經驗 +40% · 飄落天穹秘銀與星花',
+    enDesc: 'Boosted glider lift · +40% XP · Aetherium & Sky Blossom drops',
+  }),
+  pyro_eruption: Object.freeze({
+    id: 'pyro_eruption',
+    name: '熾核炎雨潮',
+    enName: 'Pyroclasm Ember Surge',
+    duration: 95,
+    color: '#ff8c42',
+    dim: 'pyroclasm',
+    desc: '火山餘燼爆發 · 經驗 +45% · 隨機掉落炎鋼與琥珀',
+    enDesc: 'Volcanic ember surge · +45% XP · Pyrite & Amber drops',
+  }),
+  astral_convergence: Object.freeze({
+    id: 'astral_convergence',
+    name: '星淵萬象匯聚',
+    enName: 'Astral Convergence',
+    duration: 115,
+    color: '#c692ff',
+    dim: 'astral_rift',
+    desc: '經驗 +60% · 附魔 -30% · 遺物極速冷卻 · 掉落星界耀石',
+    enDesc: '+60% XP · -30% Enchant cost · Rapid Relic CD · Astralite drops',
+  }),
 });
 
 export const WORLD_EVENT_IDS = Object.freeze(Object.keys(WORLD_EVENT_DEFS));
 
 const METEOR_LOOT = Object.freeze([1013, 1136, 1006, 1005]);
+const AETHER_GALE_LOOT = Object.freeze([79, 87, 1013, 1136]);
+const PYRO_ERUPTION_LOOT = Object.freeze([81, 23, 76, 35]);
+const ASTRAL_CONV_LOOT = Object.freeze([83, 1013, 1136, 1161]);
+
+const DIM_EVENT_POOL = Object.freeze({
+  overworld: Object.freeze(['meteor_shower', 'aurora_surge', 'mirage_caravan']),
+  aetheris: Object.freeze(['aether_gale', 'aurora_surge', 'meteor_shower']),
+  pyroclasm: Object.freeze(['pyro_eruption']),
+  astral_rift: Object.freeze(['astral_convergence', 'aurora_surge']),
+});
 
 function hexToRgb(hex) {
   const clean = typeof hex === 'string' && hex.length >= 7 ? hex : '#ffd26b';
@@ -88,10 +128,22 @@ export class WorldEventSystem {
   }
 
   getModifiers() {
-    if (!this.active || this.active.id !== 'aurora_surge') {
-      return { xpMult: 1.0, enchantDiscount: 0, relicCdMult: 1.0, auroraBoost: 0 };
+    if (!this.active) {
+      return { xpMult: 1.0, enchantDiscount: 0, relicCdMult: 1.0, auroraBoost: 0, gliderLiftMult: 1.0 };
     }
-    return { xpMult: 1.5, enchantDiscount: 0.25, relicCdMult: 1.35, auroraBoost: 0.85 };
+    if (this.active.id === 'aurora_surge') {
+      return { xpMult: 1.5, enchantDiscount: 0.25, relicCdMult: 1.35, auroraBoost: 0.85, gliderLiftMult: 1.0 };
+    }
+    if (this.active.id === 'aether_gale') {
+      return { xpMult: 1.4, enchantDiscount: 0, relicCdMult: 1.15, auroraBoost: 0.35, gliderLiftMult: 1.35 };
+    }
+    if (this.active.id === 'pyro_eruption') {
+      return { xpMult: 1.45, enchantDiscount: 0, relicCdMult: 1.2, auroraBoost: 0, gliderLiftMult: 1.15 };
+    }
+    if (this.active.id === 'astral_convergence') {
+      return { xpMult: 1.6, enchantDiscount: 0.30, relicCdMult: 1.45, auroraBoost: 0.90, gliderLiftMult: 1.15 };
+    }
+    return { xpMult: 1.0, enchantDiscount: 0, relicCdMult: 1.0, auroraBoost: 0, gliderLiftMult: 1.0 };
   }
 
   trigger(eventId, playerPos = null, dim = 'overworld', opts = null) {
@@ -102,7 +154,7 @@ export class WorldEventSystem {
     const pz = Number(playerPos?.z) || 0;
     this.active = {
       id: def.id,
-      dim: dim || 'overworld',
+      dim: dim || def.dim || 'overworld',
       remaining: def.duration,
       dropTimer: 6,
       cacheSpawned: false,
@@ -134,10 +186,11 @@ export class WorldEventSystem {
     const rng = typeof ctx?.rng === 'function' ? ctx.rng : Math.random;
 
     if (!this.active) {
-      if (!bossActive && (activeDim === 'overworld' || activeDim === 'aetheris')) {
+      const pool = DIM_EVENT_POOL[activeDim];
+      if (!bossActive && pool && pool.length > 0) {
         this.cooldown -= safeDt;
         if (this.cooldown <= 0) {
-          const pick = WORLD_EVENT_IDS[Math.floor(rng() * WORLD_EVENT_IDS.length) % WORLD_EVENT_IDS.length];
+          const pick = pool[Math.floor(rng() * pool.length) % pool.length];
           const def = this.trigger(pick, playerPos, activeDim);
           if (def) ctx?.onEventStart?.(def);
         }
@@ -165,18 +218,24 @@ export class WorldEventSystem {
       return fallbackY;
     };
 
-    if (ev.id === 'meteor_shower' && playerPos && activeDim === ev.dim) {
+    const dropSpec = ev.id === 'meteor_shower' ? { pool: METEOR_LOOT, cd: 12, trail: true }
+      : ev.id === 'aether_gale' ? { pool: AETHER_GALE_LOOT, cd: 12, trail: true }
+        : ev.id === 'pyro_eruption' ? { pool: PYRO_ERUPTION_LOOT, cd: 11, trail: true }
+          : ev.id === 'astral_convergence' ? { pool: ASTRAL_CONV_LOOT, cd: 13, trail: true }
+            : null;
+
+    if (dropSpec && playerPos && activeDim === ev.dim) {
       ev.dropTimer -= safeDt;
       if (ev.dropTimer <= 0) {
-        ev.dropTimer = 12;
+        ev.dropTimer = dropSpec.cd;
         const ang = rng() * Math.PI * 2;
-        const dist = 8 + rng() * 8;
+        const dist = 7 + rng() * 9;
         const mx = playerPos.x + Math.cos(ang) * dist;
         const mz = playerPos.z + Math.sin(ang) * dist;
         const my = surfaceY(mx, mz, playerPos.y + 1.4);
-        ev.meteors.push({ x: mx, y: my, z: mz, age: 0 });
-        const dropId = METEOR_LOOT[Math.floor(rng() * METEOR_LOOT.length) % METEOR_LOOT.length];
-        ctx?.onSpawnDrop?.(dropId, dropId === 1006 ? 2 : 1, mx, my, mz, null);
+        if (dropSpec.trail) ev.meteors.push({ x: mx, y: my, z: mz, age: 0 });
+        const dropId = dropSpec.pool[Math.floor(rng() * dropSpec.pool.length) % dropSpec.pool.length];
+        ctx?.onSpawnDrop?.(dropId, dropId === 1006 || dropId === 1013 ? 2 : 1, mx, my, mz, null);
       }
     }
 
@@ -218,13 +277,54 @@ export class WorldEventSystem {
         pushQuadBox(pos, col, ox, m.y + h, oz, 0.35, 1.35, 0.35, [1.0, 0.84, 0.42]);
         pushQuadBox(pos, col, ox + 1.1, m.y + h + 2.4, oz - 0.6, 0.16, 0.9, 0.16, [1.0, 0.64, 0.24]);
       }
-      // 常駐高空斜掠流星
       for (let i = 0; i < 4; i++) {
         const ph = (clock * 0.42 + i * 0.25) % 1;
         const sx = playerPos.x + (i - 1.5) * 16 + (1 - ph) * 24;
         const sy = playerPos.y + 42 - ph * 18;
         const sz = playerPos.z - 22 + (i % 2) * 44;
         pushQuadBox(pos, col, sx, sy, sz, 0.22, 0.85, 0.22, rgb);
+      }
+    } else if (this.active.id === 'aether_gale') {
+      for (let i = 0; i < 14; i++) {
+        const a = clock * 0.9 + (i / 14) * Math.PI * 2;
+        const r = 18 + (i % 3) * 6;
+        const x = playerPos.x + Math.cos(a) * r;
+        const z = playerPos.z + Math.sin(a) * r;
+        const y = playerPos.y + 8 + Math.sin(clock * 1.6 + i) * 6;
+        pushQuadBox(pos, col, x, y, z, 1.6, 0.18, 0.42, i % 2 === 0 ? [0.56, 0.98, 0.92] : [1.0, 0.94, 0.62]);
+      }
+      for (const m of this.active.meteors) {
+        const t = Math.max(0, Math.min(1, m.age / 2.2));
+        pushQuadBox(pos, col, m.x, m.y + (1 - t) * 22, m.z, 0.28, 0.85, 0.28, [0.58, 0.98, 0.92]);
+      }
+    } else if (this.active.id === 'pyro_eruption') {
+      for (let i = 0; i < 16; i++) {
+        const ph = (clock * 0.65 + i * 0.19) % 1;
+        const a = i * 1.9 + clock * 0.2;
+        const r = 10 + (i % 4) * 5;
+        const x = playerPos.x + Math.cos(a) * r;
+        const z = playerPos.z + Math.sin(a) * r;
+        const y = playerPos.y - 4 + ph * 26;
+        pushQuadBox(pos, col, x, y, z, 0.26, 0.95, 0.26, i % 2 === 0 ? [1.0, 0.56, 0.14] : [1.0, 0.84, 0.28]);
+      }
+      for (const m of this.active.meteors) {
+        const t = Math.max(0, Math.min(1, m.age / 2.2));
+        pushQuadBox(pos, col, m.x, m.y + (1 - t) * 24, m.z, 0.36, 1.1, 0.36, [1.0, 0.42, 0.12]);
+      }
+    } else if (this.active.id === 'astral_convergence') {
+      for (let i = 0; i < 16; i++) {
+        const a = clock * 0.38 + (i / 16) * Math.PI * 2;
+        const r = 20;
+        const x = playerPos.x + Math.cos(a) * r;
+        const z = playerPos.z + Math.sin(a) * r;
+        const y = playerPos.y + 18 + Math.sin(a) * 6;
+        pushQuadBox(pos, col, x, y, z, 0.55, 0.55, 0.55, i % 2 === 0 ? [0.78, 0.54, 1.0] : [0.46, 0.96, 1.0]);
+        const b = -clock * 0.28 + (i / 16) * Math.PI * 2;
+        pushQuadBox(pos, col, playerPos.x + Math.cos(b) * 26, playerPos.y + 22 + Math.cos(b) * 4, playerPos.z + Math.sin(b) * 26, 0.42, 0.9, 0.42, [1.0, 0.90, 0.58]);
+      }
+      for (const m of this.active.meteors) {
+        const t = Math.max(0, Math.min(1, m.age / 2.2));
+        pushQuadBox(pos, col, m.x, m.y + (1 - t) * 28, m.z, 0.30, 1.15, 0.30, [0.78, 0.56, 1.0]);
       }
     } else if (this.active.id === 'aurora_surge') {
       for (let i = 0; i < 12; i++) {

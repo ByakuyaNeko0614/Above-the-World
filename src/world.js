@@ -24,7 +24,7 @@ export class World {
   editCount = 0;
   changes = 0;
   blockChanges = 0;
-  editLimit = 120000;
+  editLimit = 400000;
 
   constructor(seed) {
     this.seed = seed;
@@ -142,6 +142,7 @@ export class World {
       }
     }
     w.editCount = total;
+    w.editLimit = Math.max(w.editLimit, total + 120000);
     return w;
   }
 

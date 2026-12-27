@@ -19,6 +19,21 @@ const BIRD_PALETTES = Object.freeze([
   Object.freeze({ body: [0.36, 0.54, 0.78], wing: [0.25, 0.40, 0.64], beak: [0.92, 0.78, 0.30] }),
 ]);
 
+const AETHER_BIRD_PALETTES = Object.freeze([
+  Object.freeze({ body: [0.76, 0.98, 0.96], wing: [0.48, 0.88, 0.92], beak: [0.98, 0.88, 0.46] }),
+  Object.freeze({ body: [0.98, 0.94, 0.78], wing: [0.94, 0.80, 0.46], beak: [0.64, 0.96, 0.94] }),
+]);
+
+const PYRO_WISP_PALETTES = Object.freeze([
+  Object.freeze({ body: [0.98, 0.56, 0.18], wing: [0.86, 0.26, 0.14], beak: [1.0, 0.88, 0.36] }),
+  Object.freeze({ body: [0.92, 0.32, 0.16], wing: [0.98, 0.72, 0.22], beak: [1.0, 0.92, 0.48] }),
+]);
+
+const ASTRAL_GLIDER_PALETTES = Object.freeze([
+  Object.freeze({ body: [0.68, 0.52, 0.96], wing: [0.44, 0.92, 0.98], beak: [0.98, 0.88, 0.52] }),
+  Object.freeze({ body: [0.46, 0.88, 0.96], wing: [0.78, 0.48, 0.96], beak: [0.96, 0.96, 1.0] }),
+]);
+
 const FISH_PALETTES = Object.freeze([
   Object.freeze({ body: [0.95, 0.46, 0.18], fin: [0.98, 0.94, 0.88] }),
   Object.freeze({ body: [0.22, 0.62, 0.88], fin: [0.95, 0.84, 0.24] }),
@@ -336,9 +351,27 @@ export class WildlifeManager {
     return n;
   }
 
-  #spawnBirds(world, px, pz) {
+  #spawnBirds(world, px, pz, py = SEA + 16) {
     let birds = this.#countByType('bird');
     if (birds >= MAX_BIRDS || this.creatures.length >= this.maxCreatures) return;
+
+    const dimId = world?.activeDim || 'overworld';
+    let palettes = BIRD_PALETTES;
+    let minY = BIRD_MIN_Y;
+    let maxY = BIRD_MAX_Y;
+    if (dimId === 'aetheris') {
+      palettes = AETHER_BIRD_PALETTES;
+      minY = Math.max(40, Math.min(HEIGHT - 24, py + 4));
+      maxY = Math.max(minY + 8, Math.min(HEIGHT - 12, py + 28));
+    } else if (dimId === 'pyroclasm') {
+      palettes = PYRO_WISP_PALETTES;
+      minY = 46;
+      maxY = 114;
+    } else if (dimId === 'astral_rift') {
+      palettes = ASTRAL_GLIDER_PALETTES;
+      minY = Math.max(40, Math.min(HEIGHT - 24, py + 4));
+      maxY = Math.max(minY + 8, Math.min(HEIGHT - 12, py + 28));
+    }
 
     const targetAdd = Math.min(2, MAX_BIRDS - birds, this.maxCreatures - this.creatures.length);
     let added = 0;
@@ -358,14 +391,16 @@ export class WildlifeManager {
       const dist = minR + this.#rand() * (maxR - minR);
       const bx = cx + Math.cos(ang) * dist;
       const bz = cz + Math.sin(ang) * dist;
-      const by = BIRD_MIN_Y + 1 + this.#rand() * (BIRD_MAX_Y - BIRD_MIN_Y - 2);
+      const span = Math.max(2, maxY - minY - 2);
+      const by = minY + 1 + this.#rand() * span;
 
       if (world && typeof world.get === 'function') {
         if (world.get(Math.floor(bx), Math.floor(by), Math.floor(bz)) !== B.Air) continue;
       }
 
       const heading = ang + Math.PI * 0.5 + (this.#rand() - 0.5) * 0.7;
-      const speed = 4.6 + this.#rand() * 2.2;
+      const speed = (dimId === 'pyroclasm' ? 3.8 : 4.6) + this.#rand() * 2.2;
+      const tSpan = Math.max(2, maxY - minY - 4);
       this.creatures.push({
         type: 'bird',
         x: bx,
@@ -375,11 +410,13 @@ export class WildlifeManager {
         vy: (this.#rand() - 0.5) * 0.4,
         vz: Math.sin(heading) * speed,
         speed,
-        targetY: BIRD_MIN_Y + 2 + this.#rand() * (BIRD_MAX_Y - BIRD_MIN_Y - 4),
+        minY,
+        maxY,
+        targetY: minY + 2 + this.#rand() * tSpan,
         wingPhase: this.#rand() * Math.PI * 2,
-        flapRate: 9 + this.#rand() * 4,
-        scale: 0.88 + this.#rand() * 0.24,
-        palette: BIRD_PALETTES[Math.floor(this.#rand() * BIRD_PALETTES.length)],
+        flapRate: (dimId === 'astral_rift' ? 6.5 : 9) + this.#rand() * 4,
+        scale: (dimId === 'astral_rift' ? 1.05 : 0.88) + this.#rand() * 0.24,
+        palette: palettes[Math.floor(this.#rand() * palettes.length)],
       });
       birds++;
       added++;
@@ -476,9 +513,11 @@ export class WildlifeManager {
       az -= (toPz / dist) * 1.5;
     }
 
-    // Gentle altitude oscillation strictly within [58, 76].
+    // Gentle altitude oscillation strictly within the creature's altitude band.
+    const loY = b.minY ?? BIRD_MIN_Y;
+    const hiY = b.maxY ?? BIRD_MAX_Y;
     const waveY = b.targetY + Math.sin(time * 3.0 + b.wingPhase * 0.08) * 1.4;
-    const clampedTargetY = Math.max(BIRD_MIN_Y + 0.8, Math.min(BIRD_MAX_Y - 0.8, waveY));
+    const clampedTargetY = Math.max(loY + 0.8, Math.min(hiY - 0.8, waveY));
     ay += (clampedTargetY - b.y) * 1.8;
 
     b.vx += ax * dt;
@@ -494,11 +533,11 @@ export class WildlifeManager {
     let ny = b.y + b.vy * dt;
     const nz = b.z + b.vz * dt;
 
-    if (ny < BIRD_MIN_Y) {
-      ny = BIRD_MIN_Y;
+    if (ny < loY) {
+      ny = loY;
       b.vy = Math.abs(b.vy);
-    } else if (ny > BIRD_MAX_Y) {
-      ny = BIRD_MAX_Y;
+    } else if (ny > hiY) {
+      ny = hiY;
       b.vy = -Math.abs(b.vy);
     }
 
@@ -625,8 +664,8 @@ export class WildlifeManager {
     }
     this.creatures.length = write;
 
-    // Populate ambient birds & ocean fish up to the 12-creature cap.
-    if (!world || world.activeDim !== 'pyroclasm') this.#spawnBirds(world, px, pz);
+    // Populate ambient flyers (dimension-themed) & ocean fish up to the 12-creature cap.
+    this.#spawnBirds(world, px, pz, py);
     this.#spawnFish(world, px, py, pz);
 
     if (dt === 0) return;

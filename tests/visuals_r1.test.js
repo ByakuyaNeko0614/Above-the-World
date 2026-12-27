@@ -50,9 +50,9 @@ test('R1.1 models.js：9 組骨骼與 23 種生物皆具備五官／特徵子盒
     assert.ok(distinctColors.size >= 3, `${rigId} 應包含多種可辨識五官/花紋色彩`);
   }
 
-  // All 23 MOB_DEFS have species feature overlays and valid geometry
+  // All 29 MOB_DEFS have species feature overlays and valid geometry
   const mobEntries = Object.values(MOB_DEFS);
-  assert.equal(mobEntries.length, 23);
+  assert.equal(mobEntries.length, 29);
   for (const def of mobEntries) {
     assert.ok(RIG_FEATURE_OVERLAYS[def.id], `缺少 RIG_FEATURE_OVERLAYS.${def.id}`);
     const pos = [];

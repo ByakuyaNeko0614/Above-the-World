@@ -2,7 +2,7 @@
 import { B } from './constants.js';
 import { BLOCKS, blockOf, blockTile } from './blocks.js';
 import { biomeAt, sampleColumn } from './worldgen.js';
-import { DIMENSION_IDS, getDimension } from './dimensions.js';
+import { DIMENSION_IDS, getDimension, dimensionBiomeAt } from './dimensions.js';
 import { createIconFactory, createTooltipController } from './icons.js';
 import { ITEM_LIST, AFFIXES, itemOf, entryMaxStack } from './items.js';
 import { addItem, removeItem, MAX_STACK, canStackMerge, applyDragDistribute, normalizeSlot } from './inventory.js';
@@ -2479,7 +2479,9 @@ export function createHud(state, settings, callbacks) {
     if (k === lastPlaceKey) return lastPlaceVal;
     lastPlaceKey = k;
     if (dimId !== 'overworld') {
-      lastPlaceVal = tr(`dim_${dimId}`).split(' · ')[0];
+      const dimShort = tr(`dim_${dimId}`).split(' · ')[0];
+      const subName = localizedBiomeName(dimensionBiomeAt(dimId, bx, bz, state.world.seed), settings.language);
+      lastPlaceVal = `${dimShort} · ${subName}`;
     } else {
       lastPlaceVal = localizedBiomeName(biomeAt(bx, bz, state.world.seed), settings.language);
     }

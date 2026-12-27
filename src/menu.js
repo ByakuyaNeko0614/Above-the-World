@@ -170,7 +170,7 @@ export function createMenu(state, settings, storage, callbacks) {
     modeSelect.disabled = false;
   }
 
-  async function loadSavedWorld(id) {
+  async function loadSavedWorld(id, opts = null) {
     const raw = storage.getWorld(id) ?? (await storage.getWorldAsync?.(id));
     if (!raw) {
       callbacks.show(tr('worldNotFound'));
@@ -210,7 +210,12 @@ export function createMenu(state, settings, storage, callbacks) {
     setBtnLabel(play, tr('resumeBtn'));
     callbacks.syncModeUI();
     callbacks.renderHotbar();
-    callbacks.enterPlay();
+    if (opts?.autoEnter !== false) {
+      callbacks.enterPlay();
+    } else {
+      state.preview = true;
+      callbacks.show?.(data.name);
+    }
   }
 
   function renderWorlds() {

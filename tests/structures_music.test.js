@@ -215,6 +215,12 @@ test('Phase 20.1 五大文化聚落生成涵蓋主世界與雲穹浮界且維持
   const aetherSt = findNearestSettlement(500, 0, 'aetheris', s, null);
   assert.ok(aetherSt && aetherSt.culture === 'aether_observatory', '雲穹浮界應生成白色觀星塔聚落');
   seenCultures.add(aetherSt.culture);
+  const pyroSt = findNearestSettlement(500, 0, 'pyroclasm', s, null);
+  assert.ok(pyroSt && pyroSt.culture === 'pyro_foundry', '熾核地淵應生成熔爐鑄造所聚落');
+  seenCultures.add(pyroSt.culture);
+  const astralSt = findNearestSettlement(500, 0, 'astral_rift', s, null);
+  assert.ok(astralSt && astralSt.culture === 'astral_enclave', '星淵裂境應生成星淵隱修會聚落');
+  seenCultures.add(astralSt.culture);
 
   for (const c of Object.keys(SETTLEMENT_CULTURES)) {
     assert.ok(seenCultures.has(c), `應能生成文化聚落 ${c}`);

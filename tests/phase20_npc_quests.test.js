@@ -72,7 +72,7 @@ test('Phase 20 模組符合 §3.1 打包規則、純邏輯零 DOM、且無循環
 
 test('20.1 聚落排除出生點與測試區塊，且具備防浮空填地、核心保護與夜間自動亮燈', () => {
   const s = seedOf('horizon-08');
-  assert.equal(Object.keys(SETTLEMENT_CULTURES).length, 5);
+  assert.equal(Object.keys(SETTLEMENT_CULTURES).length, 7);
 
   // 原點鄰近區域必為 null（r < 384 完全排除）
   for (const [rx, rz] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) {

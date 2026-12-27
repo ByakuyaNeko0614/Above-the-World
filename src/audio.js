@@ -465,4 +465,70 @@ export class AudioEngine {
       }
     }
   }
+
+  playUpdraftWhoosh() {
+    if (!this.ctx || !this.master || this.muted) return;
+    const t = this.ctx.currentTime;
+    const dur = 0.42;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.6;
+    filter.frequency.setValueAtTime(260, t);
+    filter.frequency.exponentialRampToValueAtTime(1100, t + dur * 0.65);
+    filter.frequency.exponentialRampToValueAtTime(520, t + dur);
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(0.16, t + 0.06);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filter);
+    filter.connect(env);
+    env.connect(this.master);
+    src.onended = () => {
+      try {
+        src.disconnect();
+        filter.disconnect();
+        env.disconnect();
+      } catch { /* noop */ }
+    };
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+
+  playMonumentChime(dimId = 'overworld') {
+    if (!this.ctx || !this.master || this.muted) return;
+    const t = this.ctx.currentTime;
+    const chords = {
+      aetheris: [523.25, 659.25, 783.99, 1046.5],
+      pyroclasm: [293.66, 369.99, 440.0, 587.33],
+      astral_rift: [440.0, 554.37, 659.25, 880.0],
+      overworld: [392.0, 493.88, 587.33, 783.99],
+    };
+    const freqs = chords[dimId] || chords.overworld;
+    for (let i = 0; i < freqs.length; i++) {
+      const start = t + i * 0.09;
+      const osc = this.ctx.createOscillator();
+      osc.type = dimId === 'pyroclasm' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freqs[i], start);
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(0.09, start + 0.03);
+      env.gain.exponentialRampToValueAtTime(0.0001, start + 0.85);
+      osc.connect(env);
+      env.connect(this.master);
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          env.disconnect();
+        } catch { /* noop */ }
+      };
+      osc.start(start);
+      osc.stop(start + 0.9);
+    }
+  }
 }

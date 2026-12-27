@@ -20,6 +20,7 @@ import { tillGround, waterFarmlandArea, plantCrop, harvestCrop, isFarmCrop, ranc
 import { grantXp, getEnchantLevel } from './enchanting.js';
 import { getActiveFestival } from './codex.js';
 import { openSunkenAmphora } from './fishing.js';
+import { interactStarMonument } from './dimPhenomena.js';
 import { skyState } from './renderer.js';
 import { t, localizedBlockName } from './i18n.js';
 
@@ -643,6 +644,7 @@ export function createActions(state, settings, systems, callbacks) {
     entities.clear();
     mobSystem?.clear?.();
     callbacks.onResetMobCache?.();
+    callbacks.onResetDimPhenomena?.();
     bossManager?.onPlayerDeath?.(state.world);
     for (const c of state.world.chunks.values()) {
       mobSystem?.restoreForChunk?.(state.world, dest, c.cx, c.cz);
@@ -1093,6 +1095,51 @@ export function createActions(state, settings, systems, callbacks) {
       if (codex) grantCodexAchievements(codex.recordWaypoint());
       audio.playEnchant?.();
       hud.show(tr('beaconPinnedNotice'));
+      return true;
+    }
+    if (hitInfo.station === 'monument') {
+      const nowSec = performance.now() / 1000;
+      const res = interactStarMonument(state.world, state.hit.x, state.hit.y, state.hit.z, state.world.activeDim, nowSec);
+      if (!res.ok) {
+        hud.show(tr('monumentCooldown', { s: res.waitSec }));
+        return true;
+      }
+      const b = res.blessing;
+      for (const [k, dur] of Object.entries(b.buffs || {})) {
+        if (k === 'nightVision') state.nightVisionUntil = Math.max(state.nightVisionUntil || 0, nowSec + dur);
+        else if (k === 'feather') state.featherFallUntil = Math.max(state.featherFallUntil || 0, nowSec + dur);
+        else if (state.buffs && `${k}Until` in state.buffs) {
+          state.buffs[`${k}Until`] = Math.max(state.buffs[`${k}Until`] || 0, nowSec + dur);
+        }
+      }
+      if (b.heal) state.health = Math.min(20, (state.health || 0) + b.heal);
+      if (b.coolTemp) state.temperature = 50;
+      if (res.xp) grantXp(state, res.xp);
+      if (res.rewards?.length) {
+        for (const [rId, rQty] of res.rewards) {
+          if (state.mode === 'survival') {
+            const rem = addItem(state.inventory, rId, rQty);
+            if (rem > 0) entities.spawnDrop(rId, rem, state.hit.x + 0.5, state.hit.y + 1.2, state.hit.z + 0.5);
+          } else {
+            addItem(state.inventory, rId, rQty);
+          }
+        }
+      }
+      if (typeof particles?.spawnBurst === 'function') {
+        particles.spawnBurst(state.hit.x + 0.5, state.hit.y + 1.2, state.hit.z + 0.5, b.colors, 18, 'spiral');
+      }
+      audio.playMonumentChime?.(state.world.activeDim);
+      hud.renderVitals?.();
+      hud.renderHotbar?.();
+      const bTitle = settings.language === 'en' ? b.enName : b.name;
+      let hint = '';
+      if (res.pinHint) {
+        const hName = settings.language === 'en' ? (res.pinHint.enName || res.pinHint.name) : res.pinHint.name;
+        hint = settings.language === 'en'
+          ? ` · Nearest: ${hName} (${res.pinHint.x}, ${res.pinHint.z}, ${Math.round(res.pinHint.dist)}m)`
+          : ` · 最近地標：${hName} (${res.pinHint.x}, ${res.pinHint.z}, ${Math.round(res.pinHint.dist)}m)`;
+      }
+      hud.show(tr(res.firstDiscovery ? 'monumentFirstBlessed' : 'monumentBlessed', { name: bTitle, xp: res.xp, hint }));
       return true;
     }
     if (hitInfo.station === 'timer_relay') {

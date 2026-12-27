@@ -68,8 +68,8 @@ label small{font-size:12px;color:var(--atw-muted)}
 .seedrow input{flex:1;font-family:ui-monospace,monospace}
 .primary{background:var(--atw-primary);color:var(--atw-on-primary);border:0;font-weight:700;width:100%;margin-top:14px;padding:12px 16px;text-align:left;display:flex;align-items:center;justify-content:space-between;font-size:15px}
 .primary:hover{background:#e4f2c8;color:var(--atw-on-primary)}
-.actions{display:flex;gap:8px;margin-top:9px}
-.actions button{flex:1;font-size:13px;padding:9px 10px}
+.actions{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.actions button,.actions a.icon-btn{flex:1 1 calc(33% - 8px);font-size:13px;padding:9px 10px;justify-content:center;white-space:nowrap}
 .menu-footer{display:flex;justify-content:space-between;align-items:center;margin:12px 0 0;font-size:12px;letter-spacing:0.6px;color:var(--atw-muted);font-variant-numeric:tabular-nums}
 #error{color:#ffb3a2;font-size:13px;margin-top:8px}
 .worlds-panel{grid-column:3;align-self:end;width:100%;max-height:min(460px,calc(100vh - 64px));display:flex;flex-direction:column}
@@ -414,6 +414,8 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 .event-banner-time{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--atw-crystal);font-weight:700}
 .wiki-link-btn{text-decoration:none;color:var(--atw-crystal);border:1px solid rgba(134,250,232,0.34);background:rgba(134,250,232,0.08);border-radius:9px;padding:9px 10px;font-size:13px;transition:background .16s ease,border-color .16s ease}
 .wiki-link-btn:hover{background:rgba(134,250,232,0.18);border-color:rgba(134,250,232,0.62)}
+.editor-link-btn{text-decoration:none;color:#f3d28f;border:1px solid rgba(230,189,128,0.42);background:rgba(230,189,128,0.10);border-radius:9px;padding:9px 10px;font-size:13px;transition:background .16s ease,border-color .16s ease}
+.editor-link-btn:hover{background:rgba(230,189,128,0.20);border-color:rgba(230,189,128,0.72)}
 .help-footer-row{display:flex;gap:8px;align-items:center;margin-top:10px}
 .help-footer-row .primary{margin-top:0;flex:1}
 .help-footer-row .wiki-link-btn{flex:none;padding:11px 14px}
@@ -608,10 +610,11 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
           <button id="settings" class="icon-btn"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span data-i18n="settingsBtn">設定</span></button>
           <button id="help" class="icon-btn"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span data-i18n="helpBtn">操作指南</span></button>
           <a id="wikiLink" class="icon-btn wiki-link-btn" href="wiki.html" target="_blank" rel="noopener"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span data-i18n="wikiBtn">教學百科</span></a>
+          <a id="editorLink" class="icon-btn editor-link-btn" href="editor.html" target="_blank" rel="noopener"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 5 5.6.8-4 4 .9 5.5L12 14.7 7.1 17.3l.9-5.5-4-4 5.6-.8z"/></svg><span data-i18n="editorBtn">AI 地圖工坊</span></a>
         </div>
         <div id="error" role="alert"></div>
       </section>
-      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.5.0</span></footer>
+      <footer class="menu-footer"><span data-i18n="footerLeft">低硬體需求 · 無限地形串流</span><span>v3.6.0</span></footer>
     </div>
     <section id="worldsWrap" class="panel worlds-panel">
       <div class="panel-title">
@@ -1035,7 +1038,7 @@ const BLOCKS = Object.freeze([
   Object.freeze({ id: 83, key: 'AstraliteOre',   name: '星界耀石礦', tiles: { top: 97, side: 97, bottom: 97 }, solid: true,  render: 'opaque',      hardness: 4.0,  drop: B.AstraliteOre, breakable: true,  placeable: true,  tool: 'pickaxe', minTier: 4, emit: [9, 6, 14] }),
   Object.freeze({ id: 84, key: 'DimensionPortal',name: '異界星門',   tiles: { top: 98, side: 98, bottom: 98 }, solid: false, render: 'translucent', hardness: 2.0,  drop: B.DimensionPortal, breakable: true, placeable: true, tool: 'pickaxe', minTier: 2, emit: [7, 13, 15], station: 'portal' }),
   Object.freeze({ id: 85, key: 'BossAltar',      name: '召喚星壇',   tiles: { top: 100, side: 100, bottom: 100 }, solid: true,  render: 'cutout',      hardness: 4.0,  drop: B.BossAltar,    breakable: true,  placeable: true,  tool: 'pickaxe', minTier: 2, shape: 'pillar', emit: [12, 8, 15], station: 'boss_altar' }),
-  Object.freeze({ id: 86, key: 'StarMonument',   name: '星界紀念碑', tiles: { top: 101, side: 101, bottom: 101 }, solid: true,  render: 'cutout',      hardness: 3.5,  drop: B.StarMonument, breakable: true,  placeable: true,  tool: 'pickaxe', minTier: 2, shape: 'pillar', emit: [10, 14, 15] }),
+  Object.freeze({ id: 86, key: 'StarMonument',   name: '星界紀念碑', tiles: { top: 101, side: 101, bottom: 101 }, solid: true,  render: 'cutout',      hardness: 3.5,  drop: B.StarMonument, breakable: true,  placeable: true,  tool: 'pickaxe', minTier: 2, shape: 'pillar', emit: [10, 14, 15], station: 'monument' }),
   Object.freeze({ id: 87, key: 'SkyBlossom',     name: '雲穹星花',   tiles: { top: 102, side: 102, bottom: 102 }, solid: false, render: 'cutout',      hardness: 0.1,  drop: B.SkyBlossom,   breakable: true,  placeable: true,  tool: 'any',     minTier: 0, shape: 'cross_plant', emit: [4, 9, 10] }),
   Object.freeze({ id: 88, key: 'ObsidianBrick',  name: '黑曜磚',     tiles: { top: 103, side: 103, bottom: 103 }, solid: true,  render: 'opaque',      hardness: 4.5,  drop: B.ObsidianBrick, breakable: true, placeable: true,  tool: 'pickaxe', minTier: 3 }),
   Object.freeze({ id: 89, key: 'AstralCrystalBlock', name: '星淵晶柱', tiles: { top: 104, side: 104, bottom: 104 }, solid: true, render: 'opaque',    hardness: 2.0,  drop: B.AstralCrystalBlock, breakable: true, placeable: true, tool: 'pickaxe', minTier: 2, emit: [10, 6, 15] }),
@@ -1326,9 +1329,35 @@ const SETTLEMENT_CULTURES = Object.freeze({
     roadBlock: B.Cobblestone,
     stationBlocks: Object.freeze([B.ArtisanBench, B.Kiln]),
   }),
+  pyro_foundry: Object.freeze({
+    id: 'pyro_foundry',
+    name: '熾核鍛匠據點',
+    enName: 'Pyroclasm Obsidian Foundry',
+    dim: 'pyroclasm',
+    floorBlock: B.ObsidianBrick,
+    wallBlock: B.BasaltHex,
+    pillarBlock: B.Obsidian,
+    roofBlock: B.ObsidianBrick,
+    stairBlock: B.StoneStairs,
+    roadBlock: B.ObsidianBrick,
+    stationBlocks: Object.freeze([B.Kiln, B.ResonanceAltar]),
+  }),
+  astral_enclave: Object.freeze({
+    id: 'astral_enclave',
+    name: '星淵觀星隱修院',
+    enName: 'Astral Starlight Enclave',
+    dim: 'astral_rift',
+    floorBlock: B.AstralStone,
+    wallBlock: B.ObsidianBrick,
+    pillarBlock: B.AstralCrystalBlock,
+    roofBlock: B.FloatStone,
+    stairBlock: B.StoneStairs,
+    roadBlock: B.AstralStone,
+    stationBlocks: Object.freeze([B.EnchantTable, B.AstrolabeTable]),
+  }),
 });
 
-const CULTURE_ORDER = Object.freeze([
+const OVERWORLD_CULTURE_ORDER = Object.freeze([
   'coastal_port',
   'cherry_shrine',
   'desert_oasis',
@@ -1340,11 +1369,17 @@ function pickSettlementCulture(rx, rz, s, dimId, col) {
   if (dimId === 'aetheris') {
     return { culture: 'aether_observatory', ay: 94 };
   }
+  if (dimId === 'pyroclasm') {
+    return { culture: 'pyro_foundry', ay: 50 };
+  }
+  if (dimId === 'astral_rift') {
+    return { culture: 'astral_enclave', ay: 90 };
+  }
   if (dimId !== 'overworld') return null;
 
   if (!col) {
-    const idx = Math.floor(hash(rx, rz, s ^ 0x517d) * CULTURE_ORDER.length) % CULTURE_ORDER.length;
-    const culture = CULTURE_ORDER[idx];
+    const idx = Math.floor(hash(rx, rz, s ^ 0x517d) * OVERWORLD_CULTURE_ORDER.length) % OVERWORLD_CULTURE_ORDER.length;
+    const culture = OVERWORLD_CULTURE_ORDER[idx];
     const ay = culture === 'crystal_camp' ? 30 : culture === 'aether_observatory' ? 98 : SEA + 4;
     return { culture, ay };
   }
@@ -1380,20 +1415,36 @@ function pickSettlementCulture(rx, rz, s, dimId, col) {
   return { culture: 'crystal_camp', ay: 30 };
 }
 
+function isSettlementDim(dimId) {
+  return dimId === 'overworld' || dimId === 'aetheris' || dimId === 'pyroclasm' || dimId === 'astral_rift';
+}
+
+function dimSettlementSalt(dimId) {
+  if (dimId === 'aetheris') return 0x2f1a7b3d;
+  if (dimId === 'pyroclasm') return 0x6b41c895;
+  if (dimId === 'astral_rift') return 0x9e74b521;
+  return 0x54a9e31f;
+}
+
 function settlementForRegion(rx, rz, seed = 0, sampleColFn = null, dimId = 'overworld') {
-  if (dimId !== 'overworld' && dimId !== 'aetheris') return null;
-  const dimSalt = dimId === 'aetheris' ? 0x2f1a7b3d : 0x54a9e31f;
-  const s = ((seed >>> 0) ^ dimSalt) >>> 0;
+  if (!isSettlementDim(dimId)) return null;
+  const s = ((seed >>> 0) ^ dimSettlementSalt(dimId)) >>> 0;
 
   let offX = 3 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 12);
   let offZ = 3 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 12);
-  // 確保第一環正側邊界區域 (1,0) / (0,1) 能穩定落於距原點 400..460 格左右（同時維持 >= 384 安全距離）
-  if (rx === 1 && rz === 0) {
-    offX = 6 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 6);
-    offZ = 3 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 7);
-  } else if (rx === 0 && rz === 1) {
-    offX = 3 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 7);
-    offZ = 6 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 6);
+  if (dimId === 'overworld') {
+    // 確保第一環正側邊界區域 (1,0) / (0,1) 能穩定落於距原點 400..460 格左右（同時維持 >= 384 安全距離）
+    if (rx === 1 && rz === 0) {
+      offX = 6 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 6);
+      offZ = 3 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 7);
+    } else if (rx === 0 && rz === 1) {
+      offX = 3 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 7);
+      offZ = 6 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 6);
+    }
+  } else if (rx === 0 && rz === 0) {
+    // 異界於 (0,0) 區域保證在抵達星門約 140..240 格處有一座特色據點
+    offX = 7 + Math.floor(hash(rx, rz, s ^ 0x71a3) * 5);
+    offZ = 7 + Math.floor(hash(rx, rz, s ^ 0x82b4) * 5);
   }
 
   const acx = rx * SETTLEMENT_REGION_CHUNKS + offX;
@@ -1401,8 +1452,9 @@ function settlementForRegion(rx, rz, seed = 0, sampleColFn = null, dimId = 'over
   const ax = acx * SIZE + 8;
   const az = acz * SIZE + 8;
 
-  // 嚴格排除出生點搜尋範圍 (r <= 320 + 48m buffer) 與測試區塊 (0,0)、(5,-3)
-  if (Math.hypot(ax, az) < 384) return null;
+  // 主世界嚴格排除出生點搜尋範圍 (r <= 320 + 48m buffer)；異界僅避開抵達星門近圈 (r < 96)
+  const minDist = dimId === 'overworld' ? 384 : 96;
+  if (Math.hypot(ax, az) < minDist) return null;
 
   const col = typeof sampleColFn === 'function' && dimId === 'overworld'
     ? sampleColFn(ax, az, seed)
@@ -1454,7 +1506,7 @@ function settlementForRegion(rx, rz, seed = 0, sampleColFn = null, dimId = 'over
 }
 
 function getSettlementsInRange(px, pz, range = 512, dimId = 'overworld', seed = 0, sampleColFn = null) {
-  if (dimId !== 'overworld' && dimId !== 'aetheris') return [];
+  if (!isSettlementDim(dimId)) return [];
   const regionW = SIZE * SETTLEMENT_REGION_CHUNKS;
   const rx0 = Math.floor(px / regionW);
   const rz0 = Math.floor(pz / regionW);
@@ -1473,7 +1525,7 @@ function getSettlementsInRange(px, pz, range = 512, dimId = 'overworld', seed = 
 }
 
 function findNearestSettlement(px, pz, dimId = 'overworld', seed = 0, sampleColFn = null, cultureFilter = null) {
-  if (dimId !== 'overworld' && dimId !== 'aetheris') return null;
+  if (!isSettlementDim(dimId)) return null;
   const regionW = SIZE * SETTLEMENT_REGION_CHUNKS;
   const rx0 = Math.floor(px / regionW);
   const rz0 = Math.floor(pz / regionW);
@@ -1492,7 +1544,7 @@ function findNearestSettlement(px, pz, dimId = 'overworld', seed = 0, sampleColF
 }
 
 function isProtectedSettlementBlock(x, y, z, dimId = 'overworld', seed = 0, sampleColFn = null) {
-  if (dimId !== 'overworld' && dimId !== 'aetheris') return false;
+  if (!isSettlementDim(dimId)) return false;
   const rx = Math.floor(chunkCoord(x) / SETTLEMENT_REGION_CHUNKS);
   const rz = Math.floor(chunkCoord(z) / SETTLEMENT_REGION_CHUNKS);
   const s = settlementForRegion(rx, rz, seed, sampleColFn, dimId);
@@ -1527,8 +1579,9 @@ function isProtectedSettlementBlock(x, y, z, dimId = 'overworld', seed = 0, samp
     }
   }
 
-  // 觀星塔核心基座
-  if (s.culture === 'aether_observatory' && Math.abs(x - s.ax) <= 2 && Math.abs(z - s.az + 6) <= 2 && y >= s.ay && y <= s.ay + 9) {
+  // 觀星塔／熔爐煙囪／星淵紀念碑核心基座
+  if ((s.culture === 'aether_observatory' || s.culture === 'pyro_foundry' || s.culture === 'astral_enclave')
+    && Math.abs(x - s.ax) <= 2 && Math.abs(z - s.az + 6) <= 2 && y >= s.ay && y <= s.ay + 9) {
     return true;
   }
 
@@ -2000,9 +2053,11 @@ function stampSettlementBlocks(s, ox, oz, put, fillFoundation, putMeta = null) {
   const { ax, ay, az } = s;
   const foundMat = s.culture === 'desert_oasis' ? B.Sandstone
     : s.culture === 'aether_observatory' ? B.AetherStone
-      : s.culture === 'crystal_camp' ? B.DeepSlate
-        : B.Cobblestone;
-  const foundDepth = s.culture === 'coastal_port' ? 20 : 14;
+      : s.culture === 'pyro_foundry' ? B.Obsidian
+        : s.culture === 'astral_enclave' ? B.AstralStone
+          : s.culture === 'crystal_camp' ? B.DeepSlate
+            : B.Cobblestone;
+  const foundDepth = s.culture === 'coastal_port' ? 20 : s.culture === 'pyro_foundry' ? 16 : 14;
 
   // 地底晶匠避風營地先挖出拱形石窟空間
   if (s.culture === 'crystal_camp') {
@@ -2018,6 +2073,13 @@ function stampSettlementBlocks(s, ox, oz, put, fillFoundation, putMeta = null) {
     }
     put(ax - 7, ay + 3, az - 7, B.GlowCrystal);
     put(ax + 7, ay + 3, az + 7, B.GlowCrystal);
+  } else if (s.culture === 'pyro_foundry') {
+    for (let dz = -10; dz <= 10; dz++) {
+      for (let dx = -10; dx <= 10; dx++) {
+        if (dx * dx + dz * dz > 115) continue;
+        for (let h = 1; h <= 7; h++) put(ax + dx, ay + h, az + dz, B.Air);
+      }
+    }
   }
 
   // 1. 中央廣場與連通道（含階梯與防浮空填地）
@@ -2043,17 +2105,20 @@ function stampSettlementBlocks(s, ox, oz, put, fillFoundation, putMeta = null) {
   put(ax, ay, az + 5, style.stairBlock);
   put(ax, ay, az - 5, style.stairBlock);
 
-  // 2. 水井（3×3 石木井框＋清水）
+  // 2. 水井（3×3 石木井框＋清水／溫泉）
   const wl = s.well;
+  const wellLiquid = s.culture === 'pyro_foundry' ? B.HotSpring : B.Water;
   for (let dz = -1; dz <= 1; dz++) {
     for (let dx = -1; dx <= 1; dx++) {
       const center = dx === 0 && dz === 0;
-      put(wl.x + dx, ay, wl.z + dz, center ? B.Water : style.floorBlock);
+      const isCorner = Math.abs(dx) === 1 && Math.abs(dz) === 1;
+      const rimBlk = (s.culture === 'astral_enclave' && isCorner) ? B.SeaLanternBlock : style.floorBlock;
+      put(wl.x + dx, ay, wl.z + dz, center ? wellLiquid : rimBlk);
       fillFoundation(wl.x + dx, ay, wl.z + dz, foundMat, foundDepth);
       if (center) {
         put(wl.x + dx, ay - 1, wl.z + dz, foundMat);
         put(wl.x + dx, ay + 1, wl.z + dz, B.Air);
-      } else if (Math.abs(dx) === 1 && Math.abs(dz) === 1) {
+      } else if (isCorner) {
         put(wl.x + dx, ay + 1, wl.z + dz, B.WoodFence);
         put(wl.x + dx, ay + 2, wl.z + dz, B.WoodFence);
       } else {
@@ -2142,6 +2207,45 @@ function stampSettlementBlocks(s, ox, oz, put, fillFoundation, putMeta = null) {
     }
     put(tx, ay + 1, tz, B.AstrolabeTable);
     put(tx, ay + 9, tz, B.StarMonument);
+  } else if (s.culture === 'pyro_foundry') {
+    const tx = ax, tz = az - 6;
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        put(tx + dx, ay, tz + dz, B.ObsidianBrick);
+        fillFoundation(tx + dx, ay, tz + dz, B.Obsidian, foundDepth);
+        const corner = Math.abs(dx) === 2 && Math.abs(dz) === 2;
+        for (let dy = 1; dy <= 7; dy++) {
+          if (corner && dy <= 5) put(tx + dx, ay + dy, tz + dz, dy === 5 ? B.AmberBlock : B.BasaltHex);
+          else put(tx + dx, ay + dy, tz + dz, B.Air);
+        }
+      }
+    }
+    // 安全黑曜石熔岩火盆＋鍛爐煙囪＋星界紀念碑
+    put(tx, ay - 1, tz - 1, B.Obsidian);
+    put(tx, ay, tz - 1, B.Lava);
+    put(tx - 1, ay + 1, tz - 1, B.Obsidian);
+    put(tx + 1, ay + 1, tz - 1, B.Obsidian);
+    put(tx, ay + 1, tz - 2, B.Obsidian);
+    put(tx - 1, ay + 1, tz, B.Kiln);
+    put(tx + 1, ay + 1, tz, B.AmberBlock);
+    put(tx, ay + 1, tz, B.StarMonument);
+  } else if (s.culture === 'astral_enclave') {
+    const tx = ax, tz = az - 6;
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        put(tx + dx, ay, tz + dz, B.AstralStone);
+        fillFoundation(tx + dx, ay, tz + dz, B.FloatStone, 8);
+        for (let dy = 1; dy <= 8; dy++) put(tx + dx, ay + dy, tz + dz, B.Air);
+      }
+    }
+    // 雙生星淵晶柱尖塔＋星界紀念碑
+    for (const sx of [-2, 2]) {
+      for (let dy = 1; dy <= 6; dy++) {
+        put(tx + sx, ay + dy, tz - 1, dy === 6 ? B.SeaLanternBlock : B.AstralCrystalBlock);
+      }
+    }
+    put(tx, ay + 1, tz - 2, B.EnchantTable);
+    put(tx, ay + 1, tz, B.StarMonument);
   }
 
   // 6. 聚落燈柱與夜間自動亮燈燈籠
@@ -2313,29 +2417,339 @@ function stampDimensionStructures(dimId, cx, cz, baseSeed, blocks) {
     }
   }
 
-  if (dimId === 'aetheris') {
-    const srx = Math.floor(cx / SETTLEMENT_REGION_CHUNKS);
-    const srz = Math.floor(cz / SETTLEMENT_REGION_CHUNKS);
-    const settlement = settlementForRegion(srx, srz, baseSeed, null, 'aetheris');
+  if (dimId === 'aetheris' || dimId === 'pyroclasm' || dimId === 'astral_rift') {
+    const fillDimFoundation = (wx, wy, wz, mat, maxDepth = 10) => {
+      if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
+      const lx = wx - ox, lz = wz - oz;
+      for (let d = 1; d <= maxDepth; d++) {
+        const yy = wy - d;
+        if (yy <= 2) break;
+        if (blocks[index(lx, yy, lz)] !== B.Air && blocks[index(lx, yy, lz)] !== B.Lava) break;
+        blocks[index(lx, yy, lz)] = mat;
+      }
+    };
+
+    const srx0 = Math.floor(cx / SETTLEMENT_REGION_CHUNKS);
+    const srz0 = Math.floor(cz / SETTLEMENT_REGION_CHUNKS);
+    const settlement = settlementForRegion(srx0, srz0, baseSeed, null, dimId);
     if (settlement) {
-      const fillDimFoundation = (wx, wy, wz, mat, maxDepth = 10) => {
-        if (wx < ox || wx >= ox + SIZE || wz < oz || wz >= oz + SIZE) return;
-        const lx = wx - ox, lz = wz - oz;
-        for (let d = 1; d <= maxDepth; d++) {
-          const yy = wy - d;
-          if (yy <= 2) break;
-          if (blocks[index(lx, yy, lz)] !== B.Air) break;
-          blocks[index(lx, yy, lz)] = mat;
-        }
-      };
       stampSettlementBlocks(settlement, ox, oz, put, fillDimFoundation, null);
+    }
+
+    const prx0 = Math.floor(cx / DIM_POI_CHUNKS);
+    const prz0 = Math.floor(cz / DIM_POI_CHUNKS);
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const poi = getDimensionPoiForCell(dimId, prx0 + dx, prz0 + dz, baseSeed);
+        if (!poi) continue;
+        if (Math.abs(ox + 8 - poi.x) > 16 || Math.abs(oz + 8 - poi.z) > 16) continue;
+        stampDimensionPoi(poi, put, fillDimFoundation);
+      }
     }
   }
 
   return { chests, bossAltars };
 }
 
-return { REGION_CHUNKS, DIM_REGION_CHUNKS, SETTLEMENT_REGION_CHUNKS, SETTLEMENT_CULTURES, settlementForRegion, getSettlementsInRange, findNearestSettlement, isProtectedSettlementBlock, updateSettlementLighting, findNearestStructure, findNearestBossAltar, stampStructures, stampDimensionStructures };
+const DIM_POI_CHUNKS = 6;
+
+const DIM_POI_KINDS = Object.freeze({
+  aetheris: Object.freeze([
+    { kind: 'aether_wind_ring', y: 98, radius: 5 },
+    { kind: 'aether_pavilion', y: 92, radius: 5 },
+    { kind: 'aether_skyfall', y: 94, radius: 5 },
+  ]),
+  pyroclasm: Object.freeze([
+    { kind: 'pyro_forge_shrine', y: 50, radius: 5 },
+    { kind: 'pyro_geyser', y: 45, radius: 5 },
+    { kind: 'pyro_watch_bridge', y: 47, radius: 6 },
+  ]),
+  astral_rift: Object.freeze([
+    { kind: 'astral_orrery', y: 92, radius: 5 },
+    { kind: 'astral_star_pool', y: 88, radius: 6 },
+    { kind: 'astral_lev_spire', y: 88, radius: 5 },
+  ]),
+});
+
+function getDimensionPoiForCell(dimId, prx, prz, baseSeed = 0) {
+  const kinds = DIM_POI_KINDS[dimId];
+  if (!kinds) return null;
+  const s = ((baseSeed >>> 0) ^ dimSettlementSalt(dimId) ^ 0x4b7d21) >>> 0;
+  const offX = 1 + Math.floor(hash(prx, prz, s ^ 0x19a1) * (DIM_POI_CHUNKS - 2));
+  const offZ = 1 + Math.floor(hash(prx, prz, s ^ 0x28b2) * (DIM_POI_CHUNKS - 2));
+  const px = (prx * DIM_POI_CHUNKS + offX) * SIZE + 8;
+  const pz = (prz * DIM_POI_CHUNKS + offZ) * SIZE + 8;
+
+  // 避開同區域的 14×14 主聖殿／首領祭壇與聚落核心
+  const regX = Math.floor(chunkCoord(px) / DIM_REGION_CHUNKS);
+  const regZ = Math.floor(chunkCoord(pz) / DIM_REGION_CHUNKS);
+  const rs = ((baseSeed >>> 0) ^ dimSettlementSalt(dimId)) >>> 0;
+  const acx = regX * DIM_REGION_CHUNKS + 3 + Math.floor(hash(regX, regZ, rs ^ 0x1234) * 8);
+  const acz = regZ * DIM_REGION_CHUNKS + 3 + Math.floor(hash(regX, regZ, rs ^ 0x2345) * 8);
+  if (Math.hypot(px - (acx * SIZE + 8), pz - (acz * SIZE + 8)) < 24) return null;
+  const bcx = regX * DIM_REGION_CHUNKS + 3 + ((acx - regX * DIM_REGION_CHUNKS + 4) % 8);
+  const bcz = regZ * DIM_REGION_CHUNKS + 3 + ((acz - regZ * DIM_REGION_CHUNKS + 4) % 8);
+  if (Math.hypot(px - (bcx * SIZE + 8), pz - (bcz * SIZE + 8)) < 24) return null;
+
+  const srx = Math.floor(chunkCoord(px) / SETTLEMENT_REGION_CHUNKS);
+  const srz = Math.floor(chunkCoord(pz) / SETTLEMENT_REGION_CHUNKS);
+  const settle = settlementForRegion(srx, srz, baseSeed, null, dimId);
+  if (settle && Math.hypot(px - settle.ax, pz - settle.az) < 26) return null;
+
+  const pickIdx = Math.floor(hash(prx, prz, s ^ 0x37c3) * kinds.length) % kinds.length;
+  const spec = kinds[pickIdx];
+  return {
+    id: `${dimId}:poi:${prx},${prz}:${spec.kind}`,
+    dim: dimId,
+    prx,
+    prz,
+    kind: spec.kind,
+    x: px,
+    y: spec.y,
+    z: pz,
+    radius: spec.radius,
+  };
+}
+
+function getDimensionPoisInRange(px, pz, range = 96, dimId = 'aetheris', baseSeed = 0) {
+  if (!DIM_POI_KINDS[dimId]) return [];
+  const cellW = SIZE * DIM_POI_CHUNKS;
+  const prx0 = Math.floor(px / cellW);
+  const prz0 = Math.floor(pz / cellW);
+  const ring = Math.max(1, Math.min(4, Math.ceil((range + cellW) / cellW)));
+  const out = [];
+  for (let dz = -ring; dz <= ring; dz++) {
+    for (let dx = -ring; dx <= ring; dx++) {
+      const poi = getDimensionPoiForCell(dimId, prx0 + dx, prz0 + dz, baseSeed);
+      if (!poi) continue;
+      const dist = Math.hypot(poi.x - px, poi.z - pz);
+      if (dist <= range) out.push({ ...poi, dist: Math.round(dist) });
+    }
+  }
+  out.sort((a, b) => a.dist - b.dist);
+  return out;
+}
+
+function findNearestDimensionLandmark(px, pz, dimId, baseSeed = 0) {
+  if (!DIM_POI_KINDS[dimId]) return null;
+  const candidates = [];
+  const pois = getDimensionPoisInRange(px, pz, 240, dimId, baseSeed);
+  for (const p of pois) candidates.push({ type: p.kind, x: p.x, y: p.y + 1, z: p.z, dist: p.dist });
+  const settle = findNearestSettlement(px, pz, dimId, baseSeed, null);
+  if (settle) candidates.push({ type: settle.culture, x: settle.ax, y: settle.ay + 1, z: settle.az, dist: settle.dist });
+
+  const regW = SIZE * DIM_REGION_CHUNKS;
+  const rx0 = Math.floor(px / regW), rz0 = Math.floor(pz / regW);
+  const s = ((baseSeed >>> 0) ^ dimSettlementSalt(dimId)) >>> 0;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const rx = rx0 + dx, rz = rz0 + dz;
+      const acx = rx * DIM_REGION_CHUNKS + 3 + Math.floor(hash(rx, rz, s ^ 0x1234) * 8);
+      const acz = rz * DIM_REGION_CHUNKS + 3 + Math.floor(hash(rx, rz, s ^ 0x2345) * 8);
+      const sx = acx * SIZE + 8, sz = acz * SIZE + 8;
+      const sy = dimId === 'pyroclasm' ? 51 : dimId === 'aetheris' ? 95 : 91;
+      const sType = dimId === 'pyroclasm' ? 'pyro_forge_sanctum' : dimId === 'aetheris' ? 'aether_sanctuary' : 'astral_nexus';
+      candidates.push({ type: sType, x: sx, y: sy, z: sz, dist: Math.round(Math.hypot(sx - px, sz - pz)) });
+    }
+  }
+  candidates.sort((a, b) => a.dist - b.dist);
+  return candidates[0] || null;
+}
+
+function stampDimensionPoi(poi, put, fillFoundation) {
+  const { x: px, y: py, z: pz, kind } = poi;
+
+  if (kind === 'aether_wind_ring') {
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        put(px + dx, py - 4, pz + dz, B.AetherStone);
+        for (let h = -3; h <= 4; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    put(px, py - 3, pz + 2, B.LevitationPad);
+    for (let dy = -4; dy <= 4; dy++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const r = Math.hypot(dx, dy);
+        if (r >= 3.3 && r <= 4.35) {
+          const isCardinal = (Math.abs(dx) === 4 && dy === 0) || (Math.abs(dy) === 4 && dx === 0);
+          put(px + dx, py + dy, pz, isCardinal ? B.GlowCrystal : B.FloatStone);
+        }
+      }
+    }
+    return;
+  }
+
+  if (kind === 'aether_pavilion') {
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const isCorner = Math.abs(dx) === 3 && Math.abs(dz) === 3;
+        put(px + dx, py, pz + dz, (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) ? B.FloatStone : B.AetherStone);
+        fillFoundation(px + dx, py, pz + dz, B.FloatStone, 4);
+        for (let h = 1; h <= 4; h++) put(px + dx, py + h, pz + dz, B.Air);
+        put(px + dx, py + 5, pz + dz, (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) ? B.Glass : B.AetherStone);
+        if (isCorner) {
+          for (let h = 1; h <= 4; h++) put(px + dx, py + h, pz + dz, B.BasaltPillar);
+          put(px + dx, py + 6, pz + dz, B.Lantern);
+        }
+      }
+    }
+    put(px, py + 1, pz, B.StarMonument);
+    put(px - 2, py + 1, pz + 2, B.SkyBlossom);
+    put(px + 2, py + 1, pz - 2, B.SkyBlossom);
+    put(px + 4, py, pz, B.AetherStone);
+    put(px + 4, py + 1, pz, B.LevitationPad);
+    put(px - 4, py, pz, B.AetherStone);
+    put(px - 4, py + 1, pz, B.Windmill);
+    return;
+  }
+
+  if (kind === 'aether_skyfall') {
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const edge = Math.abs(dx) === 3 || Math.abs(dz) === 3;
+        put(px + dx, py - 2, pz + dz, B.AetherStone);
+        put(px + dx, py - 1, pz + dz, edge ? B.AetherStone : B.Water);
+        put(px + dx, py, pz + dz, edge ? B.AetherGrass : B.Water);
+        for (let h = 1; h <= 5; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    put(px + 3, py, pz, B.Water);
+    for (let y = py - 8; y < py; y++) put(px + 4, y, pz, B.Water);
+    put(px - 2, py + 1, pz - 2, B.AetheriumOre);
+    put(px + 2, py + 1, pz + 2, B.AetheriumOre);
+    for (let dy = 1; dy <= 4; dy++) put(px - 3, py + dy, pz + 2, B.CherryLog);
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) put(px - 3 + dx, py + 5, pz + 2 + dz, B.CherryLeaves);
+    }
+    return;
+  }
+
+  if (kind === 'pyro_forge_shrine') {
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const isCorner = Math.abs(dx) === 3 && Math.abs(dz) === 3;
+        put(px + dx, py - 1, pz + dz, B.Obsidian);
+        put(px + dx, py, pz + dz, B.ObsidianBrick);
+        if (isCorner) fillFoundation(px + dx, py - 1, pz + dz, B.BasaltHex, 12);
+        for (let h = 1; h <= 5; h++) put(px + dx, py + h, pz + dz, B.Air);
+        if (isCorner) {
+          put(px + dx, py + 1, pz + dz, B.BasaltHex);
+          put(px + dx, py + 2, pz + dz, B.AmberBlock);
+        }
+      }
+    }
+    put(px, py + 1, pz, B.StarMonument);
+    put(px - 2, py + 1, pz, B.Kiln);
+    put(px + 2, py, pz + 2, B.HotSpring);
+    put(px + 2, py, pz + 1, B.HotSpring);
+    return;
+  }
+
+  if (kind === 'pyro_geyser') {
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const inner = Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
+        const rim = Math.max(Math.abs(dx), Math.abs(dz)) === 2;
+        put(px + dx, py - 1, pz + dz, B.Obsidian);
+        put(px + dx, py, pz + dz, inner ? B.Lava : (rim ? B.BasaltHex : B.PyroStone));
+        if (rim && (dx === 0 || dz === 0)) put(px + dx, py + 1, pz + dz, B.GlowCrystal);
+        else if (Math.abs(dx) === 2 && Math.abs(dz) === 2) put(px + dx, py + 1, pz + dz, B.PyriteOre);
+        for (let h = (rim ? 2 : 1); h <= 11; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    return;
+  }
+
+  if (kind === 'pyro_watch_bridge') {
+    for (let dx = -5; dx <= 5; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        put(px + dx, py - 1, pz + dz, B.Obsidian);
+        put(px + dx, py, pz + dz, B.ObsidianBrick);
+        for (let h = 1; h <= 5; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    for (const sx of [-5, 5]) {
+      fillFoundation(px + sx, py - 1, pz - 1, B.BasaltHex, 10);
+      fillFoundation(px + sx, py - 1, pz + 1, B.BasaltHex, 10);
+      for (let h = 1; h <= 3; h++) {
+        put(px + sx, py + h, pz - 1, B.BasaltPillar);
+        put(px + sx, py + h, pz + 1, B.BasaltPillar);
+      }
+      put(px + sx, py + 4, pz - 1, B.Lantern);
+      put(px + sx, py + 4, pz + 1, B.Lantern);
+      put(px + sx, py + 1, pz, B.Air);
+    }
+    put(px, py + 1, pz - 1, B.AmberBlock);
+    put(px, py + 1, pz + 1, B.PyriteOre);
+    return;
+  }
+
+  if (kind === 'astral_orrery') {
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 > 11) continue;
+        put(px + dx, py - 1, pz + dz, B.FloatStone);
+        put(px + dx, py, pz + dz, d2 <= 4 ? B.AstralStone : B.ObsidianBrick);
+        for (let h = 1; h <= 7; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    put(px, py + 1, pz, B.StarMonument);
+    for (let dz = -4; dz <= 4; dz++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const r = Math.hypot(dx, dz);
+        if (r >= 3.5 && r <= 4.35) {
+          put(px + dx, py + 5, pz + dz, (dx === 0 || dz === 0) ? B.SeaLanternBlock : B.AstralCrystalBlock);
+        }
+      }
+    }
+    return;
+  }
+
+  if (kind === 'astral_star_pool') {
+    for (let dz = -4; dz <= 4; dz++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const d2 = dx * dx + dz * dz;
+        if (d2 > 18) continue;
+        const inPool = Math.abs(dx) <= 2 && Math.abs(dz) <= 2;
+        put(px + dx, py - 3, pz + dz, B.AstralStone);
+        put(px + dx, py - 2, pz + dz, inPool ? (((dx + dz) & 1) === 0 ? B.SeaLanternBlock : B.AstralCrystalBlock) : B.AstralStone);
+        put(px + dx, py - 1, pz + dz, inPool ? B.Water : B.AstralStone);
+        put(px + dx, py, pz + dz, inPool ? B.Water : B.MyceliumGrass);
+        for (let h = 1; h <= 6; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    for (let dy = 1; dy <= 5; dy++) put(px - 3, py + dy, pz - 1, B.StarShroomStem);
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) put(px - 3 + dx, py + 6, pz - 1 + dz, B.StarShroomCap);
+    }
+    put(px + 3, py + 1, pz + 1, B.SkyBlossom);
+    put(px + 3, py + 1, pz - 1, B.SkyBlossom);
+    return;
+  }
+
+  if (kind === 'astral_lev_spire') {
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        put(px + dx, py, pz + dz, B.ObsidianBrick);
+        for (let h = 1; h <= 11; h++) put(px + dx, py + h, pz + dz, B.Air);
+      }
+    }
+    put(px, py + 1, pz, B.LevitationPad);
+    put(px - 2, py + 1, pz, B.SolarCrystal);
+    put(px + 2, py + 1, pz, B.ResonancePillar);
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (Math.abs(dx) === 2 || Math.abs(dz) === 2) {
+          put(px + dx, py + 10, pz + dz, (dx === 0 || dz === 0) ? B.AstraliteOre : B.AstralCrystalBlock);
+        }
+      }
+    }
+    put(px, py + 10, pz, B.SeaLanternBlock);
+  }
+}
+
+return { REGION_CHUNKS, DIM_REGION_CHUNKS, SETTLEMENT_REGION_CHUNKS, SETTLEMENT_CULTURES, settlementForRegion, getSettlementsInRange, findNearestSettlement, isProtectedSettlementBlock, updateSettlementLighting, findNearestStructure, findNearestBossAltar, stampStructures, stampDimensionStructures, DIM_POI_CHUNKS, getDimensionPoiForCell, getDimensionPoisInRange, findNearestDimensionLandmark };
 })();
 
 // ---- worldgen.js ----
@@ -2821,7 +3235,7 @@ const __s6 = (() => {
 const { SIZE, HEIGHT, SEA, B, chunkCoord, key, index } = __s0;
 const { hash, fbm2, noise3, ridged2 } = __s2;
 const { isSolid } = __s1;
-const { generate } = __s5;
+const { generate, biomeAt } = __s5;
 const { stampDimensionStructures } = __s4;
 // 原創多維度核心引擎與三大異界地形生成器（雲穹浮界 Aetheris / 熾核地淵 Pyroclasm / 星淵裂境 Astral Rift；純邏輯，不碰 DOM）。
 
@@ -2895,6 +3309,38 @@ function getDimension(dimId) {
   return DIMENSIONS[dimId] ?? DIMENSIONS.overworld;
 }
 
+function dimensionBiomeAt(dimId, wx, wz, baseSeed = 0) {
+  const bx = Math.floor(wx), bz = Math.floor(wz);
+  if (!dimId || dimId === 'overworld') {
+    return biomeAt(bx, bz, baseSeed >>> 0);
+  }
+  const dim = DIMENSIONS[dimId];
+  if (!dim) return 'plains';
+  const s = (baseSeed ^ dim.seedSalt) >>> 0;
+  if (dimId === 'aetheris') {
+    const n = fbm2(bx, bz, s ^ 0x41a3, 140, 2);
+    const w = fbm2(bx, bz, s ^ 0x72b5, 110, 2);
+    if (n > 0.60) return 'aether_spires';
+    if (w > 0.61) return 'aether_ruins';
+    return 'aether_meadow';
+  }
+  if (dimId === 'pyroclasm') {
+    const n = fbm2(bx, bz, s ^ 0x51c7, 130, 2);
+    const w = fbm2(bx, bz, s ^ 0x83d9, 105, 2);
+    if (n > 0.60) return 'pyro_oasis';
+    if (w > 0.60) return 'pyro_citadel';
+    return 'pyro_basalt';
+  }
+  if (dimId === 'astral_rift') {
+    const n = fbm2(bx, bz, s ^ 0x62e1, 135, 2);
+    const w = fbm2(bx, bz, s ^ 0x94f3, 110, 2);
+    if (n > 0.57) return 'astral_mycelia';
+    if (w > 0.60) return 'astral_observatory';
+    return 'astral_spires';
+  }
+  return 'plains';
+}
+
 function generateAetheris(cx, cz, baseSeed) {
   const s = (baseSeed ^ DIMENSIONS.aetheris.seedSalt) >>> 0;
   const blocks = new Uint8Array(SIZE * SIZE * HEIGHT);
@@ -2903,24 +3349,46 @@ function generateAetheris(cx, cz, baseSeed) {
   for (let z = 0; z < SIZE; z++) {
     for (let x = 0; x < SIZE; x++) {
       const wx = ox + x, wz = oz + z;
+      const sub = dimensionBiomeAt('aetheris', wx, wz, baseSeed);
       const distCenter = Math.hypot(wx, wz);
       const centerBonus = distCenter < 26 ? (1 - distCenter / 26) * 0.24 : 0;
       const island = fbm2(wx, wz, s ^ 0x11a1, 95, 3) + centerBonus;
       const subIsland = fbm2(wx, wz, s ^ 0x22b2, 58, 2);
       const archVal = ridged2(wx, wz, s ^ 0x7a11, 74, 2);
+      const archThresh = sub === 'aether_spires' ? 0.825 : 0.855;
 
       if (island > 0.43) {
         const lift = island - 0.43;
-        const top = Math.min(156, Math.floor(82 + lift * 90 + fbm2(wx, wz, s ^ 0x33c3, 28, 2) * 12));
+        const spireBoost = sub === 'aether_spires' ? Math.floor(ridged2(wx, wz, s ^ 0x41bb, 36, 2) * 14) : 0;
+        const top = Math.min(sub === 'aether_spires' ? 162 : 156, Math.floor(82 + lift * 90 + fbm2(wx, wz, s ^ 0x33c3, 28, 2) * 12) + spireBoost);
         const bot = Math.max(24, Math.floor(80 - lift * 72 - Math.abs(fbm2(wx, wz, s ^ 0x44d4, 18, 2) - 0.5) * 26));
-        const hasSpring = lift > 0.18 && fbm2(wx, wz, s ^ 0x55e5, 22, 2) > 0.74;
+        const springLift = sub === 'aether_meadow' ? 0.12 : 0.18;
+        const springThresh = sub === 'aether_meadow' ? 0.64 : 0.74;
+        const hasSpring = lift > springLift && fbm2(wx, wz, s ^ 0x55e5, 22, 2) > springThresh;
         for (let y = bot; y <= top; y++) {
           let b = B.AetherStone;
-          if (y === top) b = hasSpring ? B.Water : B.AetherGrass;
-          else if (y >= top - 2 && hasSpring) b = B.AetherStone;
+          if (y === top) {
+            if (hasSpring) b = B.Water;
+            else if (sub === 'aether_spires' && top > 118 && hash(wx, wz, s ^ 0x41ee) > 0.52) b = B.FloatStone;
+            else if (sub === 'aether_ruins' && hash(wx, wz, s ^ 0x72dd) > 0.42) b = B.AetherStone;
+            else b = B.AetherGrass;
+          } else if (y >= top - 2 && hasSpring) b = B.AetherStone;
           else if (y <= bot + 2 && hash(wx, wz, s ^ y) > 0.72) b = B.FloatStone;
-          else if (noise3(wx, y, wz, s ^ 0x66f6, 4.6) > 0.815) b = B.AetheriumOre;
+          else if (noise3(wx, y, wz, s ^ 0x66f6, 4.6) > (sub === 'aether_spires' ? 0.785 : 0.815)) b = B.AetheriumOre;
           blocks[index(x, y, z)] = b;
+        }
+        // 風柱晶峰：露出的天穹秘銀與發光晶簇
+        if (sub === 'aether_spires' && !hasSpring && top < HEIGHT - 6 && hash(wx, wz, s ^ 0x41cc) > 0.968) {
+          const ch = 1 + Math.floor(hash(wx, wz, s ^ 0x41cd) * 3);
+          for (let dy = 1; dy <= ch; dy++) {
+            blocks[index(x, top + dy, z)] = dy === ch ? B.GlowCrystal : B.AetheriumOre;
+          }
+        }
+        // 黃金浮城殘廊：風化斷柱與晶石燈籠
+        if (sub === 'aether_ruins' && !hasSpring && top < HEIGHT - 8 && hash(wx, wz, s ^ 0x72aa) > 0.985) {
+          const ph = 2 + Math.floor(hash(wx, wz, s ^ 0x72ab) * 3);
+          for (let dy = 1; dy <= ph; dy++) blocks[index(x, top + dy, z)] = B.BasaltPillar;
+          if (ph >= 3) blocks[index(x, top + ph + 1, z)] = B.Lantern;
         }
         // 島內水晶晶洞（深厚浮島內部挖出晶洞並鑲嵌發光晶石與秘銀礦）
         if (lift > 0.22 && top - bot >= 14) {
@@ -2936,8 +3404,14 @@ function generateAetheris(cx, cz, baseSeed) {
             }
           }
         }
-        // 天穹瀑流（泉源邊緣垂落雲海飛瀑）
-        if (hasSpring && lift < 0.23 && top - bot >= 4 && hash(wx, wz, s ^ 0x5a77) > 0.86) {
+        // 晶泉邊緣發光晶石點綴與天穹瀑流
+        if (hasSpring && top < HEIGHT - 4 && hash(wx, wz, s ^ 0x5a88) > 0.88) {
+          blocks[index(x, top + 1, z)] = B.Air;
+          if (hash(wx, wz, s ^ 0x5a89) > 0.55 && blocks[index(x, top - 1, z)] !== B.Water) {
+            blocks[index(x, top - 1, z)] = B.GlowCrystal;
+          }
+        }
+        if (hasSpring && lift < (sub === 'aether_ruins' ? 0.28 : 0.23) && top - bot >= 4 && hash(wx, wz, s ^ 0x5a77) > (sub === 'aether_ruins' ? 0.80 : 0.86)) {
           for (let y = Math.max(18, bot - 6); y < top; y++) {
             blocks[index(x, y, z)] = B.Water;
           }
@@ -2945,12 +3419,14 @@ function generateAetheris(cx, cz, baseSeed) {
         // 雲穹星花與山野晶花草甸
         if (!hasSpring && top < HEIGHT - 6 && blocks[index(x, top, z)] === B.AetherGrass && blocks[index(x, top + 1, z)] === B.Air) {
           const fl = hash(wx, wz, s ^ 0xaa11);
-          if (fl > 0.935) blocks[index(x, top + 1, z)] = fl > 0.962 ? B.SkyBlossom : B.WildFlower;
+          const flThresh = sub === 'aether_meadow' ? 0.89 : 0.935;
+          if (fl > flThresh) blocks[index(x, top + 1, z)] = fl > 0.945 ? B.SkyBlossom : B.WildFlower;
         }
         // 點綴天穹櫻木／樺木樹叢
         const tr = hash(wx, wz, s ^ 0x7711);
-        if (!hasSpring && tr > 0.985 && top < HEIGHT - 12 && x >= 2 && x < SIZE - 2 && z >= 2 && z < SIZE - 2) {
-          const isCherry = hash(wx, wz, s ^ 0x8822) > 0.48;
+        const trThresh = sub === 'aether_meadow' ? 0.968 : 0.985;
+        if (!hasSpring && tr > trThresh && top < HEIGHT - 12 && x >= 2 && x < SIZE - 2 && z >= 2 && z < SIZE - 2) {
+          const isCherry = hash(wx, wz, s ^ 0x8822) > 0.45;
           const logB = isCherry ? B.CherryLog : B.BirchLog;
           const leafB = isCherry ? B.CherryLeaves : B.BirchLeaves;
           const th = 4 + Math.floor(hash(wx, wz, s ^ 0x9933) * 3);
@@ -2966,7 +3442,7 @@ function generateAetheris(cx, cz, baseSeed) {
             }
           }
         }
-      } else if (subIsland <= 0.58 && archVal > 0.855) {
+      } else if (subIsland <= 0.58 && archVal > archThresh) {
         // 風蝕磁晶石拱橋跨越島隙
         const ay = 95 + Math.round(Math.sin((wx * 0.11 + wz * 0.09)) * 9);
         for (let dy = -1; dy <= 1; dy++) {
@@ -2982,7 +3458,7 @@ function generateAetheris(cx, cz, baseSeed) {
             blocks[index(x, y, z)] = y === sy ? B.AetherGrass : B.FloatStone;
           }
         }
-        if (sy < HEIGHT - 4 && blocks[index(x, sy + 1, z)] === B.Air && hash(wx, wz, s ^ 0xaa29) > 0.94) {
+        if (sy < HEIGHT - 4 && blocks[index(x, sy + 1, z)] === B.Air && hash(wx, wz, s ^ 0xaa29) > 0.92) {
           blocks[index(x, sy + 1, z)] = B.SkyBlossom;
         }
       }
@@ -3003,39 +3479,71 @@ function generatePyroclasm(cx, cz, baseSeed) {
   for (let z = 0; z < SIZE; z++) {
     for (let x = 0; x < SIZE; x++) {
       const wx = ox + x, wz = oz + z;
+      const sub = dimensionBiomeAt('pyroclasm', wx, wz, baseSeed);
       const floorN = fbm2(wx, wz, s ^ 0x5511, 82, 3);
       const ridgeN = ridged2(wx, wz, s ^ 0x6622, 60, 2);
       const floorH = Math.max(26, Math.min(82, Math.floor(32 + floorN * 34 + ridgeN * 20)));
       const ceilH = Math.max(floorH + 14, Math.min(122, Math.floor(118 - fbm2(wx, wz, s ^ 0x7733, 72, 3) * 24)));
-      const isPillar = ridged2(wx, wz, s ^ 0x8844, 52, 2) > 0.80 && Math.hypot(wx, wz) > 12;
+      const isPillar = ridged2(wx, wz, s ^ 0x8844, 52, 2) > (sub === 'pyro_citadel' ? 0.76 : 0.80) && Math.hypot(wx, wz) > 12;
       const isBridge = floorH <= lavaSea && ridged2(wx, wz, s ^ 0x9b21, 94, 2) > 0.885;
-      const alcoveVal = floorH >= 58 && floorH <= 78 ? fbm2(wx, wz, s ^ 0x5d11, 30, 2) : 0;
+      const alcoveVal = (sub === 'pyro_oasis' ? (floorH >= 45 && floorH <= 76) : (floorH >= 58 && floorH <= 78))
+        ? fbm2(wx, wz, s ^ 0x5d11, 30, 2)
+        : 0;
+      const pyriteThresh = sub === 'pyro_citadel' ? 0.785 : 0.815;
+      const goldThresh = sub === 'pyro_citadel' ? 0.82 : 0.845;
 
       for (let y = 0; y <= maxY; y++) {
         let b = B.Air;
         if (y === 0 || y === maxY) {
           b = B.Bedrock;
         } else if (isPillar) {
-          b = noise3(wx, y, wz, s ^ 0x1010, 7) > 0.72 ? B.Obsidian : B.BasaltHex;
+          b = sub === 'pyro_citadel'
+            ? (noise3(wx, y, wz, s ^ 0x1010, 6) > 0.52 ? B.ObsidianBrick : B.Obsidian)
+            : (noise3(wx, y, wz, s ^ 0x1010, 7) > 0.72 ? B.Obsidian : B.BasaltHex);
         } else if (y <= floorH || y >= ceilH) {
           b = y <= 36 && noise3(wx, y, wz, s ^ 0x2020, 6) > 0.65 ? B.DeepSlate : B.PyroStone;
-          if (y === floorH && floorH > lavaSea && hash(wx, wz, s ^ 0x3030) > 0.97) b = B.GlowCrystal;
-          else if (noise3(wx, y, wz, s ^ 0x4040, 4.4) > 0.815) b = B.PyriteOre;
-          else if (noise3(wx, y, wz, s ^ 0x5050, 4.8) > 0.845) b = B.GoldOre;
+          if (y === floorH && floorH > lavaSea && hash(wx, wz, s ^ 0x3030) > 0.965) b = B.GlowCrystal;
+          else if (sub === 'pyro_basalt' && y === floorH && floorH >= 43 && floorH <= 54) b = B.BasaltHex;
+          else if (noise3(wx, y, wz, s ^ 0x4040, 4.4) > pyriteThresh) b = B.PyriteOre;
+          else if (noise3(wx, y, wz, s ^ 0x5050, 4.8) > goldThresh) b = B.GoldOre;
         } else if (y <= lavaSea) {
           b = B.Lava;
         }
         blocks[index(x, y, z)] = b;
       }
 
-      // 地熱溫泉壁龕（y = 58..78 高地黑曜石鑲邊溫泉池）
-      if (!isPillar && alcoveVal > 0.68) {
-        if (alcoveVal > 0.725) {
+      // 玄武鍛爐荒原：岸邊琥珀礦袋與晶石點綴
+      if (sub === 'pyro_basalt' && !isPillar && floorH > lavaSea + 1 && floorH < maxY - 6 && hash(wx, wz, s ^ 0x51bb) > 0.974) {
+        blocks[index(x, floorH + 1, z)] = hash(wx, wz, s ^ 0x51bc) > 0.5 ? B.AmberBlock : B.GlowCrystal;
+      }
+
+      // 餘燼溫泉綠洲（豐沛溫泉池＋緋紅耐熱竹林＋琥珀微光岸邊）
+      if (!isPillar && alcoveVal > (sub === 'pyro_oasis' ? 0.60 : 0.68)) {
+        if (alcoveVal > (sub === 'pyro_oasis' ? 0.645 : 0.725)) {
           blocks[index(x, floorH - 1, z)] = B.Obsidian;
           blocks[index(x, floorH, z)] = B.HotSpring;
         } else {
           blocks[index(x, floorH, z)] = B.Obsidian;
+          if (sub === 'pyro_oasis' && floorH + 1 < ceilH - 1 && hash(wx, wz, s ^ 0x5f31) > 0.90) {
+            blocks[index(x, floorH + 1, z)] = hash(wx, wz, s ^ 0x5f32) > 0.45 ? B.WildFlower : B.AmberBlock;
+          }
         }
+      } else if (sub === 'pyro_oasis' && !isPillar && floorH > lavaSea + 2 && floorH + 7 < ceilH) {
+        const bRoll = hash(wx, wz, s ^ 0x5f71);
+        if (bRoll > 0.962) {
+          const bh = 3 + Math.floor(hash(wx, wz, s ^ 0x5f72) * 4);
+          for (let dy = 1; dy <= bh; dy++) blocks[index(x, floorH + dy, z)] = B.CrimsonBamboo;
+          if (floorH + bh + 1 < ceilH) blocks[index(x, floorH + bh + 1, z)] = B.CrimsonLeaves;
+        } else if (bRoll > 0.945 && blocks[index(x, floorH + 1, z)] === B.Air) {
+          blocks[index(x, floorH + 1, z)] = B.AmberBlock;
+        }
+      }
+
+      // 黑曜古堡焦土：高架熔岩導流帶
+      if (sub === 'pyro_citadel' && !isPillar && floorH <= lavaSea + 6 && ceilH > 80 && ridged2(wx, wz, s ^ 0x83aa, 78, 2) > 0.915) {
+        const aqY = 66;
+        blocks[index(x, aqY - 1, z)] = B.ObsidianBrick;
+        blocks[index(x, aqY, z)] = B.Lava;
       }
 
       // 跨越熔岩海的黑曜石拱橋
@@ -3048,17 +3556,21 @@ function generatePyroclasm(cx, cz, baseSeed) {
 
       // 洞頂鐘乳石柱與熔岩瀑布
       const stal = hash(wx, wz, s ^ 0x3b11);
-      if (!isPillar && ceilH > lavaSea + 26 && stal > 0.962) {
+      if (!isPillar && ceilH > lavaSea + 26 && stal > 0.958) {
         const len = 3 + Math.floor(hash(wx, wz, s ^ 0x3b22) * 4);
         for (let dy = 1; dy <= len; dy++) {
           blocks[index(x, ceilH - dy, z)] = dy === len ? B.PyroStone : B.BasaltHex;
         }
-        if (stal > 0.991 && Math.hypot(wx, wz) > 20) {
+        if (stal > 0.990 && Math.hypot(wx, wz) > 20) {
           for (let y = lavaSea + 1; y < ceilH - len; y++) {
             if (blocks[index(x, y, z)] === B.Air) blocks[index(x, y, z)] = B.Lava;
           }
         }
       }
+
+      // 嚴格確保底層與頂層封頂為基岩
+      blocks[index(x, 0, z)] = B.Bedrock;
+      blocks[index(x, maxY, z)] = B.Bedrock;
     }
   }
 
@@ -3074,32 +3586,49 @@ function generateAstralRift(cx, cz, baseSeed) {
   for (let z = 0; z < SIZE; z++) {
     for (let x = 0; x < SIZE; x++) {
       const wx = ox + x, wz = oz + z;
+      const sub = dimensionBiomeAt('astral_rift', wx, wz, baseSeed);
       const dist = Math.hypot(wx, wz);
       const sanctum = dist < 18 ? (1 - dist / 18) * 0.35 : 0;
       const shard = fbm2(wx, wz, s ^ 0x99a1, 76, 3) + sanctum;
       const arc = ridged2(wx, wz, s ^ 0x88b2, 108, 2);
       const myceliaZone = fbm2(wx, wz, s ^ 0x4e11, 56, 2);
       const monoBridge = ridged2(wx, wz, s ^ 0x8d11, 86, 2);
+      const bridgeThresh = sub === 'astral_spires' ? 0.84 : 0.875;
 
       if (shard > 0.44 || arc > 0.66) {
         const lift = Math.max(shard - 0.44, (arc - 0.66) * 0.8);
         const top = Math.min(144, Math.floor(84 + lift * 68));
         const bot = Math.max(46, Math.floor(82 - lift * 52 - hash(wx, wz, s ^ 0x1337) * 8));
+        const isStarPool = sub === 'astral_mycelia' && lift > 0.12 && top - bot >= 5 && fbm2(wx, wz, s ^ 0x4f91, 20, 2) > 0.67;
         for (let y = bot; y <= top; y++) {
           let b = B.AstralStone;
-          if (y === top) {
+          if (isStarPool && (y === top || y === top - 1)) {
+            b = B.Water;
+          } else if (isStarPool && y === top - 2) {
+            b = hash(wx, wz, s ^ 0x4f92) > 0.72 ? B.SeaLanternBlock : B.AstralCrystalBlock;
+          } else if (y === top) {
             if (hash(wx, wz, s ^ 0x2448) > 0.95) b = B.GlowCrystal;
-            else if (myceliaZone > 0.50) b = B.MyceliumGrass;
+            else if (sub === 'astral_mycelia' || myceliaZone > 0.50) b = B.MyceliumGrass;
+            else if (sub === 'astral_observatory' && ((wx + wz) & 1) === 0) b = B.ObsidianBrick;
           } else if (y <= bot + 1) b = B.FloatStone;
-          else if (noise3(wx, y, wz, s ^ 0x3559, 4.4) > 0.825) b = B.AstraliteOre;
+          else if (noise3(wx, y, wz, s ^ 0x3559, 4.4) > (sub === 'astral_spires' ? 0.79 : 0.825)) b = B.AstraliteOre;
           blocks[index(x, y, z)] = b;
         }
 
-        // 星螢菌毯島：巨型星螢蕈叢與晶花
-        if (blocks[index(x, top, z)] === B.MyceliumGrass && top < HEIGHT - 10) {
+        // 碎裂稜鏡晶林：倒掛浮空晶筍
+        if (sub === 'astral_spires' && bot > 34 && hash(wx, wz, s ^ 0x62aa) > 0.95) {
+          const icLen = 2 + Math.floor(hash(wx, wz, s ^ 0x62ab) * 4);
+          for (let dy = 1; dy <= icLen; dy++) {
+            blocks[index(x, bot - dy, z)] = dy === icLen ? B.GlowCrystal : B.AstralCrystalBlock;
+          }
+        }
+
+        // 星螢菌海環礁：巨型星螢蕈叢與晶花
+        if (!isStarPool && blocks[index(x, top, z)] === B.MyceliumGrass && top < HEIGHT - 12) {
           const sr = hash(wx, wz, s ^ 0x4e77);
-          if (sr > 0.978 && x >= 2 && x < SIZE - 2 && z >= 2 && z < SIZE - 2) {
-            const sh = 3 + Math.floor(hash(wx, wz, s ^ 0x4e88) * 3);
+          const shThresh = sub === 'astral_mycelia' ? 0.962 : 0.978;
+          if (sr > shThresh && x >= 2 && x < SIZE - 2 && z >= 2 && z < SIZE - 2) {
+            const sh = (sub === 'astral_mycelia' ? 4 : 3) + Math.floor(hash(wx, wz, s ^ 0x4e88) * 3);
             for (let dy = 1; dy <= sh; dy++) blocks[index(x, top + dy, z)] = B.StarShroomStem;
             for (let dz = -1; dz <= 1; dz++) {
               for (let dx = -1; dx <= 1; dx++) {
@@ -3108,10 +3637,29 @@ function generateAstralRift(cx, cz, baseSeed) {
                 }
               }
             }
-          } else if (sr > 0.925 && blocks[index(x, top + 1, z)] === B.Air) {
-            blocks[index(x, top + 1, z)] = sr > 0.95 ? B.SkyBlossom : B.WildFlower;
+            if (sub === 'astral_mycelia' && top + sh + 2 < HEIGHT - 2) {
+              blocks[index(x, top + sh + 2, z)] = B.StarShroomCap;
+            }
+          } else if (sr > 0.92 && blocks[index(x, top + 1, z)] === B.Air) {
+            blocks[index(x, top + 1, z)] = sr > 0.945 ? B.SkyBlossom : B.WildFlower;
           }
-        } else if (blocks[index(x, top, z)] === B.AstralStone && top < HEIGHT - 8) {
+        } else if (!isStarPool && sub === 'astral_spires' && top < HEIGHT - 12 && hash(wx, wz, s ^ 0x62cc) > 0.975) {
+          // 高聳星淵晶針
+          const nh = 4 + Math.floor(hash(wx, wz, s ^ 0x62cd) * 6);
+          for (let dy = 1; dy <= nh; dy++) {
+            blocks[index(x, top + dy, z)] = dy === nh ? B.SeaLanternBlock : (dy % 2 === 0 ? B.FloatStone : B.AstralCrystalBlock);
+          }
+        } else if (!isStarPool && sub === 'astral_observatory' && top < HEIGHT - 8) {
+          // 星淵觀星殘垣：共鳴信標小柱與浮力踏石
+          const obs = hash(wx, wz, s ^ 0x94bb);
+          if (obs > 0.986) {
+            blocks[index(x, top + 1, z)] = B.BasaltPillar;
+            blocks[index(x, top + 2, z)] = B.ResonancePillar;
+            blocks[index(x, top + 3, z)] = B.SeaLanternBlock;
+          } else if (obs > 0.978) {
+            blocks[index(x, top + 1, z)] = B.LevitationPad;
+          }
+        } else if (!isStarPool && blocks[index(x, top, z)] === B.AstralStone && top < HEIGHT - 8) {
           // 共鳴晶柱祭壇尖碑點綴
           const shrine = hash(wx, wz, s ^ 0x7e22);
           if (shrine > 0.992) {
@@ -3120,7 +3668,7 @@ function generateAstralRift(cx, cz, baseSeed) {
             blocks[index(x, top + 3, z)] = B.SeaLanternBlock;
           }
         }
-      } else if (monoBridge > 0.875) {
+      } else if (monoBridge > bridgeThresh) {
         // 碎裂黑曜石／星淵晶柱浮空斷橋
         const gap = hash(wx, wz, s ^ 0x8d55);
         if (gap > 0.22) {
@@ -3237,7 +3785,7 @@ function findSafeDimLanding(world, dimId, targetX = 0, targetZ = 0) {
   return { x: wx + 0.5, y: safeY + 1, z: wz + 0.5, builtPad };
 }
 
-return { DIMENSION_IDS, DIMENSIONS, getDimension, generateDimensionChunk, findSafeDimLanding };
+return { DIMENSION_IDS, DIMENSIONS, getDimension, dimensionBiomeAt, generateDimensionChunk, findSafeDimLanding };
 })();
 
 // ---- blockEntities.js ----
@@ -3356,7 +3904,7 @@ class World {
   editCount = 0;
   changes = 0;
   blockChanges = 0;
-  editLimit = 120000;
+  editLimit = 400000;
 
   constructor(seed) {
     this.seed = seed;
@@ -3474,6 +4022,7 @@ class World {
       }
     }
     w.editCount = total;
+    w.editLimit = Math.max(w.editLimit, total + 120000);
     return w;
   }
 
@@ -6012,6 +6561,52 @@ const RIG_FEATURE_OVERLAYS = Object.freeze({
       { offset: [0, 0.21, 0.16], size: [0.16, 0.08, 0.18], colorKey: 'accent', fallbackColor: [0.82, 0.48, 1.0] },
     ]),
   }),
+  cloud_deer: Object.freeze({
+    head: Object.freeze([
+      { offset: [-0.14, 0.26, -0.02], size: [0.06, 0.22, 0.06], colorKey: 'accent', fallbackColor: [0.58, 0.96, 0.94] },
+      { offset: [0.14, 0.26, -0.02], size: [0.06, 0.22, 0.06], colorKey: 'accent', fallbackColor: [0.58, 0.96, 0.94] },
+      { offset: [-0.20, 0.34, -0.02], size: [0.10, 0.06, 0.06], colorKey: 'eye', fallbackColor: [0.98, 0.90, 0.56] },
+      { offset: [0.20, 0.34, -0.02], size: [0.10, 0.06, 0.06], colorKey: 'eye', fallbackColor: [0.98, 0.90, 0.56] },
+    ]),
+    body: Object.freeze([{ offset: [0, 0.04, -0.49], size: [0.30, 0.28, 0.06], colorKey: 'belly', fallbackColor: [0.94, 0.99, 1.0] }]),
+  }),
+  zephyr_sprite: Object.freeze({
+    head: Object.freeze([{ offset: [0, 0.26, 0], size: [0.28, 0.06, 0.28], colorKey: 'eye', fallbackColor: [0.98, 0.92, 0.52] }]),
+    wingL: Object.freeze([{ offset: [-0.46, 0.02, 0.04], size: [0.18, 0.04, 0.28], colorKey: 'eye', fallbackColor: [0.96, 1.0, 0.92] }]),
+    wingR: Object.freeze([{ offset: [0.46, 0.02, 0.04], size: [0.18, 0.04, 0.28], colorKey: 'eye', fallbackColor: [0.96, 1.0, 0.92] }]),
+  }),
+  ember_salamander: Object.freeze({
+    body: Object.freeze([
+      { offset: [0, 0.16, -0.08], size: [0.12, 0.08, 0.16], colorKey: 'accent', fallbackColor: [1.0, 0.72, 0.22] },
+      { offset: [0, 0.16, 0.12], size: [0.10, 0.08, 0.14], colorKey: 'accent', fallbackColor: [1.0, 0.54, 0.14] },
+    ]),
+    head: Object.freeze([{ offset: [0, -0.04, -0.14], size: [0.26, 0.08, 0.14], colorKey: 'belly', fallbackColor: [1.0, 0.78, 0.34] }]),
+  }),
+  cinder_wraith: Object.freeze({
+    crown: Object.freeze([
+      { offset: [0, 0.22, 0], size: [0.44, 0.09, 0.44], colorKey: 'accent', fallbackColor: [1.0, 0.62, 0.18] },
+    ]),
+    torso: Object.freeze([
+      { offset: [0, 0.24, -0.22], size: [0.24, 0.26, 0.08], colorKey: 'eye', fallbackColor: [1.0, 0.86, 0.32] },
+    ]),
+  }),
+  nebula_jelly: Object.freeze({
+    body: Object.freeze([
+      { offset: [0, 0.22, 0], size: [0.62, 0.16, 0.62], colorKey: 'accent', fallbackColor: [0.76, 0.52, 1.0] },
+      { offset: [-0.18, -0.32, 0.14], size: [0.07, 0.34, 0.07], colorKey: 'eye', fallbackColor: [0.48, 0.96, 1.0] },
+      { offset: [0.18, -0.32, -0.14], size: [0.07, 0.34, 0.07], colorKey: 'eye', fallbackColor: [0.48, 0.96, 1.0] },
+      { offset: [0, -0.36, 0.18], size: [0.06, 0.38, 0.06], colorKey: 'accent', fallbackColor: [0.96, 0.78, 1.0] },
+    ]),
+  }),
+  prism_stalker: Object.freeze({
+    body: Object.freeze([
+      { offset: [0, 0.30, -0.18], size: [0.14, 0.20, 0.16], colorKey: 'accent', fallbackColor: [0.72, 0.52, 1.0] },
+      { offset: [0, 0.30, 0.16], size: [0.14, 0.22, 0.16], colorKey: 'eye', fallbackColor: [0.48, 0.96, 1.0] },
+    ]),
+    head: Object.freeze([
+      { offset: [0, 0.20, -0.22], size: [0.08, 0.18, 0.08], colorKey: 'eye', fallbackColor: [0.62, 0.98, 1.0] },
+    ]),
+  }),
 });
 
 function sampleAnimationPose(rigId, animState = 'idle', phase = 0, aimYaw = 0, aimPitch = 0) {
@@ -6461,6 +7056,7 @@ const TRADES_BY_ROLE = Object.freeze({
     Object.freeze({ id: 's_buy_sword', role: 'blacksmith', cost: Object.freeze([[1112, 10]]), reward: Object.freeze([1041, 1]), minRep: 0 }),
     Object.freeze({ id: 's_buy_shield', role: 'blacksmith', cost: Object.freeze([[1112, 14]]), reward: Object.freeze([1085, 1]), minRep: 10 }),
     Object.freeze({ id: 's_buy_starsteel', role: 'blacksmith', cost: Object.freeze([[1112, 12], [1006, 2]]), reward: Object.freeze([1007, 1]), minRep: 15 }),
+    Object.freeze({ id: 's_buy_pyrite', role: 'blacksmith', cost: Object.freeze([[1112, 14], [1006, 2]]), reward: Object.freeze([1018, 1]), minRep: 15 }),
   ]),
   cartographer: Object.freeze([
     Object.freeze({ id: 'c_buy_astromap', role: 'cartographer', cost: Object.freeze([[1112, 6]]), reward: Object.freeze([1076, 1]), minRep: 0 }),
@@ -6474,12 +7070,16 @@ const TRADES_BY_ROLE = Object.freeze({
     Object.freeze({ id: 'h_buy_warm', role: 'herbalist', cost: Object.freeze([[1112, 4]]), reward: Object.freeze([1072, 1]), minRep: 0 }),
     Object.freeze({ id: 'h_buy_cavesight', role: 'herbalist', cost: Object.freeze([[1112, 6]]), reward: Object.freeze([1073, 1]), minRep: 0 }),
     Object.freeze({ id: 'h_buy_phial', role: 'herbalist', cost: Object.freeze([[1112, 2]]), reward: Object.freeze([1009, 3]), minRep: 0 }),
+    Object.freeze({ id: 'h_buy_bait', role: 'herbalist', cost: Object.freeze([[1112, 3]]), reward: Object.freeze([1146, 4]), minRep: 0 }),
+    Object.freeze({ id: 'h_buy_lotus', role: 'herbalist', cost: Object.freeze([[1112, 7]]), reward: Object.freeze([1132, 1]), minRep: 10 }),
   ]),
   wandering_astrologer: Object.freeze([
     Object.freeze({ id: 'w_buy_lantern', role: 'wandering_astrologer', cost: Object.freeze([[1112, 16]]), reward: Object.freeze([1113, 1]), minRep: 0 }),
     Object.freeze({ id: 'w_buy_essence', role: 'wandering_astrologer', cost: Object.freeze([[1112, 10]]), reward: Object.freeze([1013, 3]), minRep: 0 }),
     Object.freeze({ id: 'w_sell_amber', role: 'wandering_astrologer', cost: Object.freeze([[B.AmberBlock, 1]]), reward: Object.freeze([1112, 6]), minRep: 0 }),
     Object.freeze({ id: 'w_buy_aetherkey', role: 'wandering_astrologer', cost: Object.freeze([[1112, 28]]), reward: Object.freeze([1078, 1]), minRep: 25 }),
+    Object.freeze({ id: 'w_buy_pyrokey', role: 'wandering_astrologer', cost: Object.freeze([[1112, 32]]), reward: Object.freeze([1079, 1]), minRep: 25 }),
+    Object.freeze({ id: 'w_buy_astralkey', role: 'wandering_astrologer', cost: Object.freeze([[1112, 38]]), reward: Object.freeze([1080, 1]), minRep: 35 }),
     Object.freeze({ id: 'w_buy_stylescroll', role: 'wandering_astrologer', cost: Object.freeze([[1112, 18]]), reward: Object.freeze([1116, 1]), minRep: 30 }),
   ]),
 });
@@ -7522,6 +8122,45 @@ const QUEST_DEFS = Object.freeze([
     targetMobs: Object.freeze(['sylvan_heartwarden', 'abyssal_leviathan', 'aether_archon', 'crystal_monarch']),
     targetCount: 1,
     rewards: Object.freeze({ items: Object.freeze([[1112, 35], [1116, 1]]), reputation: 35 }),
+  }),
+  Object.freeze({
+    id: 'q_aether_blossoms',
+    kind: 'collect',
+    culture: 'aether_observatory',
+    giverRole: 'herbalist',
+    title: '雲穹星花採集',
+    enTitle: 'Aether Sky Blossom Harvest',
+    desc: '前往雲穹浮界採集 4 朵「雲穹星花」帶回觀星聚落，換取秘銀與星螢誘餌。',
+    enDesc: 'Gather 4 Sky Blossoms in Aetheris to earn Aetherium and Glow Bait.',
+    targetItemId: B.SkyBlossom,
+    targetCount: 4,
+    rewards: Object.freeze({ items: Object.freeze([[1112, 14], [1017, 1], [1146, 4]]), reputation: 20 }),
+  }),
+  Object.freeze({
+    id: 'q_pyro_foundry_ore',
+    kind: 'collect',
+    culture: 'pyro_foundry',
+    giverRole: 'blacksmith',
+    title: '熾核炎鋼淬煉',
+    enTitle: 'Pyroclasm Foundry Ingots',
+    desc: '在熾核地淵鍛造 3 塊「熾核炎鋼錠」交付鍛匠據點，獲得恆溫靈露與星晶幣。',
+    enDesc: 'Smelt 3 Pyrite Core Ingots in Pyroclasm for Lotus Elixirs and Star Coins.',
+    targetItemId: 1018,
+    targetCount: 3,
+    rewards: Object.freeze({ items: Object.freeze([[1112, 22], [1132, 2]]), reputation: 25 }),
+  }),
+  Object.freeze({
+    id: 'q_astral_hunt',
+    kind: 'kill',
+    culture: 'astral_enclave',
+    giverRole: 'star_sentinel',
+    title: '淨化星淵裂影',
+    enTitle: 'Purge Astral Rift Shades',
+    desc: '在星淵裂境擊敗 3 隻星淵敵怪（星淵暗影／虛空水蛭／稜鏡潛獵者）守護隱修院！',
+    enDesc: 'Defeat 3 Astral Rift hostiles (Shade / Void Leech / Prism Stalker) to guard the Enclave.',
+    targetMobs: Object.freeze(['astral_shade', 'void_leech', 'prism_stalker']),
+    targetCount: 3,
+    rewards: Object.freeze({ items: Object.freeze([[1112, 28], [1013, 4], [1116, 1]]), reputation: 30 }),
   }),
 ]);
 
@@ -13155,6 +13794,54 @@ const MOB_DEFS = Object.freeze({
     drops: [[1019, 1]],
     palette: { body: [0.32, 0.20, 0.48], head: [0.46, 0.28, 0.68], limb: [0.22, 0.14, 0.34], accent: [0.82, 0.48, 1.0], eye: [0.88, 0.58, 1.0], pupil: [0.10, 0.04, 0.16], snout: [0.38, 0.22, 0.56], belly: [0.44, 0.28, 0.64] },
   }),
+  // ---- v3.6.0 異界生態擴充（+6 生物，共 29 種） ----
+  cloud_deer: Object.freeze({
+    id: 'cloud_deer', rigId: 'quadruped', hostile: false, dim: 'aetheris',
+    biomes: ['wind_spires'],
+    hp: 20, speed: 4.2, scale: 1.05,
+    tameable: true,
+    preferredFood: [B.SkyBlossom, 1013],
+    drops: [[1013, 1], [B.SkyBlossom, 1]],
+    palette: { body: [0.84, 0.94, 0.98], head: [0.92, 0.98, 1.0], limb: [0.68, 0.82, 0.90], accent: [0.56, 0.96, 0.92], eye: [0.98, 0.90, 0.56], pupil: [0.10, 0.18, 0.28], snout: [0.78, 0.88, 0.94], belly: [0.96, 0.99, 1.0] },
+  }),
+  zephyr_sprite: Object.freeze({
+    id: 'zephyr_sprite', rigId: 'avian', hostile: false, dim: 'aetheris',
+    biomes: ['wind_spires'], flying: true,
+    hp: 14, speed: 4.6, scale: 0.78,
+    preferredFood: [B.SkyBlossom],
+    drops: [[1006, 1], [1013, 1]],
+    palette: { body: [0.64, 0.96, 0.92], head: [0.92, 1.0, 0.96], limb: [0.52, 0.84, 0.82], accent: [0.98, 0.92, 0.54], eye: [1.0, 0.96, 0.72], pupil: [0.10, 0.26, 0.30], snout: [0.96, 0.86, 0.48], belly: [0.92, 1.0, 0.98] },
+  }),
+  ember_salamander: Object.freeze({
+    id: 'ember_salamander', rigId: 'frog', hostile: false, dim: 'pyroclasm',
+    biomes: ['badlands'], lavaSafe: true,
+    hp: 14, speed: 2.8, scale: 0.85,
+    preferredFood: [1002, B.AmberBlock],
+    drops: [[B.AmberBlock, 1], [1002, 1]],
+    palette: { body: [0.72, 0.28, 0.16], head: [0.88, 0.42, 0.18], limb: [0.46, 0.18, 0.14], accent: [1.0, 0.72, 0.24], eye: [1.0, 0.88, 0.34], pupil: [0.18, 0.05, 0.03], snout: [0.82, 0.36, 0.16], belly: [0.98, 0.66, 0.28] },
+  }),
+  cinder_wraith: Object.freeze({
+    id: 'cinder_wraith', rigId: 'weaver', hostile: true, dim: 'pyroclasm',
+    flying: true, lavaSafe: true, attackType: 'ranged',
+    hp: 26, damage: 6, speed: 3.3, scale: 0.96, aggroRange: 19, kiteMin: 5.5, kiteMax: 11.5,
+    drops: [[1018, 1], [1013, 1]],
+    palette: { body: [0.30, 0.12, 0.12], head: [0.52, 0.18, 0.14], limb: [0.22, 0.10, 0.10], accent: [1.0, 0.56, 0.16], eye: [1.0, 0.88, 0.36], pupil: [0.28, 0.06, 0.04], snout: [0.48, 0.18, 0.14], belly: [0.88, 0.34, 0.12] },
+  }),
+  nebula_jelly: Object.freeze({
+    id: 'nebula_jelly', rigId: 'aquatic', hostile: false, dim: 'astral_rift',
+    biomes: ['luminescent_mycelia'], flying: true,
+    hp: 16, speed: 2.6, scale: 1.12,
+    preferredFood: [B.GlowCrystal, 1013],
+    drops: [[1013, 1], [1006, 2]],
+    palette: { body: [0.54, 0.38, 0.86], head: [0.68, 0.52, 0.96], limb: [0.38, 0.26, 0.68], accent: [0.76, 0.52, 1.0], eye: [0.52, 0.98, 1.0], pupil: [0.14, 0.10, 0.30], snout: [0.62, 0.46, 0.92], belly: [0.48, 0.90, 0.98] },
+  }),
+  prism_stalker: Object.freeze({
+    id: 'prism_stalker', rigId: 'quadruped', hostile: true, dim: 'astral_rift',
+    darkSpawn: true,
+    hp: 30, damage: 6, speed: 3.1, scale: 1.02, aggroRange: 18, attackRange: 2.2,
+    drops: [[1019, 1], [1013, 1]],
+    palette: { body: [0.26, 0.22, 0.46], head: [0.38, 0.32, 0.68], limb: [0.20, 0.16, 0.38], accent: [0.74, 0.50, 1.0], eye: [0.56, 0.98, 1.0], pupil: [0.12, 0.08, 0.26], snout: [0.34, 0.28, 0.58], belly: [0.40, 0.36, 0.72] },
+  }),
 });
 
 const ANIMAL_TYPES = Object.freeze(Object.values(MOB_DEFS).filter(d => !d.hostile).map(d => d.id));
@@ -13476,7 +14163,7 @@ class MobSystem {
     return best;
   }
 
-  #findGroundSpawnPos(world, px, py, pz, dist, ang) {
+  #findGroundSpawnPos(world, px, py, pz, dist, ang, allowLava = false) {
     const sx = Math.floor(px + Math.cos(ang) * dist) + 0.5;
     const sz = Math.floor(pz + Math.sin(ang) * dist) + 0.5;
     const bx = Math.floor(sx), bz = Math.floor(sz);
@@ -13484,8 +14171,26 @@ class MobSystem {
       const b = world.get(bx, y, bz);
       const a = world.get(bx, y + 1, bz);
       const a2 = world.get(bx, y + 2, bz);
-      if (isSolid(b) && a === B.Air && a2 === B.Air) {
-        return { x: sx, y: y + 1, z: sz };
+      if ((isSolid(b) || (allowLava && b === B.Lava)) && a === B.Air && a2 === B.Air) {
+        return { x: sx, y: y + 1, z: sz, onLava: b === B.Lava };
+      }
+    }
+    return null;
+  }
+
+  #findAirSpawnPos(world, px, py, pz, dist, ang, dim = 'overworld') {
+    const sx = Math.floor(px + Math.cos(ang) * dist) + 0.5;
+    const sz = Math.floor(pz + Math.sin(ang) * dist) + 0.5;
+    const bx = Math.floor(sx), bz = Math.floor(sz);
+    const dimMax = dim === 'pyroclasm' ? 118 : HEIGHT - 6;
+    const dimMin = dim === 'pyroclasm' ? 46 : 24;
+    const targetY = Math.max(dimMin, Math.min(dimMax, Math.floor(py + 3 + ((this.clock * 11) % 9))));
+    for (let off = 0; off <= 8; off++) {
+      for (const y of off === 0 ? [targetY] : [targetY + off, targetY - off]) {
+        if (y < dimMin || y > dimMax) continue;
+        if (world.get(bx, y, bz) === B.Air && world.get(bx, y + 1, bz) === B.Air) {
+          return { x: sx, y: y + 0.2, z: sz };
+        }
       }
     }
     return null;
@@ -13531,25 +14236,41 @@ class MobSystem {
       }
     }
 
-    const spot = this.#findGroundSpawnPos(world, px, py, pz, dist, ang);
-    if (!spot) return;
+    const groundSpot = this.#findGroundSpawnPos(world, px, py, pz, dist, ang, dim === 'pyroclasm');
+    const tryAirFirst = dim !== 'overworld' && (!groundSpot || ((Math.floor(this.clock * 7) & 1) === 1));
+    if (tryAirFirst) {
+      const airSpot = this.#findAirSpawnPos(world, px, py, pz, dist, ang, dim);
+      if (airSpot) {
+        const flyers = HOSTILE_TYPES.filter(t => {
+          const d = MOB_DEFS[t];
+          return d.dim === dim && d.flying && this.canSpawnHostileAt(world, airSpot.x, airSpot.y, airSpot.z, t, wt, dim);
+        });
+        if (flyers.length > 0) {
+          this.spawnMob(flyers[Math.floor(this.clock * 13) % flyers.length], airSpot, { dim });
+          return;
+        }
+      }
+    }
 
-    const packed = world.getLight(Math.floor(spot.x), Math.floor(spot.y), Math.floor(spot.z));
+    if (!groundSpot) return;
+
+    const packed = world.getLight(Math.floor(groundSpot.x), Math.floor(groundSpot.y), Math.floor(groundSpot.z));
     const sky = unpackSky(packed);
     const blkMax = Math.max(unpackR(packed), unpackG(packed), unpackB(packed));
     const effLight = Math.max(sky * daylight, blkMax);
 
-    const bio = dim === 'overworld' ? biomeAt(Math.floor(spot.x), Math.floor(spot.z), world.seed) : MOB_DEFS[ANIMAL_TYPES[0]].biomes[0];
+    const bio = dim === 'overworld' ? biomeAt(Math.floor(groundSpot.x), Math.floor(groundSpot.z), world.seed) : MOB_DEFS[ANIMAL_TYPES[0]].biomes[0];
     const candidates = HOSTILE_TYPES.filter(t => {
       const d = MOB_DEFS[t];
       if (d.dim !== dim || d.aquatic) return false;
+      if (groundSpot.onLava && !d.lavaSafe) return false;
       if (d.darkSpawn && effLight > 6) return false;
-      if (d.biomes && !d.biomes.includes(bio)) return false;
-      return this.canSpawnHostileAt(world, spot.x, spot.y, spot.z, t, wt, dim);
+      if (dim === 'overworld' && d.biomes && !d.biomes.includes(bio)) return false;
+      return this.canSpawnHostileAt(world, groundSpot.x, groundSpot.y, groundSpot.z, t, wt, dim);
     });
     if (candidates.length > 0) {
       const pick = candidates[Math.floor(this.clock * 13) % candidates.length];
-      this.spawnMob(pick, spot, { dim });
+      this.spawnMob(pick, groundSpot, { dim });
     }
   }
 
@@ -13576,13 +14297,27 @@ class MobSystem {
       }
     }
 
-    const spot = this.#findGroundSpawnPos(world, px, py, pz, dist, ang);
+    const spot = this.#findGroundSpawnPos(world, px, py, pz, dist, ang, dim === 'pyroclasm');
+    if (dim !== 'overworld' && (!spot || ((Math.floor(this.clock * 5) & 1) === 1))) {
+      const airSpot = this.#findAirSpawnPos(world, px, py, pz, dist, ang, dim);
+      if (airSpot) {
+        const flyers = ANIMAL_TYPES.filter(t => {
+          const d = MOB_DEFS[t];
+          return d.dim === dim && d.flying;
+        });
+        if (flyers.length > 0) {
+          this.spawnMob(flyers[Math.floor(this.clock * 17) % flyers.length], airSpot, { dim });
+          return;
+        }
+      }
+    }
     if (!spot) return;
 
     const bio = dim === 'overworld' ? biomeAt(Math.floor(spot.x), Math.floor(spot.z), world.seed) : MOB_DEFS[ANIMAL_TYPES[0]].biomes[0];
     const animals = ANIMAL_TYPES.filter(t => {
       const d = MOB_DEFS[t];
       if (d.dim !== dim) return false;
+      if (spot.onLava && !d.lavaSafe) return false;
       if (dim === 'overworld' && d.biomes && !d.biomes.includes(bio)) return false;
       return !d.aquatic;
     });
@@ -15182,11 +15917,51 @@ const WORLD_EVENT_DEFS = Object.freeze({
     desc: '附近出現發光商隊寶箱補給空投',
     enDesc: 'Rare mirage supply cache spawned nearby',
   }),
+  aether_gale: Object.freeze({
+    id: 'aether_gale',
+    name: '天穹極風潮',
+    enName: 'Aether Wind Tide',
+    duration: 105,
+    color: '#7cf8e2',
+    dim: 'aetheris',
+    desc: '氣流升力增強 · 經驗 +40% · 飄落天穹秘銀與星花',
+    enDesc: 'Boosted glider lift · +40% XP · Aetherium & Sky Blossom drops',
+  }),
+  pyro_eruption: Object.freeze({
+    id: 'pyro_eruption',
+    name: '熾核炎雨潮',
+    enName: 'Pyroclasm Ember Surge',
+    duration: 95,
+    color: '#ff8c42',
+    dim: 'pyroclasm',
+    desc: '火山餘燼爆發 · 經驗 +45% · 隨機掉落炎鋼與琥珀',
+    enDesc: 'Volcanic ember surge · +45% XP · Pyrite & Amber drops',
+  }),
+  astral_convergence: Object.freeze({
+    id: 'astral_convergence',
+    name: '星淵萬象匯聚',
+    enName: 'Astral Convergence',
+    duration: 115,
+    color: '#c692ff',
+    dim: 'astral_rift',
+    desc: '經驗 +60% · 附魔 -30% · 遺物極速冷卻 · 掉落星界耀石',
+    enDesc: '+60% XP · -30% Enchant cost · Rapid Relic CD · Astralite drops',
+  }),
 });
 
 const WORLD_EVENT_IDS = Object.freeze(Object.keys(WORLD_EVENT_DEFS));
 
 const METEOR_LOOT = Object.freeze([1013, 1136, 1006, 1005]);
+const AETHER_GALE_LOOT = Object.freeze([79, 87, 1013, 1136]);
+const PYRO_ERUPTION_LOOT = Object.freeze([81, 23, 76, 35]);
+const ASTRAL_CONV_LOOT = Object.freeze([83, 1013, 1136, 1161]);
+
+const DIM_EVENT_POOL = Object.freeze({
+  overworld: Object.freeze(['meteor_shower', 'aurora_surge', 'mirage_caravan']),
+  aetheris: Object.freeze(['aether_gale', 'aurora_surge', 'meteor_shower']),
+  pyroclasm: Object.freeze(['pyro_eruption']),
+  astral_rift: Object.freeze(['astral_convergence', 'aurora_surge']),
+});
 
 function hexToRgb(hex) {
   const clean = typeof hex === 'string' && hex.length >= 7 ? hex : '#ffd26b';
@@ -15242,10 +16017,22 @@ class WorldEventSystem {
   }
 
   getModifiers() {
-    if (!this.active || this.active.id !== 'aurora_surge') {
-      return { xpMult: 1.0, enchantDiscount: 0, relicCdMult: 1.0, auroraBoost: 0 };
+    if (!this.active) {
+      return { xpMult: 1.0, enchantDiscount: 0, relicCdMult: 1.0, auroraBoost: 0, gliderLiftMult: 1.0 };
     }
-    return { xpMult: 1.5, enchantDiscount: 0.25, relicCdMult: 1.35, auroraBoost: 0.85 };
+    if (this.active.id === 'aurora_surge') {
+      return { xpMult: 1.5, enchantDiscount: 0.25, relicCdMult: 1.35, auroraBoost: 0.85, gliderLiftMult: 1.0 };
+    }
+    if (this.active.id === 'aether_gale') {
+      return { xpMult: 1.4, enchantDiscount: 0, relicCdMult: 1.15, auroraBoost: 0.35, gliderLiftMult: 1.35 };
+    }
+    if (this.active.id === 'pyro_eruption') {
+      return { xpMult: 1.45, enchantDiscount: 0, relicCdMult: 1.2, auroraBoost: 0, gliderLiftMult: 1.15 };
+    }
+    if (this.active.id === 'astral_convergence') {
+      return { xpMult: 1.6, enchantDiscount: 0.30, relicCdMult: 1.45, auroraBoost: 0.90, gliderLiftMult: 1.15 };
+    }
+    return { xpMult: 1.0, enchantDiscount: 0, relicCdMult: 1.0, auroraBoost: 0, gliderLiftMult: 1.0 };
   }
 
   trigger(eventId, playerPos = null, dim = 'overworld', opts = null) {
@@ -15256,7 +16043,7 @@ class WorldEventSystem {
     const pz = Number(playerPos?.z) || 0;
     this.active = {
       id: def.id,
-      dim: dim || 'overworld',
+      dim: dim || def.dim || 'overworld',
       remaining: def.duration,
       dropTimer: 6,
       cacheSpawned: false,
@@ -15288,10 +16075,11 @@ class WorldEventSystem {
     const rng = typeof ctx?.rng === 'function' ? ctx.rng : Math.random;
 
     if (!this.active) {
-      if (!bossActive && (activeDim === 'overworld' || activeDim === 'aetheris')) {
+      const pool = DIM_EVENT_POOL[activeDim];
+      if (!bossActive && pool && pool.length > 0) {
         this.cooldown -= safeDt;
         if (this.cooldown <= 0) {
-          const pick = WORLD_EVENT_IDS[Math.floor(rng() * WORLD_EVENT_IDS.length) % WORLD_EVENT_IDS.length];
+          const pick = pool[Math.floor(rng() * pool.length) % pool.length];
           const def = this.trigger(pick, playerPos, activeDim);
           if (def) ctx?.onEventStart?.(def);
         }
@@ -15319,18 +16107,24 @@ class WorldEventSystem {
       return fallbackY;
     };
 
-    if (ev.id === 'meteor_shower' && playerPos && activeDim === ev.dim) {
+    const dropSpec = ev.id === 'meteor_shower' ? { pool: METEOR_LOOT, cd: 12, trail: true }
+      : ev.id === 'aether_gale' ? { pool: AETHER_GALE_LOOT, cd: 12, trail: true }
+        : ev.id === 'pyro_eruption' ? { pool: PYRO_ERUPTION_LOOT, cd: 11, trail: true }
+          : ev.id === 'astral_convergence' ? { pool: ASTRAL_CONV_LOOT, cd: 13, trail: true }
+            : null;
+
+    if (dropSpec && playerPos && activeDim === ev.dim) {
       ev.dropTimer -= safeDt;
       if (ev.dropTimer <= 0) {
-        ev.dropTimer = 12;
+        ev.dropTimer = dropSpec.cd;
         const ang = rng() * Math.PI * 2;
-        const dist = 8 + rng() * 8;
+        const dist = 7 + rng() * 9;
         const mx = playerPos.x + Math.cos(ang) * dist;
         const mz = playerPos.z + Math.sin(ang) * dist;
         const my = surfaceY(mx, mz, playerPos.y + 1.4);
-        ev.meteors.push({ x: mx, y: my, z: mz, age: 0 });
-        const dropId = METEOR_LOOT[Math.floor(rng() * METEOR_LOOT.length) % METEOR_LOOT.length];
-        ctx?.onSpawnDrop?.(dropId, dropId === 1006 ? 2 : 1, mx, my, mz, null);
+        if (dropSpec.trail) ev.meteors.push({ x: mx, y: my, z: mz, age: 0 });
+        const dropId = dropSpec.pool[Math.floor(rng() * dropSpec.pool.length) % dropSpec.pool.length];
+        ctx?.onSpawnDrop?.(dropId, dropId === 1006 || dropId === 1013 ? 2 : 1, mx, my, mz, null);
       }
     }
 
@@ -15372,13 +16166,54 @@ class WorldEventSystem {
         pushQuadBox(pos, col, ox, m.y + h, oz, 0.35, 1.35, 0.35, [1.0, 0.84, 0.42]);
         pushQuadBox(pos, col, ox + 1.1, m.y + h + 2.4, oz - 0.6, 0.16, 0.9, 0.16, [1.0, 0.64, 0.24]);
       }
-      // 常駐高空斜掠流星
       for (let i = 0; i < 4; i++) {
         const ph = (clock * 0.42 + i * 0.25) % 1;
         const sx = playerPos.x + (i - 1.5) * 16 + (1 - ph) * 24;
         const sy = playerPos.y + 42 - ph * 18;
         const sz = playerPos.z - 22 + (i % 2) * 44;
         pushQuadBox(pos, col, sx, sy, sz, 0.22, 0.85, 0.22, rgb);
+      }
+    } else if (this.active.id === 'aether_gale') {
+      for (let i = 0; i < 14; i++) {
+        const a = clock * 0.9 + (i / 14) * Math.PI * 2;
+        const r = 18 + (i % 3) * 6;
+        const x = playerPos.x + Math.cos(a) * r;
+        const z = playerPos.z + Math.sin(a) * r;
+        const y = playerPos.y + 8 + Math.sin(clock * 1.6 + i) * 6;
+        pushQuadBox(pos, col, x, y, z, 1.6, 0.18, 0.42, i % 2 === 0 ? [0.56, 0.98, 0.92] : [1.0, 0.94, 0.62]);
+      }
+      for (const m of this.active.meteors) {
+        const t = Math.max(0, Math.min(1, m.age / 2.2));
+        pushQuadBox(pos, col, m.x, m.y + (1 - t) * 22, m.z, 0.28, 0.85, 0.28, [0.58, 0.98, 0.92]);
+      }
+    } else if (this.active.id === 'pyro_eruption') {
+      for (let i = 0; i < 16; i++) {
+        const ph = (clock * 0.65 + i * 0.19) % 1;
+        const a = i * 1.9 + clock * 0.2;
+        const r = 10 + (i % 4) * 5;
+        const x = playerPos.x + Math.cos(a) * r;
+        const z = playerPos.z + Math.sin(a) * r;
+        const y = playerPos.y - 4 + ph * 26;
+        pushQuadBox(pos, col, x, y, z, 0.26, 0.95, 0.26, i % 2 === 0 ? [1.0, 0.56, 0.14] : [1.0, 0.84, 0.28]);
+      }
+      for (const m of this.active.meteors) {
+        const t = Math.max(0, Math.min(1, m.age / 2.2));
+        pushQuadBox(pos, col, m.x, m.y + (1 - t) * 24, m.z, 0.36, 1.1, 0.36, [1.0, 0.42, 0.12]);
+      }
+    } else if (this.active.id === 'astral_convergence') {
+      for (let i = 0; i < 16; i++) {
+        const a = clock * 0.38 + (i / 16) * Math.PI * 2;
+        const r = 20;
+        const x = playerPos.x + Math.cos(a) * r;
+        const z = playerPos.z + Math.sin(a) * r;
+        const y = playerPos.y + 18 + Math.sin(a) * 6;
+        pushQuadBox(pos, col, x, y, z, 0.55, 0.55, 0.55, i % 2 === 0 ? [0.78, 0.54, 1.0] : [0.46, 0.96, 1.0]);
+        const b = -clock * 0.28 + (i / 16) * Math.PI * 2;
+        pushQuadBox(pos, col, playerPos.x + Math.cos(b) * 26, playerPos.y + 22 + Math.cos(b) * 4, playerPos.z + Math.sin(b) * 26, 0.42, 0.9, 0.42, [1.0, 0.90, 0.58]);
+      }
+      for (const m of this.active.meteors) {
+        const t = Math.max(0, Math.min(1, m.age / 2.2));
+        pushQuadBox(pos, col, m.x, m.y + (1 - t) * 28, m.z, 0.30, 1.15, 0.30, [0.78, 0.56, 1.0]);
       }
     } else if (this.active.id === 'aurora_surge') {
       for (let i = 0; i < 12; i++) {
@@ -16686,6 +17521,15 @@ const BIOMES = Object.freeze({
     sunken_ruins: '沉沒古星城',
     crimson_bamboo: '緋紅竹海溫泉',
     amber_canopy: '琥珀巨樹冠層',
+    aether_meadow: '雲穹翠原',
+    aether_spires: '風蝕浮石尖塔',
+    aether_ruins: '古星雲穹遺跡',
+    pyro_basalt: '熾核玄武荒原',
+    pyro_oasis: '緋紅地熱綠洲',
+    pyro_citadel: '炎曜熔岩要塞',
+    astral_mycelia: '星淵螢蕈林',
+    astral_spires: '虛空晶簇針塔',
+    astral_observatory: '觀星古儀台地',
   }),
   en: Object.freeze({
     deep_ocean: 'Deep Ocean',
@@ -16709,6 +17553,15 @@ const BIOMES = Object.freeze({
     sunken_ruins: 'Sunken Astrolabe Ruins',
     crimson_bamboo: 'Crimson Bamboo Springs',
     amber_canopy: 'Amber Canopy',
+    aether_meadow: 'Aether Meadow',
+    aether_spires: 'Wind-Carved Sky Spires',
+    aether_ruins: 'Aether Starlight Ruins',
+    pyro_basalt: 'Pyroclasm Basalt Wastes',
+    pyro_oasis: 'Thermal Crimson Oasis',
+    pyro_citadel: 'Obsidian Lava Citadel',
+    astral_mycelia: 'Astral Spore Grove',
+    astral_spires: 'Void Crystal Spires',
+    astral_observatory: 'Starlight Observatory Shelf',
   }),
 });
 
@@ -17355,6 +18208,7 @@ const STRINGS = Object.freeze({
     mpHudHost: '房主 · {n}人',
     mpHudClient: '連線 · {ping}ms',
     wikiBtn: '教學百科',
+    editorBtn: 'AI 地圖工坊',
     wikiOpenBtn: '開啟完整教學 Wiki',
     cartDeployed: '已放置 {name}（按 F 搭乘，蹲下右鍵開啟貨艙）',
     cartBoarded: '已搭乘 {name}（W/S 推進 · F 下車）',
@@ -17381,6 +18235,11 @@ const STRINGS = Object.freeze({
     cmdHomeOk: '已返回個人重生點',
     cmdCodexUnlocked: '已解鎖全部圖鑑與 {n} 項成就',
     cmdCodexStatus: '圖鑑進度：方塊 {b}/{bt} · 生態 {bio}/{biot} · 成就 {a}/{at}',
+    monumentFirstBlessed: '初次共鳴「{name}」：獲得 +{xp} XP 與祝福{hint}',
+    monumentBlessed: '獲得「{name}」祝福（+{xp} XP）',
+    monumentCooldown: '星界紀念碑充能中（剩餘 {s} 秒）',
+    geyserScorchNotice: '地熱岩漿噴泉灼燒了你！',
+    geyserDeath: '地熱岩漿噴泉',
   },
   en: {
     subtitle: 'ABOVE THE WORLD',
@@ -18019,6 +18878,7 @@ const STRINGS = Object.freeze({
     mpHudHost: 'Host · {n}',
     mpHudClient: 'P2P · {ping}ms',
     wikiBtn: 'Wiki Guide',
+    editorBtn: 'AI Map Studio',
     wikiOpenBtn: 'Open Full Wiki Guide',
     cartDeployed: 'Deployed {name} (F to ride, Crouch+RMB for cargo)',
     cartBoarded: 'Riding {name} (W/S push · F dismount)',
@@ -18045,6 +18905,11 @@ const STRINGS = Object.freeze({
     cmdHomeOk: 'Teleported to personal spawn point',
     cmdCodexUnlocked: 'Unlocked full codex & {n} achievements',
     cmdCodexStatus: 'Codex: Blocks {b}/{bt} · Biomes {bio}/{biot} · Achievements {a}/{at}',
+    monumentFirstBlessed: 'First resonance with {name}: +{xp} XP & blessing{hint}',
+    monumentBlessed: 'Received {name} (+{xp} XP)',
+    monumentCooldown: 'Star Monument recharging ({s}s left)',
+    geyserScorchNotice: 'A magma geyser scorched you!',
+    geyserDeath: 'Magma Geyser',
   },
 });
 
@@ -18088,7 +18953,7 @@ const { ITEM_LIST, isValidEntryId } = __m0;
 const { addItem } = __m1;
 const { DIMENSION_IDS } = __s6;
 const { WEATHERS } = __m5;
-const { findNearestStructure, findNearestBossAltar } = __s4;
+const { findNearestStructure, findNearestBossAltar, findNearestSettlement, findNearestDimensionLandmark } = __s4;
 const { sampleColumn } = __s5;
 const { GAME_MODES } = __m12;
 const { ANIMAL_TYPES, HOSTILE_TYPES } = __m16;
@@ -18147,7 +19012,7 @@ const WEATHER_CHOICES = Object.freeze(['auto', ...WEATHERS]);
 const DIFFICULTY_CHOICES = Object.freeze(['peaceful', 'normal', 'hardcore', 'classic', 'full']);
 const TIME_SUBS = Object.freeze(['set', 'add', 'query', ...Object.keys(TIME_PRESETS)]);
 const LOCATE_CHOICES = Object.freeze([
-  'structure', 'boss', 'star_observatory', 'moss_workshop',
+  'structure', 'boss', 'settlement', 'star_observatory', 'moss_workshop',
   'wind_watchtower', 'sunken_astrolabe', 'underground_dungeon',
 ]);
 
@@ -18164,7 +19029,7 @@ const COMMAND_DEFS = Object.freeze([
   Object.freeze({ name: 'heal', aliases: [], usage: '/heal', desc: '恢復生命、飽食、氧氣與體溫', enDesc: 'Restore health, hunger, oxygen & temp' }),
   Object.freeze({ name: 'kill', aliases: [], usage: '/kill', desc: '立即倒下（生存）或返回重生點', enDesc: 'Trigger death in survival or return to spawn' }),
   Object.freeze({ name: 'seed', aliases: [], usage: '/seed', desc: '顯示目前世界種子碼', enDesc: 'Show current world seed' }),
-  Object.freeze({ name: 'locate', aliases: [], usage: '/locate <structure|boss>', desc: '尋找最近遺跡或首領祭壇', enDesc: 'Locate nearest structure or boss altar' }),
+  Object.freeze({ name: 'locate', aliases: [], usage: '/locate <structure|boss|settlement>', desc: '尋找最近遺跡、聚落或首領祭壇', enDesc: 'Locate nearest structure, settlement, or boss altar' }),
   Object.freeze({ name: 'summon', aliases: [], usage: '/summon <type> [x y z]', desc: '召喚生物或首領', enDesc: 'Summon a creature or boss' }),
   Object.freeze({ name: 'kick', aliases: [], usage: '/kick <player> [reason]', desc: '（房主）將連線玩家移出房間', enDesc: '(Host) Kick a connected player' }),
   Object.freeze({ name: 'perm', aliases: [], usage: '/perm <player> <builder|visitor>', desc: '（房主）調整連線玩家建造權限', enDesc: '(Host) Set player permission (builder/visitor)' }),
@@ -18174,7 +19039,7 @@ const COMMAND_DEFS = Object.freeze([
   Object.freeze({ name: 'effect', aliases: [], usage: '/effect <haste|swift|strength|regen|lotus|nightvision|feather|clear> [sec]', desc: '賦予或清除藥水狀態效果', enDesc: 'Apply or clear timed buff effects' }),
   Object.freeze({ name: 'fill', aliases: [], usage: '/fill <x1> <y1> <z1> <x2> <y2> <z2> <block>', desc: '批次填充區域方塊（上限 4096 格）', enDesc: 'Fill a volume with blocks (max 4096)' }),
   Object.freeze({ name: 'clear', aliases: [], usage: '/clear [item]', desc: '清空背包或移除指定物品', enDesc: 'Clear inventory or a specific item' }),
-  Object.freeze({ name: 'event', aliases: [], usage: '/event <meteor_shower|aurora_surge|mirage_caravan|stop|status>', desc: '觸發、停止或查詢限時奇遇事件', enDesc: 'Trigger, stop, or check timed world events' }),
+  Object.freeze({ name: 'event', aliases: [], usage: '/event <meteor_shower|aurora_surge|mirage_caravan|aether_gale|pyro_eruption|astral_convergence|stop|status>', desc: '觸發、停止或查詢限時奇遇事件', enDesc: 'Trigger, stop, or check timed world events' }),
   Object.freeze({ name: 'spawnvehicle', aliases: [], usage: '/spawnvehicle <sailboat|skyship|minecart|cargocart>', desc: '在身邊召喚載具或礦車', enDesc: 'Spawn a vehicle or minecart nearby' }),
   Object.freeze({ name: 'fly', aliases: [], usage: '/fly', desc: '切換飛行模式開關', enDesc: 'Toggle flight mode' }),
   Object.freeze({ name: 'home', aliases: [], usage: '/home', desc: '傳送返回個人重生點', enDesc: 'Teleport to your personal spawn point' }),
@@ -18584,7 +19449,18 @@ function executeCommand(raw, ctx = {}) {
       if (!nearest) return fail(tr('cmdLocateNone'));
       return ok(tr('cmdLocated', { name: nearest.bossId || 'Boss Altar', x: nearest.x, y: nearest.y, z: nearest.z, dist: nearest.dist }));
     }
-    if (world.activeDim !== 'overworld') return fail(tr('cmdLocateNone'));
+    if (kind === 'settlement') {
+      const dim = world.activeDim || 'overworld';
+      const settle = findNearestSettlement(state.player.pos.x, state.player.pos.z, dim, world.seed, dim === 'overworld' ? sampleColumn : null);
+      if (!settle) return fail(tr('cmdLocateNone'));
+      const sName = lang === 'en' ? settle.enName : settle.name;
+      return ok(tr('cmdLocated', { name: sName, x: settle.ax, y: settle.ay + 1, z: settle.az, dist: settle.dist }));
+    }
+    if (world.activeDim !== 'overworld') {
+      const foundDim = findNearestDimensionLandmark(state.player.pos.x, state.player.pos.z, world.activeDim, world.seed);
+      if (!foundDim) return fail(tr('cmdLocateNone'));
+      return ok(tr('cmdLocated', { name: foundDim.type, x: foundDim.x, y: foundDim.y, z: foundDim.z, dist: foundDim.dist }));
+    }
     const targetType = kind === 'structure' ? null : kind;
     const found = findNearestStructure(state.player.pos.x, state.player.pos.z, world.seed, sampleColumn, targetType);
     if (!found) return fail(tr('cmdLocateNone'));
@@ -21710,6 +22586,72 @@ class AudioEngine {
           osc.stop(start + 0.05);
         }
       }
+    }
+  }
+
+  playUpdraftWhoosh() {
+    if (!this.ctx || !this.master || this.muted) return;
+    const t = this.ctx.currentTime;
+    const dur = 0.42;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.6;
+    filter.frequency.setValueAtTime(260, t);
+    filter.frequency.exponentialRampToValueAtTime(1100, t + dur * 0.65);
+    filter.frequency.exponentialRampToValueAtTime(520, t + dur);
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(0.16, t + 0.06);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filter);
+    filter.connect(env);
+    env.connect(this.master);
+    src.onended = () => {
+      try {
+        src.disconnect();
+        filter.disconnect();
+        env.disconnect();
+      } catch { /* noop */ }
+    };
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+
+  playMonumentChime(dimId = 'overworld') {
+    if (!this.ctx || !this.master || this.muted) return;
+    const t = this.ctx.currentTime;
+    const chords = {
+      aetheris: [523.25, 659.25, 783.99, 1046.5],
+      pyroclasm: [293.66, 369.99, 440.0, 587.33],
+      astral_rift: [440.0, 554.37, 659.25, 880.0],
+      overworld: [392.0, 493.88, 587.33, 783.99],
+    };
+    const freqs = chords[dimId] || chords.overworld;
+    for (let i = 0; i < freqs.length; i++) {
+      const start = t + i * 0.09;
+      const osc = this.ctx.createOscillator();
+      osc.type = dimId === 'pyroclasm' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freqs[i], start);
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(0.09, start + 0.03);
+      env.gain.exponentialRampToValueAtTime(0.0001, start + 0.85);
+      osc.connect(env);
+      env.connect(this.master);
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          env.disconnect();
+        } catch { /* noop */ }
+      };
+      osc.start(start);
+      osc.stop(start + 0.9);
     }
   }
 }
@@ -24928,6 +25870,21 @@ const BIRD_PALETTES = Object.freeze([
   Object.freeze({ body: [0.36, 0.54, 0.78], wing: [0.25, 0.40, 0.64], beak: [0.92, 0.78, 0.30] }),
 ]);
 
+const AETHER_BIRD_PALETTES = Object.freeze([
+  Object.freeze({ body: [0.76, 0.98, 0.96], wing: [0.48, 0.88, 0.92], beak: [0.98, 0.88, 0.46] }),
+  Object.freeze({ body: [0.98, 0.94, 0.78], wing: [0.94, 0.80, 0.46], beak: [0.64, 0.96, 0.94] }),
+]);
+
+const PYRO_WISP_PALETTES = Object.freeze([
+  Object.freeze({ body: [0.98, 0.56, 0.18], wing: [0.86, 0.26, 0.14], beak: [1.0, 0.88, 0.36] }),
+  Object.freeze({ body: [0.92, 0.32, 0.16], wing: [0.98, 0.72, 0.22], beak: [1.0, 0.92, 0.48] }),
+]);
+
+const ASTRAL_GLIDER_PALETTES = Object.freeze([
+  Object.freeze({ body: [0.68, 0.52, 0.96], wing: [0.44, 0.92, 0.98], beak: [0.98, 0.88, 0.52] }),
+  Object.freeze({ body: [0.46, 0.88, 0.96], wing: [0.78, 0.48, 0.96], beak: [0.96, 0.96, 1.0] }),
+]);
+
 const FISH_PALETTES = Object.freeze([
   Object.freeze({ body: [0.95, 0.46, 0.18], fin: [0.98, 0.94, 0.88] }),
   Object.freeze({ body: [0.22, 0.62, 0.88], fin: [0.95, 0.84, 0.24] }),
@@ -25245,9 +26202,27 @@ class WildlifeManager {
     return n;
   }
 
-  #spawnBirds(world, px, pz) {
+  #spawnBirds(world, px, pz, py = SEA + 16) {
     let birds = this.#countByType('bird');
     if (birds >= MAX_BIRDS || this.creatures.length >= this.maxCreatures) return;
+
+    const dimId = world?.activeDim || 'overworld';
+    let palettes = BIRD_PALETTES;
+    let minY = BIRD_MIN_Y;
+    let maxY = BIRD_MAX_Y;
+    if (dimId === 'aetheris') {
+      palettes = AETHER_BIRD_PALETTES;
+      minY = Math.max(40, Math.min(HEIGHT - 24, py + 4));
+      maxY = Math.max(minY + 8, Math.min(HEIGHT - 12, py + 28));
+    } else if (dimId === 'pyroclasm') {
+      palettes = PYRO_WISP_PALETTES;
+      minY = 46;
+      maxY = 114;
+    } else if (dimId === 'astral_rift') {
+      palettes = ASTRAL_GLIDER_PALETTES;
+      minY = Math.max(40, Math.min(HEIGHT - 24, py + 4));
+      maxY = Math.max(minY + 8, Math.min(HEIGHT - 12, py + 28));
+    }
 
     const targetAdd = Math.min(2, MAX_BIRDS - birds, this.maxCreatures - this.creatures.length);
     let added = 0;
@@ -25267,14 +26242,16 @@ class WildlifeManager {
       const dist = minR + this.#rand() * (maxR - minR);
       const bx = cx + Math.cos(ang) * dist;
       const bz = cz + Math.sin(ang) * dist;
-      const by = BIRD_MIN_Y + 1 + this.#rand() * (BIRD_MAX_Y - BIRD_MIN_Y - 2);
+      const span = Math.max(2, maxY - minY - 2);
+      const by = minY + 1 + this.#rand() * span;
 
       if (world && typeof world.get === 'function') {
         if (world.get(Math.floor(bx), Math.floor(by), Math.floor(bz)) !== B.Air) continue;
       }
 
       const heading = ang + Math.PI * 0.5 + (this.#rand() - 0.5) * 0.7;
-      const speed = 4.6 + this.#rand() * 2.2;
+      const speed = (dimId === 'pyroclasm' ? 3.8 : 4.6) + this.#rand() * 2.2;
+      const tSpan = Math.max(2, maxY - minY - 4);
       this.creatures.push({
         type: 'bird',
         x: bx,
@@ -25284,11 +26261,13 @@ class WildlifeManager {
         vy: (this.#rand() - 0.5) * 0.4,
         vz: Math.sin(heading) * speed,
         speed,
-        targetY: BIRD_MIN_Y + 2 + this.#rand() * (BIRD_MAX_Y - BIRD_MIN_Y - 4),
+        minY,
+        maxY,
+        targetY: minY + 2 + this.#rand() * tSpan,
         wingPhase: this.#rand() * Math.PI * 2,
-        flapRate: 9 + this.#rand() * 4,
-        scale: 0.88 + this.#rand() * 0.24,
-        palette: BIRD_PALETTES[Math.floor(this.#rand() * BIRD_PALETTES.length)],
+        flapRate: (dimId === 'astral_rift' ? 6.5 : 9) + this.#rand() * 4,
+        scale: (dimId === 'astral_rift' ? 1.05 : 0.88) + this.#rand() * 0.24,
+        palette: palettes[Math.floor(this.#rand() * palettes.length)],
       });
       birds++;
       added++;
@@ -25385,9 +26364,11 @@ class WildlifeManager {
       az -= (toPz / dist) * 1.5;
     }
 
-    // Gentle altitude oscillation strictly within [58, 76].
+    // Gentle altitude oscillation strictly within the creature's altitude band.
+    const loY = b.minY ?? BIRD_MIN_Y;
+    const hiY = b.maxY ?? BIRD_MAX_Y;
     const waveY = b.targetY + Math.sin(time * 3.0 + b.wingPhase * 0.08) * 1.4;
-    const clampedTargetY = Math.max(BIRD_MIN_Y + 0.8, Math.min(BIRD_MAX_Y - 0.8, waveY));
+    const clampedTargetY = Math.max(loY + 0.8, Math.min(hiY - 0.8, waveY));
     ay += (clampedTargetY - b.y) * 1.8;
 
     b.vx += ax * dt;
@@ -25403,11 +26384,11 @@ class WildlifeManager {
     let ny = b.y + b.vy * dt;
     const nz = b.z + b.vz * dt;
 
-    if (ny < BIRD_MIN_Y) {
-      ny = BIRD_MIN_Y;
+    if (ny < loY) {
+      ny = loY;
       b.vy = Math.abs(b.vy);
-    } else if (ny > BIRD_MAX_Y) {
-      ny = BIRD_MAX_Y;
+    } else if (ny > hiY) {
+      ny = hiY;
       b.vy = -Math.abs(b.vy);
     }
 
@@ -25534,8 +26515,8 @@ class WildlifeManager {
     }
     this.creatures.length = write;
 
-    // Populate ambient birds & ocean fish up to the 12-creature cap.
-    if (!world || world.activeDim !== 'pyroclasm') this.#spawnBirds(world, px, pz);
+    // Populate ambient flyers (dimension-themed) & ocean fish up to the 12-creature cap.
+    this.#spawnBirds(world, px, pz, py);
     this.#spawnFish(world, px, py, pz);
 
     if (dt === 0) return;
@@ -27120,6 +28101,12 @@ const MOB_NAMES = {
   magma_hound: ['熔岩獵犬', 'Magma Hound'],
   astral_shade: ['星淵暗影', 'Astral Shade'],
   void_leech: ['虛空水蛭', 'Void Leech'],
+  cloud_deer: ['雲鹿', 'Cloud Deer'],
+  zephyr_sprite: ['微風精靈', 'Zephyr Sprite'],
+  ember_salamander: ['餘燼蠑螈', 'Ember Salamander'],
+  cinder_wraith: ['灰燼怨靈', 'Cinder Wraith'],
+  nebula_jelly: ['星雲水母', 'Nebula Jelly'],
+  prism_stalker: ['稜鏡潛行者', 'Prism Stalker'],
 };
 
 const BLOCK_DOCS = {
@@ -27208,7 +28195,7 @@ const BLOCK_DOCS = {
   83: ['終局最強寶石礦脈（需四階星鋼共振鎬以上），熔煉成星界耀石晶後可鍛造五階異界星核神裝！', 'Apex endgame ore (Star-Steel Pickaxe+); smelts into Astralite Crystals for Tier 5 Astral Core gear.'],
   84: ['跨維度傳送門方塊！右鍵點擊（或搭配各維度鑰匙）即可自由往返主世界、雲穹、熾核與星淵四大維度。', 'Interdimensional gateway! Right-click with Dimension Gate Keys to travel across all 4 realms.'],
   85: ['世界首領的召喚與鎮守祭壇！靠近符合條件的星壇會喚醒對應 Boss，擊敗後掉落傳奇遺物。', 'World Boss summoning pillar! Approach an active altar to awaken its guardian and earn legendary relics.'],
-  86: ['蘊含星輝的紀念石柱，常立於重要遺跡與首領戰場旁，兼具亮度 15 照明與壯觀裝飾效果。', 'Luminous monument pillar marking ruins and boss arenas with level-15 astral light.'],
+  86: ['蘊含星輝的可互動紀念石柱（亮度 15），常見於異界遺跡、聚落與首領戰場旁。右鍵共鳴可依所在維度獲得專屬祝福增益、回復生命/降溫與 XP；首次發掘還會贈送星界獎勵並提示最近地標座標（冷卻 180 秒）。', 'Interactive luminous monument pillar (light 15) found in dimensional ruins, settlements, and boss arenas. Right-click to resonate for dimension-specific buffs, healing/cooling, and XP; first discovery grants bonus loot and reveals the nearest landmark coordinates (180s cooldown).'],
   87: ['雲穹浮界綻放的微光星花，是馴服與餵食雲穹天馬和雲海蝠鱝的專屬珍貴花朵。', 'Glowing sky-meadow blossom in Aetheris; favorite treat to feed and tame Skywings and Cloud Mantas.'],
   88: ['由黑曜石精雕的超高強度磚塊，耐爆耐熱，適合構築地下藏寶庫、附魔室與末日堡壘。', 'Chiseled volcanic brick with extreme durability; perfect for treasure vaults and enchanting halls.'],
   89: ['星淵裂境中閃耀紫光的結晶岩柱，提供明亮奇幻光源與終局風格建築素材。', 'Radiant violet crystal block native to Astral Rift; illuminates builds with eerie starlight.'],
@@ -27683,7 +28670,7 @@ const __m42 = (() => {
 const { B } = __s0;
 const { BLOCKS, blockOf, blockTile } = __s1;
 const { biomeAt, sampleColumn } = __s5;
-const { DIMENSION_IDS, getDimension } = __s6;
+const { DIMENSION_IDS, getDimension, dimensionBiomeAt } = __s6;
 const { createIconFactory, createTooltipController } = __m38;
 const { ITEM_LIST, AFFIXES, itemOf, entryMaxStack } = __m0;
 const { addItem, removeItem, MAX_STACK, canStackMerge, applyDragDistribute, normalizeSlot } = __m1;
@@ -30183,7 +31170,9 @@ function createHud(state, settings, callbacks) {
     if (k === lastPlaceKey) return lastPlaceVal;
     lastPlaceKey = k;
     if (dimId !== 'overworld') {
-      lastPlaceVal = tr(`dim_${dimId}`).split(' · ')[0];
+      const dimShort = tr(`dim_${dimId}`).split(' · ')[0];
+      const subName = localizedBiomeName(dimensionBiomeAt(dimId, bx, bz, state.world.seed), settings.language);
+      lastPlaceVal = `${dimShort} · ${subName}`;
     } else {
       lastPlaceVal = localizedBiomeName(biomeAt(bx, bz, state.world.seed), settings.language);
     }
@@ -32909,7 +33898,7 @@ function createMenu(state, settings, storage, callbacks) {
     modeSelect.disabled = false;
   }
 
-  async function loadSavedWorld(id) {
+  async function loadSavedWorld(id, opts = null) {
     const raw = storage.getWorld(id) ?? (await storage.getWorldAsync?.(id));
     if (!raw) {
       callbacks.show(tr('worldNotFound'));
@@ -32949,7 +33938,12 @@ function createMenu(state, settings, storage, callbacks) {
     setBtnLabel(play, tr('resumeBtn'));
     callbacks.syncModeUI();
     callbacks.renderHotbar();
-    callbacks.enterPlay();
+    if (opts?.autoEnter !== false) {
+      callbacks.enterPlay();
+    } else {
+      state.preview = true;
+      callbacks.show?.(data.name);
+    }
   }
 
   function renderWorlds() {
@@ -34886,8 +35880,364 @@ function createWorkerPool(state, renderer, callbacks = {}) {
 return { createWorkerPool };
 })();
 
-// ---- actions.js ----
+// ---- dimPhenomena.js ----
 const __m47 = (() => {
+const { hash } = __s2;
+const { getDimensionPoisInRange, findNearestBossAltar, findNearestSettlement } = __s4;
+// 異界動態現象與星界紀念碑祝福引擎（風環氣流、週期性岩漿噴泉、星淵重力流、異界氛圍粒子；純邏輯，不碰 DOM）。
+
+
+
+const MONUMENT_COOLDOWN_SEC = 180;
+
+const MONUMENT_BLESSINGS = Object.freeze({
+  aetheris: Object.freeze({
+    id: 'aether_wind',
+    name: '雲穹御風祝福',
+    enName: 'Aether Wind Blessing',
+    buffs: Object.freeze({ swift: 120, regen: 90, feather: 120 }),
+    heal: 6,
+    coolTemp: false,
+    xp: 35,
+    firstRewards: Object.freeze([Object.freeze([1017, 1]), Object.freeze([1112, 4])]),
+    colors: Object.freeze([
+      Object.freeze([0.52, 0.98, 0.94]),
+      Object.freeze([0.98, 0.90, 0.52]),
+      Object.freeze([0.85, 1.0, 1.0]),
+    ]),
+  }),
+  pyroclasm: Object.freeze({
+    id: 'pyro_ward',
+    name: '熾核淬火庇護',
+    enName: 'Pyroclasm Forge Ward',
+    buffs: Object.freeze({ lotus: 150, strength: 120, haste: 120 }),
+    heal: 6,
+    coolTemp: true,
+    xp: 40,
+    firstRewards: Object.freeze([Object.freeze([1018, 1]), Object.freeze([1112, 5])]),
+    colors: Object.freeze([
+      Object.freeze([1.0, 0.58, 0.22]),
+      Object.freeze([1.0, 0.86, 0.36]),
+      Object.freeze([0.92, 0.30, 0.14]),
+    ]),
+  }),
+  astral_rift: Object.freeze({
+    id: 'astral_clarity',
+    name: '星穹靈視啟迪',
+    enName: 'Astral Starlight Clarity',
+    buffs: Object.freeze({ nightVision: 180, swift: 120, regen: 100, feather: 120 }),
+    heal: 8,
+    coolTemp: false,
+    xp: 50,
+    firstRewards: Object.freeze([Object.freeze([1013, 3]), Object.freeze([1112, 6])]),
+    colors: Object.freeze([
+      Object.freeze([0.78, 0.56, 1.0]),
+      Object.freeze([0.46, 0.96, 1.0]),
+      Object.freeze([1.0, 0.92, 0.62]),
+    ]),
+  }),
+  overworld: Object.freeze({
+    id: 'star_sanctuary',
+    name: '穹頂星輝庇佑',
+    enName: 'Starlight Sanctuary Blessing',
+    buffs: Object.freeze({ regen: 90, swift: 90 }),
+    heal: 4,
+    coolTemp: false,
+    xp: 25,
+    firstRewards: Object.freeze([Object.freeze([1112, 3])]),
+    colors: Object.freeze([
+      Object.freeze([0.56, 0.96, 0.82]),
+      Object.freeze([0.96, 0.88, 0.56]),
+    ]),
+  }),
+});
+
+function interactStarMonument(world, x, y, z, dimId = 'overworld', nowSec = 0) {
+  const dim = MONUMENT_BLESSINGS[dimId] ? dimId : 'overworld';
+  const blessing = MONUMENT_BLESSINGS[dim];
+  const be = world?.blockEntities;
+  const existing = be ? be.get(dim, x, y, z) : null;
+  if (existing && existing.type === 'monument') {
+    const elapsed = nowSec - (Number.isFinite(existing.lastUsedSec) ? existing.lastUsedSec : -9999);
+    if (elapsed >= 0 && elapsed < MONUMENT_COOLDOWN_SEC) {
+      return { ok: false, reason: 'cooldown', waitSec: Math.ceil(MONUMENT_COOLDOWN_SEC - elapsed) };
+    }
+  }
+  const firstDiscovery = !existing || !existing.discovered;
+  if (be) {
+    be.set(dim, x, y, z, {
+      type: 'monument',
+      discovered: true,
+      lastUsedSec: nowSec,
+    });
+  }
+  let pinHint = null;
+  if (firstDiscovery && world) {
+    const seed = world.seed ?? 0;
+    const bossHint = findNearestBossAltar(x, z, dim, seed, null);
+    const settleHint = dim !== 'overworld' ? findNearestSettlement(x, z, dim, seed, null) : null;
+    if (bossHint && (!settleHint || bossHint.dist <= settleHint.dist)) {
+      pinHint = { kind: 'boss', name: bossHint.bossId, x: bossHint.x, z: bossHint.z, dist: bossHint.dist };
+    } else if (settleHint) {
+      pinHint = { kind: 'settlement', name: settleHint.name, enName: settleHint.enName, x: settleHint.ax, z: settleHint.az, dist: settleHint.dist };
+    }
+  }
+  return {
+    ok: true,
+    firstDiscovery,
+    blessing,
+    xp: firstDiscovery ? blessing.xp : Math.round(blessing.xp * 0.4),
+    rewards: firstDiscovery ? blessing.firstRewards : [],
+    pinHint,
+  };
+}
+
+function getGeyserPhase(clock, seedSalt = 0) {
+  const phase = ((Number(clock) + Number(seedSalt)) % 8 + 8) % 8;
+  if (phase < 4.0) return 'dormant';
+  if (phase < 5.5) return 'rumble';
+  return 'erupting';
+}
+
+const BOX_FACES = Object.freeze([
+  [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],
+  [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
+  [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
+  [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
+  [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
+  [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
+]);
+
+function pushMoteBox(pos, col, cx, cy, cz, hx, hy, hz, rgb) {
+  for (let f = 0; f < 6; f++) {
+    const fc = BOX_FACES[f];
+    const q0x = cx + fc[0][0] * hx, q0y = cy + fc[0][1] * hy, q0z = cz + fc[0][2] * hz;
+    const q1x = cx + fc[1][0] * hx, q1y = cy + fc[1][1] * hy, q1z = cz + fc[1][2] * hz;
+    const q2x = cx + fc[2][0] * hx, q2y = cy + fc[2][1] * hy, q2z = cz + fc[2][2] * hz;
+    const q3x = cx + fc[3][0] * hx, q3y = cy + fc[3][1] * hy, q3z = cz + fc[3][2] * hz;
+    pos.push(
+      q0x, q0y, q0z, q1x, q1y, q1z, q2x, q2y, q2z,
+      q0x, q0y, q0z, q2x, q2y, q2z, q3x, q3y, q3z,
+    );
+    for (let v = 0; v < 6; v++) col.push(rgb[0], rgb[1], rgb[2]);
+  }
+}
+
+function wrapSigned(val, half) {
+  const span = half * 2;
+  return (((val + half) % span) + span) % span - half;
+}
+
+class DimensionPhenomenaSystem {
+  clock = 0;
+  cachedKey = '';
+  nearbyPois = [];
+  whooshCd = 0;
+  scorchCd = 0;
+
+  clear() {
+    this.cachedKey = '';
+    this.nearbyPois = [];
+    this.whooshCd = 0;
+    this.scorchCd = 0;
+  }
+
+  #ensurePois(dimId, seed, px, pz) {
+    if (!dimId || dimId === 'overworld') {
+      this.nearbyPois = [];
+      this.cachedKey = '';
+      return this.nearbyPois;
+    }
+    const bucketX = Math.floor(px / 8);
+    const bucketZ = Math.floor(pz / 8);
+    const k = `${dimId}:${seed}:${bucketX},${bucketZ}`;
+    if (k !== this.cachedKey) {
+      this.cachedKey = k;
+      this.nearbyPois = getDimensionPoisInRange(px, pz, 72, dimId, seed);
+    }
+    return this.nearbyPois;
+  }
+
+  step(dt, ctx = null) {
+    const safeDt = Math.min(0.05, Math.max(0, Number(dt) || 0));
+    this.clock += safeDt;
+    this.whooshCd = Math.max(0, this.whooshCd - safeDt);
+    this.scorchCd = Math.max(0, this.scorchCd - safeDt);
+
+    const out = {
+      liftVy: 0,
+      forwardBoost: 0,
+      resetFall: false,
+      geyserWarn: false,
+      geyserScorch: false,
+      soundCue: null,
+      activePoiKind: null,
+    };
+
+    const dimId = ctx?.dimId || 'overworld';
+    const playerPos = ctx?.playerPos;
+    if (!playerPos || dimId === 'overworld') return out;
+
+    const px = Number(playerPos.x) || 0;
+    const py = Number(playerPos.y) || 64;
+    const pz = Number(playerPos.z) || 0;
+    const seed = ctx?.seed ?? 0;
+    const gliding = Boolean(ctx?.gliding);
+    const lotusActive = Boolean(ctx?.lotusActive);
+    const mode = ctx?.mode || 'creative';
+
+    const pois = this.#ensurePois(dimId, seed, px, pz);
+    for (const poi of pois) {
+      const hDist = Math.hypot(px - poi.x, pz - poi.z);
+      if (poi.kind === 'aether_wind_ring') {
+        if (hDist <= 3.8 && py >= poi.y - 3.5 && py <= poi.y + 5.5) {
+          out.liftVy = Math.max(out.liftVy, 8.6);
+          out.forwardBoost = Math.max(out.forwardBoost, gliding ? 10.5 : 5.5);
+          out.resetFall = true;
+          out.activePoiKind = poi.kind;
+          if (this.whooshCd <= 0) {
+            this.whooshCd = 0.85;
+            out.soundCue = 'updraft';
+          }
+        }
+      } else if (poi.kind === 'pyro_geyser') {
+        if (hDist <= 2.6 && py >= poi.y - 0.5 && py <= poi.y + 11) {
+          const salt = poi.prx * 1.7 + poi.prz * 2.3;
+          const phase = getGeyserPhase(this.clock, salt);
+          if (phase === 'rumble') {
+            out.geyserWarn = true;
+            out.activePoiKind = poi.kind;
+          } else if (phase === 'erupting') {
+            out.liftVy = Math.max(out.liftVy, gliding ? 11.5 : 9.2);
+            out.resetFall = true;
+            out.activePoiKind = poi.kind;
+            if (this.whooshCd <= 0) {
+              this.whooshCd = 0.85;
+              out.soundCue = 'updraft';
+            }
+            if (py < poi.y + 4.5 && !gliding && !lotusActive && mode === 'survival' && this.scorchCd <= 0) {
+              this.scorchCd = 1.2;
+              out.geyserScorch = true;
+            }
+          }
+        }
+      } else if (poi.kind === 'astral_orrery' || poi.kind === 'astral_lev_spire') {
+        if (hDist <= 3.4 && py >= poi.y && py <= poi.y + 12) {
+          out.liftVy = Math.max(out.liftVy, 5.4);
+          out.resetFall = true;
+          out.activePoiKind = poi.kind;
+          if (this.whooshCd <= 0) {
+            this.whooshCd = 0.85;
+            out.soundCue = 'updraft';
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  buildGeometry(playerPos, dimId = 'overworld', seed = 0, clock = this.clock) {
+    if (!playerPos || !dimId || dimId === 'overworld') {
+      return { positions: new Float32Array(0), colors: new Float32Array(0) };
+    }
+    const pos = [];
+    const col = [];
+    const px = Number(playerPos.x) || 0;
+    const py = Number(playerPos.y) || 64;
+    const pz = Number(playerPos.z) || 0;
+    const t = Number.isFinite(clock) ? clock : this.clock;
+
+    // 1. 異界常駐氛圍微粒（36 顆輕量飄浮粒子，環繞玩家 ±20 XZ / ±10 Y）
+    const moteCount = 36;
+    for (let i = 0; i < moteCount; i++) {
+      const h1 = hash(i, 7, 9103);
+      const h2 = hash(i, 19, 4421);
+      const h3 = hash(i, 31, 6197);
+      let mx, my, mz, sz, rgb;
+
+      if (dimId === 'aetheris') {
+        const rx = (h1 - 0.5) * 40 + t * (1.4 + h3 * 0.8);
+        const rz = (h2 - 0.5) * 40 + Math.sin(t * 0.7 + i) * 1.6;
+        const ry = (h3 - 0.5) * 20 + t * 0.45;
+        mx = px + wrapSigned(rx, 20);
+        my = py + wrapSigned(ry, 10);
+        mz = pz + wrapSigned(rz, 20);
+        sz = 0.06 + (i % 3) * 0.02;
+        rgb = i % 3 === 0 ? [0.98, 0.92, 0.58] : i % 3 === 1 ? [0.62, 0.98, 0.94] : [0.92, 0.99, 1.0];
+      } else if (dimId === 'pyroclasm') {
+        const rx = (h1 - 0.5) * 40 + Math.sin(t * 1.5 + i * 1.3) * 1.1;
+        const rz = (h2 - 0.5) * 40 + Math.cos(t * 1.2 + i * 0.9) * 1.1;
+        const ry = (h3 - 0.5) * 20 + t * (2.6 + h1 * 1.8);
+        mx = px + wrapSigned(rx, 20);
+        my = py + wrapSigned(ry, 10);
+        mz = pz + wrapSigned(rz, 20);
+        sz = 0.055 + (i % 2) * 0.03;
+        rgb = i % 3 === 0 ? [1.0, 0.82, 0.28] : i % 3 === 1 ? [1.0, 0.44, 0.14] : [0.92, 0.24, 0.12];
+      } else {
+        // astral_rift
+        const rx = (h1 - 0.5) * 40 + Math.sin(t * 0.55 + i * 1.7) * 2.1;
+        const rz = (h2 - 0.5) * 40 + Math.cos(t * 0.48 + i * 1.1) * 2.1;
+        const ry = (h3 - 0.5) * 20 + Math.sin(t * 0.9 + i) * 1.5;
+        mx = px + wrapSigned(rx, 20);
+        my = py + wrapSigned(ry, 10);
+        mz = pz + wrapSigned(rz, 20);
+        const tw = 0.65 + 0.35 * Math.sin(t * 3.8 + i * 2.1);
+        sz = 0.065 * tw + 0.025;
+        rgb = i % 3 === 0 ? [0.76 * tw, 0.56 * tw, 1.0 * tw] : i % 3 === 1 ? [0.44 * tw, 0.96 * tw, 1.0 * tw] : [1.0 * tw, 0.90 * tw, 0.58 * tw];
+      }
+      pushMoteBox(pos, col, mx, my, mz, sz, sz, sz, rgb);
+    }
+
+    // 2. 近距離互動奇觀特效（48 格內）
+    const pois = this.#ensurePois(dimId, seed, px, pz);
+    for (const poi of pois) {
+      if (Math.hypot(poi.x - px, poi.z - pz) > 48) continue;
+
+      if (poi.kind === 'aether_wind_ring') {
+        for (let k = 0; k < 10; k++) {
+          const a = t * 2.6 + (k / 10) * Math.PI * 2;
+          const rx = poi.x + Math.cos(a) * 2.7;
+          const ry = poi.y + Math.sin(a) * 2.7;
+          const rz = poi.z + Math.sin(t * 2.0 + k) * 0.55;
+          pushMoteBox(pos, col, rx, ry, rz, 0.14, 0.14, 0.32, k % 2 === 0 ? [0.64, 0.98, 0.98] : [1.0, 0.94, 0.68]);
+        }
+      } else if (poi.kind === 'pyro_geyser') {
+        const salt = poi.prx * 1.7 + poi.prz * 2.3;
+        const phase = getGeyserPhase(t, salt);
+        if (phase === 'rumble') {
+          const pulse = 0.55 + 0.45 * Math.sin(t * 14);
+          pushMoteBox(pos, col, poi.x, poi.y + 0.65, poi.z, 1.05 * pulse, 0.12, 1.05 * pulse, [1.0, 0.48, 0.12]);
+        } else if (phase === 'erupting') {
+          for (let k = 0; k < 12; k++) {
+            const p = ((t * 2.8 + k / 12) % 1);
+            const ex = poi.x + Math.sin(k * 2.4 + t * 5) * (0.3 + p * 0.65);
+            const ey = poi.y + 0.6 + p * 9.5;
+            const ez = poi.z + Math.cos(k * 1.9 + t * 4) * (0.3 + p * 0.65);
+            const s = (1 - p * 0.55) * 0.34;
+            pushMoteBox(pos, col, ex, ey, ez, s, s * 1.6, s, k % 2 === 0 ? [1.0, 0.78, 0.22] : [1.0, 0.34, 0.10]);
+          }
+        }
+      } else if (poi.kind === 'astral_orrery' || poi.kind === 'astral_lev_spire') {
+        for (let k = 0; k < 10; k++) {
+          const p = ((t * 0.8 + k / 10) % 1);
+          const a = p * Math.PI * 4 + (k & 1 ? Math.PI : 0) + t * 1.4;
+          const ax = poi.x + Math.cos(a) * 1.6;
+          const ay = poi.y + 1.0 + p * 9.0;
+          const az = poi.z + Math.sin(a) * 1.6;
+          pushMoteBox(pos, col, ax, ay, az, 0.14, 0.14, 0.14, k & 1 ? [0.76, 0.52, 1.0] : [0.46, 0.96, 1.0]);
+        }
+      }
+    }
+
+    return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+  }
+}
+
+return { MONUMENT_COOLDOWN_SEC, MONUMENT_BLESSINGS, interactStarMonument, getGeyserPhase, DimensionPhenomenaSystem };
+})();
+
+// ---- actions.js ----
+const __m48 = (() => {
 const { HEIGHT, B, chunkCoord } = __s0;
 const { blockOf, blockShape, DEFAULT_HOTBAR } = __s1;
 const { elevation, findSpawn, sampleColumn, biomeAt } = __s5;
@@ -34909,9 +36259,11 @@ const { tillGround, waterFarmlandArea, plantCrop, harvestCrop, isFarmCrop, ranch
 const { grantXp, getEnchantLevel } = __m18;
 const { getActiveFestival } = __m21;
 const { openSunkenAmphora } = __m20;
+const { interactStarMonument } = __m47;
 const { skyState } = __m35;
 const { t, localizedBlockName } = __m22;
 // 玩家互動動作、世界重置、多維度切換、存檔套用與重生控制（從 game.js 抽出）。
+
 
 
 
@@ -35556,6 +36908,7 @@ function createActions(state, settings, systems, callbacks) {
     entities.clear();
     mobSystem?.clear?.();
     callbacks.onResetMobCache?.();
+    callbacks.onResetDimPhenomena?.();
     bossManager?.onPlayerDeath?.(state.world);
     for (const c of state.world.chunks.values()) {
       mobSystem?.restoreForChunk?.(state.world, dest, c.cx, c.cz);
@@ -36006,6 +37359,51 @@ function createActions(state, settings, systems, callbacks) {
       if (codex) grantCodexAchievements(codex.recordWaypoint());
       audio.playEnchant?.();
       hud.show(tr('beaconPinnedNotice'));
+      return true;
+    }
+    if (hitInfo.station === 'monument') {
+      const nowSec = performance.now() / 1000;
+      const res = interactStarMonument(state.world, state.hit.x, state.hit.y, state.hit.z, state.world.activeDim, nowSec);
+      if (!res.ok) {
+        hud.show(tr('monumentCooldown', { s: res.waitSec }));
+        return true;
+      }
+      const b = res.blessing;
+      for (const [k, dur] of Object.entries(b.buffs || {})) {
+        if (k === 'nightVision') state.nightVisionUntil = Math.max(state.nightVisionUntil || 0, nowSec + dur);
+        else if (k === 'feather') state.featherFallUntil = Math.max(state.featherFallUntil || 0, nowSec + dur);
+        else if (state.buffs && `${k}Until` in state.buffs) {
+          state.buffs[`${k}Until`] = Math.max(state.buffs[`${k}Until`] || 0, nowSec + dur);
+        }
+      }
+      if (b.heal) state.health = Math.min(20, (state.health || 0) + b.heal);
+      if (b.coolTemp) state.temperature = 50;
+      if (res.xp) grantXp(state, res.xp);
+      if (res.rewards?.length) {
+        for (const [rId, rQty] of res.rewards) {
+          if (state.mode === 'survival') {
+            const rem = addItem(state.inventory, rId, rQty);
+            if (rem > 0) entities.spawnDrop(rId, rem, state.hit.x + 0.5, state.hit.y + 1.2, state.hit.z + 0.5);
+          } else {
+            addItem(state.inventory, rId, rQty);
+          }
+        }
+      }
+      if (typeof particles?.spawnBurst === 'function') {
+        particles.spawnBurst(state.hit.x + 0.5, state.hit.y + 1.2, state.hit.z + 0.5, b.colors, 18, 'spiral');
+      }
+      audio.playMonumentChime?.(state.world.activeDim);
+      hud.renderVitals?.();
+      hud.renderHotbar?.();
+      const bTitle = settings.language === 'en' ? b.enName : b.name;
+      let hint = '';
+      if (res.pinHint) {
+        const hName = settings.language === 'en' ? (res.pinHint.enName || res.pinHint.name) : res.pinHint.name;
+        hint = settings.language === 'en'
+          ? ` · Nearest: ${hName} (${res.pinHint.x}, ${res.pinHint.z}, ${Math.round(res.pinHint.dist)}m)`
+          : ` · 最近地標：${hName} (${res.pinHint.x}, ${res.pinHint.z}, ${Math.round(res.pinHint.dist)}m)`;
+      }
+      hud.show(tr(res.firstDiscovery ? 'monumentFirstBlessed' : 'monumentBlessed', { name: bTitle, xp: res.xp, hint }));
       return true;
     }
     if (hitInfo.station === 'timer_relay') {
@@ -36513,7 +37911,7 @@ return { createActions };
 })();
 
 // ---- protocol.js ----
-const __m48 = (() => {
+const __m49 = (() => {
 const { SIZE, HEIGHT, B, key, chunkCoord, index } = __s0;
 const { BLOCKS, blockOf, isSolid } = __s1;
 const { DIMENSION_IDS } = __s6;
@@ -36938,7 +38336,7 @@ return { PROTOCOL_VERSION, MAX_REACH_DIST, DEFAULT_AOI_RADIUS, MAGIC_PLAYER_STAT
 })();
 
 // ---- net.js ----
-const __m49 = (() => {
+const __m50 = (() => {
 const { B, SIZE, HEIGHT, chunkCoord, key } = __s0;
 const { DIMENSION_IDS } = __s6;
 const { blockTile } = __s1;
@@ -36947,7 +38345,7 @@ const { DEFAULT_TILES_RGB } = __m6;
 const { sampleAnimationPose, appendRigGeometry } = __m2;
 const { collides, blockCollisionBox, collectPlayerBoxes, BODY, CROUCH_BODY } = __m8;
 const { DEFAULT_PLAYER_SKIN, normalizePlayerSkin, skinFromId, skinToRigPalette, skinToOverlayBoxes, skinSwatchColor, hexToRgb01 } = __m9;
-const { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } = __m48;
+const { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } = __m49;
 const { normalizeWaypoints } = __m11;
 const { serialize } = __m24;
 // WebRTC P2P 雙軌連線層（Track A 零伺服器邀請碼 / Track B 邊緣 6 碼房間）、100ms 插值、AOI、遠端玩家與雙層影子建置（純邏輯，不碰 DOM）。
@@ -38800,7 +40198,7 @@ return { INTERP_DELAY_MS, DEFAULT_STUN_URLS, MockLoopbackTransport, createMockNe
 })();
 
 // ---- vehicles.js ----
-const __m50 = (() => {
+const __m51 = (() => {
 const { B, SEA, HEIGHT } = __s0;
 const { isSolid } = __s1;
 // 可建造載具系統：木質遠航帆船（9 格貨艙／水上浮航）與共鳴浮空飛艇（18 格貨艙／3D 自由飛行；純邏輯，不碰 DOM）。
@@ -39112,7 +40510,7 @@ return { VEHICLE_DEFS, VehicleSystem };
 })();
 
 // ---- viewmodel.js ----
-const __m51 = (() => {
+const __m52 = (() => {
 const { HEIGHT } = __s0;
 const { blockTile } = __s1;
 const { itemOf } = __m0;
@@ -39394,7 +40792,7 @@ return { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry };
 })();
 
 // ---- rails.js ----
-const __m52 = (() => {
+const __m53 = (() => {
 const { B, HEIGHT } = __s0;
 const { isSolid } = __s1;
 const { entryMaxStack } = __m0;
@@ -39978,7 +41376,7 @@ return { CART_DEFS, isRailBlock, RailSystem };
 })();
 
 // ---- game.js ----
-const __m53 = (() => {
+const __m54 = (() => {
 const { HEIGHT, SEA, B, key, chunkCoord } = __s0;
 const { blockOf } = __s1;
 const { biomeAt, sampleColumn } = __s5;
@@ -40018,18 +41416,20 @@ const { createHud } = __m42;
 const { createMenu } = __m43;
 const { createInput } = __m45;
 const { createWorkerPool } = __m46;
-const { createActions } = __m47;
-const { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } = __m49;
+const { createActions } = __m48;
+const { MultiplayerSession, buildRemotePlayersGeometry, buildLocalPlayerShadowGeometry, buildPlayerShadowDecals, getRemotePlayerCollisionBoxes, getRemotePlayerMinimapMarkers, projectNameplates } = __m50;
 const { RelicSystem } = __m39;
-const { VehicleSystem } = __m50;
+const { VehicleSystem } = __m51;
 const { CodexSystem, getActiveFestival, buildFestivalGeometry } = __m21;
 const { stepFarming } = __m40;
-const { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } = __m51;
-const { RailSystem } = __m52;
+const { buildFirstPersonViewmodel, buildWaypointBeaconsGeometry } = __m52;
+const { RailSystem } = __m53;
 const { WorldEventSystem } = __m19;
 const { grantXp, getEnchantLevel } = __m18;
 const { FishingSystem, FISH_RARITIES } = __m20;
+const { DimensionPhenomenaSystem } = __m47;
 // 遊戲主迴圈與各模組協調器（串接 state / hud / menu / input / workerPool / actions / renderer）。
+
 
 
 
@@ -40124,6 +41524,7 @@ function start(factory) {
   const rails = new RailSystem();
   const worldEvents = new WorldEventSystem();
   const fishing = new FishingSystem();
+  const dimPhenomena = new DimensionPhenomenaSystem();
   state.npcs = npcSystem;
   state.quests = new QuestSystem();
   state.relics = relics;
@@ -40132,6 +41533,7 @@ function start(factory) {
   state.rails = rails;
   state.worldEvents = worldEvents;
   state.fishing = fishing;
+  state.dimPhenomena = dimPhenomena;
   let lastFestId = '';
   let regenBuffAcc = 0;
   const glider = new GliderGrappleController();
@@ -40356,6 +41758,7 @@ function start(factory) {
     autosave: (n) => menu?.autosave(n) ?? false,
     enterPlay: (fp) => input?.enterPlay(fp),
     onResetMobCache: resetDynamicCaches,
+    onResetDimPhenomena: () => dimPhenomena.clear(),
   });
   function readCustomPack() {
     return loadCustomPack();
@@ -40505,6 +41908,7 @@ function start(factory) {
       vehicles.clear?.();
       rails.clear?.();
       worldEvents.clear?.();
+      dimPhenomena.clear?.();
       relics.clear?.();
       weather.reset?.(state.world.seed, state.worldTime, state.dayCount || 0);
       resetDynamicCaches();
@@ -40668,9 +42072,13 @@ function start(factory) {
   document.body.classList.toggle('reduced-motion', !!settings.reducedMotion);
   actions.resetWorld(seed.value);
   net.setWorld(state.world, state.currentSeedText);
-  storage.hydrateFromIdb(() => menu.renderWorlds());
-
   const urlParams = new URLSearchParams(location.search);
+  const openWorldId = urlParams.get('world');
+  storage.hydrateFromIdb(() => {
+    menu.renderWorlds();
+    if (openWorldId && !state.started) menu.loadSavedWorld(openWorldId, { autoEnter: false });
+  });
+
   const inviteRoom = urlParams.get('room');
   if (inviteRoom && $('mpJoinCode')) {
     $('mpJoinCode').value = inviteRoom.trim().toUpperCase().slice(0, 10);
@@ -40851,6 +42259,40 @@ function start(factory) {
         onEventEnd: (def) => hud.show(tr('eventEndedNotice', { name: settings.language === 'en' ? def.enName : def.name })),
       });
       hud.updateEventBanner?.(worldEvents.getHudInfo());
+      const phenOut = dimPhenomena.step(dt, {
+        dimId: state.world.activeDim,
+        seed: state.world.seed,
+        playerPos: state.player.pos,
+        gliding: Boolean(glider.gliding),
+        flying: Boolean(state.player.flying),
+        mode: state.mode,
+        lotusActive: (state.buffs?.lotusUntil || 0) > nowSec,
+      });
+      if (state.mode !== 'spectator') {
+        if (phenOut.liftVy > 0) {
+          const lift = phenOut.liftVy * (evMods.gliderLiftMult || 1);
+          state.player.vy = Math.max(state.player.vy, lift);
+          state.player.grounded = false;
+        }
+        if (phenOut.forwardBoost > 0 && (glider.gliding || !state.player.grounded)) {
+          const fwd = state.player.direction();
+          const hLen = Math.hypot(fwd.x, fwd.z) || 1;
+          state.player.pos.x += (fwd.x / hLen) * phenOut.forwardBoost * dt;
+          state.player.pos.z += (fwd.z / hLen) * phenOut.forwardBoost * dt;
+        }
+        if (phenOut.resetFall) {
+          state.player.fallStartY = state.player.pos.y;
+          state.player.lastFallDist = 0;
+        }
+        if (phenOut.soundCue === 'updraft') audio.playUpdraftWhoosh?.();
+        if (phenOut.geyserScorch) {
+          hud.show(tr('geyserScorchNotice'));
+          actions.applyDamage(2, tr('geyserDeath'));
+        }
+        if (glider.gliding && (evMods.gliderLiftMult || 1) > 1.01) {
+          state.player.vy += ((evMods.gliderLiftMult || 1) - 1) * 3.8 * dt;
+        }
+      }
       const frameHeldItem = frameHeldId >= 1000 ? itemOf(frameHeldId) : null;
       if (fishing.state !== 'idle' && !fishing._demoActive && (frameHeldItem?.toolType !== 'rod' || fishing.dimId !== state.world.activeDim)) {
         fishing.reset();
@@ -41503,6 +42945,7 @@ function start(factory) {
       eye.z + dir.z * 0.65 + dir.x * 0.28,
     ] : null;
     const fishGeom = fishing.state !== 'idle' ? fishing.buildGeometry(fishHandPos, nowSec) : null;
+    const phenGeom = dimPhenomena.buildGeometry(state.player.pos, state.world.activeDim, state.world.seed, nowSec);
 
     const hMoveSpeed = Math.hypot(state.player.pos.x - (state._prevPx ?? state.player.pos.x), state.player.pos.z - (state._prevPz ?? state.player.pos.z)) / Math.max(0.001, dt);
     state._prevPx = state.player.pos.x;
@@ -41523,7 +42966,7 @@ function start(factory) {
     const remotePlayers = net.isOnline ? net.getRemotePlayers(nowMs) : [];
     const remoteGeom = remotePlayers.length > 0 ? buildRemotePlayersGeometry(remotePlayers, state.world.activeDim, nowSec) : null;
 
-    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, railCartGeom, evGeom, relGeom, festGeom, beaconGeom, fishGeom].filter(g => g && g.positions.length > 0);
+    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, railCartGeom, evGeom, relGeom, festGeom, beaconGeom, fishGeom, phenGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);
@@ -41720,8 +43163,8 @@ return { start };
 })();
 
 // ---- main.js ----
-const __m54 = (() => {
-const { start } = __m53;
+const __m55 = (() => {
+const { start } = __m54;
 const { Renderer } = __m35;
 
 

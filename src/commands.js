@@ -5,7 +5,7 @@ import { ITEM_LIST, isValidEntryId } from './items.js';
 import { addItem } from './inventory.js';
 import { DIMENSION_IDS } from './dimensions.js';
 import { WEATHERS } from './weather.js';
-import { findNearestStructure, findNearestBossAltar } from './structures.js';
+import { findNearestStructure, findNearestBossAltar, findNearestSettlement, findNearestDimensionLandmark } from './structures.js';
 import { sampleColumn } from './worldgen.js';
 import { GAME_MODES } from './state.js';
 import { ANIMAL_TYPES, HOSTILE_TYPES } from './entities.js';
@@ -48,7 +48,7 @@ const WEATHER_CHOICES = Object.freeze(['auto', ...WEATHERS]);
 const DIFFICULTY_CHOICES = Object.freeze(['peaceful', 'normal', 'hardcore', 'classic', 'full']);
 const TIME_SUBS = Object.freeze(['set', 'add', 'query', ...Object.keys(TIME_PRESETS)]);
 const LOCATE_CHOICES = Object.freeze([
-  'structure', 'boss', 'star_observatory', 'moss_workshop',
+  'structure', 'boss', 'settlement', 'star_observatory', 'moss_workshop',
   'wind_watchtower', 'sunken_astrolabe', 'underground_dungeon',
 ]);
 
@@ -65,7 +65,7 @@ export const COMMAND_DEFS = Object.freeze([
   Object.freeze({ name: 'heal', aliases: [], usage: '/heal', desc: '恢復生命、飽食、氧氣與體溫', enDesc: 'Restore health, hunger, oxygen & temp' }),
   Object.freeze({ name: 'kill', aliases: [], usage: '/kill', desc: '立即倒下（生存）或返回重生點', enDesc: 'Trigger death in survival or return to spawn' }),
   Object.freeze({ name: 'seed', aliases: [], usage: '/seed', desc: '顯示目前世界種子碼', enDesc: 'Show current world seed' }),
-  Object.freeze({ name: 'locate', aliases: [], usage: '/locate <structure|boss>', desc: '尋找最近遺跡或首領祭壇', enDesc: 'Locate nearest structure or boss altar' }),
+  Object.freeze({ name: 'locate', aliases: [], usage: '/locate <structure|boss|settlement>', desc: '尋找最近遺跡、聚落或首領祭壇', enDesc: 'Locate nearest structure, settlement, or boss altar' }),
   Object.freeze({ name: 'summon', aliases: [], usage: '/summon <type> [x y z]', desc: '召喚生物或首領', enDesc: 'Summon a creature or boss' }),
   Object.freeze({ name: 'kick', aliases: [], usage: '/kick <player> [reason]', desc: '（房主）將連線玩家移出房間', enDesc: '(Host) Kick a connected player' }),
   Object.freeze({ name: 'perm', aliases: [], usage: '/perm <player> <builder|visitor>', desc: '（房主）調整連線玩家建造權限', enDesc: '(Host) Set player permission (builder/visitor)' }),
@@ -75,7 +75,7 @@ export const COMMAND_DEFS = Object.freeze([
   Object.freeze({ name: 'effect', aliases: [], usage: '/effect <haste|swift|strength|regen|lotus|nightvision|feather|clear> [sec]', desc: '賦予或清除藥水狀態效果', enDesc: 'Apply or clear timed buff effects' }),
   Object.freeze({ name: 'fill', aliases: [], usage: '/fill <x1> <y1> <z1> <x2> <y2> <z2> <block>', desc: '批次填充區域方塊（上限 4096 格）', enDesc: 'Fill a volume with blocks (max 4096)' }),
   Object.freeze({ name: 'clear', aliases: [], usage: '/clear [item]', desc: '清空背包或移除指定物品', enDesc: 'Clear inventory or a specific item' }),
-  Object.freeze({ name: 'event', aliases: [], usage: '/event <meteor_shower|aurora_surge|mirage_caravan|stop|status>', desc: '觸發、停止或查詢限時奇遇事件', enDesc: 'Trigger, stop, or check timed world events' }),
+  Object.freeze({ name: 'event', aliases: [], usage: '/event <meteor_shower|aurora_surge|mirage_caravan|aether_gale|pyro_eruption|astral_convergence|stop|status>', desc: '觸發、停止或查詢限時奇遇事件', enDesc: 'Trigger, stop, or check timed world events' }),
   Object.freeze({ name: 'spawnvehicle', aliases: [], usage: '/spawnvehicle <sailboat|skyship|minecart|cargocart>', desc: '在身邊召喚載具或礦車', enDesc: 'Spawn a vehicle or minecart nearby' }),
   Object.freeze({ name: 'fly', aliases: [], usage: '/fly', desc: '切換飛行模式開關', enDesc: 'Toggle flight mode' }),
   Object.freeze({ name: 'home', aliases: [], usage: '/home', desc: '傳送返回個人重生點', enDesc: 'Teleport to your personal spawn point' }),
@@ -485,7 +485,18 @@ export function executeCommand(raw, ctx = {}) {
       if (!nearest) return fail(tr('cmdLocateNone'));
       return ok(tr('cmdLocated', { name: nearest.bossId || 'Boss Altar', x: nearest.x, y: nearest.y, z: nearest.z, dist: nearest.dist }));
     }
-    if (world.activeDim !== 'overworld') return fail(tr('cmdLocateNone'));
+    if (kind === 'settlement') {
+      const dim = world.activeDim || 'overworld';
+      const settle = findNearestSettlement(state.player.pos.x, state.player.pos.z, dim, world.seed, dim === 'overworld' ? sampleColumn : null);
+      if (!settle) return fail(tr('cmdLocateNone'));
+      const sName = lang === 'en' ? settle.enName : settle.name;
+      return ok(tr('cmdLocated', { name: sName, x: settle.ax, y: settle.ay + 1, z: settle.az, dist: settle.dist }));
+    }
+    if (world.activeDim !== 'overworld') {
+      const foundDim = findNearestDimensionLandmark(state.player.pos.x, state.player.pos.z, world.activeDim, world.seed);
+      if (!foundDim) return fail(tr('cmdLocateNone'));
+      return ok(tr('cmdLocated', { name: foundDim.type, x: foundDim.x, y: foundDim.y, z: foundDim.z, dist: foundDim.dist }));
+    }
     const targetType = kind === 'structure' ? null : kind;
     const found = findNearestStructure(state.player.pos.x, state.player.pos.z, world.seed, sampleColumn, targetType);
     if (!found) return fail(tr('cmdLocateNone'));

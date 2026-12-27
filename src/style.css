@@ -60,8 +60,8 @@ label small{font-size:12px;color:var(--atw-muted)}
 .seedrow input{flex:1;font-family:ui-monospace,monospace}
 .primary{background:var(--atw-primary);color:var(--atw-on-primary);border:0;font-weight:700;width:100%;margin-top:14px;padding:12px 16px;text-align:left;display:flex;align-items:center;justify-content:space-between;font-size:15px}
 .primary:hover{background:#e4f2c8;color:var(--atw-on-primary)}
-.actions{display:flex;gap:8px;margin-top:9px}
-.actions button{flex:1;font-size:13px;padding:9px 10px}
+.actions{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.actions button,.actions a.icon-btn{flex:1 1 calc(33% - 8px);font-size:13px;padding:9px 10px;justify-content:center;white-space:nowrap}
 .menu-footer{display:flex;justify-content:space-between;align-items:center;margin:12px 0 0;font-size:12px;letter-spacing:0.6px;color:var(--atw-muted);font-variant-numeric:tabular-nums}
 #error{color:#ffb3a2;font-size:13px;margin-top:8px}
 .worlds-panel{grid-column:3;align-self:end;width:100%;max-height:min(460px,calc(100vh - 64px));display:flex;flex-direction:column}
@@ -406,6 +406,8 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 .event-banner-time{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--atw-crystal);font-weight:700}
 .wiki-link-btn{text-decoration:none;color:var(--atw-crystal);border:1px solid rgba(134,250,232,0.34);background:rgba(134,250,232,0.08);border-radius:9px;padding:9px 10px;font-size:13px;transition:background .16s ease,border-color .16s ease}
 .wiki-link-btn:hover{background:rgba(134,250,232,0.18);border-color:rgba(134,250,232,0.62)}
+.editor-link-btn{text-decoration:none;color:#f3d28f;border:1px solid rgba(230,189,128,0.42);background:rgba(230,189,128,0.10);border-radius:9px;padding:9px 10px;font-size:13px;transition:background .16s ease,border-color .16s ease}
+.editor-link-btn:hover{background:rgba(230,189,128,0.20);border-color:rgba(230,189,128,0.72)}
 .help-footer-row{display:flex;gap:8px;align-items:center;margin-top:10px}
 .help-footer-row .primary{margin-top:0;flex:1}
 .help-footer-row .wiki-link-btn{flex:none;padding:11px 14px}

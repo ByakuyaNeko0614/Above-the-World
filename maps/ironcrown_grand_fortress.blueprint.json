@@ -1,0 +1,396 @@
+{
+  "format": "above-the-world-blueprint",
+  "version": 1,
+  "name": "鐵冠王朝巨型石堡",
+  "dim": "overworld",
+  "seedText": "ironcrown-fortress-v1",
+  "mode": "creative",
+  "time": 0.14000000000000012,
+  "origin": [
+    0,
+    68,
+    0
+  ],
+  "spawn": {
+    "x": 0,
+    "y": 69,
+    "z": 46,
+    "yaw": 0,
+    "pitch": -0.04
+  },
+  "palette": {
+    "wall": "Cobblestone",
+    "trim": "BasaltHex",
+    "pillar": "BasaltPillar",
+    "roof": "ObsidianBrick",
+    "stone": "AetherStone"
+  },
+  "ops": [
+    {
+      "op": "flatten",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "radius": 40,
+      "depth": 6,
+      "clearH": 26,
+      "top": "Grass",
+      "fill": "Dirt",
+      "rim": "$trim"
+    },
+    {
+      "op": "moat",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "rx": 38,
+      "rz": 38,
+      "innerRadius": 31,
+      "depth": 3,
+      "liquid": "Water",
+      "rim": "$wall"
+    },
+    {
+      "op": "flatten",
+      "x": 0,
+      "y": 0,
+      "z": 46,
+      "radius": 7,
+      "depth": 5,
+      "clearH": 14,
+      "top": "Grass",
+      "fill": "Dirt",
+      "rim": "$wall"
+    },
+    {
+      "op": "bridge",
+      "x1": 0,
+      "y1": 1,
+      "z1": 42,
+      "x2": 0,
+      "y2": 1,
+      "z2": 29,
+      "width": 5,
+      "archHeight": 2,
+      "deck": "Planks",
+      "arch": "$trim",
+      "rail": "WoodFence",
+      "pierDepth": 4
+    },
+    {
+      "op": "gatehouse",
+      "x": 0,
+      "y": 1,
+      "z": 27,
+      "w": 15,
+      "h": 14,
+      "d": 9,
+      "gateW": 5,
+      "gateH": 5,
+      "wall": "$trim",
+      "trim": "$stone",
+      "roof": "$roof",
+      "facing": "south",
+      "portcullis": true
+    },
+    {
+      "op": "mirror",
+      "axis": "xz",
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "castle_wall",
+          "x1": -27,
+          "y": 1,
+          "z1": -27,
+          "x2": -8,
+          "z2": -27,
+          "height": 8,
+          "thickness": 3,
+          "wall": "$wall",
+          "trim": "$trim"
+        },
+        {
+          "op": "castle_wall",
+          "x1": -27,
+          "y": 1,
+          "z1": -27,
+          "x2": -27,
+          "z2": -8,
+          "height": 8,
+          "thickness": 3,
+          "wall": "$wall",
+          "trim": "$trim"
+        },
+        {
+          "op": "tower",
+          "x": -27,
+          "y": 1,
+          "z": -27,
+          "radius": 4,
+          "height": 22,
+          "wall": "$trim",
+          "trim": "$stone",
+          "roof": "$roof",
+          "glow": "Lantern",
+          "roofStyle": "battlement"
+        }
+      ]
+    },
+    {
+      "op": "path",
+      "points": [
+        [
+          0,
+          0,
+          23
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "width": 4,
+      "block": "$wall",
+      "curb": "StoneSlab",
+      "lanterns": true
+    },
+    {
+      "op": "portal_plaza",
+      "x": 0,
+      "y": 0,
+      "z": 8,
+      "radius": 6,
+      "floor": "$stone",
+      "trim": "$trim",
+      "pillar": "$pillar",
+      "glow": "SeaLanternBlock",
+      "center": "fountain"
+    },
+    {
+      "op": "mirror",
+      "axis": "x",
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "house",
+          "x": 17,
+          "y": 0,
+          "z": 12,
+          "w": 11,
+          "d": 8,
+          "stories": 2,
+          "floorH": 4,
+          "wall": "Planks",
+          "trim": "SpruceLog",
+          "foundation": "$wall",
+          "roof": "WoodStairs",
+          "roofStyle": "gable",
+          "facing": "west",
+          "furnished": true
+        }
+      ]
+    },
+    {
+      "op": "house",
+      "x": 17,
+      "y": 0,
+      "z": -9,
+      "w": 10,
+      "d": 8,
+      "stories": 1,
+      "floorH": 4,
+      "wall": "$wall",
+      "trim": "$trim",
+      "foundation": "$trim",
+      "roof": "StoneStairs",
+      "roofStyle": "hip",
+      "facing": "west",
+      "furnished": true
+    },
+    {
+      "op": "pond",
+      "x": -17,
+      "y": 0,
+      "z": -9,
+      "rx": 5,
+      "rz": 4,
+      "depth": 2,
+      "liquid": "Water",
+      "rim": "$stone"
+    },
+    {
+      "op": "tree",
+      "x": -21,
+      "y": 1,
+      "z": -14,
+      "species": "cherry",
+      "lanterns": true
+    },
+    {
+      "op": "tree",
+      "x": -12,
+      "y": 1,
+      "z": -15,
+      "species": "oak",
+      "lanterns": true
+    },
+    {
+      "op": "rail_line",
+      "points": [
+        [
+          -20,
+          1,
+          20
+        ],
+        [
+          20,
+          1,
+          20
+        ]
+      ],
+      "base": "$wall"
+    },
+    {
+      "op": "dungeon_room",
+      "x": 0,
+      "y": 0,
+      "z": -11,
+      "w": 21,
+      "h": 9,
+      "d": 19,
+      "wall": "$trim",
+      "floor": "$stone",
+      "ceiling": "$roof",
+      "pillar": "$pillar",
+      "trim": "SeaLanternBlock",
+      "archDoors": [
+        "s",
+        "e",
+        "w"
+      ],
+      "doorW": 5,
+      "doorH": 5,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": 0,
+      "y": 9,
+      "z": -11,
+      "w": 17,
+      "h": 8,
+      "d": 15,
+      "wall": "$stone",
+      "floor": "Planks",
+      "ceiling": "$roof",
+      "pillar": "$pillar",
+      "trim": "AmberBlock",
+      "archDoors": [
+        "s"
+      ],
+      "doorW": 3,
+      "doorH": 4,
+      "lights": true
+    },
+    {
+      "op": "tower",
+      "x": 0,
+      "y": 17,
+      "z": -11,
+      "radius": 4,
+      "height": 14,
+      "wall": "$stone",
+      "trim": "$trim",
+      "roof": "$roof",
+      "glow": "SeaLanternBlock",
+      "roofStyle": "spire"
+    },
+    {
+      "op": "set",
+      "x": -5,
+      "y": 10,
+      "z": -14,
+      "block": "EnchantTable"
+    },
+    {
+      "op": "chest",
+      "x": 5,
+      "y": 1,
+      "z": -14,
+      "loot": [
+        [
+          "Diamond",
+          12
+        ],
+        [
+          "IronIngot",
+          32
+        ],
+        [
+          "StarCoin",
+          50
+        ],
+        [
+          "Minecart",
+          2
+        ]
+      ]
+    },
+    {
+      "op": "chest",
+      "x": -5,
+      "y": 1,
+      "z": -14,
+      "loot": [
+        [
+          "StarfruitCake",
+          6
+        ],
+        [
+          "EnchantTable",
+          1
+        ],
+        [
+          "Lantern",
+          16
+        ],
+        [
+          "GoldenBread",
+          16
+        ]
+      ]
+    },
+    {
+      "op": "sign",
+      "x": 3,
+      "y": 1,
+      "z": 44,
+      "lines": [
+        "鐵冠王朝巨型石堡",
+        "無首領・自由探索堡壘",
+        "含王座廳、軍營、庭園",
+        "祝建築與冒險愉快！"
+      ]
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 46,
+      "name": "鐵冠堡吊橋",
+      "color": "#f3d28f"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": -11,
+      "name": "王朝王座廳",
+      "color": "#86fae8"
+    }
+  ]
+}

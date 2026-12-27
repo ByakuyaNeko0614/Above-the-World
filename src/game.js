@@ -49,6 +49,7 @@ import { RailSystem } from './rails.js';
 import { WorldEventSystem } from './events.js';
 import { grantXp, getEnchantLevel } from './enchanting.js';
 import { FishingSystem, FISH_RARITIES } from './fishing.js';
+import { DimensionPhenomenaSystem } from './dimPhenomena.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -93,6 +94,7 @@ export function start(factory) {
   const rails = new RailSystem();
   const worldEvents = new WorldEventSystem();
   const fishing = new FishingSystem();
+  const dimPhenomena = new DimensionPhenomenaSystem();
   state.npcs = npcSystem;
   state.quests = new QuestSystem();
   state.relics = relics;
@@ -101,6 +103,7 @@ export function start(factory) {
   state.rails = rails;
   state.worldEvents = worldEvents;
   state.fishing = fishing;
+  state.dimPhenomena = dimPhenomena;
   let lastFestId = '';
   let regenBuffAcc = 0;
   const glider = new GliderGrappleController();
@@ -325,6 +328,7 @@ export function start(factory) {
     autosave: (n) => menu?.autosave(n) ?? false,
     enterPlay: (fp) => input?.enterPlay(fp),
     onResetMobCache: resetDynamicCaches,
+    onResetDimPhenomena: () => dimPhenomena.clear(),
   });
   function readCustomPack() {
     return loadCustomPack();
@@ -474,6 +478,7 @@ export function start(factory) {
       vehicles.clear?.();
       rails.clear?.();
       worldEvents.clear?.();
+      dimPhenomena.clear?.();
       relics.clear?.();
       weather.reset?.(state.world.seed, state.worldTime, state.dayCount || 0);
       resetDynamicCaches();
@@ -637,9 +642,13 @@ export function start(factory) {
   document.body.classList.toggle('reduced-motion', !!settings.reducedMotion);
   actions.resetWorld(seed.value);
   net.setWorld(state.world, state.currentSeedText);
-  storage.hydrateFromIdb(() => menu.renderWorlds());
-
   const urlParams = new URLSearchParams(location.search);
+  const openWorldId = urlParams.get('world');
+  storage.hydrateFromIdb(() => {
+    menu.renderWorlds();
+    if (openWorldId && !state.started) menu.loadSavedWorld(openWorldId, { autoEnter: false });
+  });
+
   const inviteRoom = urlParams.get('room');
   if (inviteRoom && $('mpJoinCode')) {
     $('mpJoinCode').value = inviteRoom.trim().toUpperCase().slice(0, 10);
@@ -820,6 +829,40 @@ export function start(factory) {
         onEventEnd: (def) => hud.show(tr('eventEndedNotice', { name: settings.language === 'en' ? def.enName : def.name })),
       });
       hud.updateEventBanner?.(worldEvents.getHudInfo());
+      const phenOut = dimPhenomena.step(dt, {
+        dimId: state.world.activeDim,
+        seed: state.world.seed,
+        playerPos: state.player.pos,
+        gliding: Boolean(glider.gliding),
+        flying: Boolean(state.player.flying),
+        mode: state.mode,
+        lotusActive: (state.buffs?.lotusUntil || 0) > nowSec,
+      });
+      if (state.mode !== 'spectator') {
+        if (phenOut.liftVy > 0) {
+          const lift = phenOut.liftVy * (evMods.gliderLiftMult || 1);
+          state.player.vy = Math.max(state.player.vy, lift);
+          state.player.grounded = false;
+        }
+        if (phenOut.forwardBoost > 0 && (glider.gliding || !state.player.grounded)) {
+          const fwd = state.player.direction();
+          const hLen = Math.hypot(fwd.x, fwd.z) || 1;
+          state.player.pos.x += (fwd.x / hLen) * phenOut.forwardBoost * dt;
+          state.player.pos.z += (fwd.z / hLen) * phenOut.forwardBoost * dt;
+        }
+        if (phenOut.resetFall) {
+          state.player.fallStartY = state.player.pos.y;
+          state.player.lastFallDist = 0;
+        }
+        if (phenOut.soundCue === 'updraft') audio.playUpdraftWhoosh?.();
+        if (phenOut.geyserScorch) {
+          hud.show(tr('geyserScorchNotice'));
+          actions.applyDamage(2, tr('geyserDeath'));
+        }
+        if (glider.gliding && (evMods.gliderLiftMult || 1) > 1.01) {
+          state.player.vy += ((evMods.gliderLiftMult || 1) - 1) * 3.8 * dt;
+        }
+      }
       const frameHeldItem = frameHeldId >= 1000 ? itemOf(frameHeldId) : null;
       if (fishing.state !== 'idle' && !fishing._demoActive && (frameHeldItem?.toolType !== 'rod' || fishing.dimId !== state.world.activeDim)) {
         fishing.reset();
@@ -1472,6 +1515,7 @@ export function start(factory) {
       eye.z + dir.z * 0.65 + dir.x * 0.28,
     ] : null;
     const fishGeom = fishing.state !== 'idle' ? fishing.buildGeometry(fishHandPos, nowSec) : null;
+    const phenGeom = dimPhenomena.buildGeometry(state.player.pos, state.world.activeDim, state.world.seed, nowSec);
 
     const hMoveSpeed = Math.hypot(state.player.pos.x - (state._prevPx ?? state.player.pos.x), state.player.pos.z - (state._prevPz ?? state.player.pos.z)) / Math.max(0.001, dt);
     state._prevPx = state.player.pos.x;
@@ -1492,7 +1536,7 @@ export function start(factory) {
     const remotePlayers = net.isOnline ? net.getRemotePlayers(nowMs) : [];
     const remoteGeom = remotePlayers.length > 0 ? buildRemotePlayersGeometry(remotePlayers, state.world.activeDim, nowSec) : null;
 
-    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, railCartGeom, evGeom, relGeom, festGeom, beaconGeom, fishGeom].filter(g => g && g.positions.length > 0);
+    const parts = [wildGeom, wGeom, fGeom, eGeom, mGeom, npcGeom, bGeom, gGeom, rGeom, remoteGeom, vGeom, railCartGeom, evGeom, relGeom, festGeom, beaconGeom, fishGeom, phenGeom].filter(g => g && g.positions.length > 0);
     let extraGeom = wildGeom;
     if (parts.length > 1 || (parts.length === 1 && parts[0] !== wildGeom)) {
       const totalLen = parts.reduce((s, p) => s + p.positions.length, 0);

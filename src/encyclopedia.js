@@ -38,6 +38,12 @@ export const MOB_NAMES = {
   magma_hound: ['熔岩獵犬', 'Magma Hound'],
   astral_shade: ['星淵暗影', 'Astral Shade'],
   void_leech: ['虛空水蛭', 'Void Leech'],
+  cloud_deer: ['雲鹿', 'Cloud Deer'],
+  zephyr_sprite: ['微風精靈', 'Zephyr Sprite'],
+  ember_salamander: ['餘燼蠑螈', 'Ember Salamander'],
+  cinder_wraith: ['灰燼怨靈', 'Cinder Wraith'],
+  nebula_jelly: ['星雲水母', 'Nebula Jelly'],
+  prism_stalker: ['稜鏡潛行者', 'Prism Stalker'],
 };
 
 export const BLOCK_DOCS = {
@@ -126,7 +132,7 @@ export const BLOCK_DOCS = {
   83: ['終局最強寶石礦脈（需四階星鋼共振鎬以上），熔煉成星界耀石晶後可鍛造五階異界星核神裝！', 'Apex endgame ore (Star-Steel Pickaxe+); smelts into Astralite Crystals for Tier 5 Astral Core gear.'],
   84: ['跨維度傳送門方塊！右鍵點擊（或搭配各維度鑰匙）即可自由往返主世界、雲穹、熾核與星淵四大維度。', 'Interdimensional gateway! Right-click with Dimension Gate Keys to travel across all 4 realms.'],
   85: ['世界首領的召喚與鎮守祭壇！靠近符合條件的星壇會喚醒對應 Boss，擊敗後掉落傳奇遺物。', 'World Boss summoning pillar! Approach an active altar to awaken its guardian and earn legendary relics.'],
-  86: ['蘊含星輝的紀念石柱，常立於重要遺跡與首領戰場旁，兼具亮度 15 照明與壯觀裝飾效果。', 'Luminous monument pillar marking ruins and boss arenas with level-15 astral light.'],
+  86: ['蘊含星輝的可互動紀念石柱（亮度 15），常見於異界遺跡、聚落與首領戰場旁。右鍵共鳴可依所在維度獲得專屬祝福增益、回復生命/降溫與 XP；首次發掘還會贈送星界獎勵並提示最近地標座標（冷卻 180 秒）。', 'Interactive luminous monument pillar (light 15) found in dimensional ruins, settlements, and boss arenas. Right-click to resonate for dimension-specific buffs, healing/cooling, and XP; first discovery grants bonus loot and reveals the nearest landmark coordinates (180s cooldown).'],
   87: ['雲穹浮界綻放的微光星花，是馴服與餵食雲穹天馬和雲海蝠鱝的專屬珍貴花朵。', 'Glowing sky-meadow blossom in Aetheris; favorite treat to feed and tame Skywings and Cloud Mantas.'],
   88: ['由黑曜石精雕的超高強度磚塊，耐爆耐熱，適合構築地下藏寶庫、附魔室與末日堡壘。', 'Chiseled volcanic brick with extreme durability; perfect for treasure vaults and enchanting halls.'],
   89: ['星淵裂境中閃耀紫光的結晶岩柱，提供明亮奇幻光源與終局風格建築素材。', 'Radiant violet crystal block native to Astral Rift; illuminates builds with eerie starlight.'],

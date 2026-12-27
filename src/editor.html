@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Above the World — AI 地圖工坊 &amp; 藍圖編輯器</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-dot">✦</div>
+    <div>
+      <h1 data-zh="Above the World · AI 地圖工坊" data-en="Above the World · AI Map Studio">Above the World · AI 地圖工坊</h1>
+      <small data-zh="藍圖 DSL · 3D/2D 預覽編輯 · 零金鑰 AI 協作 · 一鍵進遊戲" data-en="Blueprint DSL · 3D/2D Editor · Zero-Key AI · One-Click Launch">藍圖 DSL · 3D/2D 預覽編輯 · 零金鑰 AI 協作 · 一鍵進遊戲</small>
+    </div>
+  </div>
+  <div class="top-acts">
+    <button type="button" id="langBtn" class="mini">EN</button>
+    <a class="top-link" href="wiki.html" target="_blank" rel="noopener" data-zh="百科" data-en="Wiki">百科</a>
+    <a class="top-link" href="index.html" target="_blank" rel="noopener" data-zh="遊戲首頁" data-en="Game">遊戲首頁</a>
+    <button type="button" id="downloadSaveBtn" data-zh="💾 下載存檔" data-en="💾 Save JSON">💾 下載存檔</button>
+    <button type="button" id="playMapBtn" class="gold" data-zh="🚀 一鍵匯入並遊玩" data-en="🚀 Import &amp; Play">🚀 一鍵匯入並遊玩</button>
+  </div>
+</header>
+
+<div class="studio">
+  <!-- LEFT PANEL -->
+  <aside class="sidebar">
+    <nav class="tabbar" role="tablist">
+      <button type="button" class="active" data-tab="ai" data-zh="AI 建圖" data-en="AI Build">AI 建圖</button>
+      <button type="button" data-tab="presets" data-zh="大師範本" data-en="Presets">大師範本</button>
+      <button type="button" data-tab="blocks" data-zh="方塊元件" data-en="Blocks">方塊元件</button>
+    </nav>
+
+    <!-- TAB 1: AI BUILD -->
+    <div class="pane active" id="pane-ai">
+      <div>
+        <div class="field-label"><span data-zh="描述你想建造的世界" data-en="Describe your map">描述你想建造的世界</span></div>
+        <textarea id="aiPrompt" rows="3" placeholder="例如：建一座漂浮在雲穹的櫻花天空城，有五層寶塔、瀑布、拱橋與溫泉庭園"></textarea>
+      </div>
+      <div class="chips" id="styleChips">
+        <button type="button" class="chip" data-chip="浮空櫻花天空城，有寶塔、瀑布、拱橋與星門廣場">櫻花天空城</button>
+        <button type="button" class="chip" data-chip="海邊石砌古港城鎮，含燈塔、民宅、農田與噴泉廣場">海港城鎮</button>
+        <button type="button" class="chip" data-chip="熾核地淵黑曜石要塞，熔岩護城河、四角哨塔與礦車軌道">黑曜要塞</button>
+        <button type="button" class="chip" data-chip="星淵玻璃穹頂觀星聖殿，四座晶塔與星光水池">觀星聖殿</button>
+        <button type="button" class="chip" data-chip="東方緋櫻溫泉山社，三層木塔與露天溫泉池">溫泉山社</button>
+        <button type="button" class="chip" data-chip="古代星城石牆迷宮試煉，中央星碑與密室寶箱">迷宮試煉</button>
+      </div>
+      <div class="row">
+        <div>
+          <div class="field-label" data-zh="目標維度" data-en="Dimension">目標維度</div>
+          <select id="aiDim">
+            <option value="auto" data-zh="自動推斷" data-en="Auto">自動推斷</option>
+            <option value="overworld" data-zh="主世界" data-en="Overworld">主世界</option>
+            <option value="aetheris" data-zh="雲穹浮界" data-en="Aetheris">雲穹浮界</option>
+            <option value="pyroclasm" data-zh="熾核地淵" data-en="Pyroclasm">熾核地淵</option>
+            <option value="astral_rift" data-zh="星淵裂境" data-en="Astral Rift">星淵裂境</option>
+          </select>
+        </div>
+        <div>
+          <div class="field-label" data-zh="規模" data-en="Scale">規模</div>
+          <select id="aiSize">
+            <option value="compact" data-zh="精緻 (32²)" data-en="Compact">精緻 (32²)</option>
+            <option value="medium" selected data-zh="標準 (48²)" data-en="Medium">標準 (48²)</option>
+            <option value="grand" data-zh="宏偉 (72²)" data-en="Grand">宏偉 (72²)</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" id="offlineGenBtn" class="primary" data-zh="⚡ 離線智慧生成地圖" data-en="⚡ Offline Smart Generate">⚡ 離線智慧生成地圖</button>
+
+      <div class="card">
+        <div class="field-label">
+          <span data-zh="零金鑰外部 AI 協作（最推薦）" data-en="Zero-Key External AI Workflow">零金鑰外部 AI 協作（最推薦）</span>
+        </div>
+        <label class="check-row"><input type="checkbox" id="refineMode"> <span data-zh="迭代修改目前地圖（帶入現有藍圖）" data-en="Refine current blueprint">迭代修改目前地圖（帶入現有藍圖）</span></label>
+        <button type="button" id="copyPromptBtn" data-zh="📋 複製 AI 建築提示詞（貼給 ChatGPT/Claude/Gemini）" data-en="📋 Copy AI Architect Prompt">📋 複製 AI 建築提示詞（貼給 ChatGPT/Claude/Gemini）</button>
+        <textarea id="aiReplyPaste" rows="4" placeholder="把 AI 回覆的 JSON（可直接含 ```json 區塊）貼到這裡..."></textarea>
+        <button type="button" id="compilePasteBtn" data-zh="🧩 編譯貼上的 AI 藍圖" data-en="🧩 Compile Pasted Blueprint">🧩 編譯貼上的 AI 藍圖</button>
+      </div>
+
+      <details>
+        <summary data-zh="進階：直連 LLM API（選填）" data-en="Advanced: Direct LLM API (Optional)">進階：直連 LLM API（選填）</summary>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <select id="apiProvider">
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI / 相容端點</option>
+            <option value="ollama">Ollama 本機 (localhost:11434)</option>
+          </select>
+          <input id="apiModel" value="gemini-2.5-flash" placeholder="Model 名稱">
+          <input id="apiEndpoint" placeholder="自訂端點（選填）">
+          <input id="apiKey" type="password" placeholder="API Key（僅存本機 localStorage）">
+          <button type="button" id="apiGenBtn" class="gold" data-zh="✨ 呼叫 AI 直接生成" data-en="✨ Generate via API">✨ 呼叫 AI 直接生成</button>
+          <div id="apiStatus" style="font-size:11px;color:var(--muted)"></div>
+        </div>
+      </details>
+    </div>
+
+    <!-- TAB 2: PRESETS -->
+    <div class="pane" id="pane-presets">
+      <div class="field-label" data-zh="點擊載入精品範本（可直接二次改造）" data-en="Click any masterpiece preset to load &amp; remix">點擊載入精品範本（可直接二次改造）</div>
+      <div class="filter-pills" id="presetFilters">
+        <button type="button" class="chip active" data-filter="all" data-zh="全部 (12)" data-en="All (12)">全部 (12)</button>
+        <button type="button" class="chip" data-filter="scenic" data-zh="景觀聚落" data-en="Scenic">景觀聚落</button>
+        <button type="button" class="chip" data-filter="boss_dungeon" data-zh="👑 Boss 地下城" data-en="👑 Boss Dungeons">👑 Boss 地下城</button>
+        <button type="button" class="chip" data-filter="dungeon" data-zh="🛡 無 Boss 要塞" data-en="🛡 Boss-Free">🛡 無 Boss 要塞</button>
+      </div>
+      <div id="presetList" style="display:flex;flex-direction:column;gap:7px"></div>
+    </div>
+
+    <!-- TAB 3: BLOCKS & STAMPS -->
+    <div class="pane" id="pane-blocks">
+      <div>
+        <div class="field-label" data-zh="搜尋方塊（2D 繪製用）" data-en="Search blocks (2D brush)">搜尋方塊（2D 繪製用）</div>
+        <input id="blockSearch" placeholder="例如：櫻花、石、玻璃、Lantern...">
+      </div>
+      <div id="blockGrid" class="block-grid"></div>
+      <div class="field-label" style="margin-top:4px" data-zh="一鍵加入高階建築元件" data-en="Insert architectural component">一鍵加入高階建築元件</div>
+      <div id="stampGrid" class="stamp-grid"></div>
+    </div>
+  </aside>
+
+  <!-- CENTER VIEWPORT -->
+  <main class="center">
+    <div class="view-bar">
+      <div class="view-group">
+        <button type="button" id="mode3dBtn" class="mini active" data-zh="3D 預覽" data-en="3D View">3D 預覽</button>
+        <button type="button" id="mode2dBtn" class="mini" data-zh="2D 切片編輯" data-en="2D Slice">2D 切片編輯</button>
+        <button type="button" id="camIsoBtn" class="mini" data-zh="等角" data-en="Iso">等角</button>
+        <button type="button" id="camTopBtn" class="mini" data-zh="俯瞰" data-en="Top">俯瞰</button>
+        <button type="button" id="camFrontBtn" class="mini" data-zh="正面" data-en="Front">正面</button>
+        <button type="button" id="undoBtn" class="mini" title="Ctrl+Z">↶</button>
+        <button type="button" id="redoBtn" class="mini" title="Ctrl+Y">↷</button>
+      </div>
+      <div class="y-slider">
+        <span id="yLabel">Y ≤ 190</span>
+        <input type="range" id="ySlider" min="1" max="190" value="190">
+        <label class="check-row"><input type="checkbox" id="ghostToggle" checked> <span data-zh="底層殘影" data-en="Ghost">底層殘影</span></label>
+      </div>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="view3d"></canvas>
+      <canvas id="view2d" hidden></canvas>
+      <div class="tool-palette" id="toolPalette" hidden>
+        <button type="button" data-tool="paint" class="active" title="B">🖌 畫筆</button>
+        <button type="button" data-tool="erase" title="E">🧹 橡皮</button>
+        <button type="button" data-tool="rect" title="F">▭ 填充</button>
+        <button type="button" data-tool="pick" title="I">💧 吸管</button>
+        <button type="button" data-tool="spawn" title="P">🚩 重生</button>
+        <button type="button" data-tool="wp" title="W">📍 地標</button>
+        <button type="button" data-tool="boss" title="K">👑 首領</button>
+        <select id="bossTypeSelect" class="boss-select" title="選擇首領類型" hidden>
+          <option value="crystal_monarch">結晶君王</option>
+          <option value="abyssal_leviathan">深淵利維坦</option>
+          <option value="obsidian_colossus">黑曜巨像</option>
+          <option value="ignis_forge_lord">熾焰鍛主</option>
+          <option value="aether_archon">天穹執政官</option>
+          <option value="astral_weaver">星淵織夢者</option>
+          <option value="sylvan_heartwarden">森心守衛</option>
+        </select>
+      </div>
+      <div class="hud-pill" id="viewportHud">
+        <span id="rendererBadge">WebGL 2</span>
+        <span id="hoverInfo">拖曳旋轉 · 右鍵平移 · 滾輪縮放 · R 重置</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- RIGHT PANEL -->
+  <aside class="sidebar right">
+    <div class="right-head">
+      <h2 data-zh="藍圖 JSON 與診斷" data-en="Blueprint JSON &amp; Stats">藍圖 JSON 與診斷</h2>
+      <div class="row" style="flex:none;gap:4px">
+        <button type="button" id="importBpBtn" class="mini" data-zh="匯入" data-en="Import">匯入</button>
+        <button type="button" id="exportBpBtn" class="mini" data-zh="匯出" data-en="Export">匯出</button>
+        <input type="file" id="importBpFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="right-body">
+      <div class="stats-grid">
+        <div class="stat-box"><div class="val" id="statBlocks">0</div><div class="lbl" data-zh="方塊數" data-en="Blocks">方塊數</div></div>
+        <div class="stat-box"><div class="val" id="statChunks">0</div><div class="lbl" data-zh="區塊數" data-en="Chunks">區塊數</div></div>
+        <div class="stat-box"><div class="val" id="statSize">0 KB</div><div class="lbl" data-zh="存檔大小" data-en="Size">存檔大小</div></div>
+      </div>
+      <div id="diagBox" class="diag ok">準備就緒</div>
+      <div class="row" style="flex:none">
+        <button type="button" id="compileJsonBtn" class="primary" data-zh="編譯 (Ctrl+Enter)" data-en="Compile">編譯 (Ctrl+Enter)</button>
+        <button type="button" id="formatJsonBtn" class="fixed" data-zh="排版" data-en="Format">排版</button>
+        <button type="button" id="copyJsonBtn" class="fixed" data-zh="複製" data-en="Copy">複製</button>
+      </div>
+      <textarea id="jsonEditor" spellcheck="false"></textarea>
+      <details>
+        <summary data-zh="藍圖 DSL 快速參考 (26+ 指令)" data-en="DSL Quick Reference (26+ ops)">藍圖 DSL 快速參考 (26+ 指令)</summary>
+        <pre class="dsl-ref">flatten / island / hill / pond / moat / path
+box / cylinder / dome / sphere / pyramid / cone
+house / pagoda / tower / bridge / castle_wall / staircase / portal_plaza
+boss_altar / dungeon_room / corridor / gatehouse
+bossId: crystal_monarch | abyssal_leviathan | obsidian_colossus | ignis_forge_lord | aether_archon | astral_weaver | sylvan_heartwarden
+top-level: spawn (keep >22m from altar), starterKit, starterArmor, worldDifficulty
+tree (oak|cherry|spruce|birch|amber|shroom|bamboo|aether|palm)
+grove / scatter / rail_line / chest / sign / waypoint / set / line / blocks
+mirror (x|z|xz) / repeat / radial (4|8)</pre>
+      </details>
+    </div>
+  </aside>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script type="module" src="editorApp.js"></script>
+</body>
+</html>

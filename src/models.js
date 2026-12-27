@@ -513,6 +513,52 @@ export const RIG_FEATURE_OVERLAYS = Object.freeze({
       { offset: [0, 0.21, 0.16], size: [0.16, 0.08, 0.18], colorKey: 'accent', fallbackColor: [0.82, 0.48, 1.0] },
     ]),
   }),
+  cloud_deer: Object.freeze({
+    head: Object.freeze([
+      { offset: [-0.14, 0.26, -0.02], size: [0.06, 0.22, 0.06], colorKey: 'accent', fallbackColor: [0.58, 0.96, 0.94] },
+      { offset: [0.14, 0.26, -0.02], size: [0.06, 0.22, 0.06], colorKey: 'accent', fallbackColor: [0.58, 0.96, 0.94] },
+      { offset: [-0.20, 0.34, -0.02], size: [0.10, 0.06, 0.06], colorKey: 'eye', fallbackColor: [0.98, 0.90, 0.56] },
+      { offset: [0.20, 0.34, -0.02], size: [0.10, 0.06, 0.06], colorKey: 'eye', fallbackColor: [0.98, 0.90, 0.56] },
+    ]),
+    body: Object.freeze([{ offset: [0, 0.04, -0.49], size: [0.30, 0.28, 0.06], colorKey: 'belly', fallbackColor: [0.94, 0.99, 1.0] }]),
+  }),
+  zephyr_sprite: Object.freeze({
+    head: Object.freeze([{ offset: [0, 0.26, 0], size: [0.28, 0.06, 0.28], colorKey: 'eye', fallbackColor: [0.98, 0.92, 0.52] }]),
+    wingL: Object.freeze([{ offset: [-0.46, 0.02, 0.04], size: [0.18, 0.04, 0.28], colorKey: 'eye', fallbackColor: [0.96, 1.0, 0.92] }]),
+    wingR: Object.freeze([{ offset: [0.46, 0.02, 0.04], size: [0.18, 0.04, 0.28], colorKey: 'eye', fallbackColor: [0.96, 1.0, 0.92] }]),
+  }),
+  ember_salamander: Object.freeze({
+    body: Object.freeze([
+      { offset: [0, 0.16, -0.08], size: [0.12, 0.08, 0.16], colorKey: 'accent', fallbackColor: [1.0, 0.72, 0.22] },
+      { offset: [0, 0.16, 0.12], size: [0.10, 0.08, 0.14], colorKey: 'accent', fallbackColor: [1.0, 0.54, 0.14] },
+    ]),
+    head: Object.freeze([{ offset: [0, -0.04, -0.14], size: [0.26, 0.08, 0.14], colorKey: 'belly', fallbackColor: [1.0, 0.78, 0.34] }]),
+  }),
+  cinder_wraith: Object.freeze({
+    crown: Object.freeze([
+      { offset: [0, 0.22, 0], size: [0.44, 0.09, 0.44], colorKey: 'accent', fallbackColor: [1.0, 0.62, 0.18] },
+    ]),
+    torso: Object.freeze([
+      { offset: [0, 0.24, -0.22], size: [0.24, 0.26, 0.08], colorKey: 'eye', fallbackColor: [1.0, 0.86, 0.32] },
+    ]),
+  }),
+  nebula_jelly: Object.freeze({
+    body: Object.freeze([
+      { offset: [0, 0.22, 0], size: [0.62, 0.16, 0.62], colorKey: 'accent', fallbackColor: [0.76, 0.52, 1.0] },
+      { offset: [-0.18, -0.32, 0.14], size: [0.07, 0.34, 0.07], colorKey: 'eye', fallbackColor: [0.48, 0.96, 1.0] },
+      { offset: [0.18, -0.32, -0.14], size: [0.07, 0.34, 0.07], colorKey: 'eye', fallbackColor: [0.48, 0.96, 1.0] },
+      { offset: [0, -0.36, 0.18], size: [0.06, 0.38, 0.06], colorKey: 'accent', fallbackColor: [0.96, 0.78, 1.0] },
+    ]),
+  }),
+  prism_stalker: Object.freeze({
+    body: Object.freeze([
+      { offset: [0, 0.30, -0.18], size: [0.14, 0.20, 0.16], colorKey: 'accent', fallbackColor: [0.72, 0.52, 1.0] },
+      { offset: [0, 0.30, 0.16], size: [0.14, 0.22, 0.16], colorKey: 'eye', fallbackColor: [0.48, 0.96, 1.0] },
+    ]),
+    head: Object.freeze([
+      { offset: [0, 0.20, -0.22], size: [0.08, 0.18, 0.08], colorKey: 'eye', fallbackColor: [0.62, 0.98, 1.0] },
+    ]),
+  }),
 });
 
 export function sampleAnimationPose(rigId, animState = 'idle', phase = 0, aimYaw = 0, aimPitch = 0) {

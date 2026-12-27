@@ -129,7 +129,14 @@ test('ResonanceNetwork discovers v3.2 nodes: PressurePlate, SoundSensor, TimerRe
 
 test('WorldEventSystem triggers, modifies stats, spawns drops, and builds geometry', () => {
   const ev = new WorldEventSystem();
-  assert.deepEqual(WORLD_EVENT_IDS, ['meteor_shower', 'aurora_surge', 'mirage_caravan']);
+  assert.deepEqual(WORLD_EVENT_IDS, [
+    'meteor_shower',
+    'aurora_surge',
+    'mirage_caravan',
+    'aether_gale',
+    'pyro_eruption',
+    'astral_convergence',
+  ]);
   const drops = [];
   const pPos = { x: 10, y: 70, z: 10 };
 

@@ -1,0 +1,555 @@
+{
+  "format": "above-the-world-blueprint",
+  "version": 1,
+  "name": "幽谷迴響地下古城",
+  "dim": "overworld",
+  "seedText": "sunken-echo-undercity-v1",
+  "mode": "survival",
+  "time": 0.72,
+  "origin": [
+    0,
+    40,
+    0
+  ],
+  "spawn": {
+    "x": 0,
+    "y": 41,
+    "z": 38,
+    "yaw": 0,
+    "pitch": -0.04
+  },
+  "palette": {
+    "wall": "DeepSlate",
+    "floor": "BasaltHex",
+    "ceil": "ObsidianBrick",
+    "pillar": "BasaltPillar",
+    "glow": "SeaLanternBlock",
+    "accent": "GlowCrystal"
+  },
+  "starterKit": [
+    [
+      "DiamondPickaxe",
+      1
+    ],
+    [
+      "WoodenFishingRod",
+      1
+    ],
+    [
+      "GlowBait",
+      16
+    ],
+    [
+      "CaveSightElixir",
+      4
+    ],
+    [
+      "GoldenBread",
+      16
+    ],
+    [
+      "Torch",
+      32
+    ],
+    [
+      "Minecart",
+      2
+    ]
+  ],
+  "starterArmor": {
+    "head": "DiamondHelm",
+    "chest": "DiamondChest",
+    "legs": "DiamondGreaves",
+    "feet": "DiamondBoots",
+    "acc1": "StarlightLantern",
+    "acc2": "AquaTalisman"
+  },
+  "ops": [
+    {
+      "op": "dungeon_room",
+      "x": 0,
+      "y": 0,
+      "z": 38,
+      "w": 15,
+      "h": 8,
+      "d": 13,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$pillar",
+      "trim": "$glow",
+      "archDoors": [
+        "n"
+      ],
+      "doorW": 5,
+      "doorH": 4,
+      "lights": true
+    },
+    {
+      "op": "corridor",
+      "x1": 0,
+      "y1": 0,
+      "z1": 32,
+      "x2": 0,
+      "y2": 0,
+      "z2": 13,
+      "width": 7,
+      "height": 7,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "trim": "$pillar",
+      "archEvery": 6,
+      "lights": true
+    },
+    {
+      "op": "rail_line",
+      "points": [
+        [
+          2,
+          1,
+          33
+        ],
+        [
+          2,
+          1,
+          13
+        ]
+      ],
+      "base": "$floor"
+    },
+    {
+      "op": "dungeon_room",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 29,
+      "h": 12,
+      "d": 27,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$pillar",
+      "trim": "$accent",
+      "archDoors": [
+        "n",
+        "s",
+        "e",
+        "w"
+      ],
+      "doorW": 5,
+      "doorH": 5,
+      "lights": true
+    },
+    {
+      "op": "portal_plaza",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "radius": 6,
+      "floor": "$floor",
+      "trim": "$accent",
+      "pillar": "$pillar",
+      "glow": "$glow",
+      "center": "fountain"
+    },
+    {
+      "op": "tree",
+      "x": -9,
+      "y": 1,
+      "z": 8,
+      "species": "shroom"
+    },
+    {
+      "op": "tree",
+      "x": 9,
+      "y": 1,
+      "z": 8,
+      "species": "shroom"
+    },
+    {
+      "op": "corridor",
+      "x1": 0,
+      "y1": 0,
+      "z1": -13,
+      "x2": 0,
+      "y2": 0,
+      "z2": -21,
+      "width": 5,
+      "height": 6,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "trim": "$pillar",
+      "archEvery": 4,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": 0,
+      "y": 0,
+      "z": -29,
+      "w": 21,
+      "h": 10,
+      "d": 17,
+      "wall": "$ceil",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$accent",
+      "trim": "$glow",
+      "archDoors": [
+        "s"
+      ],
+      "doorW": 5,
+      "doorH": 5,
+      "lights": true
+    },
+    {
+      "op": "set",
+      "x": -4,
+      "y": 1,
+      "z": -32,
+      "block": "EnchantTable"
+    },
+    {
+      "op": "set",
+      "x": 0,
+      "y": 1,
+      "z": -32,
+      "block": "StarMonument"
+    },
+    {
+      "op": "chest",
+      "x": 4,
+      "y": 1,
+      "z": -32,
+      "loot": [
+        [
+          "AstraliteGem",
+          4
+        ],
+        [
+          "StarCoin",
+          45
+        ],
+        [
+          "EnchantTable",
+          1
+        ],
+        [
+          "StarfruitCake",
+          4
+        ]
+      ]
+    },
+    {
+      "op": "corridor",
+      "x1": -14,
+      "y1": 0,
+      "z1": 0,
+      "x2": -21,
+      "y2": 0,
+      "z2": 0,
+      "width": 5,
+      "height": 6,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "trim": "$pillar",
+      "archEvery": 4,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": -29,
+      "y": 0,
+      "z": 0,
+      "w": 17,
+      "h": 9,
+      "d": 19,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$pillar",
+      "trim": "$glow",
+      "archDoors": [
+        "e",
+        "n"
+      ],
+      "doorW": 5,
+      "doorH": 4,
+      "lights": true,
+      "pit": true,
+      "pitLiquid": "Water"
+    },
+    {
+      "op": "chest",
+      "x": -34,
+      "y": 1,
+      "z": 6,
+      "loot": [
+        [
+          "WoodenFishingRod",
+          1
+        ],
+        [
+          "GlowBait",
+          16
+        ],
+        [
+          "StarCoin",
+          30
+        ],
+        [
+          "GoldenBread",
+          10
+        ]
+      ]
+    },
+    {
+      "op": "corridor",
+      "x1": -29,
+      "y1": 0,
+      "z1": -9,
+      "x2": -29,
+      "y2": 0,
+      "z2": -17,
+      "width": 5,
+      "height": 5,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "trim": "$pillar",
+      "archEvery": 4,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": -29,
+      "y": 0,
+      "z": -24,
+      "w": 15,
+      "h": 8,
+      "d": 15,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$accent",
+      "trim": "$glow",
+      "archDoors": [
+        "s"
+      ],
+      "doorW": 5,
+      "doorH": 4,
+      "lights": true
+    },
+    {
+      "op": "chest",
+      "x": -29,
+      "y": 1,
+      "z": -27,
+      "loot": [
+        [
+          "Diamond",
+          8
+        ],
+        [
+          "AetheriumIngot",
+          6
+        ],
+        [
+          "CaveSightElixir",
+          4
+        ],
+        [
+          "StarCoin",
+          40
+        ]
+      ]
+    },
+    {
+      "op": "corridor",
+      "x1": 14,
+      "y1": 0,
+      "z1": 0,
+      "x2": 21,
+      "y2": 0,
+      "z2": 0,
+      "width": 5,
+      "height": 6,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "trim": "$pillar",
+      "archEvery": 4,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": 29,
+      "y": 0,
+      "z": 0,
+      "w": 17,
+      "h": 9,
+      "d": 19,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$pillar",
+      "trim": "AmberBlock",
+      "archDoors": [
+        "w",
+        "n"
+      ],
+      "doorW": 5,
+      "doorH": 4,
+      "lights": true
+    },
+    {
+      "op": "pond",
+      "x": 33,
+      "y": 0,
+      "z": 5,
+      "rx": 2,
+      "rz": 2,
+      "depth": 1,
+      "liquid": "HotSpring",
+      "rim": "$wall"
+    },
+    {
+      "op": "set",
+      "x": 33,
+      "y": 1,
+      "z": -5,
+      "block": "Kiln"
+    },
+    {
+      "op": "set",
+      "x": 33,
+      "y": 1,
+      "z": -3,
+      "block": "ArtisanBench"
+    },
+    {
+      "op": "chest",
+      "x": 25,
+      "y": 1,
+      "z": -6,
+      "loot": [
+        [
+          "IronIngot",
+          24
+        ],
+        [
+          "PyriteIngot",
+          12
+        ],
+        [
+          "HeartyStew",
+          8
+        ],
+        [
+          "Lantern",
+          16
+        ]
+      ]
+    },
+    {
+      "op": "corridor",
+      "x1": 29,
+      "y1": 0,
+      "z1": -9,
+      "x2": 29,
+      "y2": 0,
+      "z2": -17,
+      "width": 5,
+      "height": 5,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "trim": "$pillar",
+      "archEvery": 4,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": 29,
+      "y": 0,
+      "z": -24,
+      "w": 15,
+      "h": 8,
+      "d": 15,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$ceil",
+      "pillar": "$pillar",
+      "trim": "AmberBlock",
+      "archDoors": [
+        "s"
+      ],
+      "doorW": 5,
+      "doorH": 4,
+      "lights": true
+    },
+    {
+      "op": "chest",
+      "x": 29,
+      "y": 1,
+      "z": -27,
+      "loot": [
+        [
+          "Diamond",
+          6
+        ],
+        [
+          "IronIngot",
+          20
+        ],
+        [
+          "Minecart",
+          2
+        ],
+        [
+          "StarCoin",
+          35
+        ]
+      ]
+    },
+    {
+      "op": "sign",
+      "x": -3,
+      "y": 1,
+      "z": 35,
+      "lines": [
+        "幽谷迴響地下古城",
+        "無首領・純探索遺跡",
+        "西翼蓄水池可垂釣",
+        "東翼設溫泉與工坊"
+      ]
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 38,
+      "name": "迴響古城入口",
+      "color": "#86fae8"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 0,
+      "name": "迴響市集大廳",
+      "color": "#c496ff"
+    },
+    {
+      "op": "waypoint",
+      "x": -29,
+      "y": 2,
+      "z": 0,
+      "name": "沉水蓄水池",
+      "color": "#58b8ff"
+    }
+  ]
+}

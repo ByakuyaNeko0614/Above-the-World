@@ -62,8 +62,25 @@ const I = {
   SeafoodPlatter: 1164, TidecallerCharm: 1165,
 };
 
+function trimPattern(pattern) {
+  let minR = pattern.length, maxR = -1, minC = pattern[0]?.length || 0, maxC = -1;
+  for (let r = 0; r < pattern.length; r++) {
+    for (let c = 0; c < pattern[r].length; c++) {
+      const ch = pattern[r][c];
+      if (ch === ' ' || ch === '.') continue;
+      if (r < minR) minR = r;
+      if (r > maxR) maxR = r;
+      if (c < minC) minC = c;
+      if (c > maxC) maxC = c;
+    }
+  }
+  if (maxR < 0) return pattern;
+  return pattern.slice(minR, maxR + 1).map(row => row.slice(minC, maxC + 1));
+}
+
 function compileRecipe(spec) {
   const counts = new Map();
+  let matchPattern = null;
   if (spec.pattern) {
     const h = spec.pattern.length;
     const w = spec.pattern[0].length;
@@ -76,6 +93,7 @@ function compileRecipe(spec) {
         counts.set(id, (counts.get(id) || 0) + 1);
       }
     }
+    matchPattern = Object.freeze(trimPattern(spec.pattern));
   } else if (spec.ingredients) {
     for (const entry of spec.ingredients) {
       const [id, qty] = Array.isArray(entry) ? entry : [entry, 1];
@@ -84,12 +102,14 @@ function compileRecipe(spec) {
     }
   }
   const cost = [...counts.entries()].map(([id, qty]) => [id, qty]);
+  const shapelessSlots = spec.ingredients ? cost.reduce((s, [, q]) => s + q, 0) : 0;
   if (!isValidEntryId(spec.out[0])) throw new Error(`Invalid output in ${spec.id}`);
   return Object.freeze({
     ...spec,
+    matchPattern,
     anyLog: Boolean(spec.anyLog),
     anyLeaf: Boolean(spec.anyLeaf),
-    station: spec.station || (spec.pattern && (spec.pattern.length > 2 || spec.pattern[0].length > 2) ? 'artisan' : 'pocket'),
+    station: spec.station || ((matchPattern && (matchPattern.length > 2 || matchPattern[0].length > 2)) || shapelessSlots > 4 ? 'artisan' : 'pocket'),
     cost: Object.freeze(cost),
   });
 }
@@ -388,7 +408,8 @@ export function matchGrid(grid, gridSize = 2, allowArtisan = false) {
     if (r.station === 'kiln' || r.station === 'cauldron') continue;
     if (r.station === 'artisan' && !allowArtisan && gridSize < 3) continue;
     if (r.pattern) {
-      if (matchPatternRows(trimmed, r.pattern, r.key, false, r) || matchPatternRows(trimmed, r.pattern, r.key, true, r)) {
+      const mp = r.matchPattern || r.pattern;
+      if (matchPatternRows(trimmed, mp, r.key, false, r) || matchPatternRows(trimmed, mp, r.key, true, r)) {
         return r;
       }
     } else if (r.ingredients) {
@@ -460,11 +481,14 @@ export function autoFillGrid(inv, recipe, gridSize = 3) {
   if (!recipe) return grid;
   const usedMap = new Map();
   if (recipe.pattern) {
-    const ph = recipe.pattern.length, pw = recipe.pattern[0].length;
+    const pat = (recipe.pattern.length <= gridSize && recipe.pattern[0].length <= gridSize)
+      ? recipe.pattern
+      : (recipe.matchPattern || recipe.pattern);
+    const ph = pat.length, pw = pat[0].length;
     if (ph > gridSize || pw > gridSize) return grid;
     for (let r = 0; r < ph; r++) {
       for (let c = 0; c < pw; c++) {
-        const ch = recipe.pattern[r][c];
+        const ch = pat[r][c];
         if (ch === ' ' || ch === '.') continue;
         const chosen = pickAvailableId(inv, recipe.key[ch], recipe, usedMap);
         if (!chosen) return Array(gridSize * gridSize).fill(null);

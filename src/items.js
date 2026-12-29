@@ -397,7 +397,7 @@ export function describeEntry(entryId, slot = null, lang = 'zh-Hant', displayNam
       }
     }
     if (entryId >= 1090 && entryId <= 1097) {
-      stats.push(isEn ? 'Relic Skill: Press [X]' : '遺物主動技：按 [X] 施放');
+      stats.push(isEn ? 'Relic Skill: RMB (held) or [X]' : '遺物主動技：手持右鍵或按 [X] 施放');
     }
     return {
       name: displayName || (isEn ? it.enName : it.name),

@@ -22,6 +22,7 @@ import { getActiveFestival } from './codex.js';
 import { openSunkenAmphora } from './fishing.js';
 import { interactStarMonument } from './dimPhenomena.js';
 import { skyState } from './renderer.js';
+import { RELIC_SKILLS } from './relics.js';
 import { t, localizedBlockName } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -110,12 +111,12 @@ export function createActions(state, settings, systems, callbacks) {
         prj.vz = -prj.vz * 1.15;
         prj.kind = 'bolt';
         prj.age = 0;
-        audio.playBlock?.();
+        audio.playBlock?.(true);
         hud.show(tr('shieldBlocked'));
         return;
       }
       if (res.blocked) {
-        audio.playBlock?.();
+        audio.playBlock?.(false);
         hud.show(tr('shieldBlocked'));
       }
       if (res.thornsDamage > 0 && effOpts?.attackerMob && !effOpts.attackerMob.dead) {
@@ -154,6 +155,10 @@ export function createActions(state, settings, systems, callbacks) {
             state.player.vy = Math.max(state.player.vy || 0, res.blocked ? 1.8 : 3.2);
           }
         }
+        state.camPitchKick = -0.032;
+        state.camRollKick = (Math.random() < 0.5 ? -1 : 1) * 0.035;
+        state.camShake = Math.max(state.camShake || 0, 0.022);
+        hud.flashHurt?.(Math.min(1, res.damage / 6));
         audio.playHurt?.();
         hud.renderVitals();
       }
@@ -167,6 +172,10 @@ export function createActions(state, settings, systems, callbacks) {
     state.lastDamageAgo = 0;
     state.regenAcc = 0;
     wearArmor(amount, effOpts);
+    state.camPitchKick = -0.032;
+    state.camRollKick = (Math.random() < 0.5 ? -1 : 1) * 0.030;
+    state.camShake = Math.max(state.camShake || 0, 0.020);
+    hud.flashHurt?.(Math.min(1, dmg / 6));
     audio.playHurt?.();
     hud.renderVitals();
     if (state.health === 0) triggerDeath(reason);
@@ -236,6 +245,69 @@ export function createActions(state, settings, systems, callbacks) {
     callbacks.autosave?.(false);
   }
 
+  function pickRayEntity(eye, dir, list, getCenter, radius, maxDist) {
+    if (!eye || !dir || !Array.isArray(list) || !list.length) return null;
+    const dl = Math.hypot(dir.x, dir.y, dir.z) || 1;
+    const fx = dir.x / dl, fy = dir.y / dl, fz = dir.z / dl;
+    let best = null;
+    let bestT = maxDist;
+    for (const ent of list) {
+      if (!ent) continue;
+      const c = getCenter(ent);
+      const ex = c.x - eye.x;
+      const ey = c.y - eye.y;
+      const ez = c.z - eye.z;
+      const proj = ex * fx + ey * fy + ez * fz;
+      if (proj < 0 || proj > bestT) continue;
+      const perpSq = (ex * ex + ey * ey + ez * ez) - proj * proj;
+      if (perpSq <= radius * radius) {
+        best = ent;
+        bestT = proj;
+      }
+    }
+    return best;
+  }
+
+  function pickAimedCart(eye, dir, maxDist = 4.2) {
+    if (!rails || !Array.isArray(rails.carts)) return null;
+    const dim = state.world?.activeDim || 'overworld';
+    const list = rails.carts.filter(c => c && (!c.dim || c.dim === dim));
+    return pickRayEntity(eye, dir, list, (c) => ({ x: c.x, y: c.y + 0.45, z: c.z }), 0.85, maxDist);
+  }
+
+  function pickAimedVehicle(eye, dir, maxDist = 4.6) {
+    if (!vehicles || !Array.isArray(vehicles.vehicles)) return null;
+    const dim = state.world?.activeDim || 'overworld';
+    const list = vehicles.vehicles.filter(v => v && (!v.dim || v.dim === dim));
+    return pickRayEntity(eye, dir, list, (v) => ({ x: v.x, y: v.y + 0.75, z: v.z }), 1.55, maxDist);
+  }
+
+  function reclaimPackedResult(packed, blockSoundId) {
+    if (!packed) return false;
+    const px = packed.x ?? state.player.pos.x;
+    const py = (packed.y ?? state.player.pos.y) + 0.5;
+    const pz = packed.z ?? state.player.pos.z;
+    if (state.mode === 'survival') {
+      const rem = addItem(state.inventory, packed.itemId, 1);
+      if (rem > 0) entities.spawnDrop(packed.itemId, rem, px, py, pz);
+      for (const cg of (packed.cargo || [])) {
+        if (!cg || !cg.id || cg.count <= 0) continue;
+        const cRem = addItem(state.inventory, cg.id, cg.count, cg);
+        if (cRem > 0) entities.spawnDrop(cg.id, cRem, px, py, pz, cg);
+      }
+      hud.renderHotbar();
+    } else {
+      for (const cg of (packed.cargo || [])) {
+        if (!cg || !cg.id || cg.count <= 0) continue;
+        entities.spawnDrop(cg.id, cg.count, px, py, pz, cg);
+      }
+    }
+    audio.playBreak?.(blockSoundId);
+    particles.spawnBreak?.(Math.floor(px), Math.floor(py), Math.floor(pz), blockSoundId);
+    hud.show(tr('reclaimedItem', { name: bName(packed.itemId) }));
+    return true;
+  }
+
   function attackMelee() {
     if (state.mode === 'spectator' || state.dead || (state.sleeping || 0) > 0) return false;
     state.localSwingTimer = 0.28;
@@ -251,6 +323,8 @@ export function createActions(state, settings, systems, callbacks) {
     const it = heldId >= 1000 ? itemOf(heldId) : null;
     const strengthBuff = (state.buffs?.strengthUntil || 0) > (performance.now() / 1000);
     const lootingLvl = getEnchantLevel(weaponSlot, 'looting');
+    const heavy = Boolean(it && (it.toolType === 'axe' || it.toolType === 'pickaxe' || (it.attackCooldown || 0) >= 0.55));
+    const bladed = Boolean(it && (it.cat === 'weapon' || it.toolType === 'axe' || it.toolType === 'shears' || it.key?.includes('Sword') || it.key?.includes('Blade')));
 
     const curCd = Math.max(0, Number(state.attackCooldown) || 0);
     const maxCd = Math.max(0.05, Number(state.attackCooldownMax) || 0.4);
@@ -258,6 +332,12 @@ export function createActions(state, settings, systems, callbacks) {
     const cdMax = it?.attackCooldown || 0.4;
 
     let hitSomething = false;
+    let anyCrit = false;
+    let anyWeak = false;
+    let anyKill = false;
+    let anyImmune = false;
+    let lastImpactPos = null;
+
     if (activeBoss && (!activeBoss.dim || activeBoss.dim === state.world.activeDim)) {
       const origin = state.player.eye();
       const dir = state.player.direction();
@@ -267,7 +347,11 @@ export function createActions(state, settings, systems, callbacks) {
           const adx = a.x - origin.x, ady = (a.y + 0.6) - origin.y, adz = a.z - origin.z;
           const ad = Math.hypot(adx, ady, adz);
           if (ad <= 4.0 && ad > 0.1 && (adx * dir.x + ady * dir.y + adz * dir.z) / ad >= 0.55) {
-            if (bossManager.breakAnchor(a.idx)) hitSomething = true;
+            if (bossManager.breakAnchor(a.idx)) {
+              hitSomething = true;
+              anyCrit = true;
+              lastImpactPos = { x: a.x, y: a.y + 0.6, z: a.z };
+            }
           }
         }
       }
@@ -283,15 +367,41 @@ export function createActions(state, settings, systems, callbacks) {
           state.player.pos,
           { defeatedBosses: state.defeatedBosses },
         );
+        if (bossRes?.killed) anyKill = true;
+        if (bossRes?.immune) anyImmune = true;
+        if (baseHit.crit) anyCrit = true;
+        lastImpactPos = { x: activeBoss.x, y: activeBoss.y + activeBoss.height * 0.5, z: activeBoss.z };
         handleBossDefeated(bossRes);
         hitSomething = true;
       }
     }
 
-    if (hits.length === 0 && !hitSomething) return false;
+    if (hits.length === 0 && !hitSomething) {
+      if (!rails?.getRidden?.() && !vehicles?.getPiloted?.()) {
+        const aimEye = state.player.eye();
+        const aimDir = state.player.direction();
+        const preHit = ray(state.world, aimEye, aimDir);
+        const blockDist = preHit ? Math.hypot(preHit.x + 0.5 - aimEye.x, preHit.y + 0.5 - aimEye.y, preHit.z + 0.5 - aimEye.z) : Infinity;
+        const aimedCart = pickAimedCart(aimEye, aimDir, Math.min(4.2, blockDist + 0.4));
+        if (aimedCart && typeof rails?.packCart === 'function') {
+          const packed = rails.packCart(aimedCart.id);
+          if (state.riddenCartId === aimedCart.id) state.riddenCartId = null;
+          return reclaimPackedResult(packed, B.Rail);
+        }
+        const aimedVeh = pickAimedVehicle(aimEye, aimDir, Math.min(4.6, blockDist + 0.6));
+        if (aimedVeh && typeof vehicles?.packVehicle === 'function') {
+          const packed = vehicles.packVehicle(aimedVeh.id);
+          if (state.pilotedVehicleId === aimedVeh.id) state.pilotedVehicleId = null;
+          return reclaimPackedResult(packed, B.Planks);
+        }
+      }
+      return false;
+    }
 
     for (const { mob, knockback } of hits) {
       const dmgInfo = computeWeaponHit({ voxelLight: mob.light || 0, charge, strengthBuff }, mob, weaponSlot, isCrit, heldBlock);
+      if (dmgInfo.crit) anyCrit = true;
+      if (dmgInfo.weakness) anyWeak = true;
       let kb = null;
       if (dmgInfo.knockback) {
         const dx = mob.x - (state.player.pos?.x ?? 0);
@@ -304,7 +414,9 @@ export function createActions(state, settings, systems, callbacks) {
         }
       }
       const res = mobSystem.damageMob(mob, dmgInfo, kb);
+      lastImpactPos = { x: mob.x, y: mob.y + (mob.height || 1.2) * 0.55, z: mob.z };
       if (res.killed) {
+        anyKill = true;
         for (const [dropId, qty] of res.drops) {
           const extra = lootingLvl > 0 ? Math.floor(Math.random() * (lootingLvl + 1)) : 0;
           entities.spawnDrop(dropId, qty + extra, mob.x, mob.y + 0.5, mob.z);
@@ -317,7 +429,18 @@ export function createActions(state, settings, systems, callbacks) {
     }
     state.attackCooldownMax = cdMax;
     state.attackCooldown = cdMax;
-    audio.playHit?.(isCrit && charge >= 0.8);
+    const critStrong = anyCrit && charge >= 0.8;
+    state.hitStop = anyImmune ? 0.015 : ((critStrong || anyKill) ? 0.055 : 0.035);
+    state.hitRecoil = 1.0;
+    state.camPitchKick = critStrong ? 0.022 : 0.013;
+    state.camShake = Math.max(state.camShake || 0, critStrong ? 0.018 : (heavy ? 0.015 : 0.010));
+    if (lastImpactPos && typeof particles?.spawnBurst === 'function') {
+      const sparkPalette = anyImmune ? [[0.78, 0.86, 0.94]] : critStrong ? [[1.0, 0.88, 0.28], [1.0, 0.55, 0.22]] : anyWeak ? [[0.46, 0.96, 0.90]] : [[1.0, 0.96, 0.86], [0.95, 0.42, 0.36]];
+      particles.spawnBurst(lastImpactPos.x, lastImpactPos.y, lastImpactPos.z, sparkPalette, critStrong ? 14 : 9, 'radial');
+    }
+    audio.playHit?.(critStrong, { heavy, bladed, weakness: anyWeak, immune: anyImmune });
+    if (anyKill) audio.playKill?.();
+    hud.flashHitMarker?.(anyKill ? 'kill' : critStrong ? 'crit' : anyWeak ? 'weak' : 'hit');
     if (state.mode === 'survival' && slot) {
       state.inventory[state.selected - 1] = damageTool(slot, 1);
       hud.renderHotbar();
@@ -331,9 +454,11 @@ export function createActions(state, settings, systems, callbacks) {
     const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
     const heldId = state.mode === 'survival' ? (slot ? slot.id : 0) : state.hotbar[state.selected - 1];
     const it = heldId >= 1000 ? itemOf(heldId) : null;
+    const heavy = Boolean(it && (it.toolType === 'axe' || it.toolType === 'pickaxe' || (it.attackCooldown || 0) >= 0.55));
     const cdMax = it?.attackCooldown || 0.4;
     state.attackCooldownMax = cdMax;
     state.attackCooldown = cdMax;
+    audio.playSwing?.(heavy);
     return true;
   }
 
@@ -671,6 +796,79 @@ export function createActions(state, settings, systems, callbacks) {
     return (dx * dir.x + dy * dir.y + dz * dir.z) / dist >= minDot;
   }
 
+  function tryAutoEquipGear(heldItem, slot) {
+    if (state.mode !== 'survival' || !slot || !heldItem || !state.equipment) return false;
+    let targetSlot = null;
+    if (heldItem.armorSlot && ['head', 'chest', 'legs', 'feet'].includes(heldItem.armorSlot)) {
+      targetSlot = heldItem.armorSlot;
+    } else if (heldItem.accessorySlot) {
+      targetSlot = !state.equipment.acc1 ? 'acc1' : !state.equipment.acc2 ? 'acc2' : 'acc1';
+    }
+    if (!targetSlot) return false;
+    const prev = state.equipment[targetSlot] || null;
+    state.equipment[targetSlot] = slot;
+    state.inventory[state.selected - 1] = prev;
+    state.equipDip = 0.65;
+    audio.playEquip?.();
+    hud.renderHotbar();
+    hud.renderVitals();
+    hud.updateRelicHud?.();
+    hud.show(tr('gearEquippedNotice', { name: bName(heldItem.id) }));
+    return true;
+  }
+
+  function isDrinkableItem(it) {
+    if (!it) return false;
+    if (it.cat === 'alchemy') return true;
+    const k = it.key || '';
+    return /Elixir|Dew|Soup|Tea|Ale|Brew|Tonic|Broth|Water/i.test(k);
+  }
+
+  function getAimInteractionHint() {
+    if (state.mode === 'spectator' || state.dead || !state.player) return '';
+    if (rails?.getRidden?.()) return tr('hintDismount');
+    if (vehicles?.getPiloted?.()) return tr('hintDismount');
+    if (state.mountedMobId) return tr('hintDismount');
+
+    const aimEye = state.player.eye();
+    const aimDir = state.player.direction();
+    const preHit = ray(state.world, aimEye, aimDir);
+    const blockDist = preHit ? Math.hypot(preHit.x + 0.5 - aimEye.x, preHit.y + 0.5 - aimEye.y, preHit.z + 0.5 - aimEye.z) : Infinity;
+
+    const aimedNpc = pickAimedNpcOrCompanion(4.6, 0.78);
+    if (aimedNpc) {
+      const nm = settings.language === 'en' ? (aimedNpc.entity.enName || aimedNpc.entity.name || 'NPC') : (aimedNpc.entity.name || '旅人');
+      return tr('hintTalkEntity', { name: nm });
+    }
+    if (rails && !rails.getRidden?.()) {
+      const cart = pickAimedCart(aimEye, aimDir, Math.min(4.2, blockDist + 0.4));
+      if (cart) {
+        const cName = settings.language === 'en' ? (cart.kind === 'cargo' ? 'Cargo Minecart' : 'Minecart') : (cart.kind === 'cargo' ? '貨運礦車' : '鐵軌礦車');
+        return tr(cart.kind === 'cargo' ? 'hintBoardCargoCart' : 'hintBoardCart', { name: cName });
+      }
+    }
+    if (vehicles && !vehicles.getPiloted?.()) {
+      const veh = pickAimedVehicle(aimEye, aimDir, Math.min(4.6, blockDist + 0.6));
+      if (veh) {
+        const vName = settings.language === 'en' ? (veh.kind === 'skyship' ? 'Skyship' : 'Sailboat') : (veh.kind === 'skyship' ? '浮空飛艇' : '遠航帆船');
+        return tr('hintBoardVehicle', { name: vName });
+      }
+    }
+    const targetMob = mobSystem?.pickTargetMob?.(aimEye, aimDir, 4.2);
+    if (targetMob && !targetMob.dead && !targetMob.hostile && targetMob.tamed) {
+      if (targetMob.type === 'camel' || targetMob.type === 'skywing' || targetMob.type === 'magma_strider') {
+        return tr('hintMountPet', { name: targetMob.type });
+      }
+    }
+    if (preHit) {
+      const hitInfo = blockOf(preHit.block);
+      if (hitInfo.station || hitInfo.shape === 'door' || hitInfo.shape === 'trapdoor' || preHit.block === B.Bed || preHit.block === B.Chest || preHit.block === B.Sign) {
+        return tr('hintUseBlock', { name: bName(preHit.block) });
+      }
+    }
+    return '';
+  }
+
   function placeBlock() {
     if (state.mode === 'spectator') return false;
     const slot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
@@ -685,6 +883,9 @@ export function createActions(state, settings, systems, callbacks) {
     }
 
     if (heldItem && heldItem.key === 'NatureStaff') {
+      if (state.player.crouching) {
+        return useRelicSkill(1091);
+      }
       const nowSec = performance.now() / 1000;
       if ((state.natureStaffHealAt || 0) > nowSec) return false;
       state.natureStaffHealAt = nowSec + 2.5;
@@ -695,9 +896,21 @@ export function createActions(state, settings, systems, callbacks) {
         hud.renderHotbar();
       }
       hud.renderVitals();
-      audio.playSplash();
+      audio.playMagicCast?.('nature');
       hud.show(tr('natureStaffCast'));
       return true;
+    }
+
+    if (heldId && RELIC_SKILLS[heldId] && heldId !== 1091) {
+      return useRelicSkill(heldId);
+    }
+
+    if (heldId === 1066 && !state.player.crouching && glider?.fireGrapple) {
+      if (glider.fireGrapple(state.world, state.player, true)) {
+        audio.playGrapple?.();
+        return true;
+      }
+      return false;
     }
 
     if (heldItem && (heldItem.key === 'FlareOrb' || heldItem.key === 'ResonanceStaff' || heldItem.key === 'RecurveBow' || heldItem.key === 'FrostCrystalOrb')) {
@@ -718,12 +931,13 @@ export function createActions(state, settings, systems, callbacks) {
             hud.renderHotbar();
           }
         }
-        audio.playPlace(B.GlowCrystal);
+        if (kind === 'arrow') audio.playBowShoot?.();
+        else audio.playMagicCast?.(kind);
         return true;
       }
     }
 
-    const aimedNpc = pickAimedNpcOrCompanion(4.2, 0.84);
+    const aimedNpc = pickAimedNpcOrCompanion(4.6, 0.78);
     if (aimedNpc) {
       if (aimedNpc.kind === 'companion') hud.openCompanionModal?.(aimedNpc.entity);
       else hud.openNpcModal?.(aimedNpc.entity);
@@ -759,7 +973,7 @@ export function createActions(state, settings, systems, callbacks) {
             }
           }
           if (rRes.xp) grantXp(state, rRes.xp);
-          audio.playSplash();
+          audio.playEquip?.();
           hud.renderHotbar();
           hud.show(tr('ranchSuccess'));
           return true;
@@ -775,7 +989,7 @@ export function createActions(state, settings, systems, callbacks) {
           hud.renderHotbar();
         }
         if (targetMob.tamed && codex) grantCodexAchievements(codex.recordTame());
-        audio.playSplash();
+        audio.playEat?.();
         hud.show(targetMob.tamed ? tr('petTamed', { name: targetMob.type }) : tr('petFed', { name: targetMob.type }));
         return true;
       }
@@ -789,15 +1003,53 @@ export function createActions(state, settings, systems, callbacks) {
           state.player.pos.x = targetMob.x;
           state.player.pos.z = targetMob.z;
           state.player.pos.y = targetMob.y + 0.85;
+          audio.playBoard?.();
           hud.show(tr('mountedNotice', { name: targetMob.type }));
           return true;
         }
       }
     }
 
+    const aimEye = state.player.eye();
+    const aimDir = state.player.direction();
+    const preHit = ray(state.world, aimEye, aimDir);
+    const blockDist = preHit ? Math.hypot(preHit.x + 0.5 - aimEye.x, preHit.y + 0.5 - aimEye.y, preHit.z + 0.5 - aimEye.z) : Infinity;
+
+    if (rails && !rails.getRidden?.()) {
+      const aimedCart = pickAimedCart(aimEye, aimDir, Math.min(4.2, blockDist + 0.4));
+      if (aimedCart) {
+        if (state.player.crouching && aimedCart.kind === 'cargo') {
+          hud.openInventory({ kind: 'minecart_cargo', cartId: aimedCart.id });
+          return true;
+        }
+        state.mountedMobId = null;
+        rails.board(aimedCart.id);
+        state.riddenCartId = aimedCart.id;
+        audio.playBoard?.();
+        hud.show(tr('cartBoarded', { name: settings.language === 'en' ? (aimedCart.kind === 'cargo' ? 'Cargo Minecart' : 'Minecart') : (aimedCart.kind === 'cargo' ? '貨運礦車' : '鐵軌礦車') }));
+        return true;
+      }
+    }
+
+    if (vehicles && !vehicles.getPiloted?.()) {
+      const aimedVeh = pickAimedVehicle(aimEye, aimDir, Math.min(4.6, blockDist + 0.6));
+      if (aimedVeh) {
+        if (state.player.crouching) {
+          hud.openInventory({ kind: 'vehicle_cargo', vehicleId: aimedVeh.id });
+          return true;
+        }
+        state.mountedMobId = null;
+        vehicles.board(aimedVeh.id);
+        state.pilotedVehicleId = aimedVeh.id;
+        audio.playBoard?.();
+        hud.show(tr('vehicleBoarded', { name: settings.language === 'en' ? (aimedVeh.kind === 'skyship' ? 'Skyship' : 'Sailboat') : (aimedVeh.kind === 'skyship' ? '浮空飛艇' : '遠航帆船') }));
+        return true;
+      }
+    }
+
     if (heldItem && heldItem.key === 'HorizonShield') {
       state.shieldUntil = performance.now() / 1000 + 0.65;
-      audio.playBlock?.();
+      audio.playBlock?.(false);
       return true;
     }
 
@@ -813,7 +1065,7 @@ export function createActions(state, settings, systems, callbacks) {
     }
 
     if (heldItem && heldItem.cartKind && rails) {
-      const hitRail = ray(state.world, state.player.eye(), state.player.direction());
+      const hitRail = preHit;
       const spawnPos = hitRail && (hitRail.block === B.Rail || hitRail.block === B.PoweredRail)
         ? { x: hitRail.x + 0.5, y: hitRail.y + 0.08, z: hitRail.z + 0.5 }
         : hitRail
@@ -826,14 +1078,14 @@ export function createActions(state, settings, systems, callbacks) {
           hud.renderHotbar();
         }
         if (codex) grantCodexAchievements(codex.recordCart());
-        audio.playPlace(B.Rail);
+        audio.playBoard?.();
         hud.show(tr('cartDeployed', { name: bName(heldId) }));
         return true;
       }
     }
 
     if (heldItem && heldItem.vehicleKind && vehicles) {
-      const hitVeh = ray(state.world, state.player.eye(), state.player.direction());
+      const hitVeh = preHit;
       const spawnPos = hitVeh
         ? { x: hitVeh.prev.x + 0.5, y: hitVeh.prev.y + 0.4, z: hitVeh.prev.z + 0.5 }
         : { x: state.player.pos.x - Math.sin(state.player.yaw) * 2.5, y: state.player.pos.y + 0.8, z: state.player.pos.z - Math.cos(state.player.yaw) * 2.5 };
@@ -846,41 +1098,6 @@ export function createActions(state, settings, systems, callbacks) {
         audio.playPlace(B.Planks);
         hud.show(tr('vehicleDeployed', { name: bName(heldId) }));
         if (codex) grantCodexAchievements(codex.recordVehicle());
-        return true;
-      }
-    }
-
-    const aimEye = state.player.eye();
-    const aimDir = state.player.direction();
-    const preHit = ray(state.world, aimEye, aimDir);
-    const blockDist = preHit ? Math.hypot(preHit.x + 0.5 - aimEye.x, preHit.y + 0.5 - aimEye.y, preHit.z + 0.5 - aimEye.z) : Infinity;
-
-    if (rails && !rails.getRidden()) {
-      const nearCart = rails.findNearest(state.player.pos, state.world.activeDim, 3.6);
-      if (nearCart && isAimedAtEntity(aimEye, aimDir, nearCart.x, nearCart.y + 0.4, nearCart.z, Math.min(3.8, blockDist + 0.35), 0.88)) {
-        if (state.player.crouching && nearCart.kind === 'cargo') {
-          hud.openInventory({ kind: 'minecart_cargo', cartId: nearCart.id });
-          return true;
-        }
-        state.mountedMobId = null;
-        rails.board(nearCart.id);
-        state.riddenCartId = nearCart.id;
-        hud.show(tr('cartBoarded', { name: settings.language === 'en' ? (nearCart.kind === 'cargo' ? 'Cargo Minecart' : 'Minecart') : (nearCart.kind === 'cargo' ? '貨運礦車' : '鐵軌礦車') }));
-        return true;
-      }
-    }
-
-    if (vehicles && !vehicles.getPiloted()) {
-      const nearVeh = vehicles.findNearest(state.player.pos, state.world.activeDim, 4.2);
-      if (nearVeh && isAimedAtEntity(aimEye, aimDir, nearVeh.x, nearVeh.y + 0.6, nearVeh.z, Math.min(4.4, blockDist + 0.5), 0.84)) {
-        if (state.player.crouching) {
-          hud.openInventory({ kind: 'vehicle_cargo', vehicleId: nearVeh.id });
-          return true;
-        }
-        state.mountedMobId = null;
-        vehicles.board(nearVeh.id);
-        state.pilotedVehicleId = nearVeh.id;
-        hud.show(tr('vehicleBoarded', { name: settings.language === 'en' ? (nearVeh.kind === 'skyship' ? 'Skyship' : 'Sailboat') : (nearVeh.kind === 'skyship' ? '浮空飛艇' : '遠航帆船') }));
         return true;
       }
     }
@@ -917,7 +1134,7 @@ export function createActions(state, settings, systems, callbacks) {
         hud.renderHotbar();
         hud.renderVitals();
       }
-      audio.playSplash();
+      audio.playMagicCast?.('bolt');
       return true;
     }
 
@@ -990,7 +1207,7 @@ export function createActions(state, settings, systems, callbacks) {
         removeItem(state.inventory, state.selected - 1, 1);
         hud.renderHotbar();
       }
-      audio.playSplash();
+      audio.playDrink?.();
       hud.show(tr('caveSightOn'));
       return true;
     }
@@ -1001,7 +1218,7 @@ export function createActions(state, settings, systems, callbacks) {
         removeItem(state.inventory, state.selected - 1, 1);
         hud.renderHotbar();
       }
-      audio.playSplash();
+      audio.playDrink?.();
       hud.show(tr('featherDewOn'));
       return true;
     }
@@ -1028,7 +1245,8 @@ export function createActions(state, settings, systems, callbacks) {
       }
       state.temperature = Math.max(0, Math.min(100, state.temperature ?? 50));
       removeItem(state.inventory, state.selected - 1, 1);
-      audio.playSplash();
+      if (isDrinkableItem(heldItem)) audio.playDrink?.();
+      else audio.playEat?.();
       hud.renderHotbar();
       hud.renderVitals();
       hud.updateXpAndBuffs?.();
@@ -1036,7 +1254,7 @@ export function createActions(state, settings, systems, callbacks) {
     }
 
     state.hit = preHit;
-    if (!state.hit) return false;
+    if (!state.hit) return tryAutoEquipGear(heldItem, slot);
 
     if (heldItem?.toolType === 'hoe') {
       if (tillGround(state.world, state.hit.x, state.hit.y, state.hit.z)) {
@@ -1234,7 +1452,7 @@ export function createActions(state, settings, systems, callbacks) {
     if (b !== B.Air && b !== B.Water && b !== B.Lava && b !== B.HotSpring) return false;
 
     const blkId = isBlockId(heldId) ? heldId : 0;
-    if (!blkId) return false;
+    if (!blkId) return tryAutoEquipGear(heldItem, slot);
     const blkShape = blockShape(blkId);
     let blkMeta = 0;
     if (blkId === B.Torch) {
@@ -1568,9 +1786,10 @@ export function createActions(state, settings, systems, callbacks) {
     hud.updateXpAndBuffs?.();
   }
 
-  function useRelicSkill() {
+  function useRelicSkill(explicitItemId = 0) {
     if (!relics || state.dead || state.mode === 'spectator') return false;
     const res = relics.trigger(state, state.world, mobSystem, bossManager, {
+      itemId: explicitItemId,
       nowSec: performance.now() / 1000,
       onBossKilled: (bRes) => handleBossDefeated(bRes),
     });
@@ -1579,7 +1798,7 @@ export function createActions(state, settings, systems, callbacks) {
       else hud.show(tr('relicNoneMsg'));
       return false;
     }
-    audio.playRelicSkill?.();
+    audio.playRelicSkill?.(res.skill.id);
     particles.spawnBurst?.(state.player.pos.x, state.player.pos.y + 0.8, state.player.pos.z, [res.skill.color], 20, 'ring');
     const nm = settings.language === 'en' ? res.skill.enName : res.skill.name;
     hud.show(tr('relicCastMsg', { name: nm }));
@@ -1627,6 +1846,7 @@ export function createActions(state, settings, systems, callbacks) {
     placeBlock,
     dropHeldItem,
     useRelicSkill,
+    getAimInteractionHint,
     grantCodexAchievements,
     attackMelee,
     triggerMissSwing,

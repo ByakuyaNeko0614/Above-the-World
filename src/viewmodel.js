@@ -133,6 +133,7 @@ export function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
   const sleeveCol = hexToRgb01(skin.shirtColor, [0.22, 0.56, 0.54]);
   const heldId = Number(opts?.heldId) || 0;
   const swing = Math.max(0, Math.min(1, Number(opts?.swing) || 0));
+  const hitRecoil = Math.max(0, Math.min(1, Number(opts?.hitRecoil) || 0));
   const mineP = Math.max(0, Math.min(1, Number(opts?.mineProgress) || 0));
   const dip = Math.max(0, Math.min(1, Number(opts?.equipDip) || 0));
   const bobPhase = Number(opts?.bobPhase) || 0;
@@ -141,18 +142,23 @@ export function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
   const shield = Boolean(opts?.shieldActive);
   const clock = Number(opts?.clock) || bobPhase;
 
-  const swingArc = Math.sin(swing * Math.PI);
+  let swingArc = 0;
+  if (swing > 0.001) {
+    const p = 1 - swing;
+    swingArc = p < 0.26 ? Math.pow(p / 0.26, 0.55) : Math.pow(Math.max(0, 1 - (p - 0.26) / 0.74), 2.2);
+  }
+  const recoil = hitRecoil * hitRecoil;
   const mineOsc = mineP > 0.01 ? Math.sin(mineP * Math.PI * 10) : 0;
   const bobX = Math.sin(bobPhase) * 0.016 * moveSpeed;
   const bobY = -Math.abs(Math.cos(bobPhase)) * 0.014 * moveSpeed;
   const dipY = -dip * 0.24;
 
-  const swPitch = swingArc * 0.85 + mineOsc * 0.34;
-  const swYaw = -swingArc * 0.42 - mineOsc * 0.14;
-  const swRoll = swingArc * 0.28;
-  const swX = -swingArc * 0.13;
-  const swY = -swingArc * 0.06 + mineOsc * 0.03;
-  const swZ = swingArc * 0.05;
+  const swPitch = swingArc * 0.94 + mineOsc * 0.36 - recoil * 0.28;
+  const swYaw = -swingArc * 0.48 - mineOsc * 0.14 + recoil * 0.16;
+  const swRoll = swingArc * 0.32 - recoil * 0.14;
+  const swX = -swingArc * 0.14 + recoil * 0.05;
+  const swY = -swingArc * 0.07 + mineOsc * 0.03 + recoil * 0.04;
+  const swZ = swingArc * 0.07 - recoil * 0.08;
 
   if (!heldId) {
     const armPose = makeCameraPose(

@@ -215,6 +215,9 @@ export function start(factory) {
       if (codex) actions.grantCodexAchievements?.(codex.recordEnchant());
       hud.updateXpAndBuffs?.();
     },
+    onCraftSound() {
+      audio.playCraft?.();
+    },
     grantCodexAchievements(list) {
       actions.grantCodexAchievements?.(list);
     },
@@ -559,12 +562,14 @@ export function start(factory) {
       if (rails.getRidden()) {
         rails.dismount(state.player);
         state.riddenCartId = null;
+        audio.playBoard?.();
         hud.show(tr('cartDismounted'));
         return true;
       }
       if (vehicles.getPiloted()) {
         vehicles.dismount(state.player);
         state.pilotedVehicleId = null;
+        audio.playBoard?.();
         hud.show(tr('vehicleDismounted'));
         return true;
       }
@@ -573,6 +578,7 @@ export function start(factory) {
         state.mountedMobId = null;
         rails.board(nearCart.id);
         state.riddenCartId = nearCart.id;
+        audio.playBoard?.();
         hud.show(tr('cartBoarded', { name: settings.language === 'en' ? (nearCart.kind === 'cargo' ? 'Cargo Minecart' : 'Minecart') : (nearCart.kind === 'cargo' ? '貨運礦車' : '鐵軌礦車') }));
         return true;
       }
@@ -581,8 +587,31 @@ export function start(factory) {
         state.mountedMobId = null;
         vehicles.board(nearV.id);
         state.pilotedVehicleId = nearV.id;
+        audio.playBoard?.();
         hud.show(tr('vehicleBoarded', { name: settings.language === 'en' ? (nearV.kind === 'skyship' ? 'Skyship' : 'Sailboat') : (nearV.kind === 'skyship' ? '浮空飛艇' : '遠航帆船') }));
         return true;
+      }
+      return false;
+    },
+    dismountIfRiding() {
+      if (rails.getRidden()) {
+        rails.dismount(state.player);
+        state.riddenCartId = null;
+        audio.playBoard?.();
+        hud.show(tr('cartDismounted'));
+        return true;
+      }
+      const piloted = vehicles.getPiloted();
+      if (piloted && piloted.kind !== 'skyship') {
+        vehicles.dismount(state.player);
+        state.pilotedVehicleId = null;
+        audio.playBoard?.();
+        hud.show(tr('vehicleDismounted'));
+        return true;
+      }
+      if (state.mountedMobId) {
+        audio.playBoard?.();
+        return actions.dismountMob();
       }
       return false;
     },
@@ -617,7 +646,9 @@ export function start(factory) {
     resetMinimap() { minimap.reset(); },
     onSpaceAir() {
       const { passiveAcc } = computeArmorStats(state.equipment);
-      const canGlide = state.mode === 'creative' || Boolean(state.astralWings) || passiveAcc.has('HorizonGlider');
+      const selSlot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+      const selId = state.mode === 'survival' ? (selSlot?.id || 0) : state.hotbar[state.selected - 1];
+      const canGlide = state.mode === 'creative' || Boolean(state.astralWings) || passiveAcc.has('HorizonGlider') || selId === 1062;
       const on = glider.toggleGlide(state.player, canGlide);
       if (canGlide) {
         if (on && codex) actions.grantCodexAchievements?.(codex.recordGlide());
@@ -626,8 +657,12 @@ export function start(factory) {
     },
     onGrapple() {
       const { passiveAcc } = computeArmorStats(state.equipment);
-      const canGrapple = state.mode === 'creative' || passiveAcc.has('ResonanceGrapple');
-      glider.fireGrapple(state.world, state.player, canGrapple);
+      const selSlot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
+      const selId = state.mode === 'survival' ? (selSlot?.id || 0) : state.hotbar[state.selected - 1];
+      const canGrapple = state.mode === 'creative' || passiveAcc.has('ResonanceGrapple') || selId === 1066;
+      if (glider.fireGrapple(state.world, state.player, canGrapple)) {
+        audio.playGrapple?.();
+      }
     },
   });
 
@@ -806,7 +841,18 @@ export function start(factory) {
     if (state.playing && !state.dead) {
       state.worldTime = (state.worldTime + dt / 1200) % 1;
       state.attackCooldown = Math.max(0, (state.attackCooldown || 0) - dt);
-      state.localSwingTimer = Math.max(0, (state.localSwingTimer || 0) - dt);
+      state.hitStop = Math.max(0, (state.hitStop || 0) - dt);
+      if ((state.hitStop || 0) <= 0) {
+        state.localSwingTimer = Math.max(0, (state.localSwingTimer || 0) - dt);
+      }
+      state.hitRecoil = Math.max(0, (state.hitRecoil || 0) - dt * 5.8);
+      const kickDecay = Math.exp(-13 * dt);
+      state.camPitchKick = (state.camPitchKick || 0) * kickDecay;
+      state.camRollKick = (state.camRollKick || 0) * kickDecay;
+      state.camShake = (state.camShake || 0) * Math.exp(-16 * dt);
+      if (Math.abs(state.camPitchKick) < 0.0004) state.camPitchKick = 0;
+      if (Math.abs(state.camRollKick) < 0.0004) state.camRollKick = 0;
+      if (state.camShake < 0.0004) state.camShake = 0;
       state.equipDip = Math.max(0, (state.equipDip || 0) - dt * 4.5);
       const evMods = worldEvents.getModifiers();
       relics.step(dt * (evMods.relicCdMult || 1));
@@ -1375,15 +1421,26 @@ export function start(factory) {
           if (tk !== state.mineTarget) {
             state.mineTarget = tk;
             state.mineProgress = 0;
+            state.mineTickAcc = 0;
           }
           const spd = miningSpeed(state.hit.block, frameHeldSlot, (state.buffs?.hasteUntil || 0) > nowSec);
           state.mineProgress += (dt * spd) / Math.max(0.05, blockOf(state.hit.block).hardness);
+          state.mineTickAcc = (state.mineTickAcc || 0) + dt;
+          if (state.mineTickAcc >= 0.22 && state.mineProgress < 1) {
+            state.mineTickAcc = 0;
+            audio.playMineTick?.(state.hit.block, state.mineProgress);
+            const blkDef = blockOf(state.hit.block);
+            const chipCol = blkDef?.top || blkDef?.side || [0.8, 0.78, 0.72];
+            particles.spawnBurst?.(state.hit.x + 0.5, state.hit.y + 0.5, state.hit.z + 0.5, [chipCol], 3, 'radial');
+          }
           hud.updateMineRing();
           if (state.mineProgress >= 1) {
             actions.breakBlock(state.hit);
+            state.mineTickAcc = 0;
             hud.resetMining();
           }
         } else {
+          state.mineTickAcc = 0;
           hud.resetMining();
         }
 
@@ -1467,6 +1524,15 @@ export function start(factory) {
       dir = { x: Math.sin(-state.player.yaw) * .82, y: -.42, z: -Math.cos(state.player.yaw) * .82 };
       const l = Math.hypot(dir.x, dir.y, dir.z);
       dir = { x: dir.x / l, y: dir.y / l, z: dir.z / l };
+    } else if (!settings.reducedMotion && ((state.camPitchKick || 0) !== 0 || (state.camShake || 0) !== 0)) {
+      const sMag = state.camShake || 0;
+      const sx = sMag ? Math.sin(nowSec * 67) * sMag : 0;
+      const sy = sMag ? Math.cos(nowSec * 53) * sMag * 0.7 : 0;
+      const kPitch = Math.max(-1.55, Math.min(1.55, state.player.pitch + (state.camPitchKick || 0) + sy));
+      const kYaw = state.player.yaw + sx;
+      const c = Math.cos(kPitch);
+      dir = { x: -Math.sin(kYaw) * c, y: Math.sin(kPitch), z: -Math.cos(kYaw) * c };
+      eye = { x: eye.x + sx * 0.45, y: eye.y + sy * 0.35, z: eye.z - sx * 0.45 };
     }
     const { daylight } = frameSky;
     const activeWeather = weather.step(state.playing && !state.dead ? dt : 0, state.worldTime, frameBiome, settings.weatherMode);
@@ -1597,6 +1663,7 @@ export function start(factory) {
         heldId: frameHeldId,
         skin: settings.playerSkin,
         swing: Math.max(0, Math.min(1, (state.localSwingTimer || 0) / 0.28)),
+        hitRecoil: state.hitRecoil || 0,
         mineProgress: state.mode === 'survival' && state.mouseHeld ? state.mineProgress : 0,
         equipDip: state.equipDip || 0,
         bobPhase: state.bobPhase,
@@ -1684,7 +1751,7 @@ export function start(factory) {
       if (debugMode) debugpanel.textContent = JSON.stringify(diag());
     }
     if (state.playing) {
-      hud.updateCompassAndTarget();
+      hud.updateCompassAndTarget(actions.getAimInteractionHint?.());
       hud.updateQuestTracker?.(cachedSettlements);
       if (!mapWrapEl.hidden && !hudEl.classList.contains('hud-min') && minimap.canRenderNow()) {
         const overlayMarkers = [

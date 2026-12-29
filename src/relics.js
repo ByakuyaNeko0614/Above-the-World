@@ -85,7 +85,10 @@ export class RelicSystem {
   }
 
   trigger(state, world, mobSystem = null, bossManager = null, opts = null) {
-    const found = findEquippedRelic(state);
+    const explicitId = Number(opts?.itemId) || 0;
+    const found = (explicitId && RELIC_SKILLS[explicitId])
+      ? { itemId: explicitId, skill: RELIC_SKILLS[explicitId] }
+      : findEquippedRelic(state);
     if (!found) return { ok: false, reason: 'no_relic' };
     const { itemId, skill } = found;
     if (this.getCooldown(skill.id) > 0) {

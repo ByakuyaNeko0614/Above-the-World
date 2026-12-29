@@ -376,6 +376,9 @@ export function createInput(canvas, state, settings, callbacks) {
 
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC'].includes(e.code)) {
         e.preventDefault();
+        if (e.code === 'KeyC' && !e.repeat && callbacks.dismountIfRiding?.()) {
+          return;
+        }
         if (e.code === 'Space' && !e.repeat && state.fishing?.state !== 'reeling' && state.mode !== 'spectator' && !state.player.grounded && !state.player.flying) {
           callbacks.onSpaceAir?.();
         }

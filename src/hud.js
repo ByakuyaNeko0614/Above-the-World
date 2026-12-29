@@ -284,6 +284,7 @@ export function createHud(state, settings, callbacks) {
     if (!state.mineTarget && state.mineProgress === 0 && ring.hidden) return;
     state.mineTarget = '';
     state.mineProgress = 0;
+    state.mineTickAcc = 0;
     ring.hidden = true;
     ring.classList.remove('finishing');
     $('mineArc').setAttribute('stroke-dashoffset', String(RING_C));
@@ -500,6 +501,14 @@ export function createHud(state, settings, callbacks) {
     return true;
   }
 
+  function inventoryWithCraftGrid() {
+    const sim = state.inventory.map(s => (s ? { ...s } : null));
+    for (const cSlot of (state.craftGrid || [])) {
+      if (cSlot && cSlot.id && cSlot.count > 0) addItem(sim, cSlot.id, cSlot.count, cSlot);
+    }
+    return sim;
+  }
+
   function craftFromGridOutput(shiftKey) {
     const gSize = craftGridSizeRef;
     const slice = [];
@@ -529,6 +538,7 @@ export function createHud(state, settings, callbacks) {
         made++;
       }
       if (made > 0) {
+        callbacks.onCraftSound?.();
         state.quests?.syncInventoryCounts?.(state.inventory);
         callbacks.grantCodexAchievements?.(state.codex?.recordCraft?.(made));
       }
@@ -550,6 +560,7 @@ export function createHud(state, settings, callbacks) {
       cSlot.count--;
       if (cSlot.count <= 0) state.craftGrid[i] = null;
     }
+    callbacks.onCraftSound?.();
     state.quests?.syncInventoryCounts?.(state.inventory);
     callbacks.grantCodexAchievements?.(state.codex?.recordCraft?.(1));
     return true;
@@ -1059,7 +1070,7 @@ export function createHud(state, settings, callbacks) {
         box.append(head, grid);
       }
     }
-    body.append(box);
+    if (box.childElementCount > 0) body.append(box);
   }
 
   function refreshKilnUI() {
@@ -1682,7 +1693,8 @@ export function createHud(state, settings, callbacks) {
           if (r.station === 'pocket' || (r.station === 'artisan' && gSize === 3)) {
             const fillBtn = document.createElement('button');
             fillBtn.textContent = tr('fillGridBtn');
-            fillBtn.disabled = !can;
+            const canFill = canCraftRecipe(inventoryWithCraftGrid(), r);
+            fillBtn.disabled = !canFill;
             fillBtn.onclick = () => {
               returnCraftGridToInv();
               const filled = autoFillGrid(state.inventory, r, gSize);
@@ -1712,6 +1724,7 @@ export function createHud(state, settings, callbacks) {
             if (can && !stationOk) cb.title = tr('needStation', { station: stationLabelFor(r.station) });
             cb.onclick = () => {
               if (craftBatch(state.inventory, r, cnt) > 0) {
+                callbacks.onCraftSound?.();
                 state.quests?.syncInventoryCounts?.(state.inventory);
                 renderHotbar();
                 renderInvModal();
@@ -2520,11 +2533,14 @@ export function createHud(state, settings, callbacks) {
     }
   }
 
-  function updateCompassAndTarget() {
-    const name = state.hit ? bName(state.hit.block) : '';
-    if (name !== state.lastHitName) {
-      $('target').textContent = name;
-      state.lastHitName = name;
+  function updateCompassAndTarget(interactHint = '') {
+    const base = state.hit ? bName(state.hit.block) : '';
+    const label = interactHint
+      ? (base && !interactHint.includes(base) ? `${base} · ${interactHint}` : interactHint)
+      : base;
+    if (label !== state.lastHitName) {
+      $('target').textContent = label;
+      state.lastHitName = label;
     }
     const deg = (((-state.player.yaw * 180 / Math.PI) % 360) + 360) % 360;
     const dirs = COMPASS[settings.language] ?? COMPASS['zh-Hant'];
@@ -4019,6 +4035,37 @@ export function createHud(state, settings, callbacks) {
     }
   }
 
+  let hitMarkerTimer = null;
+  let hurtFlashTimer = null;
+
+  function flashHitMarker(kind = 'hit') {
+    const el = $('hitMarker');
+    if (!el) return;
+    el.dataset.kind = kind || 'hit';
+    el.classList.remove('on');
+    // Force reflow so rapid hits restart the scale pop cleanly.
+    void el.offsetWidth;
+    el.classList.add('on');
+    if (hitMarkerTimer) clearTimeout(hitMarkerTimer);
+    hitMarkerTimer = setTimeout(() => {
+      el.classList.remove('on');
+      hitMarkerTimer = null;
+    }, kind === 'kill' || kind === 'crit' ? 160 : 120);
+  }
+
+  function flashHurt(intensity = 0.7) {
+    const el = $('hurtFlash');
+    if (!el) return;
+    const alpha = Math.max(0.28, Math.min(0.88, Number(intensity) || 0.6));
+    el.style.setProperty('--hurt-alpha', alpha.toFixed(2));
+    el.classList.add('on');
+    if (hurtFlashTimer) clearTimeout(hurtFlashTimer);
+    hurtFlashTimer = setTimeout(() => {
+      el.classList.remove('on');
+      hurtFlashTimer = null;
+    }, 240);
+  }
+
   function updateRelicHud() {
     const el = $('relicSkillHud');
     if (!el) return;
@@ -4030,13 +4077,17 @@ export function createHud(state, settings, callbacks) {
       }
       return;
     }
+    const selSlot = state.mode === 'survival' ? state.inventory?.[Math.max(0, (state.selected || 1) - 1)] : null;
+    const selId = state.mode === 'survival' ? (selSlot?.id || 0) : (state.hotbar?.[Math.max(0, (state.selected || 1) - 1)] || 0);
+    const isHeld = selId === found.itemId;
     const cd = Math.ceil(state.relics?.getCooldown?.(found.skill.id) || 0);
-    const sig = `${found.skill.id}|${cd}|${settings.language}`;
+    const sig = `${found.skill.id}|${cd}|${isHeld ? 1 : 0}|${settings.language}`;
     if (sig === lastRelicSig) return;
     lastRelicSig = sig;
     el.hidden = false;
     const nm = settings.language === 'en' ? found.skill.enName : found.skill.name;
-    el.textContent = cd > 0 ? `[X] ${nm} (${cd}s)` : `[X] ${nm}`;
+    const tag = isHeld ? (settings.language === 'en' ? '[RMB/X]' : '[右鍵/X]') : '[X]';
+    el.textContent = cd > 0 ? `${tag} ${nm} (${cd}s)` : `${tag} ${nm}`;
   }
 
   function updateFestivalBadge(fest) {
@@ -4263,7 +4314,7 @@ export function createHud(state, settings, callbacks) {
       fillBtn.type = 'button';
       fillBtn.className = 'jei-fill-btn';
       fillBtn.textContent = tr('jeiFillBtn');
-      const can = canCraftRecipe(state.inventory, r);
+      const can = canCraftRecipe(inventoryWithCraftGrid(), r);
       fillBtn.disabled = !can;
       fillBtn.onclick = () => {
         const gSize = stKind === 'artisan' ? 3 : 2;
@@ -5002,6 +5053,8 @@ export function createHud(state, settings, callbacks) {
     renderCodexModal,
     updateXpAndBuffs,
     updateRelicHud,
+    flashHitMarker,
+    flashHurt,
     updateFestivalBadge,
     updateEventBanner,
     showAchievementToast,

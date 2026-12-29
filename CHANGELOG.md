@@ -1,5 +1,20 @@
 # Changelog
 
+## v3.10.0 — 合成台配對修復、右鍵優先操作整合、HUD 精簡與音效／打擊感全面重製
+- **修復合成台 3×3 居中配方無法產出、4+ 無序配方誤歸類隨身 2×2 與空框 UI（`src/crafting.js`、`src/hud.js`、`src/items.js`）**：
+  - `src/crafting.js` 新增 `trimPattern()` 並在 `compileRecipe()` 預先計算裁邊後之 `matchPattern`（保留原 `pattern` 供 JEI／Wiki 居中顯示），修復 `nature_staff`（`森心自然法杖`，`[' H ', ' C ', ' S ']`）因 `trimGrid()` 裁為 `1×3` 而永遠無法通過 `matchPatternRows()` 比對的致命 Bug；`matchGrid()` 與 `autoFillGrid()` 改採 `matchPattern` 與尺寸回退，實測全配方 `autoFillGrid → matchGrid` 0 失敗。
+  - 無序配方總槽數 `> 4` 時自動升級為 `station: 'artisan'`，一併修復 `pyro_key`、`astral_key`、`timer_relay`、`sound_sensor` 四組無法在隨身 2×2 合成的配方。
+  - `src/hud.js` 僅在 `.station-box` 有內容時掛載（徹底消除 `手藝台` 3×3 網格上方多出的空圓角框）；配方書與 JEI `fillBtn.disabled` 改用 `inventoryWithCraftGrid()` 合併已擺放材料，避免誤判缺料；合成時觸發 `callbacks.onCraftSound?.()`。
+- **滑鼠右鍵優先操作整合與底部提示列精簡（`src/actions.js`、`src/relics.js`、`src/input.js`、`src/game.js`、`src/hud.js`、`src/i18n.js`、`src/index.html`、`wiki.html`）**：
+  - **統一右鍵語意（`placeBlock()` 優先序重整）**：手持 Boss 聖物（`1090..1097`）可直接右鍵施放主動技（`NatureStaff` 保留普通右鍵射翠綠晶彈回血、蹲下右鍵施放 `古林綻放`）；手持 `晶能鉤索 (1066)` 右鍵直接發射；**對準已放置的礦車／船／飛艇右鍵優先搭乘**（修正原本手持礦車／船時會重覆放置而非搭乘的衝突，潛行右鍵開貨艙）；對準空氣或非互動方塊手持護甲／飾品自動右鍵穿戴並交換。
+  - **左鍵收回載具與單鍵下車下馬**：非騎乘狀態左鍵對準礦車／船／飛艇可直接收回並退回貨艙物資（滿格自動掉落）；按 `C` 優先下車／下馬（保留 `ShiftLeft` 控制飛艇下降、`F` 兼作飛行／搭乘切換快捷）。`RelicSystem.trigger` 支援指定 `opts.itemId`；手持滑翔翼（`1062`）亦可於空中按 `Space` 滑翔。
+  - **精簡介面與即時準心提示**：底部 `.hints` 從 14 項熱鍵精簡為 6 項核心操作；新增 `getAimInteractionHint()` 顯示準心目標互動提示（搭乘／開貨艙／對話／騎乘／互動／下車下馬）；`updateRelicHud()` 於手持聖物時顯示 `[右鍵/X]`（英文 `[RMB/X]`）；更新 `src/i18n.js`（繁中／英文嚴格 1:1 對等）、`helpDialog`、`src/items.js` 聖物說明與 `wiki.html` 操作表／聖物標題；`src/index.html` 頁尾版號升至 `v3.10.0`。
+- **WebAudio 壓縮器、層次音效重製與動作打擊感（`src/audio.js`、`src/entities.js`、`src/viewmodel.js`、`src/actions.js`、`src/game.js`、`src/hud.js`、`src/index.html`、`src/style.css`）**：
+  - `AudioEngine` 主匯流排串接 `DynamicsCompressorNode`（防爆音削波），`emitNoise`/`emitTone` 新增平滑起音包絡（`attack`）、延遲（`delay`）、濾波型態（`filterType`）與音高微擾（`jitter`）；修復 `playUpdraftWhoosh()`／`playMonumentChime()` 誤判 `this.muted` 導致靜音無效的 Bug。重製 `playBreak`/`playPlace`/`playStep`/`playHit(crit, opts)`/`playHurt`/`playBlock`/`playRelicSkill`，並新增 `playMineTick`、`playSwing`、`playKill`、`playBowShoot`、`playMagicCast`、`playEat`、`playDrink`、`playEquip`、`playCraft`、`playBoard`、`playGrapple` 共 11 種專屬音效。
+  - `MobSystem` 將瞬間水平瞬移擊退升級為具重力拋物線、指數阻尼與實心牆體防穿模的物理速度擊退（`kbVx`/`kbVy`/`kbVz`）；第一人稱視角 `viewmodel.js` 改用非對稱揮砍曲線並加入 `hitRecoil` 後座力（保留靜止姿態與剛體 `cz > 0.12`）。
+  - 戰鬥與挖掘加入打擊頓幀（`hitStop`，期間暫停揮砍計時）、渲染層阻尼鏡頭微震與俯仰後座（不飄移準心，`reducedMotion` 下停用）、粒子火花爆發、每 `0.22s` 採礦碎屑音效與火花，以及 `#hitMarker`（一般／暴擊金／弱點青／擊殺紅）與 `#hurtFlash` 受傷紅暈。
+- **測試與實機 QA（`tests/v310_craft_controls_feel.test.js`）**：新增 7 項專項測試驗證全配方往返配對、`nature_staff` 左中右欄匹配、4 組 5+ 材料升級 `artisan`、右鍵聖物／鉤索／礦車搭乘／左鍵收回／自動穿戴與準心提示、無頭／Mock `AudioContext` 音效與壓縮器、`MobSystem` 物理擊退防穿牆、以及 `viewmodel` 剛體與 `hitRecoil`。通過 **243/243** 項測試與實機瀏覽器 QA（`wiki.html` 0 JS 錯誤、612 圖片無破圖、操作表與聖物標籤正確；`index.html?debug` `ready: true`、0 JS/WebGL 錯誤、6 項精簡提示列、手藝台無空 `.station-box` 且中欄正確合成顯示 **`森心自然法杖`**，`final_step_62.png`）。
+
 ## v3.9.0 — 32×32 方塊貼圖、微浮雕光影、64×64 HD 圖示與 3D 武器／工具／裝備／聖物全面精雕
 - **全部 119 枚方塊材質 32×32 無縫重繪（`src/textures.js`、`src/pack.js`）**：重寫 `paintTilePixel` 並導入週期性平滑雜訊（`tileNoise2`、`tileFbm2`）、平方距離優化零配置 `tileVoronoi2`、`sdSeg` 與內聯 `fastHash`（暖機 `119×32×32` 約 `305 ms`），徹底消除舊版重複格點與粗糙噪點：
   - 色相偏移明暗（暖光冷影／晶體冷青影）、自然有機 Voronoi 鵝卵石／礫石／深板岩、錯縫倒角木板與紅磚／黑曜磚、凹陷暗石槽多面晶簇礦石（鑽石／星晶／鐵／金／煤／硫鐵）、層疊樹葉與花瓣剪影、縱槽玄武柱與仙人掌，以及維持四邊 CTM 連紋透明框的玻璃（tile `12`）。

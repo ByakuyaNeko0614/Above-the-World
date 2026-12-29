@@ -884,12 +884,20 @@ export class MobSystem {
     const dmg = typeof dmgInfo === 'number' ? dmgInfo : (dmgInfo?.damage ?? 0);
     if (dmg <= 0) return { killed: false, drops: [] };
     mob.hp = Math.max(0, mob.hp - dmg);
-    mob.hitFlash = 0.22;
+    mob.hitFlash = 0.24;
     if (dmgInfo?.stunDuration) mob.stunTimer = Math.max(mob.stunTimer || 0, dmgInfo.stunDuration);
     if (!mob.hostile) mob.fleeTimer = 3.5;
     if (knockback) {
-      mob.x += (knockback.x ?? knockback.kx ?? 0) * 0.14;
-      mob.z += (knockback.z ?? knockback.kz ?? 0) * 0.14;
+      const kx = knockback.x ?? knockback.kx ?? 0;
+      const ky = knockback.y ?? knockback.ky ?? 2.6;
+      const kz = knockback.z ?? knockback.kz ?? 0;
+      mob.x += kx * 0.04;
+      mob.z += kz * 0.04;
+      mob.kbVx = (mob.kbVx || 0) * 0.25 + kx * 1.15;
+      mob.kbVz = (mob.kbVz || 0) * 0.25 + kz * 1.15;
+      if (!mob.aquatic && !mob.flying) {
+        mob.kbVy = Math.max(mob.kbVy || 0, Math.min(5.2, ky * 1.15));
+      }
     }
     this.spawnDamageEvent({
       x: mob.x,
@@ -1149,6 +1157,35 @@ export class MobSystem {
       }
 
       const aiRes = world ? stepMobAI(m, world, playerCtx, safeDt, this.mobs) : { state: m.state, didAttack: false };
+
+      if ((m.kbVx || 0) !== 0 || (m.kbVz || 0) !== 0 || (m.kbVy || 0) !== 0) {
+        const nx = m.x + (m.kbVx || 0) * safeDt;
+        const nz = m.z + (m.kbVz || 0) * safeDt;
+        const blockedX = world && (isSolid(world.get(Math.floor(nx), Math.floor(m.y + 0.2), Math.floor(m.z))) || isSolid(world.get(Math.floor(nx), Math.floor(m.y + Math.min(1.1, (m.height || 1.2) - 0.1)), Math.floor(m.z))));
+        if (!blockedX) m.x = nx; else m.kbVx = 0;
+        const blockedZ = world && (isSolid(world.get(Math.floor(m.x), Math.floor(m.y + 0.2), Math.floor(nz))) || isSolid(world.get(Math.floor(m.x), Math.floor(m.y + Math.min(1.1, (m.height || 1.2) - 0.1)), Math.floor(nz))));
+        if (!blockedZ) m.z = nz; else m.kbVz = 0;
+        const damp = Math.exp(-7.5 * safeDt);
+        m.kbVx = (m.kbVx || 0) * damp;
+        m.kbVz = (m.kbVz || 0) * damp;
+        if (Math.abs(m.kbVx) < 0.05) m.kbVx = 0;
+        if (Math.abs(m.kbVz) < 0.05) m.kbVz = 0;
+        if (!m.aquatic && !m.flying) {
+          const ny = m.y + (m.kbVy || 0) * safeDt;
+          if (world && m.kbVy > 0 && isSolid(world.get(Math.floor(m.x), Math.floor(ny + (m.height || 1.2)), Math.floor(m.z)))) {
+            m.kbVy = 0;
+          } else if (world && m.kbVy <= 0 && isSolid(world.get(Math.floor(m.x), Math.floor(ny - 0.04), Math.floor(m.z)))) {
+            m.y = Math.floor(ny - 0.04) + 1;
+            m.kbVy = 0;
+          } else {
+            m.y = Math.max(1, ny);
+            m.kbVy = (m.kbVy || 0) - 18 * safeDt;
+            if (!world && m.kbVy < -6) m.kbVy = 0;
+          }
+        } else {
+          m.kbVy = 0;
+        }
+      }
 
       if (world && !m.aquatic && !m.flying) {
         const bx = Math.floor(m.x), bz = Math.floor(m.z);

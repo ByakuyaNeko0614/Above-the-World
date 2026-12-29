@@ -120,7 +120,19 @@ export class AudioEngine {
         const ctx = new AC();
         const master = ctx.createGain();
         master.gain.value = this.volume;
-        master.connect(ctx.destination);
+        if (typeof ctx.createDynamicsCompressor === 'function') {
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.knee.value = 18;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.003;
+          comp.release.value = 0.14;
+          master.connect(comp);
+          comp.connect(ctx.destination);
+          this.compressor = comp;
+        } else {
+          master.connect(ctx.destination);
+        }
 
         // 1 秒白噪音緩衝區
         const len = ctx.sampleRate;
@@ -163,19 +175,27 @@ export class AudioEngine {
     }
   }
 
-  emitNoise(freq, q, dur, level, pitchEnd = 0) {
+  emitNoise(freq, q, dur, level, pitchEnd = 0, opts = null) {
     if (!this.ctx || !this.master || !this.noiseBuf || this.volume <= 0) return;
-    const ctx = this.ctx, t = ctx.currentTime;
+    const attack = opts?.attack ?? 0.003;
+    const delay = opts?.delay ?? 0;
+    const filterType = opts?.filterType ?? 'bandpass';
+    const jitter = opts?.jitter ?? 0.06;
+    const j = jitter > 0 ? (1 + (Math.random() * 2 - 1) * jitter) : 1;
+    const f0 = Math.max(25, freq * j);
+    const f1 = pitchEnd > 0 ? Math.max(25, pitchEnd * j) : 0;
+    const ctx = this.ctx, t = ctx.currentTime + delay;
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBuf;
     const filt = ctx.createBiquadFilter();
-    filt.type = 'bandpass';
-    filt.frequency.setValueAtTime(freq, t);
-    if (pitchEnd > 0) filt.frequency.exponentialRampToValueAtTime(pitchEnd, t + dur);
+    filt.type = filterType;
+    filt.frequency.setValueAtTime(f0, t);
+    if (f1 > 0) filt.frequency.exponentialRampToValueAtTime(f1, t + dur);
     filt.Q.value = q;
     const env = ctx.createGain();
-    env.gain.setValueAtTime(level, t);
-    env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(Math.max(0.0005, level), t + Math.min(attack, dur * 0.45));
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(filt);
     filt.connect(env);
     env.connect(this.master);
@@ -186,19 +206,26 @@ export class AudioEngine {
         env.disconnect();
       } catch { /* noop */ }
     };
-    src.start(t, Math.random() * 0.5, dur + 0.02);
+    src.start(t, Math.random() * 0.5, dur + 0.03);
   }
 
-  emitTone(freq, dur, level, type = 'triangle', endFreq = 0) {
+  emitTone(freq, dur, level, type = 'triangle', endFreq = 0, opts = null) {
     if (!this.ctx || !this.master || this.volume <= 0 || freq <= 0) return;
-    const ctx = this.ctx, t = ctx.currentTime;
+    const attack = opts?.attack ?? 0.003;
+    const delay = opts?.delay ?? 0;
+    const jitter = opts?.jitter ?? 0.04;
+    const j = jitter > 0 ? (1 + (Math.random() * 2 - 1) * jitter) : 1;
+    const f0 = Math.max(20, freq * j);
+    const f1 = endFreq > 0 ? Math.max(20, endFreq * j) : 0;
+    const ctx = this.ctx, t = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, t);
-    if (endFreq > 0) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    osc.frequency.setValueAtTime(f0, t);
+    if (f1 > 0) osc.frequency.exponentialRampToValueAtTime(f1, t + dur);
     const env = ctx.createGain();
-    env.gain.setValueAtTime(level, t);
-    env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(Math.max(0.0005, level), t + Math.min(attack, dur * 0.45));
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(env);
     env.connect(this.master);
     osc.onended = () => {
@@ -208,88 +235,221 @@ export class AudioEngine {
       } catch { /* noop */ }
     };
     osc.start(t);
-    osc.stop(t + dur + 0.01);
+    osc.stop(t + dur + 0.02);
+  }
+
+  playMineTick(blockId, progress = 0) {
+    const mat = materialOf(blockId);
+    const m = MAT_SPEC[mat] ?? MAT_SPEC.stone;
+    const p = Math.max(0, Math.min(1, Number(progress) || 0));
+    const scale = 0.92 + p * 0.28;
+    const fType = (mat === 'dirt' || mat === 'wood') ? 'lowpass' : 'bandpass';
+    this.emitNoise(m.freq * scale * 1.15, m.q * 1.1, 0.045, m.gain * 0.42, m.freq * scale * 0.65, { attack: 0.002, filterType: fType, jitter: 0.08 });
+    if (m.tone > 0) {
+      this.emitTone(m.tone * scale * 1.1, 0.05, m.gain * 0.24, mat === 'glass' ? 'sine' : 'triangle', m.tone * scale * 0.72, { attack: 0.002, jitter: 0.08 });
+    }
   }
 
   playBreak(blockId) {
-    const m = MAT_SPEC[materialOf(blockId)] ?? MAT_SPEC.stone;
-    this.emitNoise(m.freq, m.q, m.dur, m.gain);
-    if (m.tone > 0) this.emitTone(m.tone, m.dur * 0.85, m.gain * 0.45, m.tone > 1000 ? 'sine' : 'triangle', m.tone * 0.6);
+    const mat = materialOf(blockId);
+    const m = MAT_SPEC[mat] ?? MAT_SPEC.stone;
+    if (mat === 'glass') {
+      this.emitNoise(3200, 1.8, 0.14, 0.30, 1650, { filterType: 'highpass', jitter: 0.08 });
+      this.emitTone(2150, 0.12, 0.16, 'sine', 1420, { jitter: 0.10 });
+      this.emitTone(2840, 0.10, 0.12, 'sine', 1980, { delay: 0.025, jitter: 0.10 });
+      this.emitTone(1760, 0.14, 0.10, 'triangle', 1200, { delay: 0.048, jitter: 0.10 });
+      return;
+    }
+    this.emitNoise(m.freq * 1.05, m.q, m.dur * 1.1, m.gain * 0.95, m.freq * 0.55, { filterType: mat === 'leaves' ? 'highpass' : 'bandpass', jitter: 0.08 });
+    this.emitNoise(m.freq * 0.62, Math.max(0.7, m.q * 0.8), m.dur * 0.95, m.gain * 0.55, m.freq * 0.35, { delay: 0.028, filterType: 'lowpass', jitter: 0.09 });
+    if (m.tone > 0) {
+      this.emitTone(m.tone * 1.05, m.dur * 0.95, m.gain * 0.42, mat === 'wood' ? 'triangle' : 'sine', m.tone * 0.48, { jitter: 0.08 });
+    }
   }
 
   playPlace(blockId) {
-    const m = MAT_SPEC[materialOf(blockId)] ?? MAT_SPEC.stone;
-    this.emitNoise(m.freq * 0.85, m.q, m.dur * 0.75, m.gain * 0.7);
-    if (m.tone > 0) this.emitTone(m.tone * 1.15, m.dur * 0.7, m.gain * 0.35, 'triangle');
+    const mat = materialOf(blockId);
+    const m = MAT_SPEC[mat] ?? MAT_SPEC.stone;
+    const fType = mat === 'stone' || mat === 'wood' || mat === 'dirt' ? 'lowpass' : 'bandpass';
+    this.emitNoise(m.freq * 0.82, m.q * 0.95, Math.min(0.11, m.dur * 0.85), m.gain * 0.72, m.freq * 0.45, { filterType: fType, jitter: 0.07 });
+    if (m.tone > 0) {
+      this.emitTone(m.tone * 0.92, 0.09, m.gain * 0.40, mat === 'glass' ? 'sine' : 'triangle', m.tone * 0.60, { jitter: 0.06 });
+    } else {
+      this.emitTone(115, 0.07, 0.16, 'sine', 68, { jitter: 0.06 });
+    }
   }
 
   playStep(blockId) {
-    const m = MAT_SPEC[materialOf(blockId)] ?? MAT_SPEC.dirt;
-    this.emitNoise(m.freq * 0.75, m.q, 0.06, m.gain * 0.32);
+    const mat = materialOf(blockId);
+    const m = MAT_SPEC[mat] ?? MAT_SPEC.dirt;
+    this.emitNoise(m.freq * 0.72, Math.max(0.7, m.q * 0.9), 0.058, m.gain * 0.30, m.freq * 0.44, { attack: 0.004, filterType: mat === 'leaves' ? 'bandpass' : 'lowpass', jitter: 0.12 });
+    if (mat === 'wood' || mat === 'stone') {
+      this.emitTone(mat === 'wood' ? 128 : 165, 0.045, 0.075, 'triangle', mat === 'wood' ? 76 : 95, { jitter: 0.12 });
+    }
   }
 
   playSplash() {
-    this.emitNoise(950, 0.7, 0.26, 0.36, 280);
+    this.emitNoise(950, 0.7, 0.26, 0.34, 280, { attack: 0.008, filterType: 'bandpass', jitter: 0.08 });
+    this.emitTone(340, 0.14, 0.10, 'sine', 180, { delay: 0.03, jitter: 0.08 });
   }
 
   playThunder() {
     if (!this.ctx || !this.master || !this.noiseBuf || this.volume <= 0) return;
-    this.emitNoise(95, 0.55, 1.4, 0.45, 42);
-    this.emitTone(58, 0.9, 0.22, 'sine', 34);
+    this.emitNoise(95, 0.55, 1.4, 0.45, 42, { attack: 0.02, filterType: 'lowpass', jitter: 0.05 });
+    this.emitTone(58, 0.9, 0.22, 'sine', 34, { attack: 0.02, jitter: 0.04 });
   }
 
-  playHit(crit = false) {
-    this.emitNoise(crit ? 1400 : 880, 1.4, 0.09, crit ? 0.42 : 0.30, 320);
-    this.emitTone(crit ? 520 : 280, 0.11, crit ? 0.30 : 0.20, 'triangle', crit ? 220 : 120);
+  playSwing(heavy = false) {
+    const base = heavy ? 520 : 880;
+    const end = heavy ? 170 : 280;
+    const dur = heavy ? 0.16 : 0.11;
+    this.emitNoise(base, 0.85, dur, heavy ? 0.20 : 0.15, end, { attack: 0.015, filterType: 'bandpass', jitter: 0.08 });
+    this.emitTone(heavy ? 180 : 260, dur * 0.7, 0.06, 'sine', heavy ? 90 : 130, { attack: 0.01, jitter: 0.06 });
   }
 
-  playBlock() {
-    this.emitTone(620, 0.12, 0.28, 'sine', 440);
-    this.emitNoise(1800, 2.0, 0.07, 0.26, 900);
+  playHit(crit = false, opts = null) {
+    if (opts?.immune) {
+      this.emitTone(960, 0.10, 0.18, 'sine', 780, { jitter: 0.04 });
+      this.emitNoise(2400, 2.8, 0.06, 0.16, 1500, { jitter: 0.05 });
+      return;
+    }
+    const heavy = Boolean(opts?.heavy);
+    const bladed = opts?.bladed !== false;
+    const weakness = Boolean(opts?.weakness);
+    // Low chest-thump body impact
+    const thumpF = heavy ? 128 : (crit ? 168 : 152);
+    this.emitTone(thumpF, heavy ? 0.15 : 0.11, crit ? 0.42 : (heavy ? 0.36 : 0.30), 'sine', heavy ? 40 : 48, { attack: 0.002, jitter: 0.05 });
+    // Crisp meaty / blade crunch transient
+    if (bladed) {
+      this.emitNoise(crit ? 2100 : 1550, 1.35, 0.085, crit ? 0.34 : 0.25, 420, { attack: 0.001, filterType: 'bandpass', jitter: 0.07 });
+    }
+    this.emitNoise(heavy ? 480 : 720, 0.95, 0.095, crit ? 0.36 : 0.26, 180, { attack: 0.002, filterType: 'lowpass', jitter: 0.07 });
+    if (crit) {
+      this.emitTone(620, 0.13, 0.22, 'triangle', 930, { attack: 0.003, jitter: 0.04 });
+      this.emitTone(1240, 0.16, 0.14, 'sine', 880, { delay: 0.025, attack: 0.004, jitter: 0.04 });
+    } else if (weakness) {
+      this.emitTone(540, 0.11, 0.16, 'sine', 810, { delay: 0.01, jitter: 0.04 });
+    }
+  }
+
+  playKill() {
+    this.emitTone(210, 0.16, 0.24, 'triangle', 74, { attack: 0.003, jitter: 0.04 });
+    this.emitTone(659, 0.14, 0.14, 'sine', 988, { delay: 0.035, attack: 0.005, jitter: 0.02 });
+    this.emitNoise(1200, 1.1, 0.14, 0.16, 260, { delay: 0.02, filterType: 'bandpass', jitter: 0.08 });
+  }
+
+  playBowShoot() {
+    this.emitTone(440, 0.10, 0.22, 'triangle', 165, { attack: 0.002, jitter: 0.05 });
+    this.emitNoise(1800, 1.4, 0.10, 0.22, 620, { attack: 0.003, filterType: 'bandpass', jitter: 0.06 });
+  }
+
+  playMagicCast(kind = 'bolt') {
+    const base = kind === 'frost_orb' ? 680 : kind === 'nature' ? 520 : kind === 'flare' ? 380 : 480;
+    const end = kind === 'frost_orb' ? 1280 : kind === 'nature' ? 880 : kind === 'flare' ? 760 : 960;
+    this.emitTone(base, 0.20, 0.18, 'sine', end, { attack: 0.01, jitter: 0.04 });
+    this.emitTone(base * 1.5, 0.22, 0.10, 'triangle', end * 0.78, { delay: 0.03, attack: 0.01, jitter: 0.04 });
+    this.emitNoise(kind === 'flare' ? 920 : 1600, 1.4, 0.16, 0.14, 520, { attack: 0.01, filterType: 'bandpass', jitter: 0.06 });
+  }
+
+  playEat() {
+    for (let i = 0; i < 3; i++) {
+      this.emitNoise(920 + i * 160, 1.25, 0.055, 0.22, 420, { delay: i * 0.085, attack: 0.004, filterType: 'bandpass', jitter: 0.1 });
+      this.emitTone(210 + i * 30, 0.045, 0.08, 'triangle', 120, { delay: i * 0.085, jitter: 0.08 });
+    }
+  }
+
+  playDrink() {
+    for (let i = 0; i < 3; i++) {
+      this.emitTone(280 + i * 55, 0.075, 0.15, 'sine', 490 + i * 65, { delay: i * 0.09, attack: 0.008, jitter: 0.05 });
+    }
+    this.emitNoise(640, 1.1, 0.22, 0.10, 1080, { attack: 0.015, filterType: 'bandpass', jitter: 0.06 });
+  }
+
+  playEquip() {
+    this.emitNoise(1450, 1.8, 0.055, 0.16, 720, { attack: 0.002, jitter: 0.06 });
+    this.emitTone(420, 0.08, 0.15, 'triangle', 620, { attack: 0.004, jitter: 0.04 });
+    this.emitTone(780, 0.10, 0.12, 'sine', 920, { delay: 0.04, attack: 0.004, jitter: 0.04 });
+  }
+
+  playCraft() {
+    this.emitNoise(1050, 1.6, 0.07, 0.22, 420, { attack: 0.002, jitter: 0.06 });
+    this.emitTone(523, 0.10, 0.16, 'triangle', 523, { attack: 0.004, jitter: 0.02 });
+    this.emitTone(659, 0.12, 0.15, 'sine', 784, { delay: 0.055, attack: 0.004, jitter: 0.02 });
+  }
+
+  playBoard() {
+    this.emitTone(190, 0.09, 0.20, 'triangle', 120, { attack: 0.004, jitter: 0.05 });
+    this.emitNoise(680, 1.2, 0.08, 0.18, 280, { attack: 0.004, filterType: 'lowpass', jitter: 0.06 });
+    this.emitTone(460, 0.07, 0.09, 'sine', 580, { delay: 0.05, attack: 0.004, jitter: 0.05 });
+  }
+
+  playGrapple() {
+    this.emitNoise(1950, 2.1, 0.14, 0.24, 680, { attack: 0.002, jitter: 0.05 });
+    this.emitTone(860, 0.12, 0.18, 'triangle', 320, { attack: 0.002, jitter: 0.04 });
+  }
+
+  playBlock(perfect = false) {
+    this.emitTone(perfect ? 880 : 620, 0.14, perfect ? 0.30 : 0.24, 'triangle', perfect ? 560 : 380, { attack: 0.002, jitter: 0.04 });
+    this.emitNoise(perfect ? 2600 : 1850, 2.4, 0.08, perfect ? 0.28 : 0.22, 920, { attack: 0.002, jitter: 0.05 });
+    if (perfect) this.emitTone(1320, 0.20, 0.16, 'sine', 1040, { delay: 0.02, jitter: 0.03 });
   }
 
   playDodge() {
-    this.emitNoise(720, 0.8, 0.14, 0.24, 1280);
+    this.emitNoise(620, 0.85, 0.15, 0.22, 1340, { attack: 0.015, jitter: 0.07 });
+    this.emitTone(180, 0.09, 0.08, 'sine', 95, { jitter: 0.06 });
   }
 
   playDrop() {
-    this.emitNoise(640, 1.2, 0.08, 0.18, 1080);
-    this.emitTone(320, 0.07, 0.12, 'sine', 480);
+    this.emitNoise(640, 1.2, 0.08, 0.16, 1080, { attack: 0.004, jitter: 0.06 });
+    this.emitTone(320, 0.07, 0.11, 'sine', 480, { jitter: 0.05 });
   }
 
   playEnchant() {
-    this.emitTone(523, 0.24, 0.20, 'sine', 784);
-    this.emitTone(659, 0.28, 0.18, 'triangle', 1046);
+    this.emitTone(523, 0.24, 0.18, 'sine', 784, { attack: 0.01, jitter: 0.01 });
+    this.emitTone(659, 0.28, 0.15, 'triangle', 1046, { delay: 0.06, attack: 0.01, jitter: 0.01 });
+    this.emitTone(1046, 0.34, 0.12, 'sine', 1318, { delay: 0.12, attack: 0.01, jitter: 0.01 });
   }
 
-  playRelicSkill() {
-    this.emitTone(340, 0.30, 0.24, 'triangle', 880);
-    this.emitNoise(920, 1.3, 0.24, 0.24, 420);
+  playRelicSkill(skillId = '') {
+    const baseMap = {
+      grove_bloom: 392,
+      tidal_dash: 310,
+      forge_burst: 196,
+      astral_blink: 587,
+      zephyr_gale: 466,
+      prism_aegis: 659,
+      obsidian_quake: 130,
+    };
+    const b = baseMap[skillId] || 340;
+    this.emitTone(b, 0.30, 0.22, skillId === 'obsidian_quake' || skillId === 'forge_burst' ? 'triangle' : 'sine', b * 2.1, { attack: 0.008, jitter: 0.02 });
+    this.emitTone(b * 1.5, 0.26, 0.14, 'sine', b * 1.25, { delay: 0.05, attack: 0.01, jitter: 0.02 });
+    this.emitNoise(skillId === 'obsidian_quake' ? 240 : 960, 1.25, 0.26, 0.22, skillId === 'obsidian_quake' ? 75 : 420, { attack: 0.01, jitter: 0.05 });
   }
 
   playAchievement() {
-    this.emitTone(587, 0.18, 0.18, 'sine', 587);
-    this.emitTone(880, 0.32, 0.20, 'sine', 1175);
+    this.emitTone(587, 0.18, 0.16, 'sine', 587, { attack: 0.01, jitter: 0 });
+    this.emitTone(880, 0.32, 0.18, 'sine', 1175, { delay: 0.11, attack: 0.01, jitter: 0 });
   }
 
   playHurt() {
-    this.emitTone(185, 0.14, 0.28, 'sawtooth', 92);
-    this.emitNoise(540, 1.0, 0.10, 0.28, 260);
+    this.emitTone(148, 0.14, 0.30, 'triangle', 64, { attack: 0.003, jitter: 0.06 });
+    this.emitTone(96, 0.16, 0.20, 'sine', 46, { attack: 0.003, jitter: 0.05 });
+    this.emitNoise(420, 0.9, 0.11, 0.24, 150, { attack: 0.003, filterType: 'lowpass', jitter: 0.08 });
   }
 
   playWhistle() {
-    this.emitTone(1320, 0.18, 0.22, 'sine', 1680);
+    this.emitTone(1320, 0.18, 0.20, 'sine', 1680, { attack: 0.012, jitter: 0.02 });
   }
 
   playFishCast() {
-    this.emitNoise(920, 0.9, 0.16, 0.22, 1850);
-    this.emitTone(360, 0.14, 0.12, 'triangle', 620);
+    this.emitNoise(920, 0.9, 0.16, 0.22, 1850, { attack: 0.008, jitter: 0.06 });
+    this.emitTone(360, 0.14, 0.12, 'triangle', 620, { attack: 0.006, jitter: 0.05 });
   }
 
   playFishBite() {
-    this.emitNoise(1100, 0.85, 0.18, 0.34, 420);
-    this.emitTone(640, 0.09, 0.20, 'sine', 920);
-    this.emitTone(960, 0.11, 0.16, 'triangle', 1240);
+    this.emitNoise(1100, 0.85, 0.18, 0.32, 420, { attack: 0.004, jitter: 0.06 });
+    this.emitTone(640, 0.09, 0.18, 'sine', 920, { delay: 0.01, jitter: 0.03 });
+    this.emitTone(960, 0.11, 0.15, 'triangle', 1240, { delay: 0.06, jitter: 0.03 });
   }
 
   playFishCatch(rarity = 'common') {
@@ -467,7 +627,7 @@ export class AudioEngine {
   }
 
   playUpdraftWhoosh() {
-    if (!this.ctx || !this.master || this.muted) return;
+    if (!this.ctx || !this.master || this.volume <= 0) return;
     const t = this.ctx.currentTime;
     const dur = 0.42;
     const len = Math.floor(this.ctx.sampleRate * dur);
@@ -501,7 +661,7 @@ export class AudioEngine {
   }
 
   playMonumentChime(dimId = 'overworld') {
-    if (!this.ctx || !this.master || this.muted) return;
+    if (!this.ctx || !this.master || this.volume <= 0) return;
     const t = this.ctx.currentTime;
     const chords = {
       aetheris: [523.25, 659.25, 783.99, 1046.5],

@@ -4,7 +4,7 @@ import { SIZE, HEIGHT, B, index } from '../src/constants.js';
 import { World } from '../src/world.js';
 import { ITEMS } from '../src/items.js';
 import { RIG_PRESETS } from '../src/models.js';
-import { BOSS_DEFS, BOSS_ENGAGE_RADIUS, BOSS_DISENGAGE_RADIUS, BOSS_ATTACK_CATALOG, BossManager } from '../src/bosses.js';
+import { BOSS_DEFS, BOSS_ENGAGE_RADIUS, BOSS_DISENGAGE_RADIUS, BOSS_LEASH_RADIUS, BOSS_RESET_RADIUS, BOSS_RESET_DELAY, BOSS_ATTACK_CATALOG, BossManager } from '../src/bosses.js';
 
 function flatBossWorld(floorY = 64) {
   const w = new World(606);
@@ -260,3 +260,98 @@ test('v3.1.0 Boss 血條離開距離後自動隱藏（含遲滯邊界）且 7 �
   assert.equal(seenKinds.size, 14, '應共有 14 種完全獨立的 Boss 攻擊招式');
   assert.ok(vfxSignatures.size >= 6, `各 Boss 攻擊特效幾何/色盤應顯著不同（實際特徵數 ${vfxSignatures.size}）`);
 });
+
+test('v3.8 Boss 牽制距離、脫戰回巢重置、防穿牆、防懸空重力與垂直星壇高度限制', () => {
+  // 1) 重力防懸空：地面 Boss 生成在空中 8 格應自然落地至地面 y=65
+  const wGrav = flatBossWorld(64);
+  const bm = new BossManager();
+  const fallen = bm.spawnBoss('sylvan_heartwarden', { x: 0.5, y: 73, z: 0.5 }, 'overworld', 'overworld:0,65,0');
+  for (let i = 0; i < 60; i++) {
+    bm.step(wGrav, 0.05, { pos: { x: 0.5, y: 65, z: 6.5 }, dim: 'overworld', mode: 'creative', worldDifficulty: 'normal' });
+  }
+  assert.ok(Math.abs(fallen.y - 65) < 0.1, `地面 Boss 應受重力落地至 y=65，實際 y=${fallen.y}`);
+  bm.clear();
+
+  // 2) 防穿牆：玩家位於厚牆另一側時，地面 Boss 不得穿過牆體
+  const wWall = flatBossWorld(64);
+  for (let x = -12; x <= 12; x++) {
+    for (let y = 65; y <= 70; y++) {
+      wWall.set(x, y, 4, B.Stone);
+    }
+  }
+  const walled = bm.spawnBoss('sylvan_heartwarden', { x: 0.5, y: 65, z: 0.5 }, 'overworld', 'overworld:0,65,0');
+  for (let i = 0; i < 40; i++) {
+    bm.step(wWall, 0.05, { pos: { x: 0.5, y: 65, z: 9.5 }, dim: 'overworld', mode: 'creative', worldDifficulty: 'normal' });
+  }
+  assert.ok(walled.z < 4, `地面 Boss 不應穿過 z=4 的實心牆體，實際 z=${walled.z}`);
+  bm.clear();
+
+  // 3) 防懸空踏崖：前方超過 4 格深的懸崖/虛空時，地面 Boss 應停在崖邊
+  const wCliff = flatBossWorld(64);
+  for (let z = 5; z <= 16; z++) {
+    for (let x = -16; x <= 16; x++) {
+      for (let y = 1; y <= 64; y++) {
+        wCliff.set(x, y, z, B.Air);
+      }
+    }
+  }
+  const cliffBoss = bm.spawnBoss('sylvan_heartwarden', { x: 0.5, y: 65, z: 0.5 }, 'overworld', 'overworld:0,65,0');
+  for (let i = 0; i < 40; i++) {
+    bm.step(wCliff, 0.05, { pos: { x: 0.5, y: 65, z: 10.5 }, dim: 'overworld', mode: 'creative', worldDifficulty: 'normal' });
+  }
+  assert.ok(cliffBoss.z < 5, `地面 Boss 不應踏出 z=5 懸崖懸空追擊，實際 z=${cliffBoss.z}`);
+  assert.ok(Math.abs(cliffBoss.y - 65) < 0.1, `地面 Boss 應維持在 y=65 地面，實際 y=${cliffBoss.y}`);
+  bm.clear();
+
+  // 4) 脫戰取消預警、停止追擊並回巢回血；逾時 BOSS_RESET_DELAY 後重置星壇並收起
+  const wLeash = flatBossWorld(64);
+  wLeash.set(0, 65, 0, B.BossAltar);
+  wLeash.blockEntities.set('overworld', 0, 65, 0, { type: 'boss_altar', bossId: 'sylvan_heartwarden', awakened: true });
+  const leashed = bm.spawnBoss('sylvan_heartwarden', { x: 0.5, y: 65, z: 0.5 }, 'overworld', 'overworld:0,65,0');
+  leashed.x = 0.5;
+  leashed.z = 12.5;
+  leashed.hp = Math.floor(leashed.maxHp * 0.5);
+  leashed.telegraphTimer = 0.9;
+  const hpBefore = leashed.hp;
+  const zBefore = leashed.z;
+  const disengagePos = { x: 0.5, y: 65, z: BOSS_DISENGAGE_RADIUS + 18 };
+  for (let i = 0; i < 20; i++) {
+    bm.step(wLeash, 0.05, { pos: disengagePos, dim: 'overworld', mode: 'creative', worldDifficulty: 'normal' });
+  }
+  assert.equal(leashed.engaged, false, '超出脫戰距離應進入脫戰狀態');
+  assert.equal(leashed.telegraphTimer, 0, '脫戰應立即取消紅區預警');
+  assert.ok(leashed.z < zBefore, `脫戰應往巢穴 homeZ 返回，實際 z=${leashed.z} vs ${zBefore}`);
+  assert.ok(leashed.hp > hpBefore, `脫戰回巢應緩慢回復生命，實際 ${leashed.hp} vs ${hpBefore}`);
+  assert.ok(BOSS_LEASH_RADIUS > BOSS_DISENGAGE_RADIUS && BOSS_RESET_RADIUS > BOSS_LEASH_RADIUS);
+
+  const extraSteps = Math.ceil((BOSS_RESET_DELAY + 0.5) / 0.05);
+  for (let i = 0; i < extraSteps; i++) {
+    bm.step(wLeash, 0.05, { pos: disengagePos, dim: 'overworld', mode: 'creative', worldDifficulty: 'normal' });
+  }
+  assert.equal(bm.getActiveBoss(), null, '脫戰超過 BOSS_RESET_DELAY 應自動收起首領');
+  assert.equal(wLeash.blockEntities.get('overworld', 0, 65, 0)?.awakened, false, '逾時重置應將星壇恢復未覺醒');
+
+  // 5) 玩家逃遠超過 BOSS_RESET_RADIUS 立即重置並收起首領
+  wLeash.blockEntities.set('overworld', 0, 65, 0, { type: 'boss_altar', bossId: 'sylvan_heartwarden', awakened: true });
+  bm.spawnBoss('sylvan_heartwarden', { x: 0.5, y: 65, z: 0.5 }, 'overworld', 'overworld:0,65,0');
+  bm.step(wLeash, 0.05, { pos: { x: 0.5, y: 65, z: BOSS_RESET_RADIUS + 5 }, dim: 'overworld', mode: 'creative', worldDifficulty: 'normal' });
+  assert.equal(bm.getActiveBoss(), null, '超過 BOSS_RESET_RADIUS 應立即收起首領');
+  assert.equal(wLeash.blockEntities.get('overworld', 0, 65, 0)?.awakened, false, '超遠逃脫應重置星壇');
+
+  // 6) 切換維度立即重置並收起首領
+  wLeash.blockEntities.set('overworld', 0, 65, 0, { type: 'boss_altar', bossId: 'sylvan_heartwarden', awakened: true });
+  bm.spawnBoss('sylvan_heartwarden', { x: 0.5, y: 65, z: 0.5 }, 'overworld', 'overworld:0,65,0');
+  bm.step(wLeash, 0.05, { pos: { x: 0.5, y: 65, z: 2.5 }, dim: 'aetheris', mode: 'creative', worldDifficulty: 'normal' });
+  assert.equal(bm.getActiveBoss(), null, '切換維度應立即收起首領');
+  assert.equal(wLeash.blockEntities.get('overworld', 0, 65, 0)?.awakened, false, '切換維度應重置星壇');
+
+  // 7) 垂直星壇高度限制：站在地底星壇上方地表（dy > 8）不應誤觸發覺醒
+  const wAlt = flatBossWorld(64);
+  wAlt.set(10, 18, 10, B.BossAltar);
+  wAlt.blockEntities.set('overworld', 10, 18, 10, { type: 'boss_altar', bossId: 'crystal_monarch', awakened: false });
+  const defeated = new Set();
+  assert.equal(bm.checkAltarProximity(wAlt, { x: 10.5, y: 65, z: 10.5 }, 'overworld', defeated, 'normal'), null, '垂直距離 > 8m 的地表玩家不應誤喚醒地底首領');
+  const awakened = bm.checkAltarProximity(wAlt, { x: 10.5, y: 22, z: 14.5 }, 'overworld', defeated, 'normal');
+  assert.ok(awakened && awakened.id === 'crystal_monarch', '進入地底祭壇廳室（水平 <=16m 且垂直 <=8m）應正常喚醒首領');
+});
+

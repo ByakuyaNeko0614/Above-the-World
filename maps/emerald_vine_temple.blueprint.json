@@ -1,0 +1,354 @@
+{
+  "format": "above-the-world-blueprint",
+  "version": 1,
+  "name": "翡翠藤心神廟",
+  "dim": "overworld",
+  "seedText": "emerald-vine-temple-v1",
+  "mode": "survival",
+  "time": 0.14000000000000012,
+  "origin": [
+    0,
+    68,
+    0
+  ],
+  "spawn": {
+    "x": 0,
+    "y": 69,
+    "z": 42,
+    "yaw": 0,
+    "pitch": -0.04
+  },
+  "palette": {
+    "wall": "Cobblestone",
+    "trim": "BasaltHex",
+    "pillar": "Log",
+    "roof": "WoodSlab",
+    "glow": "GlowCrystal",
+    "accent": "AmberBlock"
+  },
+  "starterKit": [
+    [
+      "DiamondSword",
+      1
+    ],
+    [
+      "DiamondPickaxe",
+      1
+    ],
+    [
+      "RecurveBow",
+      1
+    ],
+    [
+      "Arrow",
+      48
+    ],
+    [
+      "VitalityElixir",
+      6
+    ],
+    [
+      "RegenNectar",
+      4
+    ],
+    [
+      "GoldenBread",
+      16
+    ],
+    [
+      "Torch",
+      32
+    ]
+  ],
+  "starterArmor": {
+    "head": "DiamondHelm",
+    "chest": "DiamondChest",
+    "legs": "DiamondGreaves",
+    "feet": "DiamondBoots",
+    "acc1": "StarlightLantern",
+    "acc2": "AquaTalisman"
+  },
+  "ops": [
+    {
+      "op": "flatten",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "radius": 38,
+      "depth": 6,
+      "clearH": 24,
+      "top": "Grass",
+      "fill": "Dirt",
+      "rim": "$wall"
+    },
+    {
+      "op": "moat",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "rx": 35,
+      "rz": 35,
+      "innerRadius": 28,
+      "depth": 2,
+      "liquid": "Water",
+      "rim": "$wall"
+    },
+    {
+      "op": "flatten",
+      "x": 0,
+      "y": 0,
+      "z": 42,
+      "radius": 8,
+      "depth": 5,
+      "clearH": 14,
+      "top": "Grass",
+      "fill": "Dirt",
+      "rim": "$wall"
+    },
+    {
+      "op": "bridge",
+      "x1": 0,
+      "y1": 1,
+      "z1": 37,
+      "x2": 0,
+      "y2": 1,
+      "z2": 26,
+      "width": 5,
+      "archHeight": 2,
+      "deck": "WoodSlab",
+      "arch": "$wall",
+      "rail": "WoodFence",
+      "pierDepth": 3
+    },
+    {
+      "op": "gatehouse",
+      "x": 0,
+      "y": 1,
+      "z": 24,
+      "w": 15,
+      "h": 12,
+      "d": 9,
+      "gateW": 5,
+      "gateH": 5,
+      "wall": "$wall",
+      "trim": "$pillar",
+      "roof": "$trim",
+      "facing": "south",
+      "portcullis": false
+    },
+    {
+      "op": "path",
+      "points": [
+        [
+          0,
+          0,
+          20
+        ],
+        [
+          0,
+          0,
+          5
+        ]
+      ],
+      "width": 4,
+      "block": "$wall",
+      "curb": "$trim",
+      "lanterns": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": 0,
+      "y": 0,
+      "z": -8,
+      "w": 23,
+      "h": 11,
+      "d": 21,
+      "wall": "$wall",
+      "floor": "Planks",
+      "ceiling": "$trim",
+      "pillar": "$pillar",
+      "trim": "$glow",
+      "archDoors": [
+        "s",
+        "e",
+        "w"
+      ],
+      "doorW": 5,
+      "doorH": 5,
+      "lights": true
+    },
+    {
+      "op": "pyramid",
+      "x": 0,
+      "y": 11,
+      "z": -8,
+      "radius": 11,
+      "height": 8,
+      "block": "$trim",
+      "hollow": false
+    },
+    {
+      "op": "box",
+      "x1": -2,
+      "y1": 11,
+      "z1": -10,
+      "x2": 2,
+      "y2": 12,
+      "z2": -6,
+      "block": "Glass"
+    },
+    {
+      "op": "boss_altar",
+      "x": 0,
+      "y": 1,
+      "z": -8,
+      "bossId": "sylvan_heartwarden",
+      "pedestal": true,
+      "ring": true,
+      "ringRadius": 5,
+      "base": "$trim",
+      "pillar": "$pillar",
+      "glow": "$glow"
+    },
+    {
+      "op": "mirror",
+      "axis": "x",
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "pond",
+          "x": 18,
+          "y": 0,
+          "z": 10,
+          "rx": 4,
+          "rz": 4,
+          "depth": 2,
+          "liquid": "Water",
+          "rim": "$wall"
+        },
+        {
+          "op": "tree",
+          "x": 18,
+          "y": 1,
+          "z": 18,
+          "species": "cherry",
+          "lanterns": true
+        },
+        {
+          "op": "tree",
+          "x": 21,
+          "y": 1,
+          "z": -4,
+          "species": "bamboo"
+        },
+        {
+          "op": "tree",
+          "x": 18,
+          "y": 1,
+          "z": -12,
+          "species": "oak",
+          "lanterns": true
+        },
+        {
+          "op": "tower",
+          "x": 21,
+          "y": 0,
+          "z": 20,
+          "radius": 3,
+          "height": 13,
+          "wall": "$wall",
+          "trim": "$pillar",
+          "roof": "$trim",
+          "glow": "$glow",
+          "roofStyle": "spire"
+        }
+      ]
+    },
+    {
+      "op": "scatter",
+      "x": 0,
+      "y": 1,
+      "z": 6,
+      "radius": 22,
+      "count": 32,
+      "block": "WildFlower"
+    },
+    {
+      "op": "chest",
+      "x": -4,
+      "y": 1,
+      "z": 42,
+      "loot": [
+        [
+          "GoldenBread",
+          12
+        ],
+        [
+          "VitalityElixir",
+          4
+        ],
+        [
+          "StarCoin",
+          28
+        ],
+        [
+          "Lantern",
+          8
+        ]
+      ]
+    },
+    {
+      "op": "chest",
+      "x": -16,
+      "y": 1,
+      "z": -8,
+      "loot": [
+        [
+          "AetheriumIngot",
+          6
+        ],
+        [
+          "Diamond",
+          6
+        ],
+        [
+          "StarfruitCake",
+          4
+        ],
+        [
+          "StarCoin",
+          40
+        ]
+      ]
+    },
+    {
+      "op": "sign",
+      "x": 3,
+      "y": 1,
+      "z": 39,
+      "lines": [
+        "翡翠藤心神廟",
+        "Emerald Temple",
+        "內殿：古林樹心巨像",
+        "善用斧頭擊碎木甲！"
+      ]
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 42,
+      "name": "神廟南門廣場",
+      "color": "#6ef0a6"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 3,
+      "z": -8,
+      "name": "樹心巨像內殿",
+      "color": "#4ee68a"
+    }
+  ]
+}

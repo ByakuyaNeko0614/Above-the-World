@@ -118,13 +118,15 @@ test('v3.7 all blueprint ops, transforms, bedrock clamps, BlockEntities, and man
   assert.ok(w.editLimit > w.editCount, 'World.fromSave must expand editLimit above editCount');
 });
 
-test('v3.7 all 12 MAP_PRESETS compile cleanly with zero warnings and pass World.fromSave roundtrip', () => {
-  assert.equal(MAP_PRESETS.length, 12);
-  assert.equal(MAP_PRESETS.filter((p) => p.category === 'scenic').length, 6);
-  assert.equal(MAP_PRESETS.filter((p) => p.category === 'boss_dungeon').length, 4);
-  assert.equal(MAP_PRESETS.filter((p) => p.category === 'dungeon').length, 2);
+test('v3.7 all 18 MAP_PRESETS compile cleanly with zero warnings and pass World.fromSave roundtrip', () => {
+  assert.equal(MAP_PRESETS.length, 18);
+  assert.equal(MAP_PRESETS.filter((p) => p.category === 'scenic').length, 9);
+  assert.equal(MAP_PRESETS.filter((p) => p.category === 'boss_dungeon').length, 5);
+  assert.equal(MAP_PRESETS.filter((p) => p.category === 'dungeon').length, 4);
 
+  const coveredBosses = new Set();
   for (const preset of MAP_PRESETS) {
+    for (const b of preset.bosses || []) coveredBosses.add(b);
     const res = compileBlueprint(preset.blueprint);
     assert.equal(res.ok, true, `${preset.id} failed: ${res.errors.join('; ')}`);
     assert.equal(res.warnings.length, 0, `${preset.id} warnings: ${res.warnings.join('; ')}`);
@@ -139,6 +141,7 @@ test('v3.7 all 12 MAP_PRESETS compile cleanly with zero warnings and pass World.
     const w = World.fromSave(ds.data);
     assert.ok(w.editLimit > w.editCount);
   }
+  assert.equal(coveredBosses.size, 7, 'all 7 bosses must have Map Studio dungeons');
   assert.equal(getPresetById('sky_citadel').dim, 'aetheris');
 });
 
@@ -176,11 +179,11 @@ test('v3.7 boss_altar, dungeon_room, corridor (x2:0), gatehouse, starterKit, sta
   assert.equal(res.canvas.get(0, 54, 32)?.b, B.Air);
 });
 
-test('v3.7 all 4 Boss dungeons awaken real bosses and keep safe spawn >22m; both boss-free maps have 0 bosses', () => {
+test('v3.7 all 5 Boss dungeons awaken real bosses and keep safe spawn >22m; all 4 boss-free maps have 0 bosses', () => {
   const bossDungeons = MAP_PRESETS.filter((p) => p.category === 'boss_dungeon');
   const freeDungeons = MAP_PRESETS.filter((p) => p.category === 'dungeon');
-  assert.equal(bossDungeons.length, 4);
-  assert.equal(freeDungeons.length, 2);
+  assert.equal(bossDungeons.length, 5);
+  assert.equal(freeDungeons.length, 4);
 
   for (const preset of bossDungeons) {
     const res = compileBlueprint(preset.blueprint);
@@ -228,14 +231,20 @@ test('v3.7 all 4 Boss dungeons awaken real bosses and keep safe spawn >22m; both
   }
 });
 
-test('v3.7 all 6 exported maps/*.atw-save.json files deserialize and load cleanly', () => {
+test('v3.7 all 12 exported maps/*.atw-save.json files deserialize and load cleanly', () => {
   const exportedIds = [
     'abyssal_crystal_catacombs',
     'obsidian_forge_bastion',
     'aether_storm_colosseum',
     'astral_weaver_citadel',
+    'emerald_vine_temple',
     'ironcrown_grand_fortress',
     'sunken_echo_undercity',
+    'sunspire_desert_tomb',
+    'frostveil_ice_citadel',
+    'aether_cloud_village',
+    'pyro_magma_rail_hub',
+    'astral_nebula_gardens',
   ];
   for (const id of exportedIds) {
     const savePath = join(ROOT, 'maps', `${id}.atw-save.json`);

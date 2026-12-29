@@ -1,0 +1,233 @@
+{
+  "format": "above-the-world-blueprint",
+  "version": 1,
+  "name": "雲海風帆浮島村",
+  "dim": "aetheris",
+  "seedText": "aether-cloud-village-v1",
+  "mode": "creative",
+  "time": 0.1200000000000001,
+  "origin": [
+    0,
+    90,
+    0
+  ],
+  "spawn": {
+    "x": 0,
+    "y": 92,
+    "z": 26,
+    "yaw": 0,
+    "pitch": -0.04
+  },
+  "palette": {
+    "wall": "AetherStone",
+    "wood": "BirchLog",
+    "roof": "WoodStairs",
+    "ground": "AetherGrass",
+    "glow": "SeaLanternBlock"
+  },
+  "ops": [
+    {
+      "op": "island",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "rx": 19,
+      "rz": 19,
+      "depth": 14,
+      "clearH": 18,
+      "top": "$ground",
+      "body": "$wall",
+      "crystals": true,
+      "waterfall": true
+    },
+    {
+      "op": "portal_plaza",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "radius": 7,
+      "floor": "$wall",
+      "trim": "BasaltPillar",
+      "pillar": "BasaltPillar",
+      "glow": "$glow",
+      "center": "fountain"
+    },
+    {
+      "op": "radial",
+      "count": 4,
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "island",
+          "x": 28,
+          "y": 1,
+          "z": 0,
+          "rx": 9,
+          "rz": 9,
+          "depth": 9,
+          "clearH": 16,
+          "top": "$ground",
+          "body": "$wall",
+          "crystals": true
+        },
+        {
+          "op": "bridge",
+          "x1": 16,
+          "y1": 1,
+          "z1": 0,
+          "x2": 22,
+          "y2": 2,
+          "z2": 0,
+          "width": 3,
+          "archHeight": 2,
+          "deck": "StoneSlab",
+          "arch": "$wall",
+          "rail": "WoodFence",
+          "pierDepth": 0
+        }
+      ]
+    },
+    {
+      "op": "house",
+      "x": 28,
+      "y": 1,
+      "z": 0,
+      "w": 9,
+      "d": 7,
+      "stories": 2,
+      "floorH": 4,
+      "wall": "Planks",
+      "trim": "$wood",
+      "foundation": "$wall",
+      "roof": "$roof",
+      "roofStyle": "gable",
+      "facing": "west",
+      "furnished": true
+    },
+    {
+      "op": "house",
+      "x": -28,
+      "y": 1,
+      "z": 0,
+      "w": 9,
+      "d": 7,
+      "stories": 1,
+      "floorH": 4,
+      "wall": "Planks",
+      "trim": "CherryLog",
+      "foundation": "$wall",
+      "roof": "$roof",
+      "roofStyle": "pagoda",
+      "facing": "east",
+      "furnished": true
+    },
+    {
+      "op": "house",
+      "x": -10,
+      "y": 0,
+      "z": 10,
+      "w": 7,
+      "d": 5,
+      "stories": 1,
+      "floorH": 4,
+      "wall": "$wall",
+      "trim": "$wood",
+      "foundation": "BasaltHex",
+      "roof": "StoneStairs",
+      "roofStyle": "hip",
+      "facing": "east",
+      "furnished": false
+    },
+    {
+      "op": "tower",
+      "x": 0,
+      "y": 1,
+      "z": -28,
+      "radius": 4,
+      "height": 18,
+      "wall": "$wall",
+      "trim": "BasaltPillar",
+      "roof": "ObsidianBrick",
+      "glow": "$glow",
+      "roofStyle": "dome"
+    },
+    {
+      "op": "tree",
+      "x": 11,
+      "y": 1,
+      "z": -10,
+      "species": "cherry",
+      "lanterns": true
+    },
+    {
+      "op": "tree",
+      "x": -11,
+      "y": 1,
+      "z": -10,
+      "species": "aether",
+      "lanterns": true
+    },
+    {
+      "op": "scatter",
+      "x": 0,
+      "y": 1,
+      "z": 0,
+      "radius": 15,
+      "count": 28,
+      "block": "SkyBlossom"
+    },
+    {
+      "op": "chest",
+      "x": 3,
+      "y": 1,
+      "z": 6,
+      "loot": [
+        [
+          "HorizonGlider",
+          1
+        ],
+        [
+          "StarCoin",
+          26
+        ],
+        [
+          "AetheriumIngot",
+          10
+        ],
+        [
+          "GoldenBread",
+          10
+        ]
+      ]
+    },
+    {
+      "op": "sign",
+      "x": -3,
+      "y": 2,
+      "z": 24,
+      "lines": [
+        "雲海風帆浮島村",
+        "Aether Cloudhaven",
+        "五座浮島拱橋相連",
+        "備有滑翔翼補給箱"
+      ]
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 0,
+      "name": "雲海噴泉廣場",
+      "color": "#86fae8"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 6,
+      "z": -28,
+      "name": "天穹觀望塔",
+      "color": "#ffd86b"
+    }
+  ]
+}

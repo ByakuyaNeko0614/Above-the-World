@@ -1,0 +1,234 @@
+{
+  "format": "above-the-world-blueprint",
+  "version": 1,
+  "name": "霜帷冰晶雪堡",
+  "dim": "overworld",
+  "seedText": "frostveil-ice-citadel-v1",
+  "mode": "creative",
+  "time": 0.08000000000000007,
+  "origin": [
+    0,
+    72,
+    0
+  ],
+  "spawn": {
+    "x": 0,
+    "y": 73,
+    "z": 36,
+    "yaw": 0,
+    "pitch": -0.04
+  },
+  "palette": {
+    "wall": "AetherStone",
+    "ice": "Ice",
+    "trim": "BasaltHex",
+    "wood": "SpruceLog",
+    "glow": "SeaLanternBlock"
+  },
+  "ops": [
+    {
+      "op": "flatten",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "radius": 34,
+      "depth": 6,
+      "clearH": 26,
+      "top": "Snow",
+      "fill": "Stone",
+      "rim": "$ice"
+    },
+    {
+      "op": "moat",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "rx": 32,
+      "rz": 32,
+      "innerRadius": 25,
+      "depth": 2,
+      "liquid": "Ice",
+      "rim": "Snow"
+    },
+    {
+      "op": "flatten",
+      "x": 0,
+      "y": 0,
+      "z": 36,
+      "radius": 6,
+      "depth": 5,
+      "clearH": 12,
+      "top": "Snow",
+      "fill": "Stone",
+      "rim": "$ice"
+    },
+    {
+      "op": "bridge",
+      "x1": 0,
+      "y1": 1,
+      "z1": 34,
+      "x2": 0,
+      "y2": 1,
+      "z2": 21,
+      "width": 4,
+      "archHeight": 2,
+      "deck": "Planks",
+      "arch": "$wall",
+      "rail": "WoodFence",
+      "pierDepth": 3
+    },
+    {
+      "op": "mirror",
+      "axis": "xz",
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "castle_wall",
+          "x1": -20,
+          "y": 1,
+          "z1": -20,
+          "x2": -4,
+          "z2": -20,
+          "height": 7,
+          "thickness": 2,
+          "wall": "$wall",
+          "trim": "$ice"
+        },
+        {
+          "op": "castle_wall",
+          "x1": -20,
+          "y": 1,
+          "z1": -20,
+          "x2": -20,
+          "z2": -4,
+          "height": 7,
+          "thickness": 2,
+          "wall": "$wall",
+          "trim": "$ice"
+        },
+        {
+          "op": "tower",
+          "x": -20,
+          "y": 1,
+          "z": -20,
+          "radius": 3,
+          "height": 18,
+          "wall": "$wall",
+          "trim": "$ice",
+          "roof": "$ice",
+          "glow": "$glow",
+          "roofStyle": "spire"
+        }
+      ]
+    },
+    {
+      "op": "pagoda",
+      "x": 0,
+      "y": 0,
+      "z": -8,
+      "tiers": 4,
+      "radius": 6,
+      "wall": "$wall",
+      "pillar": "$ice",
+      "roof": "$trim",
+      "accent": "$glow"
+    },
+    {
+      "op": "mirror",
+      "axis": "x",
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "house",
+          "x": 12,
+          "y": 0,
+          "z": 10,
+          "w": 9,
+          "d": 7,
+          "stories": 1,
+          "floorH": 4,
+          "wall": "Planks",
+          "trim": "$wood",
+          "foundation": "$trim",
+          "roof": "WoodStairs",
+          "roofStyle": "gable",
+          "facing": "west",
+          "furnished": true
+        },
+        {
+          "op": "tree",
+          "x": 15,
+          "y": 1,
+          "z": -2,
+          "species": "spruce",
+          "lanterns": true
+        }
+      ]
+    },
+    {
+      "op": "pond",
+      "x": 0,
+      "y": 0,
+      "z": 9,
+      "rx": 5,
+      "rz": 4,
+      "depth": 2,
+      "liquid": "HotSpring",
+      "rim": "$wall"
+    },
+    {
+      "op": "chest",
+      "x": 0,
+      "y": 1,
+      "z": 14,
+      "loot": [
+        [
+          "SnowLotus",
+          8
+        ],
+        [
+          "GlowTeaLeaf",
+          12
+        ],
+        [
+          "StarCoin",
+          30
+        ],
+        [
+          "Lantern",
+          10
+        ]
+      ]
+    },
+    {
+      "op": "sign",
+      "x": 3,
+      "y": 1,
+      "z": 33,
+      "lines": [
+        "霜帷冰晶雪堡",
+        "Frostveil Citadel",
+        "中庭設有暖身溫泉",
+        "賞雪與建築首選！"
+      ]
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": -8,
+      "name": "霜帷晶塔",
+      "color": "#86fae8"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 9,
+      "name": "雪域暖燈泉",
+      "color": "#ffd86b"
+    }
+  ]
+}

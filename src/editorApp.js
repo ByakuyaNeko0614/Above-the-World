@@ -609,6 +609,12 @@ function initStudio() {
 
   // ---- 左側 UI 渲染 ----
   function renderPresets() {
+    const allChip = document.querySelector('#presetFilters .chip[data-filter="all"]');
+    if (allChip) {
+      allChip.dataset.zh = `全部 (${MAP_PRESETS.length})`;
+      allChip.dataset.en = `All (${MAP_PRESETS.length})`;
+      allChip.textContent = state.lang === 'en' ? allChip.dataset.en : allChip.dataset.zh;
+    }
     const box = $('presetList');
     box.innerHTML = '';
     const list = MAP_PRESETS.filter((p) => state.presetFilter === 'all' || p.category === state.presetFilter);

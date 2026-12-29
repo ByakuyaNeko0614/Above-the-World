@@ -183,6 +183,11 @@ export const BOSS_DEFS = Object.freeze({
 
 export const BOSS_ENGAGE_RADIUS = 28;
 export const BOSS_DISENGAGE_RADIUS = 40;
+export const BOSS_LEASH_RADIUS = 42;
+export const BOSS_RESET_RADIUS = 72;
+export const BOSS_RESET_DELAY = 5.0;
+export const BOSS_GRAVITY = 22;
+export const BOSS_STEP_HEIGHT = 1.6;
 
 export const BOSS_ATTACK_CATALOG = Object.freeze({
   sylvan_heartwarden: Object.freeze(['vine_snare', 'earth_quake']),
@@ -565,6 +570,39 @@ function appendReleaseVfx(pos, col, e) {
   }
 }
 
+function isBossChunkLoaded(world, x, z) {
+  if (!world?.chunks || typeof world.chunks.has !== 'function') return true;
+  const cx = Math.floor(x / 16);
+  const cz = Math.floor(z / 16);
+  return world.chunks.has(`${cx},${cz}`);
+}
+
+function findBossGroundY(world, x, y, z, maxDrop = 24) {
+  if (!world || typeof world.get !== 'function') return null;
+  if (!isBossChunkLoaded(world, x, z)) return null;
+  const bx = Math.floor(x);
+  const bz = Math.floor(z);
+  const startY = Math.floor(y + BOSS_STEP_HEIGHT);
+  const minY = Math.max(1, Math.floor(y - maxDrop));
+  for (let iy = startY; iy >= minY; iy--) {
+    const b = world.get(bx, iy, bz);
+    if (isSolid(b) || b === B.HotSpring || b === B.Water) {
+      return iy + 1;
+    }
+  }
+  return null;
+}
+
+function isBossBlockedAt(world, x, y, z) {
+  if (!world || typeof world.get !== 'function') return false;
+  if (!isBossChunkLoaded(world, x, z)) return true;
+  const bx = Math.floor(x);
+  const bz = Math.floor(z);
+  const by = Math.floor(y);
+  // 需避開高於 stepHeight 的實心牆壁（1 格階梯可踏上）
+  return isSolid(world.get(bx, by + 1, bz)) || isSolid(world.get(bx, by + 2, bz));
+}
+
 export class BossManager {
   activeBoss = null;
   floatingEvents = [];
@@ -583,7 +621,7 @@ export class BossManager {
     this.defeatedSet.clear();
   }
 
-  onPlayerDeath(world = null) {
+  resetActiveBossAltar(world = null) {
     const boss = this.activeBoss;
     if (boss?.altarKey && world?.blockEntities) {
       const [dim, coords] = String(boss.altarKey).split(':');
@@ -596,6 +634,10 @@ export class BossManager {
         }
       }
     }
+  }
+
+  onPlayerDeath(world = null) {
+    this.resetActiveBossAltar(world);
     this.clear();
   }
 
@@ -610,8 +652,9 @@ export class BossManager {
     if (playerPos && Number.isFinite(playerPos.x) && Number.isFinite(playerPos.z)) {
       const py = Number.isFinite(playerPos.y) ? playerPos.y : boss.y;
       const d = Math.hypot(playerPos.x - boss.x, py - boss.y, playerPos.z - boss.z);
-      if (d <= BOSS_ENGAGE_RADIUS) boss.engaged = true;
-      else if (d > BOSS_DISENGAGE_RADIUS) boss.engaged = false;
+      const dHome = Math.hypot(playerPos.x - boss.homeX, playerPos.z - boss.homeZ);
+      if (d <= BOSS_ENGAGE_RADIUS && dHome <= BOSS_LEASH_RADIUS) boss.engaged = true;
+      else if (d > BOSS_DISENGAGE_RADIUS || dHome > BOSS_LEASH_RADIUS) boss.engaged = false;
     }
     return boss.engaged ? boss : null;
   }
@@ -642,6 +685,7 @@ export class BossManager {
       x,
       y,
       z,
+      vy: 0,
       homeX: x,
       homeY: y,
       homeZ: z,
@@ -655,6 +699,7 @@ export class BossManager {
       damage: def.damage || 6,
       speed: def.speed || 3.4,
       engaged: opts?.engaged !== undefined ? Boolean(opts.engaged) : true,
+      disengageTimer: 0,
       shellIntegrity: (def.id === 'sylvan_heartwarden' || def.id === 'crystal_monarch') ? 100 : 0,
       overheated: false,
       overheatAcc: 0,
@@ -917,29 +962,127 @@ export class BossManager {
 
     if (boss.stunTimer > 0) return boss;
 
+    const def = BOSS_DEFS[boss.id] || {};
     const pPos = playerCtx?.pos;
-    if (pPos && (!boss.dim || !playerCtx?.dim || boss.dim === playerCtx.dim)) {
+    const sameDim = !boss.dim || !playerCtx?.dim || boss.dim === playerCtx.dim;
+    if (!sameDim) {
+      this.resetActiveBossAltar(world);
+      this.clear();
+      return null;
+    }
+
+    if (pPos) {
       const dEngage = Math.hypot(pPos.x - boss.x, pPos.y - boss.y, pPos.z - boss.z);
-      if (dEngage <= BOSS_ENGAGE_RADIUS) {
+      const dHomePlayer = Math.hypot(pPos.x - boss.homeX, pPos.z - boss.homeZ);
+      if (dEngage <= BOSS_ENGAGE_RADIUS && dHomePlayer <= BOSS_LEASH_RADIUS) {
         boss.engaged = true;
-      } else if (dEngage > BOSS_DISENGAGE_RADIUS) {
+        boss.disengageTimer = 0;
+      } else if (dEngage > BOSS_DISENGAGE_RADIUS || dHomePlayer > BOSS_LEASH_RADIUS) {
         boss.engaged = false;
+        boss.disengageTimer = (boss.disengageTimer || 0) + safeDt;
+      }
+      // 玩家逃遠（>72m）或脫戰過久（>=5s）後重置星壇並收起首領，杜絕無限追擊與遠方懸空
+      if (dEngage > BOSS_RESET_RADIUS || dHomePlayer > BOSS_RESET_RADIUS || boss.disengageTimer >= BOSS_RESET_DELAY) {
+        this.resetActiveBossAltar(world);
+        this.clear();
+        return null;
       }
     }
+
+    const applyVerticalPhysics = (targetY = boss.homeY) => {
+      if (def.flying) {
+        const clampedTarget = Math.max(boss.homeY - 4, Math.min(boss.homeY + 10, targetY));
+        const dy = clampedTarget - boss.y;
+        boss.y += dy * Math.min(1, safeDt * 3.0);
+        boss.vy = 0;
+      } else if (def.aquatic) {
+        const clampedTarget = Math.max(boss.homeY - 3, Math.min(boss.homeY + 3, targetY));
+        boss.y += (clampedTarget - boss.y) * Math.min(1, safeDt * 2.5);
+        boss.vy = 0;
+      } else {
+        const gy = findBossGroundY(world, boss.x, boss.y, boss.z, 24);
+        if (gy !== null) {
+          if (gy > boss.y && gy - boss.y <= BOSS_STEP_HEIGHT) {
+            boss.y = gy;
+            boss.vy = 0;
+          } else if (boss.y > gy + 0.05) {
+            boss.vy = Math.max(-28, (boss.vy || 0) - BOSS_GRAVITY * safeDt);
+            boss.y = Math.max(gy, boss.y + boss.vy * safeDt);
+            if (boss.y <= gy + 0.02) boss.vy = 0;
+          } else {
+            boss.vy = 0;
+          }
+        }
+      }
+    };
+
+    const tryMoveHorizontal = (nx, nz) => {
+      // 嚴禁超出首領巢穴牽制半徑（BOSS_LEASH_RADIUS）
+      const hx = nx - boss.homeX;
+      const hz = nz - boss.homeZ;
+      const hDist = Math.hypot(hx, hz);
+      if (hDist > BOSS_LEASH_RADIUS - 2) {
+        const scale = (BOSS_LEASH_RADIUS - 2) / hDist;
+        nx = boss.homeX + hx * scale;
+        nz = boss.homeZ + hz * scale;
+      }
+      if (def.flying || def.aquatic) {
+        if (!isBossChunkLoaded(world, nx, nz)) return;
+        boss.x = nx;
+        boss.z = nz;
+        return;
+      }
+      const canStep = (tx, tz) => {
+        if (isBossBlockedAt(world, tx, boss.y, tz)) return false;
+        const gy = findBossGroundY(world, tx, boss.y, tz, 4);
+        if (gy === null) return false; // 拒絕踏出懸崖或虛空飄浮
+        if (gy - boss.y > BOSS_STEP_HEIGHT) return false;
+        return true;
+      };
+      if (canStep(nx, nz)) {
+        boss.x = nx;
+        boss.z = nz;
+      } else if (canStep(nx, boss.z)) {
+        boss.x = nx;
+      } else if (canStep(boss.x, nz)) {
+        boss.z = nz;
+      }
+    };
+
+    // 脫戰狀態：取消預警、不追擊玩家、返回星壇並緩慢回血
+    if (!boss.engaged) {
+      boss.telegraphTimer = 0;
+      boss.hp = Math.min(boss.maxHp, boss.hp + boss.maxHp * 0.08 * safeDt);
+      const rdx = boss.homeX - boss.x;
+      const rdz = boss.homeZ - boss.z;
+      const rDist = Math.hypot(rdx, rdz);
+      if (rDist > 0.6) {
+        boss.yaw = Math.atan2(-rdx, -rdz);
+        const retSpd = boss.speed * 1.15;
+        const stepLen = Math.min(rDist, retSpd * safeDt);
+        tryMoveHorizontal(boss.x + (rdx / rDist) * stepLen, boss.z + (rdz / rDist) * stepLen);
+      } else {
+        boss.x = boss.homeX;
+        boss.z = boss.homeZ;
+      }
+      applyVerticalPhysics(boss.homeY);
+      return boss;
+    }
+
     if (pPos && playerCtx?.mode !== 'spectator') {
       const dx = pPos.x - boss.x;
       const dz = pPos.z - boss.z;
       const dist = Math.hypot(dx, dz) || 1;
       boss.yaw = Math.atan2(-dx, -dz);
 
-      // 移動靠近
+      // 移動靠近（含牽制半徑、牆體碰撞與防懸空檢查）
       if (boss.telegraphTimer <= 0 && dist > 3.2) {
         const moveSpd = boss.speed * (boss.phase >= 2 ? 1.25 : 1.0);
         const nx = boss.x + (dx / dist) * moveSpd * safeDt;
         const nz = boss.z + (dz / dist) * moveSpd * safeDt;
-        boss.x = nx;
-        boss.z = nz;
+        tryMoveHorizontal(nx, nz);
       }
+      applyVerticalPhysics(def.flying ? (pPos.y + 2.2) : (def.aquatic ? boss.homeY : pPos.y));
 
       if (boss.telegraphTimer > 0) {
         boss.telegraphTimer -= safeDt;
@@ -1024,8 +1167,10 @@ export class BossManager {
       const [, coords] = k.split(':');
       const [ax, ay, az] = coords.split(',').map(Number);
       if (world.get(ax, ay, az) !== B.BossAltar) continue;
-      const dist = Math.hypot(ax + 0.5 - playerPos.x, ay - playerPos.y, az + 0.5 - playerPos.z);
-      if (dist <= 22) {
+      const hDist = Math.hypot(ax + 0.5 - playerPos.x, az + 0.5 - playerPos.z);
+      const dy = Math.abs(ay - playerPos.y);
+      // 僅在進入祭壇廳室（水平 <=16m 且垂直 <=8m）時自動覺醒，避免站在地堡外或地表誤喚醒地底首領
+      if (hDist <= 16 && dy <= 8) {
         ent.awakened = true;
         world.blockEntities.set(dim, ax, ay, az, ent);
         return this.spawnBoss(ent.bossId, { x: ax + 0.5, y: ay + 1, z: az + 0.5 }, dim, k);

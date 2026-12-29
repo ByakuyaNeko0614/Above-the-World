@@ -1,0 +1,298 @@
+{
+  "format": "above-the-world-blueprint",
+  "version": 1,
+  "name": "日冕金字塔王陵",
+  "dim": "overworld",
+  "seedText": "sunspire-desert-tomb-v1",
+  "mode": "creative",
+  "time": 0.14000000000000012,
+  "origin": [
+    0,
+    68,
+    0
+  ],
+  "spawn": {
+    "x": 0,
+    "y": 69,
+    "z": 38,
+    "yaw": 0,
+    "pitch": -0.04
+  },
+  "palette": {
+    "sand": "Sandstone",
+    "trim": "AmberBlock",
+    "brick": "Terracotta",
+    "floor": "BasaltHex",
+    "glow": "SeaLanternBlock"
+  },
+  "ops": [
+    {
+      "op": "flatten",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "radius": 42,
+      "depth": 6,
+      "clearH": 26,
+      "top": "Sand",
+      "fill": "$sand",
+      "rim": "$sand"
+    },
+    {
+      "op": "pyramid",
+      "x": 0,
+      "y": 0,
+      "z": -4,
+      "radius": 22,
+      "height": 21,
+      "block": "$sand",
+      "hollow": false
+    },
+    {
+      "op": "pyramid",
+      "x": 0,
+      "y": 20,
+      "z": -4,
+      "radius": 4,
+      "height": 4,
+      "block": "$trim",
+      "hollow": false
+    },
+    {
+      "op": "dungeon_room",
+      "x": 0,
+      "y": 0,
+      "z": -4,
+      "w": 19,
+      "h": 9,
+      "d": 19,
+      "wall": "$sand",
+      "floor": "$floor",
+      "ceiling": "$brick",
+      "pillar": "$trim",
+      "trim": "$glow",
+      "archDoors": [
+        "s",
+        "e",
+        "w"
+      ],
+      "doorW": 5,
+      "doorH": 5,
+      "lights": true
+    },
+    {
+      "op": "corridor",
+      "x1": 0,
+      "y1": 0,
+      "z1": 5,
+      "x2": 0,
+      "y2": 0,
+      "z2": 19,
+      "width": 5,
+      "height": 6,
+      "wall": "$sand",
+      "floor": "$floor",
+      "ceiling": "$brick",
+      "trim": "$trim",
+      "archEvery": 4,
+      "lights": true
+    },
+    {
+      "op": "portal_plaza",
+      "x": 0,
+      "y": 0,
+      "z": -4,
+      "radius": 4,
+      "floor": "$brick",
+      "trim": "$trim",
+      "pillar": "$sand",
+      "glow": "$glow",
+      "center": "monument"
+    },
+    {
+      "op": "mirror",
+      "axis": "x",
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "corridor",
+          "x1": 9,
+          "y1": 0,
+          "z1": -4,
+          "x2": 16,
+          "y2": 0,
+          "z2": -4,
+          "width": 3,
+          "height": 5,
+          "wall": "$sand",
+          "floor": "$floor",
+          "ceiling": "$brick",
+          "trim": "$trim",
+          "archEvery": 4,
+          "lights": true
+        },
+        {
+          "op": "dungeon_room",
+          "x": 22,
+          "y": 0,
+          "z": -4,
+          "w": 11,
+          "h": 6,
+          "d": 11,
+          "wall": "$sand",
+          "floor": "$floor",
+          "ceiling": "$brick",
+          "pillar": "$trim",
+          "trim": "$glow",
+          "archDoors": [
+            "w"
+          ],
+          "doorW": 3,
+          "doorH": 4,
+          "lights": true
+        },
+        {
+          "op": "tower",
+          "x": 14,
+          "y": 0,
+          "z": 24,
+          "radius": 2,
+          "height": 15,
+          "wall": "$sand",
+          "trim": "$trim",
+          "roof": "$trim",
+          "glow": "$glow",
+          "roofStyle": "spire"
+        },
+        {
+          "op": "pond",
+          "x": 20,
+          "y": 0,
+          "z": 16,
+          "rx": 6,
+          "rz": 4,
+          "depth": 2,
+          "liquid": "Water",
+          "rim": "$sand"
+        },
+        {
+          "op": "tree",
+          "x": 25,
+          "y": 1,
+          "z": 14,
+          "species": "palm"
+        },
+        {
+          "op": "tree",
+          "x": 16,
+          "y": 1,
+          "z": 21,
+          "species": "palm"
+        }
+      ]
+    },
+    {
+      "op": "path",
+      "points": [
+        [
+          0,
+          0,
+          38
+        ],
+        [
+          0,
+          0,
+          18
+        ]
+      ],
+      "width": 4,
+      "block": "$sand",
+      "curb": "$brick",
+      "lanterns": true
+    },
+    {
+      "op": "set",
+      "x": -22,
+      "y": 1,
+      "z": -6,
+      "block": "EnchantTable"
+    },
+    {
+      "op": "chest",
+      "x": 22,
+      "y": 1,
+      "z": -6,
+      "loot": [
+        [
+          "StarCoin",
+          55
+        ],
+        [
+          "Diamond",
+          8
+        ],
+        [
+          "AmberBlock",
+          16
+        ],
+        [
+          "StarfruitCake",
+          4
+        ]
+      ]
+    },
+    {
+      "op": "chest",
+      "x": -22,
+      "y": 1,
+      "z": -2,
+      "loot": [
+        [
+          "IronIngot",
+          24
+        ],
+        [
+          "AetheriumIngot",
+          6
+        ],
+        [
+          "Lantern",
+          12
+        ],
+        [
+          "GoldenBread",
+          12
+        ]
+      ]
+    },
+    {
+      "op": "sign",
+      "x": 3,
+      "y": 1,
+      "z": 33,
+      "lines": [
+        "日冕金字塔王陵",
+        "Sunspire Desert Tomb",
+        "無首領・純探索陵墓",
+        "兩側藏有秘寶墓室"
+      ]
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 38,
+      "name": "綠洲參道口",
+      "color": "#f3d28f"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": -4,
+      "name": "日冕王陵主室",
+      "color": "#ffcb5c"
+    }
+  ]
+}

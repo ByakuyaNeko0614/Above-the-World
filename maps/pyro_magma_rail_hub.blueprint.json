@@ -1,0 +1,314 @@
+{
+  "format": "above-the-world-blueprint",
+  "version": 1,
+  "name": "熾核熔岩礦軌樞紐",
+  "dim": "pyroclasm",
+  "seedText": "pyro-magma-rail-hub-v1",
+  "mode": "creative",
+  "time": 0.25,
+  "origin": [
+    0,
+    48,
+    0
+  ],
+  "spawn": {
+    "x": 0,
+    "y": 49,
+    "z": 32,
+    "yaw": 0,
+    "pitch": -0.04
+  },
+  "palette": {
+    "wall": "ObsidianBrick",
+    "trim": "BasaltHex",
+    "floor": "PyroStone",
+    "pillar": "BasaltPillar",
+    "glow": "AmberBlock"
+  },
+  "ops": [
+    {
+      "op": "flatten",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "w": 72,
+      "d": 72,
+      "depth": 5,
+      "clearH": 22,
+      "top": "$floor",
+      "fill": "Obsidian",
+      "rim": "$wall"
+    },
+    {
+      "op": "box",
+      "x1": -34,
+      "y1": -2,
+      "z1": -7,
+      "x2": 34,
+      "y2": 0,
+      "z2": 7,
+      "block": "Lava"
+    },
+    {
+      "op": "box",
+      "x1": -34,
+      "y1": -3,
+      "z1": -7,
+      "x2": 34,
+      "y2": -3,
+      "z2": 7,
+      "block": "Obsidian"
+    },
+    {
+      "op": "bridge",
+      "x1": 0,
+      "y1": 1,
+      "z1": 12,
+      "x2": 0,
+      "y2": 1,
+      "z2": -12,
+      "width": 7,
+      "archHeight": 3,
+      "deck": "$trim",
+      "arch": "$wall",
+      "rail": "$pillar",
+      "pierDepth": 4
+    },
+    {
+      "op": "mirror",
+      "axis": "x",
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "bridge",
+          "x1": 20,
+          "y1": 1,
+          "z1": 12,
+          "x2": 20,
+          "y2": 1,
+          "z2": -12,
+          "width": 5,
+          "archHeight": 2,
+          "deck": "$trim",
+          "arch": "$wall",
+          "rail": "$pillar",
+          "pierDepth": 4
+        },
+        {
+          "op": "dungeon_room",
+          "x": 24,
+          "y": 0,
+          "z": -22,
+          "w": 15,
+          "h": 8,
+          "d": 15,
+          "wall": "$wall",
+          "floor": "$trim",
+          "ceiling": "$wall",
+          "pillar": "$pillar",
+          "trim": "$glow",
+          "archDoors": [
+            "s",
+            "w"
+          ],
+          "doorW": 5,
+          "doorH": 4,
+          "lights": true
+        }
+      ]
+    },
+    {
+      "op": "dungeon_room",
+      "x": 0,
+      "y": 0,
+      "z": -22,
+      "w": 23,
+      "h": 11,
+      "d": 17,
+      "wall": "$wall",
+      "floor": "$trim",
+      "ceiling": "$wall",
+      "pillar": "$pillar",
+      "trim": "$glow",
+      "archDoors": [
+        "s",
+        "e",
+        "w"
+      ],
+      "doorW": 5,
+      "doorH": 5,
+      "lights": true
+    },
+    {
+      "op": "set",
+      "x": -6,
+      "y": 1,
+      "z": -26,
+      "block": "Kiln"
+    },
+    {
+      "op": "set",
+      "x": -4,
+      "y": 1,
+      "z": -26,
+      "block": "Kiln"
+    },
+    {
+      "op": "set",
+      "x": 4,
+      "y": 1,
+      "z": -26,
+      "block": "ArtisanBench"
+    },
+    {
+      "op": "rail_line",
+      "points": [
+        [
+          -30,
+          1,
+          18
+        ],
+        [
+          30,
+          1,
+          18
+        ]
+      ],
+      "base": "$trim"
+    },
+    {
+      "op": "rail_line",
+      "points": [
+        [
+          -20,
+          1,
+          18
+        ],
+        [
+          -20,
+          1,
+          -18
+        ]
+      ],
+      "base": "$trim"
+    },
+    {
+      "op": "rail_line",
+      "points": [
+        [
+          20,
+          1,
+          18
+        ],
+        [
+          20,
+          1,
+          -18
+        ]
+      ],
+      "base": "$trim"
+    },
+    {
+      "op": "pond",
+      "x": -12,
+      "y": 0,
+      "z": 26,
+      "rx": 4,
+      "rz": 3,
+      "depth": 1,
+      "liquid": "HotSpring",
+      "rim": "$wall"
+    },
+    {
+      "op": "tree",
+      "x": -16,
+      "y": 1,
+      "z": 22,
+      "species": "bamboo"
+    },
+    {
+      "op": "tree",
+      "x": 16,
+      "y": 1,
+      "z": 22,
+      "species": "bamboo"
+    },
+    {
+      "op": "chest",
+      "x": 6,
+      "y": 1,
+      "z": -26,
+      "loot": [
+        [
+          "PyriteIngot",
+          20
+        ],
+        [
+          "IronIngot",
+          24
+        ],
+        [
+          "Minecart",
+          4
+        ],
+        [
+          "StarCoin",
+          42
+        ]
+      ]
+    },
+    {
+      "op": "chest",
+      "x": 10,
+      "y": 1,
+      "z": 28,
+      "loot": [
+        [
+          "Minecart",
+          2
+        ],
+        [
+          "LotusElixir",
+          4
+        ],
+        [
+          "Lantern",
+          16
+        ],
+        [
+          "GoldenBread",
+          12
+        ]
+      ]
+    },
+    {
+      "op": "sign",
+      "x": 3,
+      "y": 1,
+      "z": 29,
+      "lines": [
+        "熾核熔岩礦軌樞紐",
+        "無首領・礦車轉運站",
+        "北站配備雙座熔煉窯",
+        "西側設溫泉冷卻池"
+      ]
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 32,
+      "name": "南岸月台",
+      "color": "#ff967a"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": -22,
+      "name": "熔岩總站",
+      "color": "#ffaa44"
+    }
+  ]
+}

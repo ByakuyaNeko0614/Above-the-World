@@ -1,0 +1,238 @@
+{
+  "format": "above-the-world-blueprint",
+  "version": 1,
+  "name": "星淵浮空鏡花苑",
+  "dim": "astral_rift",
+  "seedText": "astral-nebula-gardens-v1",
+  "mode": "creative",
+  "time": 0.6499999999999999,
+  "origin": [
+    0,
+    88,
+    0
+  ],
+  "spawn": {
+    "x": 0,
+    "y": 88,
+    "z": 30,
+    "yaw": 0,
+    "pitch": -0.04
+  },
+  "palette": {
+    "stone": "AstralStone",
+    "crystal": "AstralCrystalBlock",
+    "brick": "ObsidianBrick",
+    "glow": "SeaLanternBlock"
+  },
+  "ops": [
+    {
+      "op": "island",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "rx": 22,
+      "rz": 22,
+      "depth": 15,
+      "clearH": 18,
+      "top": "$stone",
+      "body": "$brick",
+      "crystals": true
+    },
+    {
+      "op": "island",
+      "x": 0,
+      "y": -1,
+      "z": 30,
+      "rx": 9,
+      "rz": 8,
+      "depth": 8,
+      "clearH": 12,
+      "top": "$stone",
+      "body": "$brick",
+      "crystals": true
+    },
+    {
+      "op": "bridge",
+      "x1": 0,
+      "y1": 0,
+      "z1": 24,
+      "x2": 0,
+      "y2": 1,
+      "z2": 15,
+      "width": 3,
+      "archHeight": 2,
+      "deck": "$stone",
+      "arch": "$crystal",
+      "rail": "BasaltPillar",
+      "pierDepth": 0
+    },
+    {
+      "op": "radial",
+      "count": 4,
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "pond",
+          "x": 10,
+          "y": 0,
+          "z": 10,
+          "rx": 4,
+          "rz": 4,
+          "depth": 2,
+          "liquid": "Water",
+          "rim": "$crystal"
+        },
+        {
+          "op": "tree",
+          "x": 15,
+          "y": 1,
+          "z": 4,
+          "species": "shroom"
+        },
+        {
+          "op": "tree",
+          "x": 4,
+          "y": 1,
+          "z": 15,
+          "species": "cherry",
+          "lanterns": true
+        }
+      ]
+    },
+    {
+      "op": "portal_plaza",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "radius": 8,
+      "floor": "$stone",
+      "trim": "$crystal",
+      "pillar": "$crystal",
+      "glow": "$glow",
+      "center": "fountain"
+    },
+    {
+      "op": "dome",
+      "x": 0,
+      "y": 1,
+      "z": 0,
+      "radius": 7,
+      "block": "Glass",
+      "hollow": true
+    },
+    {
+      "op": "box",
+      "x1": -2,
+      "y1": 1,
+      "z1": 5,
+      "x2": 2,
+      "y2": 4,
+      "z2": 9,
+      "block": "Air"
+    },
+    {
+      "op": "box",
+      "x1": -2,
+      "y1": 1,
+      "z1": -9,
+      "x2": 2,
+      "y2": 4,
+      "z2": -5,
+      "block": "Air"
+    },
+    {
+      "op": "island",
+      "x": 0,
+      "y": 4,
+      "z": -30,
+      "rx": 9,
+      "rz": 9,
+      "depth": 9,
+      "clearH": 16,
+      "top": "$stone",
+      "body": "$brick",
+      "crystals": true
+    },
+    {
+      "op": "bridge",
+      "x1": 0,
+      "y1": 1,
+      "z1": -16,
+      "x2": 0,
+      "y2": 5,
+      "z2": -24,
+      "width": 3,
+      "archHeight": 2,
+      "deck": "$stone",
+      "arch": "$crystal",
+      "rail": "BasaltPillar",
+      "pierDepth": 0
+    },
+    {
+      "op": "tower",
+      "x": 0,
+      "y": 5,
+      "z": -30,
+      "radius": 3,
+      "height": 15,
+      "wall": "$brick",
+      "trim": "$crystal",
+      "roof": "$crystal",
+      "glow": "$glow",
+      "roofStyle": "spire"
+    },
+    {
+      "op": "chest",
+      "x": 3,
+      "y": 0,
+      "z": 30,
+      "loot": [
+        [
+          "WoodenFishingRod",
+          1
+        ],
+        [
+          "GlowBait",
+          20
+        ],
+        [
+          "AstraliteGem",
+          8
+        ],
+        [
+          "StarCoin",
+          36
+        ]
+      ]
+    },
+    {
+      "op": "sign",
+      "x": -3,
+      "y": 0,
+      "z": 27,
+      "lines": [
+        "星淵浮空鏡花苑",
+        "Astral Gardens",
+        "四角鏡池可垂釣錦鯉",
+        "北島高塔可俯瞰星海"
+      ]
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 0,
+      "name": "鏡花玻璃涼亭",
+      "color": "#c496ff"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 9,
+      "z": -30,
+      "name": "星海觀景尖塔",
+      "color": "#86fae8"
+    }
+  ]
+}

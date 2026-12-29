@@ -839,33 +839,56 @@ function pushHeldAttachment(posArr, colArr, m, heldItem, tintRgb, tintBlend) {
   if (!heldItem) return;
   const kind = heldItem.kind || (heldItem.isLantern ? 'lantern' : 'weapon');
   const mainCol = applyTint(Array.isArray(heldItem.color) ? heldItem.color : [0.84, 0.88, 0.94], tintRgb, tintBlend);
+  const edgeCol = applyTint([Math.min(1, mainCol[0] * 0.65 + 0.35), Math.min(1, mainCol[1] * 0.65 + 0.35), Math.min(1, mainCol[2] * 0.65 + 0.35)], tintRgb, tintBlend);
+  const darkCol = applyTint([mainCol[0] * 0.58, mainCol[1] * 0.58, mainCol[2] * 0.62], tintRgb, tintBlend);
+  const goldCol = applyTint([0.96, 0.78, 0.28], tintRgb, tintBlend);
+  const shaftCol = applyTint([0.46, 0.31, 0.19], tintRgb, tintBlend);
+  const wrapCol = applyTint([0.28, 0.18, 0.12], tintRgb, tintBlend);
   if (kind === 'block') {
     pushTransformedBox(posArr, colArr, m, [0, -0.56, -0.20], [0.24, 0.24, 0.24], mainCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.44, -0.20], [0.245, 0.02, 0.245], edgeCol);
   } else if (kind === 'tool') {
-    const shaftCol = applyTint([0.46, 0.32, 0.20], tintRgb, tintBlend);
-    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.22], [0.055, 0.055, 0.42], shaftCol);
-    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.44], [0.22, 0.08, 0.09], mainCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.18], [0.05, 0.05, 0.44], shaftCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.02], [0.06, 0.06, 0.07], wrapCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.38], [0.09, 0.085, 0.08], darkCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.44], [0.26, 0.065, 0.07], mainCol);
+    pushTransformedBox(posArr, colArr, m, [-0.14, -0.54, -0.40], [0.08, 0.05, 0.06], edgeCol);
+    pushTransformedBox(posArr, colArr, m, [0.14, -0.54, -0.40], [0.08, 0.05, 0.06], edgeCol);
   } else if (kind === 'bow') {
     const woodCol = applyTint([0.56, 0.38, 0.22], tintRgb, tintBlend);
-    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.22], [0.05, 0.34, 0.06], woodCol);
-    pushTransformedBox(posArr, colArr, m, [0, -0.36, -0.17], [0.04, 0.14, 0.06], mainCol);
-    pushTransformedBox(posArr, colArr, m, [0, -0.72, -0.17], [0.04, 0.14, 0.06], mainCol);
+    const stringCol = applyTint([0.92, 0.94, 0.95], tintRgb, tintBlend);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.22], [0.06, 0.16, 0.07], wrapCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.36, -0.20], [0.05, 0.18, 0.055], woodCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.72, -0.20], [0.05, 0.18, 0.055], woodCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.20, -0.14], [0.04, 0.11, 0.045], mainCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.88, -0.14], [0.04, 0.11, 0.045], mainCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.09], [0.014, 0.72, 0.014], stringCol);
   } else if (kind === 'lantern') {
-    const frameCol = applyTint([0.24, 0.26, 0.30], tintRgb, tintBlend);
+    const frameCol = applyTint([0.22, 0.25, 0.30], tintRgb, tintBlend);
     const glowCol = applyTint(Array.isArray(heldItem.glowColor) ? heldItem.glowColor : [1.0, 0.86, 0.42], tintRgb, tintBlend);
-    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.14], [0.05, 0.05, 0.24], frameCol);
-    pushTransformedBox(posArr, colArr, m, [0, -0.64, -0.22], [0.22, 0.06, 0.22], frameCol);
-    pushTransformedBox(posArr, colArr, m, [0, -0.76, -0.22], [0.18, 0.18, 0.18], glowCol);
-    pushTransformedBox(posArr, colArr, m, [0, -0.87, -0.22], [0.22, 0.05, 0.22], frameCol);
+    const coreCol = applyTint([1.0, 0.97, 0.82], tintRgb, tintBlend);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.14], [0.045, 0.045, 0.22], frameCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.62, -0.22], [0.10, 0.06, 0.10], goldCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.66, -0.22], [0.22, 0.05, 0.22], frameCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.77, -0.22], [0.17, 0.17, 0.17], glowCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.77, -0.22], [0.10, 0.11, 0.20], coreCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.88, -0.22], [0.22, 0.05, 0.22], frameCol);
   } else if (kind === 'staff') {
-    const shaftCol = applyTint([0.48, 0.34, 0.22], tintRgb, tintBlend);
-    pushTransformedBox(posArr, colArr, m, [0, -0.52, -0.22], [0.06, 0.06, 0.78], shaftCol);
-    pushTransformedBox(posArr, colArr, m, [0, -0.52, -0.64], [0.14, 0.14, 0.16], mainCol);
+    const coreCol = applyTint([0.96, 0.98, 1.0], tintRgb, tintBlend);
+    pushTransformedBox(posArr, colArr, m, [0, -0.52, -0.20], [0.05, 0.05, 0.74], shaftCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.52, -0.52], [0.09, 0.09, 0.05], goldCol);
+    pushTransformedBox(posArr, colArr, m, [-0.10, -0.52, -0.62], [0.04, 0.04, 0.15], goldCol);
+    pushTransformedBox(posArr, colArr, m, [0.10, -0.52, -0.62], [0.04, 0.04, 0.15], goldCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.52, -0.66], [0.12, 0.12, 0.12], mainCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.52, -0.66], [0.065, 0.065, 0.15], coreCol);
   } else {
-    const hiltCol = applyTint([0.36, 0.24, 0.16], tintRgb, tintBlend);
-    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.14], [0.06, 0.06, 0.20], hiltCol);
-    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.25], [0.16, 0.06, 0.05], hiltCol);
-    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.46], [0.07, 0.04, 0.38], mainCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.02], [0.065, 0.065, 0.055], goldCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.14], [0.05, 0.05, 0.19], wrapCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.24], [0.20, 0.065, 0.05], goldCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.45], [0.09, 0.036, 0.36], mainCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.43], [0.035, 0.044, 0.28], darkCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.48], [0.10, 0.024, 0.32], edgeCol);
+    pushTransformedBox(posArr, colArr, m, [0, -0.54, -0.66], [0.055, 0.026, 0.09], edgeCol);
   }
 }
 

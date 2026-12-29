@@ -1604,6 +1604,8 @@ export function start(factory) {
         enchanted: Boolean(frameHeldSlot?.enchants && Object.keys(frameHeldSlot.enchants).length > 0),
         shieldActive: (state.shieldUntil || 0) > nowSec,
         clock: nowSec,
+        tilePalette: activePackPalette,
+        playerLight: state.world.getLight(Math.floor(eye.x), Math.floor(eye.y), Math.floor(eye.z)),
       });
       extraGeom = { ...extraGeom, viewmodel: vmGeom };
     }

@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.9.0 — 32×32 方塊貼圖、微浮雕光影、64×64 HD 圖示與 3D 武器／工具／裝備／聖物全面精雕
+- **全部 119 枚方塊材質 32×32 無縫重繪（`src/textures.js`、`src/pack.js`）**：重寫 `paintTilePixel` 並導入週期性平滑雜訊（`tileNoise2`、`tileFbm2`）、平方距離優化零配置 `tileVoronoi2`、`sdSeg` 與內聯 `fastHash`（暖機 `119×32×32` 約 `305 ms`），徹底消除舊版重複格點與粗糙噪點：
+  - 色相偏移明暗（暖光冷影／晶體冷青影）、自然有機 Voronoi 鵝卵石／礫石／深板岩、錯縫倒角木板與紅磚／黑曜磚、凹陷暗石槽多面晶簇礦石（鑽石／星晶／鐵／金／煤／硫鐵）、層疊樹葉與花瓣剪影、縱槽玄武柱與仙人掌，以及維持四邊 CTM 連紋透明框的玻璃（tile `12`）。
+  - 精修 `horizon_ink` 與 `astral_poly` 色盤基礎色調，同時嚴格保留 `palette.length === 119`、三套材質包差異與精確鑽石／星鋼色票（`diamond`/`diamondGlint`/`starSteel`/`starSteelGold`）。
+- **微浮雕法線著色、自然巨觀變化與 32×32 貼圖手持方塊（`src/shaders.js`、`src/viewmodel.js`、`src/renderer.js`、`src/game.js`）**：
+  - `Medium`/`High`/`Ultra` 著色器啟用**圖磚夾限高度微浮雕凹凸法線**（讀取 `uMaterialTex.g` 並以 `tMin`/`tMax` 夾限防跨磚溢色、`reliefMul = clamp(1.0 + 0.55 * (bNdotL - NdotL), 0.72, 1.32)`）、天然地形磚世界座標**巨觀暖冷微變**（`isNaturalMacro` ±4%）與手持方塊近景補光（`heldFill`）。
+  - 升級 `mode == 5` 3D 物件光照：融合近距棚燈主光（`studioKey`）、天空／地面半球色調（`hemiTint`）、金屬高光（`mSpec`）與輪廓邊光（`mRim`）。
+  - `src/viewmodel.js` 新增 `buildTexturedHeldBlock()` 讓第一人稱手持立方體改以 **32×32 貼圖網格（`mode == 8`）** 繪製並修正 `camBasis`（`det = -1`）下的三角面繞序為朝外 CCW；手臂新增前臂明暗漸層與金邊袖口。
+- **武器、工具、護甲與七大 Boss 聖物 3D 精雕重製（`src/itemModels.js`、`src/models.js`）**：實作 6 階材質色盤（`wood`、`stone`、`iron`、`diamond`、`star_steel`、`astral`），為劍／鎬／斧／鏟／鋤／長矛／法杖／反曲弓／圓盾／釣竿／四件套護甲／寶石／錠塊／鑰匙／藥水重塑 9–22 盒多層次立體模型，並替**全部 7 大 Boss 聖物（`1090, 1092..1097`）** 設計專屬立體雕塑；同步強化第三人稱手持附件。
+- **遊戲內與 Wiki 2D 圖示全面升級為 64×64 HiDPI 漸層繪圖（`src/icons.js`、`src/style.css`、`wiki.html`）**：將圖示畫布由 `32×32` 升級為 `64×64`（`ctx.scale(2, 2)`）並把 `src/style.css` 12 處與 `wiki.html` 5 處 `image-rendering:pixelated` 改為 `image-rendering:auto`（僅在貼上等角方塊圖集表面時維持 `imageSmoothingEnabled = false`），全面加上金屬漸層、高光刃線、皮革纏帶、護甲飾條與 7 大 Boss 聖物發光專屬圖示。
+- **測試與實機 QA（`tests/v39_visual_craftsmanship.test.js`、`tests/icons_perf.test.js`）**：新增 `v3.9.0` 專項測試驗證 119 枚 × 3 材質包像素合法性、雕塑方塊高度起伏、無縫邊界、玻璃 CTM、著色器微浮雕、6 階工具與 7 聖物獨立剪影、手持方塊朝外法線繞序與 64px 圖示設定，並同步更新 `icons_perf.test.js` 64×64 HiDPI 畫布 mock。重同步 `wiki.html`（`sync_wiki_data.mjs`）並重建 `editor.html` 與 `index.html`（`1950.2 KiB`）；全套 **236/236** 測試通過。實機瀏覽器 QA 確認 `index.html?debug` `ready: true`（0 JS / WebGL 著色器錯誤）、手持紅磚 3D 貼圖立方體與星鑽長劍正常朝外渲染、JEI 與 `wiki.html`（`612/612` 圖片完整載入、0 破圖）64×64 HD 圖示銳利平滑。
+
 ## v3.8.0 — 隨機程序化 Boss 副本建築群、首領牽制／防懸空物理修正與地圖工坊 18 張範本
 - **全 4 維度程序化 Boss 副本取代露天祭壇（`src/structures.js`）**：改用 `drx/drz ∈ [-1..1]` 鄰區跨區塊無縫拼接與區塊擁有權 `chests.push` 防重複保護，將原本單塊露天召喚盤全面升級為封閉式多廳室副本（保留既有 `findNearestBossAltar` 座標與異界 `chestChunks <= 3` 不變量）：
   - **主世界（Overworld）**：**深海星盤神殿**（`abyssal_leviathan`，`19×19` 封閉圓穹海神殿、玻璃天窗、4 根可遮擋 `hydro_beam` 的玄武石柱、南向拱廊入口）、**古林心殿遺址**（`sylvan_heartwarden`，`19×19` 石木圍城聖殿、四角守望塔、中央採光天窗與南門樓）、**結晶地底試煉殿**（`crystal_monarch`，`y=18` 之 `17×17×9` 寶座大廳、東西側翼工坊／附魔室與直通地表的階梯豎井入口）。

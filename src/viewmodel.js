@@ -2,9 +2,56 @@
 import { HEIGHT } from './constants.js';
 import { blockTile } from './blocks.js';
 import { itemOf } from './items.js';
-import { DEFAULT_TILES_RGB } from './pack.js';
 import { hexToRgb01, DEFAULT_PLAYER_SKIN } from './skins.js';
 import { isNonCubeBlockDrop, getItemVoxelBoxes, pushVoxelBoxes } from './itemModels.js';
+import { unpackSky, unpackR, unpackG, unpackB } from './lighting.js';
+
+const HELD_BLOCK_FACES = [
+  [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]],
+  [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]],
+  [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
+  [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]],
+  [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
+  [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
+];
+const HELD_BLOCK_SHADE = [0.96, 0.86, 1.0, 0.78, 0.94, 0.84];
+
+function buildTexturedHeldBlock(blockId, transformVertex, playerLight = 0xf000) {
+  const pos = [];
+  const uv = [];
+  const col = [];
+  const lt = [];
+  const idx = [];
+  const packed = Number.isFinite(playerLight) ? playerLight : 0xf000;
+  const sky = Math.max(0.55, unpackSky(packed) / 15);
+  const lr = unpackR(packed) / 15;
+  const lg = unpackG(packed) / 15;
+  const lb = unpackB(packed) / 15;
+  let base = 0;
+  for (let f = 0; f < 6; f++) {
+    const tileId = blockTile(blockId, f);
+    const sh = HELD_BLOCK_SHADE[f];
+    const fc = HELD_BLOCK_FACES[f];
+    for (let j = 0; j < 4; j++) {
+      const p = transformVertex(fc[j][0] * 0.5, fc[j][1] * 0.5, fc[j][2] * 0.5);
+      pos.push(p[0], p[1], p[2]);
+      const u = (j === 1 || j === 2) ? 1 : 0;
+      const vv = j >= 2 ? 1 : 0;
+      uv.push(tileId, (u ? 1 : 0) | (vv ? 2 : 0));
+      col.push(sh, sh, sh);
+      lt.push(sky, lr, lg, lb);
+    }
+    idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    base += 4;
+  }
+  return {
+    positions: new Float32Array(pos),
+    uv: new Float32Array(uv),
+    colors: new Float32Array(col),
+    light: new Float32Array(lt),
+    indices: new Uint16Array(idx),
+  };
+}
 
 function camBasis(dir) {
   const fl = Math.hypot(dir.x, dir.y, dir.z) || 1;
@@ -52,27 +99,34 @@ function makeCameraPose(eye, basis, px, py, pz, pitch, yaw, roll, scale = 1) {
 }
 
 function buildArmBoxes(skinCol, sleeveCol, compact = false) {
-  const cuff = [sleeveCol[0] * 0.85, sleeveCol[1] * 0.85, sleeveCol[2] * 0.85];
+  const cuff = [sleeveCol[0] * 0.78, sleeveCol[1] * 0.78, sleeveCol[2] * 0.78];
+  const trim = [0.92, 0.78, 0.42];
+  const forearm = [skinCol[0] * 0.96, skinCol[1] * 0.95, skinCol[2] * 0.94];
   if (compact) {
     return [
-      { x: 0.03, y: -0.08, z: -0.03, hx: 0.044, hy: 0.046, hz: 0.095, rgb: skinCol },
+      { x: 0.03, y: -0.08, z: -0.025, hx: 0.044, hy: 0.045, hz: 0.092, rgb: skinCol },
+      { x: 0.03, y: -0.08, z: 0.068, hx: 0.042, hy: 0.042, hz: 0.018, rgb: forearm },
       { x: 0.04, y: -0.10, z: -0.145, hx: 0.052, hy: 0.054, hz: 0.060, rgb: sleeveCol },
-      { x: 0.04, y: -0.10, z: -0.095, hx: 0.054, hy: 0.056, hz: 0.012, rgb: cuff },
+      { x: 0.04, y: -0.10, z: -0.095, hx: 0.055, hy: 0.057, hz: 0.013, rgb: cuff },
+      { x: 0.04, y: -0.10, z: -0.084, hx: 0.056, hy: 0.058, hz: 0.005, rgb: trim },
     ];
   }
   return [
-    { x: 0.0, y: 0.02, z: 0.02, hx: 0.056, hy: 0.056, hz: 0.145, rgb: skinCol },
+    { x: 0.0, y: 0.02, z: 0.02, hx: 0.056, hy: 0.056, hz: 0.140, rgb: skinCol },
+    { x: 0.0, y: 0.02, z: 0.155, hx: 0.053, hy: 0.052, hz: 0.022, rgb: forearm },
     { x: 0.0, y: 0.0, z: -0.14, hx: 0.064, hy: 0.064, hz: 0.085, rgb: sleeveCol },
-    { x: 0.0, y: 0.0, z: -0.065, hx: 0.066, hy: 0.066, hz: 0.014, rgb: cuff },
+    { x: 0.0, y: 0.0, z: -0.065, hx: 0.067, hy: 0.067, hz: 0.015, rgb: cuff },
+    { x: 0.0, y: 0.0, z: -0.052, hx: 0.068, hy: 0.068, hz: 0.006, rgb: trim },
   ];
 }
 
 export function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
-  if (!eye || !dir) return { positions: new Float32Array(0), colors: new Float32Array(0) };
+  if (!eye || !dir) return { positions: new Float32Array(0), colors: new Float32Array(0), textured: null };
   void yaw; void pitch;
   const basis = camBasis(dir);
   const pos = [];
   const col = [];
+  let textured = null;
 
   const skin = opts?.skin || DEFAULT_PLAYER_SKIN;
   const skinCol = hexToRgb01(skin.skinTone || skin.skinColor, [0.92, 0.78, 0.68]);
@@ -113,15 +167,6 @@ export function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
     );
     pushVoxelBoxes(pos, col, buildArmBoxes(skinCol, sleeveCol, false), armPose);
   } else if (heldId < 1000 && !isNonCubeBlockDrop(heldId)) {
-    const toRgb = (tIdx) => {
-      const c = DEFAULT_TILES_RGB[tIdx];
-      return c ? [c[0] / 255, c[1] / 255, c[2] / 255] : [0.68, 0.72, 0.70];
-    };
-    const faceRgbs = {
-      top: toRgb(blockTile(heldId, 2)),
-      bottom: toRgb(blockTile(heldId, 3)),
-      side: toRgb(blockTile(heldId, 0)),
-    };
     const blockPose = makeCameraPose(
       eye, basis,
       0.32 + bobX + swX,
@@ -132,9 +177,7 @@ export function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
       0.06 + swRoll * 0.4,
       0.22,
     );
-    pushVoxelBoxes(pos, col, [
-      { x: 0, y: 0, z: 0, hx: 0.5, hy: 0.5, hz: 0.5, rgb: faceRgbs.side, faceRgbs },
-    ], blockPose);
+    textured = buildTexturedHeldBlock(heldId, blockPose, opts?.playerLight ?? 0xf000);
     const armPose = makeCameraPose(
       eye, basis,
       0.40 + bobX + swX,
@@ -201,7 +244,7 @@ export function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
       itemOffsetY = 0.14;
     }
 
-    const itemBoxes = getItemVoxelBoxes(heldId).map(b => ({
+    const itemBoxes = getItemVoxelBoxes(heldId, opts?.tilePalette).map(b => ({
       ...b,
       y: b.y + itemOffsetY,
     }));
@@ -221,7 +264,7 @@ export function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
     pushVoxelBoxes(pos, col, buildArmBoxes(skinCol, sleeveCol, true), armPose);
   }
 
-  return { positions: new Float32Array(pos), colors: new Float32Array(col) };
+  return { positions: new Float32Array(pos), colors: new Float32Array(col), textured };
 }
 
 export function buildWaypointBeaconsGeometry(waypoints, activeDim = 'overworld', playerPos = null, clock = 0, enabled = true, beaconBlocks = null) {

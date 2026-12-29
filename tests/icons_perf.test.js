@@ -77,18 +77,21 @@ test('R1.4 鑽石與星鋼色盤區隔且全數道具 1098..1116 可安全繪製
 
   const prevDoc = globalThis.document;
   const noop = () => {};
+  const fakeGrad = () => ({ addColorStop: noop });
   const fakeCtx = () => ({
     fillStyle: '',
     strokeStyle: '',
     lineWidth: 1,
     lineCap: 'butt',
     lineJoin: 'miter',
+    imageSmoothingEnabled: true,
     beginPath: noop,
     closePath: noop,
     moveTo: noop,
     lineTo: noop,
     quadraticCurveTo: noop,
     arc: noop,
+    ellipse: noop,
     fill: noop,
     stroke: noop,
     fillRect: noop,
@@ -96,20 +99,23 @@ test('R1.4 鑽石與星鋼色盤區隔且全數道具 1098..1116 可安全繪製
     drawImage: noop,
     save: noop,
     restore: noop,
+    scale: noop,
     setTransform: noop,
+    createLinearGradient: fakeGrad,
+    createRadialGradient: fakeGrad,
   });
   globalThis.document = {
-    createElement: () => ({ width: 32, height: 32, style: {}, getContext: fakeCtx }),
+    createElement: () => ({ width: 64, height: 64, style: {}, getContext: fakeCtx }),
   };
   try {
     const factory = createIconFactory();
     for (let id = 1098; id <= 1116; id++) {
       const icon = factory.makeIcon(id, null, 24);
-      assert.ok(icon && icon.width === 32, `道具 ${id} 應正常產出 32×32 圖示`);
+      assert.ok(icon && icon.width === 64, `道具 ${id} 應正常產出 64×64 HiDPI 圖示`);
     }
-    for (const id of [1005, 1007, 1042, 1044, 1058, 1059, 1060, 1061]) {
+    for (const id of [1005, 1007, 1042, 1044, 1058, 1059, 1060, 1061, 1090, 1092, 1093, 1094, 1095, 1096, 1097]) {
       const icon = factory.makeIcon(id, null, 24);
-      assert.ok(icon && icon.width === 32);
+      assert.ok(icon && icon.width === 64);
     }
   } finally {
     if (prevDoc === undefined) delete globalThis.document;

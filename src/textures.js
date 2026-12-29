@@ -1,9 +1,23 @@
-// 多解析度（16×16 / 32×32）與三通道原創風格貼圖圖集生成器（Albedo + Emissive + Material/Height；需要 DOM canvas）。
+// 多解析度（16×16 / 32×32）與三通道無縫手繪風格貼圖圖集生成器（Albedo + Emissive + Material/Height；export paintTilePixel 供純邏輯測試）。
 import { hash } from './noise.js';
 import { ATLAS_COLS, ATLAS_ROWS } from './mesh.js';
 import { resolvePack } from './pack.js';
 
-const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
+const clamp = (v) => (v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v));
+const clamp01 = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (e0, e1, x) => {
+  const t = clamp01((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+};
+const wrapI = (i, p) => {
+  const m = i % p;
+  return m < 0 ? m + p : m;
+};
+const wrapF = (v) => {
+  const m = v - Math.floor(v);
+  return m < 0 ? m + 1 : m;
+};
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -12,19 +26,186 @@ function makeCanvas(w, h) {
   return c;
 }
 
-function smoothNoise2(u, v, seed, scale) {
-  const gx = u * scale, gy = v * scale;
-  const ix = Math.floor(gx), iy = Math.floor(gy);
-  const fx = gx - ix, fy = gy - iy;
-  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-  const a = hash(ix, iy, seed);
-  const b = hash(ix + 1, iy, seed);
-  const c = hash(ix, iy + 1, seed);
-  const d = hash(ix + 1, iy + 1, seed);
-  return (a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy;
+// 內聯快速種子雜湊（與 noise.js hash 完全同式，消除 119×32×32 熱迴圈函式呼叫開銷）
+function fastHash(x, z, seed) {
+  let h = (Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ seed) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) * 2.3283064365386963e-10;
 }
 
-function paintTilePixel(t, u, v, pack, resolution) {
+// 週期性平滑雜訊（保證 tile 左右、上下完美無縫銜接）
+function tileNoise2(u, v, seed, px, py) {
+  const gx = u * px;
+  const gy = v * py;
+  const ix = gx | 0;
+  const iy = gy | 0;
+  const fx = gx - ix;
+  const fy = gy - iy;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const x0 = ix >= 0 ? (ix < px ? ix : ix % px) : ((ix % px) + px) % px;
+  const y0 = iy >= 0 ? (iy < py ? iy : iy % py) : ((iy % py) + py) % py;
+  const x1 = x0 + 1 >= px ? 0 : x0 + 1;
+  const y1 = y0 + 1 >= py ? 0 : y0 + 1;
+  const a = fastHash(x0, y0, seed);
+  const b = fastHash(x1, y0, seed);
+  const c = fastHash(x0, y1, seed);
+  const d = fastHash(x1, y1, seed);
+  return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
+}
+
+function tileFbm2(u, v, seed, px, py) {
+  return tileNoise2(u, v, seed, px, py) * 0.68
+       + tileNoise2(u, v, seed + 131, px * 2, py * 2) * 0.32;
+}
+
+// 零配置可重用 Voronoi 暫存物件（迴圈內比對平方距離，僅尾端開根號兩次）
+const _vor = { d1: 9, d2: 9, edge: 9, id: 0, dx: 0, dy: 0 };
+
+function tileVoronoi2(u, v, seed, cx, cy, jitter = 0.78) {
+  const gx = u * cx;
+  const gy = v * cy;
+  const ix = gx | 0;
+  const iy = gy | 0;
+  let d1sq = 81, d2sq = 81, bestWx = 0, bestWy = 0, bdx = 0, bdy = 0;
+  for (let oy = -1; oy <= 1; oy++) {
+    const iyO = iy + oy;
+    const wy = iyO >= 0 ? (iyO < cy ? iyO : iyO - cy) : iyO + cy;
+    for (let ox = -1; ox <= 1; ox++) {
+      const ixO = ix + ox;
+      const wx = ixO >= 0 ? (ixO < cx ? ixO : ixO - cx) : ixO + cx;
+      const hx = fastHash(wx, wy, seed);
+      const hy = fastHash(wx, wy, seed + 79);
+      const px = ixO + 0.5 + (hx - 0.5) * jitter;
+      const py = iyO + 0.5 + (hy - 0.5) * jitter;
+      const dx = gx - px;
+      const dy = gy - py;
+      const dd = dx * dx + dy * dy;
+      if (dd < d1sq) {
+        d2sq = d1sq;
+        d1sq = dd;
+        bestWx = wx;
+        bestWy = wy;
+        bdx = dx;
+        bdy = dy;
+      } else if (dd < d2sq) {
+        d2sq = dd;
+      }
+    }
+  }
+  const d1 = Math.sqrt(d1sq);
+  const d2 = Math.sqrt(d2sq);
+  _vor.d1 = d1;
+  _vor.d2 = d2;
+  _vor.edge = d2 - d1;
+  _vor.id = fastHash(bestWx, bestWy, seed + 211);
+  _vor.dx = bdx;
+  _vor.dy = bdy;
+  return _vor;
+}
+
+// 2D 線段距離場（用於精緻幾何、武器/工具圖騰、窗格與裂紋）
+function sdSeg(px, py, ax, ay, bx, by) {
+  const pax = px - ax, pay = py - ay;
+  const bax = bx - ax, bay = by - ay;
+  const denom = bax * bax + bay * bay;
+  const h = denom > 1e-8 ? clamp01((pax * bax + pay * bay) / denom) : 0;
+  const dx = pax - bax * h;
+  const dy = pay - bay * h;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+// 色相偏移手繪明暗（避免單調灰暗；coolWarm>0 暖陽冷影，<0 冷晶青影）
+const _rgb = { r: 0, g: 0, b: 0 };
+function shadeColor(r, g, b, amt, coolWarm = 0.25) {
+  if (amt >= 0) {
+    const w = coolWarm;
+    _rgb.r = r + amt * (1.0 + w * 0.24);
+    _rgb.g = g + amt * (1.0 + w * 0.08);
+    _rgb.b = b + amt * (1.0 - w * 0.22);
+  } else {
+    const w = coolWarm;
+    _rgb.r = r + amt * (1.0 + w * 0.20);
+    _rgb.g = g + amt * (1.0 + w * 0.04);
+    _rgb.b = b + amt * (1.0 - w * 0.30);
+  }
+  return _rgb;
+}
+
+// 礦石多面稜晶／礦塊簇繪製（帶凹陷暗石槽、內部亮暗面與左上高光）
+function paintOreCluster(u, v, seed, count, mode, accR, accG, accB, hiR, hiG, hiB, edR, edG, edB) {
+  // mode: 0 = nugget/chunk (coal/iron/gold/pyrite), 1 = diamond/crystal facet (diamond/aetherium/astralite)
+  let best = 0; // 0 none, 1 socket, 2 edge, 3 core, 4 glint
+  for (let i = 0; i < count; i++) {
+    const cx = 0.19 + hash(i, 1, seed) * 0.62;
+    const cy = 0.19 + hash(i, 2, seed) * 0.62;
+    const rad = (i < 2 ? 0.145 : i < 4 ? 0.115 : 0.085) * (0.9 + hash(i, 3, seed) * 0.2);
+    const dx = u - cx;
+    const dy = v - cy;
+    let d;
+    if (mode === 1) {
+      // 銳利八角鑽石晶簇（旋轉約 12° 增加自然感）
+      const ang = (hash(i, 4, seed) - 0.5) * 0.55;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const rx = dx * ca - dy * sa;
+      const ry = dx * sa + dy * ca;
+      d = (Math.abs(rx) * 1.15 + Math.abs(ry) * 0.92);
+    } else {
+      // 圓角菱形自然礦塊（非正圓點）
+      const skewX = dx + dy * (hash(i, 4, seed) - 0.5) * 0.45;
+      const skewY = dy - dx * (hash(i, 5, seed) - 0.5) * 0.35;
+      d = Math.max(Math.abs(skewX) + Math.abs(skewY) * 0.55, Math.abs(skewY) + Math.abs(skewX) * 0.55);
+    }
+    if (d < rad + 0.032) {
+      if (d < rad * 0.42 && dx + dy < rad * 0.18) {
+        best = Math.max(best, 4);
+      } else if (d < rad * 0.78) {
+        best = Math.max(best, (dx + dy < 0.01) ? 3 : 2);
+      } else if (d < rad) {
+        best = Math.max(best, 2);
+      } else {
+        best = Math.max(best, 1);
+      }
+    }
+  }
+  return best;
+}
+
+// 樹皮縱向裂溝繪製
+function paintBark(u, v, seed, baseR, baseG, baseB, stroke, grain, coolWarm = 0.22) {
+  const nF = tileFbm2(u, v, seed, 8, 2);
+  const ridge = Math.sin(u * Math.PI * 10 + (nF - 0.5) * 2.4);
+  const groove = smoothstep(-0.35, -0.85, ridge);
+  const crest = smoothstep(0.35, 0.88, ridge);
+  const knot = tileVoronoi2(u, v, seed + 55, 2, 2, 0.6);
+  const knotDip = knot.d1 < 0.12 && knot.id > 0.72 ? (1 - knot.d1 / 0.12) * -18 : 0;
+  const fine = (tileNoise2(u, v, seed + 17, 16, 4) - 0.5) * 10 * grain;
+  const delta = (crest * 16 - groove * 26 + (nF - 0.5) * 22) * stroke + knotDip + fine;
+  const sc = shadeColor(baseR, baseG, baseB, delta, coolWarm);
+  return { r: sc.r, g: sc.g, b: sc.b, height: clamp(132 + crest * 45 - groove * 55 + knotDip * 2) };
+}
+
+// 寫實立體石材基底（供石頭與礦石共用）
+function paintStoneBase(u, v, seed, baseR, baseG, baseB, poly, stroke, grain, bevel, coolWarm = -0.18) {
+  if (poly) {
+    const vor = tileVoronoi2(u, v, seed, 3, 3, 0.70);
+    const seam = vor.edge < 0.065 ? -18 * bevel : 0;
+    const facet = ((vor.id - 0.5) * 24) + (vor.dx + vor.dy) * -12 * bevel + seam;
+    const sc = shadeColor(baseR, baseG, baseB, facet, coolWarm);
+    return { r: sc.r, g: sc.g, b: sc.b, height: clamp(138 + facet * 1.8) };
+  }
+  const vor = tileVoronoi2(u, v, seed, 3, 4, 0.72);
+  const strata = tileFbm2(u, v, seed + 37, 2, 6);
+  const seam = vor.edge < 0.055 ? -(1.0 - vor.edge / 0.055) * 14 * bevel : 0;
+  const rimHi = (vor.edge >= 0.055 && vor.edge < 0.11 && (vor.dx + vor.dy) < 0) ? 7 * stroke : 0;
+  const speck = hash(wrapI(Math.floor(u * 32), 32), wrapI(Math.floor(v * 32), 32), seed + 99);
+  const quartz = speck > 0.968 ? 14 : speck < 0.03 ? -12 : 0;
+  const amt = (strata - 0.5) * 24 * stroke + (vor.id - 0.5) * 16 * stroke + seam + rimHi + quartz * grain;
+  const sc = shadeColor(baseR, baseG, baseB, amt, coolWarm);
+  return { r: sc.r, g: sc.g, b: sc.b, height: clamp(132 + amt * 2.1 + seam * 2) };
+}
+
+export function paintTilePixel(t, u, v, pack, resolution = 32) {
   const base = pack.palette[t] ?? pack.palette[3];
   const acc = pack.accents;
   const { grain, bevel, stroke, emissive: emStrength } = pack.brush;
@@ -35,861 +216,1412 @@ function paintTilePixel(t, u, v, pack, resolution) {
   let er = 0, eg = 0, eb = 0; // Emissive
   let rough = 205, height = 128, spec = 20; // Material (R=rough, G=height, B=spec)
 
-  const nLow = smoothNoise2(u, v, t * 97 + 13, 6);
-  const nMid = smoothNoise2(u, v, t * 151 + 41, 12);
-  const nFine = hash(Math.floor(u * 32) + t * 37, Math.floor(v * 32), 7919);
+  const nLow = tileFbm2(u, v, t * 97 + 13, 4, 4);
+  const nMid = tileNoise2(u, v, t * 151 + 41, 8, 8);
+  const nFine = hash(wrapI(Math.floor(u * 32) + t * 37, 256), wrapI(Math.floor(v * 32), 256), 7919);
 
-  // 原創風格筆觸基底：水平／斜向柔和色階而非尖銳隨機雜訊
+  // 預設手繪筆觸（若特定材質未覆蓋）
   const wave = poly
     ? ((Math.floor(u * 4) + Math.floor(v * 4)) & 1 ? 6 : -6)
-    : (nLow - 0.5) * 20 * stroke + (nFine - 0.5) * 14 * grain;
-  let delta = wave;
+    : (nLow - 0.5) * 18 * stroke + (nFine - 0.5) * 8 * grain;
+  let sc0 = shadeColor(r, g, b, wave, 0.22);
+  r = sc0.r; g = sc0.g; b = sc0.b;
 
   const edgeDist = Math.min(u, 1 - u, v, 1 - v);
   const borderWidth = 1.05 / resolution;
   const isBorder = edgeDist < borderWidth;
 
-  // 草頂 & 莽原草頂（手繪草葉簇筆觸）
+  // =========================================================================
+  // 0, 41: 草頂 & 莽原草頂（層疊手繪草葉簇＋微小三葉草／花苞點綴）
+  // =========================================================================
   if (t === 0 || t === 41) {
-    const blade = smoothNoise2(u * 1.4, v * 0.7, t * 53 + 9, 8);
-    delta = (blade - 0.5) * 24 * stroke + (nFine - 0.5) * 10 * grain;
-    if (blade > 0.72) delta += 10;
-    height = 120 + blade * 50;
-    rough = 225;
+    const tuft = tileVoronoi2(u, v, t * 53 + 9, 6, 5, 0.85);
+    const blade = tileFbm2(u, v, t * 71 + 3, 8, 4);
+    const bladeTip = smoothstep(0.62, 0.90, blade);
+    const crevice = smoothstep(0.24, 0.02, tuft.d1) * -10 + (tuft.edge < 0.06 ? -12 : 0);
+    const clumpVar = (tuft.id - 0.5) * 20;
+    const tipWarm = bladeTip * 18 + (tuft.dy < -0.05 ? 5 : -4);
+    const s = shadeColor(base[0], base[1], base[2], (clumpVar + tipWarm + crevice) * stroke + (nFine - 0.5) * 8 * grain, 0.42);
+    r = s.r; g = s.g; b = s.b;
+    if (t === 0 && nMid > 0.88 && nFine > 0.94 && !story) {
+      // 極微小三葉草高光點
+      r = lerp(r, 224, 0.45); g = lerp(g, 240, 0.45); b = lerp(b, 178, 0.45);
+    }
+    height = clamp(120 + bladeTip * 68 + clumpVar * 1.4 + crevice * 2);
+    rough = 222; spec = 16;
   }
 
-  // 草側 & 莽原草側（自然垂覆草簾邊緣）
-  if (t === 1 || t === 42) {
-    const overhang = 0.22 + 0.14 * smoothNoise2(u, 0.2, 55, 8);
+  // =========================================================================
+  // 1, 42: 草側 & 莽原草側（自然垂覆鋸齒草簾＋下方 2px 陰影＋卵石壤土）
+  // =========================================================================
+  else if (t === 1 || t === 42) {
+    const dirtBase = pack.palette[2];
+    const topRgb = pack.palette[t === 42 ? 41 : 0];
+    const lobe = tileNoise2(u, 0.25, 55 + t, 6, 2) * 0.14 + tileNoise2(u, 0.65, 91 + t, 12, 2) * 0.08;
+    const overhang = 0.20 + lobe;
     if (v < overhang) {
-      const topRgb = pack.palette[t === 42 ? 41 : 0];
-      r = topRgb[0]; g = topRgb[1]; b = topRgb[2];
-      delta += v > overhang - 0.05 ? -10 : 6;
-      height = 155;
+      const tip = smoothstep(overhang - 0.06, overhang, v);
+      const blade = tileFbm2(u, v, t * 29 + 7, 10, 4);
+      const s = shadeColor(topRgb[0], topRgb[1], topRgb[2], (blade - 0.45) * 26 * stroke + (tip > 0.6 ? -10 : 8), 0.36);
+      r = s.r; g = s.g; b = s.b;
+      height = clamp(162 + (1 - tip) * 32 + (blade - 0.5) * 28);
+      rough = 218;
     } else {
-      const dirt = smoothNoise2(u, v, 811, 7);
-      delta = (dirt - 0.5) * 20;
-      if (v > overhang && v < overhang + 0.06) delta -= 12;
-      height = 115 + dirt * 28;
-    }
-  }
-
-  // 泥土 & 紅沙 & 沙子 & 礫石 & 黏土
-  if (t === 2 || t === 14 || t === 40) {
-    delta = (nLow - 0.5) * 22 * stroke + (nMid - 0.5) * 14 * grain;
-    if (t === 14 && nMid > 0.68) delta += 16;
-    if (t === 40) delta *= 0.65;
-    height = 110 + nMid * 48;
-  }
-  if (t === 4 || t === 30) {
-    const ripple = Math.sin((u * 3.0 + v * 6.5) * Math.PI) * 7 * stroke;
-    delta = ripple + (nFine - 0.5) * 14 * grain;
-    height = 118 + ripple * 2;
-    rough = 215;
-  }
-
-  // 石頭、鵝卵石、深板岩
-  if (t === 3 || t === 10 || t === 15 || t === 16 || t === 26 || t === 27 || t === 28) {
-    if (poly) {
-      const diag = Math.abs(u + v - 1.0) < 0.055 || (t === 10 && isBorder);
-      delta = diag ? -14 * bevel : ((u + v > 1 ? 6 : -4) + (nLow - 0.5) * 10);
-    } else {
-      const strata = smoothNoise2(u * 0.55, v * 1.8, t * 17 + 5, 6);
-      delta = (strata - 0.5) * 24 * stroke + (nFine - 0.5) * 8 * grain;
-      if (t === 10 && isBorder) delta -= 10 * bevel;
-    }
-    if (t === 10) {
-      const su = (u * 3) % 1, sv = ((v + Math.floor(u * 3) * 0.35) * 3) % 1;
-      const seam = su < 0.14 || su > 0.86 || sv < 0.14 || sv > 0.86;
-      if (seam) {
-        delta -= 26 * bevel;
-        height = 85;
+      const vor = tileVoronoi2(u, v, 811, 5, 5, 0.8);
+      const ao = smoothstep(overhang + 0.09, overhang, v) * -28;
+      const loam = tileFbm2(u, v, 827, 4, 4);
+      let amt = (loam - 0.5) * 24 * stroke + (vor.id - 0.5) * 18 + ao;
+      if (vor.d1 < 0.14 && vor.id > 0.78) {
+        // 小石礫
+        const pb = shadeColor(126, 122, 118, (vor.dx + vor.dy < 0 ? 14 : -14) + ao * 0.5, 0.0);
+        r = pb.r; g = pb.g; b = pb.b;
+        height = 148;
       } else {
-        delta += 6;
-        height = 155;
+        const s = shadeColor(dirtBase[0], dirtBase[1], dirtBase[2], amt + (nFine - 0.5) * 8 * grain, 0.30);
+        r = s.r; g = s.g; b = s.b;
+        height = clamp(106 + loam * 38 + ao);
       }
+      rough = 232;
     }
-    if (t === 26) {
-      const layer = Math.sin(v * Math.PI * 6) * 8;
-      delta += layer;
-    }
-    rough = 175;
-    spec = 42;
   }
 
-  // 礦物脈（煤礦、鐵礦、金礦、鑽石礦）+ Emissive 結晶
-  if (t === 15 || t === 16 || t === 27 || t === 28) {
-    if (t === 28) {
-      // 電光稜鏡青鑽石礦：深青邊緣 + 亮青晶體 + 白青高光棱閃
-      const c1 = Math.abs(u - 0.30) + Math.abs(v - 0.34);
-      const c2 = Math.abs(u - 0.70) + Math.abs(v - 0.64);
-      const c3 = Math.abs(u - 0.36) + Math.abs(v - 0.74);
-      const minD = Math.min(c1, c2, c3);
-      if (minD < 0.16) {
+  // =========================================================================
+  // 2: 泥土（層次團粒＋圓潤小卵石＋細根）
+  // =========================================================================
+  else if (t === 2) {
+    const vor = tileVoronoi2(u, v, 211, 5, 5, 0.82);
+    const loam = tileFbm2(u, v, 223, 4, 4);
+    if (vor.d1 < 0.16 && vor.id > 0.76) {
+      const pv = (vor.dx + vor.dy) < 0 ? 16 : -14;
+      const warm = vor.id > 0.88;
+      const s = shadeColor(warm ? 156 : 124, warm ? 128 : 124, warm ? 98 : 126, pv, warm ? 0.25 : -0.1);
+      r = s.r; g = s.g; b = s.b;
+      height = clamp(158 + pv * 1.6);
+      rough = 185; spec = 32;
+    } else {
+      const clod = (vor.d1 < 0.36 ? 8 : -6) * (vor.id > 0.5 ? 1 : -0.5);
+      const amt = (loam - 0.5) * 26 * stroke + clod + (vor.edge < 0.06 ? -10 : 0) + (nFine - 0.5) * 10 * grain;
+      const s = shadeColor(base[0], base[1], base[2], amt, 0.32);
+      r = s.r; g = s.g; b = s.b;
+      height = clamp(114 + loam * 44 + clod * 2);
+      rough = 235; spec = 10;
+    }
+  }
+
+  // =========================================================================
+  // 14: 礫石（6×6 密集凸面圓潤溪石）
+  // =========================================================================
+  else if (t === 14) {
+    const vor = tileVoronoi2(u, v, 149, 5, 5, 0.84);
+    const seam = smoothstep(0.09, 0.0, vor.edge);
+    const shadeId = vor.id;
+    const tr = shadeId > 0.68 ? 148 : shadeId > 0.34 ? 126 : 104;
+    const tg = shadeId > 0.68 ? 144 : shadeId > 0.34 ? 126 : 108;
+    const tb = shadeId > 0.68 ? 138 : shadeId > 0.34 ? 128 : 114;
+    const dome = (1 - clamp01(vor.d1 * 1.55)) * 18;
+    const light = (vor.dx + vor.dy) * -22;
+    const s = shadeColor(tr, tg, tb, (dome + light - seam * 38) * (0.7 + stroke * 0.3) + (nFine - 0.5) * 8 * grain, 0.1);
+    r = s.r; g = s.g; b = s.b;
+    height = clamp(150 + dome * 2.5 - seam * 92);
+    rough = seam > 0.4 ? 235 : 168; spec = seam > 0.4 ? 10 : 48;
+  }
+
+  // =========================================================================
+  // 40: 黏土（滑潤青灰陶土流線＋微潮光澤）
+  // =========================================================================
+  else if (t === 40) {
+    const swirl = Math.sin((u * 2.0 + v * 1.0 + nLow * 1.4) * Math.PI * 2);
+    const amt = swirl * 10 * stroke + (nLow - 0.5) * 16 * stroke + (nFine - 0.5) * 5 * grain;
+    const s = shadeColor(base[0], base[1], base[2], amt, -0.15);
+    r = s.r; g = s.g; b = s.b;
+    height = clamp(128 + swirl * 20 + (nLow - 0.5) * 24);
+    rough = 148; spec = 68;
+  }
+
+  // =========================================================================
+  // 4, 30: 沙子 & 紅沙（風雕沙丘波紋＋石英閃粒）
+  // =========================================================================
+  else if (t === 4 || t === 30) {
+    const warp = (tileNoise2(u, v, t * 31 + 5, 2, 4) - 0.5) * 0.42;
+    const phase = (u * 1.0 + v * 3.0 + warp) * Math.PI * 2;
+    const rip = Math.sin(phase);
+    const crest = smoothstep(0.55, 0.98, rip);
+    const trough = smoothstep(-0.2, -0.95, rip);
+    const glint = nFine > 0.972 ? 22 : nFine < 0.03 ? -10 : 0;
+    const amt = (crest * 16 - trough * 15) * stroke + (nLow - 0.5) * 10 + glint * grain;
+    const s = shadeColor(base[0], base[1], base[2], amt, 0.42);
+    r = s.r; g = s.g; b = s.b;
+    height = clamp(126 + rip * 34);
+    rough = glint > 10 ? 75 : 212; spec = glint > 10 ? 185 : 24;
+  }
+
+  // =========================================================================
+  // 13: 雪塊（柔和粉雪丘影＋藍白霜光閃點）
+  // =========================================================================
+  else if (t === 13) {
+    const drift = Math.sin((u * 1.0 + v * 2.0 + nLow * 0.8) * Math.PI * 2) * 0.5 + (nLow - 0.5);
+    const glint = nFine > 0.968 ? 14 : 0;
+    const s = shadeColor(base[0], base[1], base[2], drift * 12 * stroke + glint, -0.45);
+    r = s.r; g = s.g; b = s.b;
+    if (glint > 0) { er = 18 * emStrength; eg = 24 * emStrength; eb = 34 * emStrength; }
+    height = clamp(136 + drift * 28);
+    rough = glint > 0 ? 55 : 178; spec = glint > 0 ? 220 : 72;
+  }
+
+  // =========================================================================
+  // 3: 石頭（無縫層狀礦物岩塊，消除粗糙噪點）
+  // =========================================================================
+  else if (t === 3) {
+    const st = paintStoneBase(u, v, 307, base[0], base[1], base[2], poly, stroke, grain, bevel, -0.18);
+    r = st.r; g = st.g; b = st.b; height = st.height;
+    rough = 172; spec = 46;
+  }
+
+  // =========================================================================
+  // 10: 鵝卵石（4×4 有機凸面砌石＋微苔縫隙）
+  // =========================================================================
+  else if (t === 10) {
+    const vor = tileVoronoi2(u, v, 109, 4, 4, 0.72);
+    const mortar = smoothstep(0.095, 0.015, vor.edge);
+    const toneVar = (vor.id - 0.5) * 26;
+    const dome = (1 - clamp01(vor.d1 * 1.35)) * 18;
+    const bevelLight = (vor.dx + vor.dy) * -28 * bevel;
+    if (mortar > 0.48) {
+      const moss = !poly && tileNoise2(u, v, 193, 6, 6) > 0.64;
+      if (moss) {
+        r = lerp(acc.moss[0], base[0] * 0.65, 0.35);
+        g = lerp(acc.moss[1], base[1] * 0.72, 0.35);
+        b = lerp(acc.moss[2], base[2] * 0.65, 0.35);
+      } else {
+        const ms = shadeColor(base[0] * 0.56, base[1] * 0.58, base[2] * 0.62, (nFine - 0.5) * 10, -0.2);
+        r = ms.r; g = ms.g; b = ms.b;
+      }
+      height = 68; rough = 228; spec = 12;
+    } else {
+      const amt = toneVar + dome + bevelLight - mortar * 22 + (nLow - 0.5) * 10;
+      const s = shadeColor(base[0], base[1], base[2], amt, -0.10);
+      r = s.r; g = s.g; b = s.b;
+      height = clamp(148 + dome * 2.5 - mortar * 50);
+      rough = 162; spec = 58;
+    }
+  }
+
+  // =========================================================================
+  // 26: 深板岩（層疊玄青岩片＋斜角切縫）
+  // =========================================================================
+  else if (t === 26) {
+    const row = Math.floor(v * 4);
+    const stag = (row & 1) * 0.5;
+    const su = wrapF(u * 2 + stag);
+    const sv = wrapF(v * 4);
+    const seam = sv < 0.11 || su < 0.055;
+    const hi = sv >= 0.11 && sv < 0.18;
+    const sh = sv > 0.90;
+    const slateN = tileFbm2(u, v, 263, 4, 8);
+    const blockTone = (hash(Math.floor(u * 2 + stag) & 1, row, 269) - 0.5) * 18;
+    const amt = (seam ? -22 : hi ? 14 : sh ? -10 : 0) * bevel + blockTone + (slateN - 0.5) * 18 * stroke;
+    const s = shadeColor(base[0], base[1], base[2], amt, -0.28);
+    r = s.r; g = s.g; b = s.b;
+    height = seam ? 74 : clamp(148 + (hi ? 24 : 0) + (slateN - 0.5) * 28);
+    rough = 140; spec = 82;
+  }
+
+  // =========================================================================
+  // 9: 基岩（板塊斷裂玄鐵岩石）
+  // =========================================================================
+  else if (t === 9) {
+    const vor = tileVoronoi2(u, v, 97, 4, 4, 0.85);
+    const chasm = smoothstep(0.08, 0.0, vor.edge);
+    const plate = (vor.id - 0.5) * 32;
+    const rim = (vor.edge > 0.08 && vor.edge < 0.14) ? 14 : 0;
+    const s = shadeColor(base[0], base[1], base[2], plate + rim - chasm * 34 + (nLow - 0.5) * 14, -0.35);
+    r = s.r; g = s.g; b = s.b;
+    height = clamp(145 + plate * 2 - chasm * 95);
+    rough = 165; spec = 65;
+  }
+
+  // =========================================================================
+  // 15, 16, 27, 28: 主世界礦石（煤／鐵／金／電光鑽石）
+  // =========================================================================
+  else if (t === 15 || t === 16 || t === 27 || t === 28) {
+    const host = t >= 27
+      ? paintStoneBase(u, v, 263, base[0], base[1], base[2], poly, stroke, grain, bevel, -0.26)
+      : paintStoneBase(u, v, 307, base[0], base[1], base[2], poly, stroke, grain, bevel, -0.18);
+    r = host.r; g = host.g; b = host.b; height = host.height;
+    rough = 172; spec = 46;
+
+    const isDia = t === 28;
+    const c = paintOreCluster(u, v, t * 73 + 19, isDia ? 5 : 4, isDia ? 1 : 0);
+    if (c === 1) {
+      // 凹陷岩石暗槽
+      const dk = shadeColor(r, g, b, -22, -0.2);
+      r = dk.r; g = dk.g; b = dk.b;
+      height = 88;
+    } else if (c >= 2) {
+      if (isDia) {
         const dCore = acc.diamond;
         const dGlint = acc.diamondGlint ?? [232, 255, 255];
         const dEdge = acc.diamondEdge ?? [22, 152, 180];
-        if (minD < 0.055) {
+        if (c === 4) {
           r = dGlint[0]; g = dGlint[1]; b = dGlint[2];
-          delta = 16;
-          er = 200 * emStrength; eg = 248 * emStrength; eb = 255 * emStrength;
-        } else if (minD < 0.115) {
+          er = 205 * emStrength; eg = 248 * emStrength; eb = 255 * emStrength;
+        } else if (c === 3) {
           r = dCore[0]; g = dCore[1]; b = dCore[2];
-          delta = 10;
-          er = dCore[0] * 0.72 * emStrength; eg = dCore[1] * 0.78 * emStrength; eb = dCore[2] * 0.85 * emStrength;
+          er = dCore[0] * 0.72 * emStrength; eg = dCore[1] * 0.80 * emStrength; eb = dCore[2] * 0.88 * emStrength;
         } else {
           r = dEdge[0]; g = dEdge[1]; b = dEdge[2];
-          delta = -4;
-          er = dEdge[0] * 0.35 * emStrength; eg = dEdge[1] * 0.45 * emStrength; eb = dEdge[2] * 0.55 * emStrength;
+          er = dEdge[0] * 0.36 * emStrength; eg = dEdge[1] * 0.48 * emStrength; eb = dEdge[2] * 0.58 * emStrength;
         }
-        height = 205; rough = 42; spec = 235;
-      }
-    } else {
-      const d1 = Math.hypot(u - 0.32, v - 0.34);
-      const d2 = Math.hypot(u - 0.70, v - 0.66);
-      const d3 = Math.hypot(u - 0.36, v - 0.76);
-      const vein = d1 < 0.14 || d2 < 0.15 || (t >= 27 && d3 < 0.11);
-      if (vein) {
+        height = 220; rough = 32; spec = 248;
+      } else {
         const vc = t === 15 ? acc.coal : t === 16 ? acc.iron : acc.gold;
-        r = vc[0]; g = vc[1]; b = vc[2];
-        const core = d1 < 0.07 || d2 < 0.07 || (t >= 27 && d3 < 0.06);
-        delta = core ? 18 : -4;
-        height = 190;
-        rough = t === 15 ? 160 : 75;
-        spec = t === 15 ? 40 : 185;
-        if (t === 27 && core) {
-          er = 55 * emStrength; eg = 38 * emStrength; eb = 6 * emStrength;
+        const amt = c === 4 ? 42 : c === 3 ? 14 : -20;
+        const vs = shadeColor(vc[0], vc[1], vc[2], amt, t === 15 ? -0.35 : 0.32);
+        r = vs.r; g = vs.g; b = vs.b;
+        height = c === 4 ? 218 : c === 3 ? 198 : 172;
+        rough = t === 15 ? 115 : c === 4 ? 42 : 72;
+        spec = t === 15 ? 95 : c === 4 ? 235 : 192;
+        if (t === 27 && c >= 3) {
+          er = (c === 4 ? 95 : 46) * emStrength;
+          eg = (c === 4 ? 72 : 32) * emStrength;
+          eb = (c === 4 ? 18 : 6) * emStrength;
         }
       }
     }
   }
 
-  // 原木側（縱向樹皮紋理與樺木斑痕、叢林青苔）
-  if (t === 5 || t === 23 || t === 31 || t === 34 || t === 37) {
+  // =========================================================================
+  // 5, 23, 31, 34, 37: 原木側（立體樹皮裂溝／樺木皮紋／叢林青苔／櫻花皮）
+  // =========================================================================
+  else if (t === 5 || t === 23 || t === 31 || t === 34 || t === 37) {
     if (t === 34) {
-      const m1 = v > 0.16 && v < 0.26 && u > 0.14 && u < 0.48;
-      const m2 = v > 0.56 && v < 0.65 && u > 0.50 && u < 0.86;
-      const m3 = v > 0.80 && v < 0.87 && u > 0.24 && u < 0.52;
-      if (m1 || m2 || m3) {
-        r = acc.birchMark[0]; g = acc.birchMark[1]; b = acc.birchMark[2];
-        delta = (nFine - 0.5) * 10;
-        height = 95;
-      } else {
-        delta = (nLow - 0.5) * 12;
+      // 樺木：米白紙皮橫紋＋柔和褐色斑痕＋深皮孔
+      const peel = tileFbm2(u, v, 341, 2, 8);
+      const s = shadeColor(base[0], base[1], base[2], (peel - 0.5) * 16 * stroke + (nFine - 0.5) * 6 * grain, 0.2);
+      r = s.r; g = s.g; b = s.b;
+      height = 140 + (peel - 0.5) * 18;
+      // 樺木特徵橫紋
+      const lenticels = [
+        [0.14, 0.50, 0.16, 0.25],
+        [0.52, 0.86, 0.36, 0.43],
+        [0.06, 0.30, 0.58, 0.65],
+        [0.44, 0.78, 0.78, 0.85],
+        [0.72, 0.96, 0.12, 0.18],
+      ];
+      for (let i = 0; i < lenticels.length; i++) {
+        const [x0, x1, y0, y1] = lenticels[i];
+        const yMid = (y0 + y1) * 0.5;
+        const tWave = Math.sin(u * Math.PI * 8 + i * 1.7) * 0.012;
+        if (u > x0 && u < x1 && Math.abs(v - yMid + tWave) < (y1 - y0) * 0.5) {
+          const edge = Math.abs(v - yMid) > (y1 - y0) * 0.28;
+          r = edge ? lerp(acc.birchMark[0], 138, 0.45) : acc.birchMark[0];
+          g = edge ? lerp(acc.birchMark[1], 124, 0.45) : acc.birchMark[1];
+          b = edge ? lerp(acc.birchMark[2], 108, 0.45) : acc.birchMark[2];
+          height = edge ? 105 : 82;
+        }
       }
     } else {
-      const bark = smoothNoise2(u * 2.8, v * 0.45, t * 23, 8);
-      delta = (bark - 0.5) * 32 * stroke + (Math.sin(u * Math.PI * 10) * 6);
-      if (t === 31 && bark > 0.74) {
-        r = acc.moss[0]; g = acc.moss[1]; b = acc.moss[2];
+      const bk = paintBark(u, v, t * 23 + 7, base[0], base[1], base[2], stroke, grain, t === 37 ? -0.1 : 0.26);
+      r = bk.r; g = bk.g; b = bk.b; height = bk.height;
+      if (t === 31 && tileFbm2(u, v, 319, 4, 4) > 0.66 && height > 125) {
+        r = lerp(r, acc.moss[0], 0.78);
+        g = lerp(g, acc.moss[1], 0.78);
+        b = lerp(b, acc.moss[2], 0.78);
+      } else if (t === 37 && tileNoise2(u, v, 379, 2, 12) > 0.76 && nMid > 0.45) {
+        // 櫻花原木柔粉橫皮孔
+        r = lerp(r, 176, 0.55); g = lerp(g, 114, 0.55); b = lerp(b, 126, 0.55);
       }
     }
-    rough = 220;
+    rough = 224; spec = 14;
   }
 
-  // 原木頂（柔和同心年輪）
-  if (t === 6 || t === 24 || t === 32 || t === 35 || t === 38) {
-    const distC = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) * 2;
-    if (distC > 0.82) {
+  // =========================================================================
+  // 6, 24, 32, 35, 38: 原木頂（外樹皮環＋淺形成層＋自然扭曲同心年輪＋木裂）
+  // =========================================================================
+  else if (t === 6 || t === 24 || t === 32 || t === 35 || t === 38) {
+    const dx = u - 0.5, dy = v - 0.5;
+    const warp = (tileFbm2(u, v, t * 19, 4, 4) - 0.5) * 0.08;
+    const distC = Math.max(Math.abs(dx), Math.abs(dy)) * 2 + warp;
+    const rad = Math.hypot(dx, dy) * 2 + warp;
+    if (distC > 0.84) {
       const sideRgb = pack.palette[t - 1];
-      r = sideRgb[0]; g = sideRgb[1]; b = sideRgb[2];
-      delta = -10 * bevel;
+      const bs = shadeColor(sideRgb[0], sideRgb[1], sideRgb[2], (nMid - 0.5) * 22 - 8 * bevel, 0.2);
+      r = bs.r; g = bs.g; b = bs.b;
+      height = 112;
+    } else if (distC > 0.76) {
+      // 淡色韌皮層過渡
+      const sp = shadeColor(base[0], base[1], base[2], 18, 0.28);
+      r = sp.r; g = sp.g; b = sp.b;
+      height = 142;
     } else {
-      const ring = Math.sin(distC * Math.PI * 6);
-      delta = ring * 14 * stroke + (nFine - 0.5) * 8 * grain;
+      const ring = Math.sin(rad * Math.PI * 6.5);
+      const heart = smoothstep(0.32, 0.0, rad) * -14;
+      const crack = Math.abs(dx - dy * 0.2) < 0.018 && dy > 0.05 && dy < 0.32;
+      const amt = ring * 15 * stroke + heart + (crack ? -34 : 0) + (nFine - 0.5) * 6 * grain;
+      const s = shadeColor(base[0], base[1], base[2], amt, 0.30);
+      r = s.r; g = s.g; b = s.b;
+      height = crack ? 75 : clamp(134 + ring * 20);
     }
+    rough = 198; spec = 22;
   }
 
-  // 原創風格樹葉／櫻花葉（雙八度有機葉簇，消除規律斜向圓點網格）
-  if (t === 7 || t === 25 || t === 33 || t === 36 || t === 39) {
-    const c1 = smoothNoise2(u, v, t * 71 + 19, 6);
-    const c2 = smoothNoise2(u + 0.37, v - 0.21, t * 97 + 7, 11);
-    const leafMask = c1 * 0.68 + c2 * 0.32;
-    if (leafMask < 0.21) {
-      alpha = 0;
-    } else if (t === 39 && leafMask > 0.70) {
-      r = acc.blossom[0]; g = acc.blossom[1]; b = acc.blossom[2];
-      delta = 10;
-    } else {
-      delta = (leafMask - 0.55) * 42 * stroke + (isBorder ? -8 : 0);
-    }
-    height = leafMask * 220;
-  }
-
-  // 半透明水與冰
-  if (t === 8) {
-    const ripple = Math.sin((u * 2 + v * 3) * Math.PI) * 0.5 + Math.cos((u * 3 - v * 2) * Math.PI) * 0.5;
-    delta = ripple * 16 + (nLow - 0.5) * 12;
-    alpha = 0.72;
-    rough = 24;
-    spec = 220;
-  }
-  if (t === 22) {
-    // 無縫晶冰：對稱週期冰紋＋邊緣歸零無暗框
-    const diag = (((u - v) % 0.5) + 0.5) % 0.5;
-    const sheen = Math.sin((u + v) * Math.PI * 2) * 5;
-    const edgeFade = Math.min(1, edgeDist * 6);
-    delta = (diag < 0.065 ? 14 : sheen) * edgeFade;
-    alpha = 0.78;
-    rough = 36;
-    spec = 210;
-  }
-
-  // 基岩
-  if (t === 9) {
-    const crack = smoothNoise2(u, v, 99, 9);
-    delta = crack < 0.36 ? -26 : crack > 0.74 ? 18 : (nFine - 0.5) * 18;
-    height = crack * 210;
-  }
-
-  // 木板
-  if (t === 11) {
-    const plankEdge = (v * 4) % 1 < 0.09 || ((u + Math.floor(v * 4) * 0.5) % 1) < 0.04;
-    delta = plankEdge ? -26 * bevel : (smoothNoise2(u * 0.4, v * 2.5, 111, 8) - 0.5) * 16;
-    height = plankEdge ? 90 : 145;
-  }
-
-  // 玻璃（清晰畫框＋高光反射＋支援 CTM 連片去內框）
-  if (t === 12) {
-    const glint1 = Math.abs((u - 0.24) + (v - 0.24)) < 0.09 && u > 0.14 && u < 0.42;
-    const glint2 = Math.abs((u - 0.72) + (v - 0.72)) < 0.07 && u > 0.62 && u < 0.82;
-    if (!isBorder && !glint1 && !glint2) {
+  // =========================================================================
+  // 7, 25, 33, 36, 39: 樹葉（高精細植物葉簇剪影／針葉／櫻花五瓣簇）
+  // =========================================================================
+  else if (t === 7 || t === 25 || t === 33 || t === 36 || t === 39) {
+    const cx = t === 25 ? 7 : t === 39 ? 5 : 6;
+    const cy = t === 25 ? 7 : t === 39 ? 5 : 6;
+    const vor = tileVoronoi2(u, v, t * 71 + 19, cx, cy, 0.86);
+    const vor2 = tileVoronoi2(wrapF(u + 0.37), wrapF(v + 0.23), t * 97 + 7, cx, cy, 0.82);
+    const leaf1 = smoothstep(0.58, 0.36, vor.d1);
+    const leaf2 = smoothstep(0.56, 0.34, vor2.d1);
+    const density = Math.max(leaf1, leaf2);
+    if (density < 0.16) {
       alpha = 0;
     } else {
-      delta = isBorder ? 16 * bevel : 34;
-      rough = 20;
-      spec = 240;
-      if (poly && isBorder) {
-        er = 42 * emStrength; eg = 78 * emStrength; eb = 98 * emStrength;
-      }
-    }
-  }
-
-  // 雪塊
-  if (t === 13) {
-    const drift = smoothNoise2(u, v, 133, 5);
-    delta = (drift - 0.5) * 12;
-    rough = 190;
-    spec = 60;
-  }
-
-  // 仙人掌
-  if (t === 17 || t === 18) {
-    const rib = Math.sin(u * Math.PI * 8);
-    delta = t === 17 ? rib * 16 + (nFine > 0.92 ? 32 : 0) : (nLow - 0.5) * 18;
-  }
-
-  // 砂岩與陶瓦（柔和沉積沙層，不繪製方框格線）
-  if (t === 19 || t === 20 || t === 29) {
-    if (t === 29) {
-      const waveV = v + smoothNoise2(u, v, 291, 4) * 0.14;
-      const band = Math.sin(waveV * Math.PI * 5) * 14 + (nLow - 0.5) * 10;
-      delta = band;
-      if (Math.sin(waveV * Math.PI * 2.5) > 0.45) {
-        r = clamp(r + 16); g = clamp(g - 4); b = clamp(b - 8);
-      }
-      rough = 185;
-    } else {
-      const band = v > 0.24 && v < 0.32 ? -14 : (nLow - 0.5) * 16;
-      delta = band;
-    }
-  }
-
-  // 紅磚
-  if (t === 21) {
-    const row = Math.floor(v * 4);
-    const stagger = (row & 1) * 0.5;
-    const mortar = (v * 4) % 1 < 0.14 || ((u * 2 + stagger) % 1) < 0.08;
-    if (mortar) {
-      r = acc.mortar[0]; g = acc.mortar[1]; b = acc.mortar[2];
-      delta = (nFine - 0.5) * 8;
-      height = 80;
-    } else {
-      delta = (nLow - 0.5) * 16 + (story ? 4 : 0);
-      height = 175;
-    }
-  }
-
-  // 發光晶石（多角晶面切割＋強 Emissive 自發光）
-  if (t === 43) {
-    const radial = Math.hypot(u - 0.5, v - 0.5);
-    const facet = ((Math.floor((u + v) * 3) + Math.floor((u - v + 1) * 3)) & 1) === 0;
-    const highlightCore = radial < 0.24 || isBorder;
-    if (highlightCore) {
-      r = acc.glow[0]; g = acc.glow[1]; b = acc.glow[2];
-      delta = isBorder ? 12 : 16;
-    } else if (facet) {
-      delta = 14;
-    } else {
-      delta = -14;
-    }
-    const glowMul = highlightCore ? 1.0 : facet ? 0.72 : 0.45;
-    er = r * glowMul * 0.85 * emStrength;
-    eg = g * glowMul * 0.92 * emStrength;
-    eb = b * glowMul * 0.90 * emStrength;
-    rough = 36;
-    height = 230;
-    spec = 245;
-  }
-
-  // Phase 15：工藝台／家具／建築構件（44..66）
-  if (t === 44) {
-    // 手藝台頂：工作格線＋刻度邊框
-    const gx = Math.floor(u * 4), gy = Math.floor(v * 4);
-    if (isBorder || (gx >= 1 && gx <= 2 && gy >= 1 && gy <= 2 && ((Math.floor(u * 12) % 4 === 0) || (Math.floor(v * 12) % 4 === 0)))) {
-      delta = -24;
-    } else if (u < 0.2 || v < 0.2) delta = 12;
-  }
-  if (t === 45 || t === 53) {
-    // 工藝台側／星盤桌側
-    if (v < 0.22) delta = 16;
-    else if (Math.abs(u - 0.5) < 0.14 && v > 0.32 && v < 0.78) {
-      r = acc.iron[0]; g = acc.iron[1]; b = acc.iron[2];
-    }
-  }
-  if (t === 46) {
-    // 熔窯側：爐口橘紅餘燼
-    const firebox = Math.abs(u - 0.5) < 0.24 && v > 0.48 && v < 0.86;
-    if (firebox) {
-      r = 250; g = 132; b = 42;
-      er = 245 * emStrength; eg = 112 * emStrength; eb = 32 * emStrength;
-      rough = 48; spec = 180;
-    } else if ((v * 4) % 1 < 0.12) delta = -16;
-  }
-  if (t === 48 || t === 49) {
-    // 共鳴台：發光青色符文幾何
-    const ring = Math.abs(Math.hypot(u - 0.5, v - 0.5) - 0.28) < 0.06;
-    if (ring || (t === 49 && Math.abs(v - 0.35) < 0.08 && Math.abs(u - 0.5) < 0.32)) {
-      r = acc.glow[0]; g = acc.glow[1]; b = acc.glow[2];
-      er = r * 0.9 * emStrength; eg = g * 0.95 * emStrength; eb = b * 0.95 * emStrength;
-    }
-  }
-  if (t === 50) {
-    // 煉金鍋頂：冒氣泡青綠藥液
-    const radial = Math.hypot(u - 0.5, v - 0.5);
-    if (radial > 0.38) { r = 64; g = 70; b = 76; }
-    else {
-      er = 70 * emStrength; eg = 165 * emStrength; eb = 120 * emStrength;
-      if (Math.hypot(u - 0.38, v - 0.44) < 0.07 || Math.hypot(u - 0.62, v - 0.58) < 0.06) delta = 28;
-    }
-  }
-  if (t === 52) {
-    // 星盤桌頂：金銅同心圓刻度
-    const distR = Math.hypot(u - 0.5, v - 0.5);
-    if (Math.abs(distR - 0.32) < 0.04 || Math.abs(u - 0.5) < 0.03 || Math.abs(v - 0.5) < 0.03) {
-      r = acc.gold[0]; g = acc.gold[1]; b = acc.gold[2];
-      spec = 220; rough = 70;
-    }
-  }
-  if (t === 54 || t === 55) {
-    // 儲物箱：深木框＋金銅扣鎖
-    if (isBorder) delta = -26;
-    else if (t === 54 && Math.abs(u - 0.5) < 0.09 && v > 0.28 && v < 0.52) {
-      r = acc.gold[0]; g = acc.gold[1]; b = acc.gold[2]; spec = 210;
-    }
-  }
-  if (t === 57 || t === 60 || t === 66) {
-    // 營火 / 燈籠 / 火把：暖琥珀發光核心
-    const rad = Math.hypot(u - 0.5, v - (t === 66 ? 0.28 : 0.5));
-    if (t === 66) {
-      const coreDist = Math.hypot(u - 0.5, v - 0.5);
-      alpha = 1;
-      if (coreDist < 0.22) {
-        r = 255; g = 244; b = 176;
-        er = 255 * emStrength; eg = 220 * emStrength; eb = 110 * emStrength;
-      } else if (coreDist < 0.44) {
-        r = 255; g = 196; b = 76;
-        er = 255 * emStrength; eg = 175 * emStrength; eb = 64 * emStrength;
+      const topHit = (vor.dx + vor.dy < -0.05 || vor2.dx + vor2.dy < -0.05);
+      if (t === 39) {
+        // 櫻花：深粉阴影＋桃粉主瓣＋奶油白花尖
+        if (vor.d1 < 0.22 && vor.id > 0.45) {
+          r = acc.blossom[0]; g = acc.blossom[1]; b = acc.blossom[2];
+          if (vor.d1 < 0.08 && vor.id > 0.78) { r = 255; g = 232; b = 178; }
+        } else {
+          const amt = (density - 0.52) * 34 * stroke + (topHit ? 10 : -14) + (vor.id - 0.5) * 18;
+          const s = shadeColor(base[0], base[1], base[2], amt, 0.18);
+          r = s.r; g = s.g; b = s.b;
+        }
       } else {
-        r = 238; g = 128; b = 38;
-        er = 225 * emStrength; eg = 112 * emStrength; eb = 32 * emStrength;
+        const hueVar = (vor.id - 0.5) * 24;
+        const rim = topHit && density > 0.45 ? 16 : -14 * (1 - density);
+        const amt = (density - 0.5) * 28 * stroke + hueVar + rim;
+        const s = shadeColor(base[0], base[1], base[2], amt, 0.42);
+        r = s.r; g = s.g; b = s.b;
+        if (t === 36 && vor.d1 < 0.22 && topHit) { r = clamp(r + 18); g = clamp(g + 16); } // 樺樹金色葉尖
       }
-      rough = 40; spec = 160;
-    } else if (rad < 0.34) {
-      er = r * 0.92 * emStrength; eg = g * 0.86 * emStrength; eb = b * 0.72 * emStrength;
-      if (rad < 0.16) delta = 22;
-    } else if (isBorder) {
-      r = 68; g = 74; b = 82;
-    }
-  }
-  if (t === 58 && (u < 0.18 || isBorder)) {
-    r = 232; g = 236; b = 228; // 床枕
-  }
-  if (t === 61 || t === 62) {
-    // 玄武石柱：垂直凹槽紋理
-    const stripe = Math.floor(u * 8) & 1;
-    delta += stripe ? -12 : 10;
-  }
-  if (t === 63 || t === 64) {
-    // 木門 / 活板門：框格鏤空通透窗洞
-    const winA = Math.abs(u - 0.33) < 0.12 && v > 0.18 && v < 0.42;
-    const winB = Math.abs(u - 0.67) < 0.12 && v > 0.18 && v < 0.42;
-    const trapHole = t === 64 && Math.abs(u - 0.5) < 0.22 && Math.abs(v - 0.5) < 0.22 && (Math.abs(u - 0.5) > 0.05 && Math.abs(v - 0.5) > 0.05);
-    if ((t === 63 && (winA || winB)) || trapHole) alpha = 0;
-    else if (isBorder || (t === 63 && v > 0.48 && v < 0.56)) delta = -20;
-  }
-  if (t === 65) {
-    // 山野晶花（交叉斜片透明貼圖）
-    const petal = Math.hypot(u - 0.5, v - 0.32) < 0.22;
-    const stem = Math.abs(u - 0.5) < 0.07 && v >= 0.42 && v < 0.96;
-    const leaf = v > 0.58 && v < 0.74 && Math.abs(u - 0.5) < 0.22;
-    if (!petal && !stem && !leaf) alpha = 0;
-    else if (stem || leaf) { r = 68; g = 148; b = 78; }
-    else {
-      r = 142; g = 242; b = 224;
-      er = 86 * emStrength; eg = 188 * emStrength; eb = 172 * emStrength;
+      height = clamp(85 + density * 135);
+      rough = 192; spec = 26;
     }
   }
 
-  // Phase 16：流體、黑曜石與共鳴晶能機械 (67..76)
-  if (t === 67) {
-    // 熔岩：橘紅熔漿＋深色凝固裂殼
-    const vein = Math.sin(u * 12 + nLow * 6) * Math.cos(v * 12 - nLow * 5);
-    if (vein > 0.15) {
-      r = 252; g = 132; b = 36;
-      er = 240 * emStrength; eg = 96 * emStrength; eb = 24 * emStrength;
+  // =========================================================================
+  // 8, 22: 半透明水與無縫晶冰
+  // =========================================================================
+  else if (t === 8) {
+    const rip = Math.sin((u * 2 + v * 3 + nLow * 0.6) * Math.PI) * 0.5
+              + Math.cos((u * 3 - v * 2 + nLow * 0.5) * Math.PI) * 0.5;
+    const s = shadeColor(base[0], base[1], base[2], rip * 16 + (nLow - 0.5) * 12, -0.35);
+    r = s.r; g = s.g; b = s.b;
+    alpha = 0.72; rough = 22; spec = 228;
+  }
+  else if (t === 22) {
+    const sheen = Math.sin((u + v) * Math.PI * 2) * 6;
+    const crack1 = Math.abs(wrapF(u - v * 0.8 + nLow * 0.08) - 0.32) < 0.025;
+    const crack2 = Math.abs(wrapF(u * 0.7 + v - nLow * 0.06) - 0.70) < 0.022;
+    const edgeFade = smoothstep(0.0, 0.14, edgeDist);
+    const amt = (crack1 || crack2 ? 22 : sheen) * edgeFade + (nFine > 0.96 ? 16 : 0);
+    const s = shadeColor(base[0], base[1], base[2], amt, -0.5);
+    r = s.r; g = s.g; b = s.b;
+    alpha = 0.78; rough = 28; spec = 224; height = crack1 || crack2 ? 156 : 128;
+  }
+
+  // =========================================================================
+  // 11: 木板（錯縫實木板＋木紋節眼＋斜角倒角＋暗鐵木榫釘）
+  // =========================================================================
+  else if (t === 11) {
+    const row = Math.floor(v * 4);
+    const sv = wrapF(v * 4);
+    const jOff = ((row * 3 + 1) & 3) * 0.25;
+    const su = wrapF(u + jOff);
+    const hSeam = sv < 0.085;
+    const vSeam = su < 0.032;
+    const hiBevel = sv >= 0.085 && sv < 0.175;
+    const shBevel = sv > 0.915;
+    const pTone = (hash(row, Math.floor((u + jOff)) & 1, 117) - 0.5) * 20;
+    const grainW = Math.sin((sv + (tileFbm2(u, v, 111 + row * 17, 2, 8) - 0.5) * 0.35) * Math.PI * 6) * 6;
+    // 微小木釘
+    const nail = (Math.abs(su - 0.08) < 0.022 || Math.abs(su - 0.94) < 0.022)
+              && (Math.abs(sv - 0.30) < 0.07 || Math.abs(sv - 0.72) < 0.07);
+    if (hSeam || vSeam) {
+      const s = shadeColor(base[0] * 0.54, base[1] * 0.48, base[2] * 0.42, 0, 0.2);
+      r = s.r; g = s.g; b = s.b;
+      height = 68; rough = 235;
+    } else if (nail) {
+      r = 78; g = 70; b = 64; height = 168; rough = 120; spec = 120;
     } else {
-      r = 128; g = 34; b = 24;
-      er = 92 * emStrength; eg = 24 * emStrength; eb = 12 * emStrength;
+      const amt = pTone + grainW * stroke + (hiBevel ? 15 : shBevel ? -12 : 0) * bevel + (nFine - 0.5) * 5 * grain;
+      const s = shadeColor(base[0], base[1], base[2], amt, 0.32);
+      r = s.r; g = s.g; b = s.b;
+      height = clamp(142 + (hiBevel ? 26 : shBevel ? -22 : 0) + grainW * 1.4);
+      rough = 186; spec = 28;
     }
-  }
-  if (t === 68) {
-    // 溫泉水：柔和流轉玉霧泉流（無刺眼圓點）
-    const swirl = Math.sin((u * 2.4 + v * 1.8) * Math.PI + nLow * 3.2) * 12;
-    delta = swirl + (nMid - 0.5) * 10;
-    alpha = 0.78;
-    rough = 28;
-    spec = 195;
-  }
-  if (t === 69) {
-    // 黑曜石：紫黑琉璃切面＋晶絲高光
-    if ((u + v) > 1.25 && (u + v) < 1.38) { r = 82; g = 58; b = 118; }
-    rough = 40; spec = 210;
-  }
-  if (t >= 71 && t <= 76) {
-    // 共鳴晶能方塊家族：發光符文環／能量線
-    const edgeRim = Math.abs(u - 0.5) > 0.36 || Math.abs(v - 0.5) > 0.36;
-    const center = Math.hypot(u - 0.5, v - 0.5) < 0.18;
-    if (edgeRim || center) {
-      r = acc.glow[0]; g = acc.glow[1]; b = acc.glow[2];
-      er = r * 0.85 * emStrength; eg = g * 0.9 * emStrength; eb = b * 0.95 * emStrength;
-      spec = 220;
-    }
-    if (t === 75 && Math.abs(u - 0.5) < 0.25 && Math.abs(v - 0.5) < 0.25) alpha = 0.85;
   }
 
-  // Phase 17：原創奇幻生態系方塊 (77..90，柔和水彩／青綠山水筆觸)
-  if (t === 77) {
-    // 星螢菌毯頂：天鵝絨紫藍菌絲毯＋細小星光孢子點綴
-    const filament = smoothNoise2(u * 1.5, v * 0.9, 771, 7);
-    delta = (filament - 0.5) * 20 * stroke;
-    if (filament > 0.73 || (nMid > 0.72 && nFine > 0.78)) {
-      r = 128; g = 212; b = 226;
-      er = 44 * emStrength; eg = 96 * emStrength; eb = 118 * emStrength;
+  // =========================================================================
+  // 12: 玻璃（外框嚴守 edgeDist < 1.05/resolution 以確保 CTM 無縫合併）
+  // =========================================================================
+  else if (t === 12) {
+    const glint1 = Math.abs((u - 0.26) + (v - 0.26)) < 0.075 && u > 0.14 && u < 0.40 && v > 0.14 && v < 0.40;
+    const glint2 = Math.abs((u - 0.34) + (v - 0.34)) < 0.032 && u > 0.22 && u < 0.46 && v > 0.22 && v < 0.46;
+    const glint3 = Math.abs((u - 0.74) + (v - 0.74)) < 0.055 && u > 0.64 && u < 0.84 && v > 0.64 && v < 0.84;
+    if (!isBorder && !glint1 && !glint2 && !glint3) {
+      alpha = 0;
+    } else if (isBorder) {
+      const topLeft = u < v ? (u < 1 - v) : (v < 1 - u);
+      const s = shadeColor(base[0], base[1], base[2], topLeft ? 18 : -16, -0.4);
+      r = s.r; g = s.g; b = s.b;
+      alpha = 0.94; rough = 24; spec = 240; height = 185;
+      if (poly) { er = 42 * emStrength; eg = 78 * emStrength; eb = 98 * emStrength; }
+    } else {
+      r = 246; g = 254; b = 255; alpha = 0.78;
+      rough = 14; spec = 250; height = 160;
     }
-    rough = 210;
   }
-  if (t === 78) {
-    // 星螢菌毯側：頂部垂覆紫藍菌毯＋暖褐泥壤
-    const overhang = 0.22 + 0.14 * smoothNoise2(u, 0.2, 781, 8);
+
+  // =========================================================================
+  // 17, 18: 仙人掌（6 稜縱溝＋尖刺叢）
+  // =========================================================================
+  else if (t === 17 || t === 18) {
+    if (t === 17) {
+      const rib = Math.cos(u * Math.PI * 10);
+      const isSpine = Math.abs(((u * 5 + 0.5) % 1) - 0.5) < 0.14 && Math.abs(((v * 4 + 0.5) % 1) - 0.5) < 0.12;
+      if (isSpine) {
+        r = 228; g = 222; b = 182; height = 195;
+      } else {
+        const s = shadeColor(base[0], base[1], base[2], rib * 18 * stroke + (nLow - 0.5) * 10, 0.28);
+        r = s.r; g = s.g; b = s.b; height = clamp(128 + rib * 44);
+      }
+    } else {
+      const ang = Math.atan2(v - 0.5, u - 0.5);
+      const rad = Math.hypot(u - 0.5, v - 0.5);
+      const star = Math.cos(ang * 5);
+      const s = shadeColor(base[0], base[1], base[2], star * 14 * smoothstep(0.1, 0.45, rad) + (0.45 - rad) * 18, 0.30);
+      r = s.r; g = s.g; b = s.b; height = clamp(138 + star * 24);
+    }
+    rough = 198; spec = 22;
+  }
+
+  // =========================================================================
+  // 19, 20, 29: 砂岩側／頂與陶瓦
+  // =========================================================================
+  else if (t === 19 || t === 20 || t === 29) {
+    if (t === 29) {
+      const waveV = v + (tileFbm2(u, v, 291, 2, 4) - 0.5) * 0.16;
+      const band = Math.sin(waveV * Math.PI * 5);
+      const band2 = Math.sin(waveV * Math.PI * 2.5 + 0.8);
+      const tr = lerp(base[0], 152, smoothstep(0.3, 0.9, band2) * 0.45);
+      const tg = lerp(base[1], 76, smoothstep(0.3, 0.9, band2) * 0.45);
+      const tb = lerp(base[2], 54, smoothstep(0.3, 0.9, band2) * 0.45);
+      const s = shadeColor(tr, tg, tb, band * 14 * stroke + (nLow - 0.5) * 10, 0.35);
+      r = s.r; g = s.g; b = s.b; height = clamp(128 + band * 24);
+      rough = 188; spec = 24;
+    } else if (t === 19) {
+      // 砂岩側：上方雕花簷口＋層狀細砂沉積紋
+      const cornice = v < 0.22;
+      const glyph = v > 0.06 && v < 0.16 && (wrapF(u * 4) > 0.24 && wrapF(u * 4) < 0.76);
+      const strata = Math.sin((v * 5 + nLow * 0.5) * Math.PI * 2) * 10;
+      const amt = cornice ? (glyph ? -18 : 12) : (v > 0.22 && v < 0.28 ? -16 : strata * stroke);
+      const s = shadeColor(base[0], base[1], base[2], amt + (nFine - 0.5) * 6 * grain, 0.38);
+      r = s.r; g = s.g; b = s.b;
+      height = cornice ? (glyph ? 105 : 168) : clamp(124 + strata * 1.8);
+      rough = 196; spec = 22;
+    } else {
+      // 砂岩頂：四分切面石磚微斜角
+      const su = wrapF(u * 2), sv = wrapF(v * 2);
+      const seam = su < 0.06 || sv < 0.06;
+      const hi = !seam && (su < 0.14 || sv < 0.14);
+      const amt = (seam ? -18 : hi ? 10 : 0) * bevel + (nLow - 0.5) * 14 * stroke;
+      const s = shadeColor(base[0], base[1], base[2], amt, 0.38);
+      r = s.r; g = s.g; b = s.b; height = seam ? 82 : hi ? 156 : 136;
+      rough = 192; spec = 26;
+    }
+  }
+
+  // =========================================================================
+  // 21, 103: 紅磚 & 黑曜磚（錯縫窯燒色差＋斜角倒角＋灰漿細點）
+  // =========================================================================
+  else if (t === 21 || t === 103) {
+    const isObs = t === 103;
+    const row = Math.floor(v * 4);
+    const stag = (row & 1) * 0.5;
+    const col = Math.floor(u * 2 + stag);
+    const su = wrapF(u * 2 + stag);
+    const sv = wrapF(v * 4);
+    const mortar = sv < 0.125 || su < 0.065;
+    if (mortar) {
+      if (isObs) {
+        r = 98; g = 74; b = 136;
+        er = 32 * emStrength; eg = 18 * emStrength; eb = 56 * emStrength;
+      } else {
+        const ms = shadeColor(acc.mortar[0], acc.mortar[1], acc.mortar[2], (nFine - 0.5) * 10, 0.05);
+        r = ms.r; g = ms.g; b = ms.b;
+      }
+      height = 72; rough = 228; spec = 12;
+    } else {
+      const bTone = (hash(col & 1, row, t * 31) - 0.5) * (isObs ? 16 : 26);
+      const hi = sv < 0.21 || su < 0.115;
+      const sh = sv > 0.90 || su > 0.945;
+      const sheen = isObs && Math.abs((su + sv) - 1.1) < 0.12 ? 18 : 0;
+      const amt = bTone + (hi ? 16 : sh ? -18 : 0) * bevel + sheen + (nLow - 0.5) * 12 * stroke + (nFine - 0.5) * 6 * grain;
+      const s = shadeColor(base[0], base[1], base[2], amt, isObs ? -0.35 : 0.36);
+      r = s.r; g = s.g; b = s.b;
+      height = clamp(168 + (hi ? 26 : sh ? -24 : 0));
+      rough = isObs ? 44 : 184; spec = isObs ? 218 : 28;
+    }
+  }
+
+  // =========================================================================
+  // 43: 發光晶石（多切面輝光稜晶簇＋耀眼核心）
+  // =========================================================================
+  else if (t === 43) {
+    const radial = Math.hypot(u - 0.5, v - 0.5);
+    const f1 = Math.floor((u + v) * 3.5);
+    const f2 = Math.floor((u - v + 1) * 3.5);
+    const facet = ((f1 + f2) & 1) === 0;
+    const ridge = Math.abs(wrapF((u + v) * 3.5) - 0.5) > 0.44 || Math.abs(wrapF((u - v + 1) * 3.5) - 0.5) > 0.44;
+    if (radial < 0.22 || isBorder) {
+      r = acc.glow[0]; g = acc.glow[1]; b = acc.glow[2];
+      er = r * 0.95 * emStrength; eg = g * 0.98 * emStrength; eb = b * 0.96 * emStrength;
+      height = 235;
+    } else if (ridge) {
+      r = lerp(base[0], 255, 0.55); g = lerp(base[1], 255, 0.55); b = lerp(base[2], 255, 0.55);
+      er = r * 0.8 * emStrength; eg = g * 0.9 * emStrength; eb = b * 0.92 * emStrength;
+      height = 225;
+    } else {
+      const s = shadeColor(base[0], base[1], base[2], facet ? 20 : -22, -0.35);
+      r = s.r; g = s.g; b = s.b;
+      const gm = facet ? 0.78 : 0.46;
+      er = r * gm * 0.88 * emStrength; eg = g * gm * 0.95 * emStrength; eb = b * gm * 0.94 * emStrength;
+      height = facet ? 210 : 155;
+    }
+    rough = 28; spec = 248;
+  }
+
+  // =========================================================================
+  // 44, 45: 手藝台頂／側（拼花硬木＋3×3 鑲嵌工作格＋黃銅角釘＋工具架）
+  // =========================================================================
+  else if (t === 44) {
+    const rim = u < 0.11 || u > 0.89 || v < 0.11 || v > 0.89;
+    const brassCorner = (u < 0.11 || u > 0.89) && (v < 0.11 || v > 0.89);
+    const inGrid = u >= 0.17 && u <= 0.83 && v >= 0.17 && v <= 0.83;
+    const gLine = inGrid && (Math.abs(wrapF((u - 0.17) / 0.22)) < 0.09 || Math.abs(wrapF((v - 0.17) / 0.22)) < 0.09);
+    if (brassCorner) {
+      r = acc.gold[0]; g = acc.gold[1]; b = acc.gold[2]; rough = 65; spec = 220; height = 195;
+    } else if (rim) {
+      const s = shadeColor(base[0] * 0.72, base[1] * 0.66, base[2] * 0.60, (u < 0.11 || v < 0.11) ? 14 : -14, 0.28);
+      r = s.r; g = s.g; b = s.b; height = 165; rough = 185;
+    } else if (gLine) {
+      r = 76; g = 54; b = 36; height = 98;
+    } else {
+      const grainW = Math.sin(u * Math.PI * 10 + nLow * 3) * 6;
+      const cellId = hash(Math.floor((u - 0.17) / 0.22), Math.floor((v - 0.17) / 0.22), 443);
+      const s = shadeColor(base[0], base[1], base[2], grainW + (cellId - 0.5) * 14, 0.30);
+      r = s.r; g = s.g; b = s.b; height = 142; rough = 175; spec = 32;
+    }
+  }
+  else if (t === 45) {
+    const topBand = v < 0.18;
+    const panel = u > 0.14 && u < 0.86 && v > 0.28 && v < 0.86;
+    const panelRim = panel && (u < 0.20 || u > 0.80 || v < 0.34 || v > 0.80);
+    const sawBlade = sdSeg(u, v, 0.28, 0.66, 0.50, 0.44) < 0.048;
+    const hammer = (Math.abs(u - 0.68) < 0.038 && v > 0.44 && v < 0.74) || (Math.abs(v - 0.44) < 0.048 && u > 0.58 && u < 0.78);
+    if (topBand) {
+      const s = shadeColor(base[0] * 1.15, base[1] * 1.10, base[2] * 1.02, v < 0.06 ? 14 : -8, 0.28);
+      r = s.r; g = s.g; b = s.b; height = 166;
+    } else if (sawBlade || (hammer && Math.abs(v - 0.44) < 0.048)) {
+      r = acc.iron[0]; g = acc.iron[1]; b = acc.iron[2]; rough = 72; spec = 205; height = 188;
+    } else if (hammer) {
+      r = 122; g = 84; b = 52; height = 182;
+    } else if (panelRim) {
+      const s = shadeColor(base[0] * 0.70, base[1] * 0.64, base[2] * 0.58, 0, 0.22);
+      r = s.r; g = s.g; b = s.b; height = 110;
+    } else {
+      const s = shadeColor(base[0], base[1], base[2], Math.sin(u * Math.PI * 10) * 5 + (nLow - 0.5) * 14, 0.28);
+      r = s.r; g = s.g; b = s.b; height = 132;
+    }
+  }
+
+  // =========================================================================
+  // 46, 47: 風箱熔煉窯（砌石爐體＋拱門鐵柵＋熾烈炭火餘燼）
+  // =========================================================================
+  else if (t === 46 || t === 47) {
+    const st = paintStoneBase(u, v, 461, base[0], base[1], base[2], false, stroke, grain, bevel, -0.15);
+    r = st.r; g = st.g; b = st.b; height = st.height;
+    rough = 178; spec = 42;
+    if (t === 46) {
+      const archD = Math.hypot(u - 0.5, (v - 0.62) * 0.9);
+      const inMouth = (v > 0.62 && v < 0.88 && Math.abs(u - 0.5) < 0.26) || (v <= 0.62 && archD < 0.26);
+      const keystone = !inMouth && ((v > 0.62 && v < 0.90 && Math.abs(u - 0.5) < 0.34) || (v <= 0.62 && archD < 0.34));
+      const grate = inMouth && (Math.abs(u - 0.40) < 0.022 || Math.abs(u - 0.60) < 0.022);
+      const band = Math.abs(v - 0.24) < 0.045;
+      if (inMouth && !grate) {
+        const flameH = 0.86 - v;
+        if (flameH < 0.16 && Math.abs(u - 0.5) < 0.14) {
+          r = 255; g = 236; b = 132; er = 255 * emStrength; eg = 212 * emStrength; eb = 92 * emStrength;
+        } else if (flameH < 0.26) {
+          r = 252; g = 136; b = 36; er = 240 * emStrength; eg = 112 * emStrength; eb = 24 * emStrength;
+        } else {
+          r = 72; g = 26; b = 20; er = 90 * emStrength; eg = 22 * emStrength; eb = 8 * emStrength;
+        }
+        height = 48; rough = 42; spec = 160;
+      } else if (grate || band) {
+        r = 58; g = 64; b = 72; height = 192; rough = 92; spec = 175;
+      } else if (keystone) {
+        const ks = shadeColor(base[0] * 1.18, base[1] * 1.14, base[2] * 1.08, 0, -0.1);
+        r = ks.r; g = ks.g; b = ks.b; height = 178;
+      }
+    } else {
+      const vent = Math.hypot(u - 0.5, v - 0.5);
+      if (vent < 0.22) { r = 34; g = 32; b = 38; height = 40; }
+      else if (vent < 0.32) { r = 74; g = 80; b = 88; height = 195; rough = 95; spec = 165; }
+    }
+  }
+
+  // =========================================================================
+  // 48, 49: 晶石共鳴台（玄石鑲金＋發光青色符文幾何）
+  // =========================================================================
+  else if (t === 48 || t === 49) {
+    const rad = Math.hypot(u - 0.5, v - 0.5);
+    const ring = Math.abs(rad - 0.29) < 0.048 || Math.abs(Math.abs(u - 0.5) + Math.abs(v - 0.5) - 0.36) < 0.032;
+    const rune = t === 49 && Math.abs(v - 0.36) < 0.065 && Math.abs(u - 0.5) < 0.32 && wrapF(u * 6) > 0.25;
+    if (ring || rune || (t === 48 && rad < 0.10)) {
+      r = acc.glow[0]; g = acc.glow[1]; b = acc.glow[2];
+      er = r * 0.92 * emStrength; eg = g * 0.98 * emStrength; eb = b * 0.96 * emStrength;
+      height = 205; rough = 32; spec = 240;
+    } else if (isBorder) {
+      r = acc.gold[0] * 0.85; g = acc.gold[1] * 0.85; b = acc.gold[2] * 0.85;
+      height = 175; rough = 78; spec = 200;
+    } else {
+      const s = shadeColor(base[0], base[1], base[2], (nLow - 0.5) * 16, -0.25);
+      r = s.r; g = s.g; b = s.b; rough = 128; spec = 96;
+    }
+  }
+
+  // =========================================================================
+  // 50, 51: 煉金營火鍋（鑄鐵鉚釘鍋身＋滾沸翡翠秘藥氣泡）
+  // =========================================================================
+  else if (t === 50) {
+    const rad = Math.hypot(u - 0.5, v - 0.5);
+    if (rad > 0.35) {
+      const rim = rad < 0.43;
+      r = rim ? 76 : 46; g = rim ? 82 : 52; b = rim ? 90 : 58;
+      height = rim ? 198 : 145; rough = 88; spec = 185;
+    } else {
+      const swirl = Math.sin(rad * 16 + Math.atan2(v - 0.5, u - 0.5) * 2) * 12;
+      const bub = Math.hypot(u - 0.38, v - 0.44) < 0.065 || Math.hypot(u - 0.62, v - 0.58) < 0.055 || Math.hypot(u - 0.52, v - 0.32) < 0.04;
+      const s = shadeColor(base[0], base[1], base[2], bub ? 42 : swirl, -0.3);
+      r = s.r; g = s.g; b = s.b;
+      er = (bub ? 120 : 68) * emStrength; eg = (bub ? 225 : 168) * emStrength; eb = (bub ? 185 : 128) * emStrength;
+      height = bub ? 156 : 118; rough = 32; spec = 215;
+    }
+  }
+  else if (t === 51) {
+    const hoop = Math.abs(v - 0.25) < 0.05 || Math.abs(v - 0.72) < 0.05;
+    const rivet = hoop && (Math.abs(u - 0.2) < 0.035 || Math.abs(u - 0.5) < 0.035 || Math.abs(u - 0.8) < 0.035);
+    const s = shadeColor(base[0], base[1], base[2], rivet ? 32 : hoop ? 12 : (nLow - 0.5) * 14, -0.2);
+    r = s.r; g = s.g; b = s.b; rough = rivet ? 60 : 108; spec = 165; height = rivet ? 195 : hoop ? 168 : 138;
+  }
+
+  // =========================================================================
+  // 52, 53: 製圖星盤桌（黃銅同心星盤刻度＋天象十字指針＋星辰圖紙）
+  // =========================================================================
+  else if (t === 52) {
+    const dx = u - 0.5, dy = v - 0.5;
+    const rad = Math.hypot(dx, dy);
+    const ring1 = Math.abs(rad - 0.36) < 0.032;
+    const ring2 = Math.abs(rad - 0.20) < 0.025;
+    const cross = (Math.abs(dx) < 0.022 || Math.abs(dy) < 0.022) && rad < 0.38;
+    const rim = edgeDist < 0.09;
+    if (ring1 || ring2 || cross || rad < 0.06) {
+      r = acc.gold[0]; g = acc.gold[1]; b = acc.gold[2];
+      rough = 52; spec = 232; height = 188;
+    } else if (rim) {
+      const s = shadeColor(base[0] * 0.68, base[1] * 0.62, base[2] * 0.54, 0, 0.25);
+      r = s.r; g = s.g; b = s.b; height = 168;
+    } else {
+      const paper = Math.sin(u * 22 + v * 10) * 4;
+      const s = shadeColor(224, 210, 174, paper + (rad < 0.36 ? -12 : 0), 0.28);
+      r = s.r; g = s.g; b = s.b; height = 132; rough = 212;
+    }
+  }
+  else if (t === 53) {
+    const trim = v < 0.16;
+    const brass = Math.abs(u - 0.5) < 0.12 && v > 0.32 && v < 0.72;
+    if (trim) { r = acc.gold[0] * 0.88; g = acc.gold[1] * 0.88; b = acc.gold[2] * 0.88; rough = 68; spec = 210; height = 168; }
+    else if (brass) { r = acc.iron[0]; g = acc.iron[1]; b = acc.iron[2]; rough = 76; spec = 195; height = 162; }
+    else { const s = shadeColor(base[0], base[1], base[2], Math.sin(u * Math.PI * 10) * 5 + (nLow - 0.5) * 14, 0.25); r = s.r; g = s.g; b = s.b; }
+  }
+
+  // =========================================================================
+  // 54, 55: 儲物箱（橡木橫紋＋鉚釘深鐵包邊＋雕花金銅鎖扣）
+  // =========================================================================
+  else if (t === 54 || t === 55) {
+    const ironBand = edgeDist < 0.105 || (t === 55 && Math.abs(v - 0.5) < 0.045);
+    const rivet = ironBand && ((Math.abs(u - 0.06) < 0.025 || Math.abs(u - 0.94) < 0.025) && (Math.abs(v - 0.16) < 0.03 || Math.abs(v - 0.84) < 0.03));
+    const lidSeam = t === 54 && Math.abs(v - 0.34) < 0.03;
+    const latch = t === 54 && Math.abs(u - 0.5) < 0.095 && v > 0.25 && v < 0.50;
+    const keyhole = t === 54 && Math.abs(u - 0.5) < 0.026 && v > 0.36 && v < 0.44;
+    if (keyhole) {
+      r = 24; g = 22; b = 28; height = 65;
+    } else if (latch) {
+      const s = shadeColor(acc.gold[0], acc.gold[1], acc.gold[2], v < 0.32 ? 18 : -10, 0.35);
+      r = s.r; g = s.g; b = s.b; rough = 48; spec = 235; height = 212;
+    } else if (rivet) {
+      r = 148; g = 158; b = 168; rough = 65; spec = 215; height = 205;
+    } else if (ironBand || lidSeam) {
+      r = 52; g = 58; b = 66; rough = 96; spec = 165; height = lidSeam ? 92 : 178;
+    } else {
+      const grainW = Math.sin(v * Math.PI * 10 + nLow * 2.5) * 7;
+      const s = shadeColor(base[0], base[1], base[2], grainW + (nFine - 0.5) * 6 * grain, 0.32);
+      r = s.r; g = s.g; b = s.b; height = 142; rough = 184; spec = 32;
+    }
+  }
+
+  // =========================================================================
+  // 56: 告示牌（斜角木牌＋釘頭）
+  // =========================================================================
+  else if (t === 56) {
+    const rim = edgeDist < 0.08;
+    const nail = (Math.abs(u - 0.14) < 0.028 || Math.abs(u - 0.86) < 0.028) && Math.abs(v - 0.5) < 0.032;
+    if (nail) { r = 68; g = 74; b = 82; height = 175; }
+    else {
+      const grainW = Math.sin(v * Math.PI * 12 + nLow * 2) * 6;
+      const s = shadeColor(base[0], base[1], base[2], (rim ? -16 : grainW) + (nFine - 0.5) * 5, 0.30);
+      r = s.r; g = s.g; b = s.b; height = rim ? 110 : 144;
+    }
+  }
+
+  // =========================================================================
+  // 57, 60, 66: 營火／燈籠／火把核心
+  // =========================================================================
+  else if (t === 57 || t === 60 || t === 66) {
+    if (t === 66) {
+      const cd = Math.hypot(u - 0.5, (v - 0.54) * 0.92);
+      if (cd < 0.18) {
+        r = 255; g = 250; b = 200; er = 255 * emStrength; eg = 232 * emStrength; eb = 138 * emStrength;
+      } else if (cd < 0.38) {
+        r = 255; g = 198; b = 78; er = 255 * emStrength; eg = 182 * emStrength; eb = 64 * emStrength;
+      } else {
+        r = 242; g = 118; b = 32; er = 228 * emStrength; eg = 104 * emStrength; eb = 24 * emStrength;
+      }
+      rough = 36; spec = 165; height = 190;
+    } else if (t === 60) {
+      const frame = edgeDist < 0.14 || Math.abs(u - 0.5) < 0.045;
+      if (frame) {
+        r = 46; g = 52; b = 60; rough = 92; spec = 180; height = 198;
+      } else {
+        const rad = Math.hypot(u - 0.5, v - 0.5);
+        r = lerp(255, 242, clamp01(rad * 2.2));
+        g = lerp(242, 168, clamp01(rad * 2.2));
+        b = lerp(164, 62, clamp01(rad * 2.2));
+        er = r * 0.95 * emStrength; eg = g * 0.90 * emStrength; eb = b * 0.72 * emStrength;
+        rough = 38; spec = 180; height = 148;
+      }
+    } else {
+      const rad = Math.hypot(u - 0.5, v - 0.52);
+      if (rad < 0.22) { r = 255; g = 234; b = 128; er = 255 * emStrength; eg = 210 * emStrength; eb = 92 * emStrength; }
+      else if (rad < 0.42) { r = 248; g = 128; b = 34; er = 235 * emStrength; eg = 112 * emStrength; eb = 24 * emStrength; }
+      else { r = 74; g = 46; b = 30; }
+      rough = 95;
+    }
+  }
+
+  // =========================================================================
+  // 58, 59: 行軍床鋪（菱格絎縫被面＋柔軟折痕枕頭＋雕木床框）
+  // =========================================================================
+  else if (t === 58) {
+    if (u < 0.24) {
+      const pv = Math.hypot((u - 0.12) * 1.4, v - 0.5);
+      const s = shadeColor(242, 244, 240, (0.35 - pv) * 28, -0.15);
+      r = s.r; g = s.g; b = s.b; height = clamp(168 + (0.35 - pv) * 32); rough = 225;
+    } else if (u < 0.30 || isBorder) {
+      r = 228; g = 222; b = 204; height = 152; rough = 215;
+    } else {
+      const q = Math.abs(wrapF((u + v) * 4) - 0.5) < 0.08 || Math.abs(wrapF((u - v + 1) * 4) - 0.5) < 0.08;
+      const s = shadeColor(base[0], base[1], base[2], q ? -18 : (nLow - 0.5) * 14, 0.2);
+      r = s.r; g = s.g; b = s.b; height = q ? 128 : 162; rough = 218;
+    }
+  }
+  else if (t === 59) {
+    const leg = u < 0.12 || u > 0.88;
+    const s = shadeColor(base[0], base[1], base[2], leg ? -18 : (v < 0.4 ? 14 : -6) + Math.sin(u * 18) * 4, 0.28);
+    r = s.r; g = s.g; b = s.b; height = leg ? 168 : 138;
+  }
+
+  // =========================================================================
+  // 61, 62: 玄武石柱（古典凹槽石柱＋上下柱礎飾環）
+  // =========================================================================
+  else if (t === 61) {
+    const cap = v < 0.12 || v > 0.88;
+    const flute = Math.sin(u * Math.PI * 10);
+    const amt = cap ? (v < 0.06 || v > 0.94 ? -16 : 16) : flute * 16 * bevel + (nLow - 0.5) * 8;
+    const s = shadeColor(base[0], base[1], base[2], amt, -0.2);
+    r = s.r; g = s.g; b = s.b; height = cap ? 185 : clamp(128 + flute * 36);
+    rough = 148; spec = 78;
+  }
+  else if (t === 62) {
+    const rad = Math.hypot(u - 0.5, v - 0.5);
+    const ring = Math.abs(rad - 0.34) < 0.06 || isBorder;
+    const s = shadeColor(base[0], base[1], base[2], ring ? 16 : (nLow - 0.5) * 14 - 8, -0.2);
+    r = s.r; g = s.g; b = s.b; height = ring ? 180 : 132;
+    rough = 142; spec = 84;
+  }
+
+  // =========================================================================
+  // 63, 64: 木門／活板門（窗櫺鏤空、鐵鉸鏈、黃銅把手與雕花下板）
+  // =========================================================================
+  else if (t === 63) {
+    const winA = u > 0.18 && u < 0.46 && v > 0.14 && v < 0.42;
+    const winB = u > 0.54 && u < 0.82 && v > 0.14 && v < 0.42;
+    const mullion = (winA && (Math.abs(u - 0.32) < 0.025 || Math.abs(v - 0.28) < 0.025))
+                 || (winB && (Math.abs(u - 0.68) < 0.025 || Math.abs(v - 0.28) < 0.025));
+    const hinge = u < 0.14 && (Math.abs(v - 0.26) < 0.038 || Math.abs(v - 0.74) < 0.038);
+    const knob = Math.hypot(u - 0.82, v - 0.54) < 0.055;
+    const lowPanel = u > 0.18 && u < 0.82 && v > 0.56 && v < 0.88;
+    const lowRim = lowPanel && (u < 0.23 || u > 0.77 || v < 0.61 || v > 0.83);
+    if ((winA || winB) && !mullion) { alpha = 0; }
+    else if (knob) { r = acc.gold[0]; g = acc.gold[1]; b = acc.gold[2]; rough = 52; spec = 230; height = 215; }
+    else if (hinge) { r = 54; g = 60; b = 68; rough = 92; spec = 175; height = 195; }
+    else {
+      const grainW = Math.sin(u * Math.PI * 10 + nLow * 2) * 5;
+      const amt = isBorder || mullion || lowRim ? -20 : lowPanel ? grainW - 6 : grainW + 8;
+      const s = shadeColor(base[0], base[1], base[2], amt, 0.28);
+      r = s.r; g = s.g; b = s.b; height = lowRim ? 102 : 148;
+    }
+  }
+  else if (t === 64) {
+    const hole = (Math.abs(u - 0.28) < 0.11 || Math.abs(u - 0.72) < 0.11) && (Math.abs(v - 0.28) < 0.11 || Math.abs(v - 0.72) < 0.11);
+    const rivet = isBorder && (Math.abs(u - 0.10) < 0.04 || Math.abs(u - 0.90) < 0.04) && (Math.abs(v - 0.10) < 0.04 || Math.abs(v - 0.90) < 0.04);
+    if (hole) alpha = 0;
+    else if (rivet) { r = 62; g = 68; b = 76; height = 192; rough = 96; spec = 165; }
+    else {
+      const s = shadeColor(base[0], base[1], base[2], isBorder ? -20 : Math.sin(v * 20) * 6, 0.28);
+      r = s.r; g = s.g; b = s.b; height = isBorder ? 168 : 138;
+    }
+  }
+
+  // =========================================================================
+  // 65, 102: 山野晶花 & 雲穹星花（多瓣精雕交叉植物）
+  // =========================================================================
+  else if (t === 65 || t === 102) {
+    const dx = u - 0.5, dy = v - 0.30;
+    const ang = Math.atan2(dy, dx);
+    const rad = Math.hypot(dx, dy);
+    const petals = t === 102 ? 0.20 + Math.pow(Math.abs(Math.cos(ang * 2)), 2) * 0.10 : 0.17 + Math.abs(Math.cos(ang * 2.5)) * 0.09;
+    const inPetal = rad < petals;
+    const inStem = Math.abs(u - 0.5 - Math.sin(v * 6) * 0.035) < 0.048 && v >= 0.40 && v < 0.96;
+    const inLeaf = (Math.hypot((u - 0.34) * 1.1, (v - 0.66) * 1.8) < 0.14) || (Math.hypot((u - 0.66) * 1.1, (v - 0.62) * 1.8) < 0.14);
+    if (!inPetal && !inStem && !inLeaf) alpha = 0;
+    else if (inPetal) {
+      if (rad < 0.08) {
+        r = 255; g = 232; b = 148; er = 210 * emStrength; eg = 185 * emStrength; eb = 96 * emStrength;
+      } else {
+        const edge = rad / petals;
+        r = lerp(222, t === 102 ? 128 : 96, edge);
+        g = lerp(255, t === 102 ? 228 : 236, edge);
+        b = lerp(252, t === 102 ? 255 : 212, edge);
+        er = (t === 102 ? 96 : 82) * emStrength; eg = 192 * emStrength; eb = (t === 102 ? 236 : 174) * emStrength;
+      }
+      rough = 62; spec = 160;
+    } else {
+      const s = shadeColor(62, t === 102 ? 162 : 146, t === 102 ? 134 : 78, inStem ? -8 : 12, 0.2);
+      r = s.r; g = s.g; b = s.b;
+    }
+  }
+
+  // =========================================================================
+  // 67, 68, 69: 熔岩、溫泉水、黑曜石
+  // =========================================================================
+  else if (t === 67) {
+    const warp = tileFbm2(u, v, 673, 4, 4);
+    const vein = Math.sin((u * 2 + warp * 1.4) * Math.PI * 2) * Math.cos((v * 2 - warp * 1.2) * Math.PI * 2);
+    if (vein > 0.36) {
+      r = 255; g = 218; b = 96; er = 255 * emStrength; eg = 192 * emStrength; eb = 64 * emStrength;
+    } else if (vein > 0.08) {
+      r = 248; g = 108; b = 28; er = 236 * emStrength; eg = 84 * emStrength; eb = 18 * emStrength;
+    } else {
+      r = 104; g = 26; b = 22; er = 72 * emStrength; eg = 16 * emStrength; eb = 8 * emStrength;
+    }
+    height = clamp(128 + vein * 42); rough = 68;
+  }
+  else if (t === 68) {
+    const swirl = Math.sin((u * 2 + v * 2 + nLow * 1.6) * Math.PI * 2) * 14;
+    const s = shadeColor(base[0], base[1], base[2], swirl + (nMid - 0.5) * 10, -0.3);
+    r = s.r; g = s.g; b = s.b;
+    alpha = 0.78; rough = 22; spec = 212;
+  }
+  else if (t === 69) {
+    const vor = tileVoronoi2(u, v, 691, 4, 4, 0.78);
+    const glint = vor.edge < 0.06 && (vor.dx + vor.dy < 0);
+    const s = shadeColor(base[0], base[1], base[2], glint ? 34 : (vor.id - 0.5) * 20, -0.45);
+    r = s.r; g = s.g; b = s.b;
+    if (glint) { r = lerp(r, 118, 0.48); g = lerp(g, 82, 0.48); b = lerp(b, 168, 0.48); }
+    height = clamp(140 + (vor.id - 0.5) * 35); rough = 34; spec = 224;
+  }
+
+  // =========================================================================
+  // 70..76: 風車葉輪與共鳴晶能機械家族
+  // =========================================================================
+  else if (t === 70) {
+    const lattice = Math.abs(wrapF(u * 4) - 0.5) < 0.08 || Math.abs(wrapF(v * 4) - 0.5) < 0.08 || isBorder;
+    if (lattice) { r = 118; g = 86; b = 54; height = 165; }
+    else { const s = shadeColor(base[0], base[1], base[2], (nLow - 0.5) * 14, 0.25); r = s.r; g = s.g; b = s.b; rough = 215; }
+  }
+  else if (t >= 71 && t <= 76) {
+    const rim = edgeDist < 0.12;
+    const rad = Math.hypot(u - 0.5, v - 0.5);
+    const ring = Math.abs(rad - 0.28) < 0.045;
+    const core = rad < 0.14;
+    if (ring || core) {
+      r = acc.glow[0]; g = acc.glow[1]; b = acc.glow[2];
+      er = r * 0.90 * emStrength; eg = g * 0.95 * emStrength; eb = b * 0.98 * emStrength;
+      rough = 28; spec = 242; height = 215;
+    } else if (rim) {
+      const s = shadeColor(56, 72, 92, (u < v ? 12 : -12), -0.2);
+      r = s.r; g = s.g; b = s.b; rough = 78; spec = 195; height = 185;
+    } else {
+      const cell = t === 71 && (Math.abs(wrapF(u * 4)) < 0.06 || Math.abs(wrapF(v * 4)) < 0.06);
+      const s = shadeColor(base[0], base[1], base[2], cell ? -20 : (nLow - 0.5) * 14, -0.25);
+      r = s.r; g = s.g; b = s.b; rough = 64; spec = 205; height = 140;
+    }
+    if (t === 75 && Math.abs(u - 0.5) < 0.26 && Math.abs(v - 0.5) < 0.26) alpha = 0.85;
+  }
+
+  // =========================================================================
+  // 77..90: 原創奇幻生態系方塊
+  // =========================================================================
+  else if (t === 77) {
+    const fil = tileFbm2(u, v, 771, 6, 4);
+    const spore = tileVoronoi2(u, v, 779, 5, 5, 0.88);
+    if (spore.d1 < 0.12 && spore.id > 0.72) {
+      r = 148; g = 232; b = 246; er = 72 * emStrength; eg = 132 * emStrength; eb = 158 * emStrength;
+      height = 175;
+    } else {
+      const s = shadeColor(base[0], base[1], base[2], (fil - 0.5) * 24 * stroke, -0.35);
+      r = s.r; g = s.g; b = s.b; height = clamp(128 + fil * 36);
+    }
+    rough = 208;
+  }
+  else if (t === 78) {
+    const overhang = 0.22 + tileNoise2(u, 0.2, 781, 6, 2) * 0.16;
     if (v < overhang) {
       const topRgb = pack.palette[77];
-      r = topRgb[0]; g = topRgb[1]; b = topRgb[2];
-      delta = v > overhang - 0.05 ? -8 : 4;
+      const s = shadeColor(topRgb[0], topRgb[1], topRgb[2], v > overhang - 0.05 ? -10 : 8, -0.3);
+      r = s.r; g = s.g; b = s.b; height = 160;
     } else {
-      const dirtRgb = pack.palette[2];
-      r = dirtRgb[0]; g = dirtRgb[1]; b = dirtRgb[2];
-      delta = (nMid - 0.5) * 18;
+      const dr = pack.palette[2];
+      const ao = smoothstep(overhang + 0.08, overhang, v) * -22;
+      const s = shadeColor(dr[0], dr[1], dr[2], (nLow - 0.5) * 20 + ao, 0.2);
+      r = s.r; g = s.g; b = s.b; height = 112;
     }
   }
-  if (t === 79) {
-    // 星螢蕈柄：溫潤絲質淡紫珠貝縱紋
-    delta = Math.sin(u * Math.PI * 6) * 5 + (nLow - 0.5) * 10;
+  else if (t === 79) {
+    const sil = Math.sin(u * Math.PI * 8) * 7 + (nLow - 0.5) * 10;
+    const s = shadeColor(base[0], base[1], base[2], sil, -0.2);
+    r = s.r; g = s.g; b = s.b; height = clamp(134 + sil * 2); rough = 168;
   }
-  if (t === 80) {
-    // 星螢蕈蓋：深邃紫羅蘭傘面＋柔散星芒孢子（不繪方框硬邊）
-    const glowWave = smoothNoise2(u, v, 803, 5);
-    const starSpore = glowWave > 0.66 && nFine > 0.84;
-    delta = (glowWave - 0.5) * 18 * stroke;
-    if (starSpore) {
-      r = 152; g = 226; b = 244;
-      er = 84 * emStrength; eg = 136 * emStrength; eb = 186 * emStrength;
-    } else if (glowWave > 0.64) {
-      er = 28 * emStrength; eg = 62 * emStrength; eb = 98 * emStrength;
+  else if (t === 80) {
+    const vor = tileVoronoi2(u, v, 803, 4, 4, 0.85);
+    const glowSpot = vor.d1 < 0.16 && vor.id > 0.62;
+    if (glowSpot) {
+      r = lerp(164, 232, 1 - vor.d1 / 0.16);
+      g = lerp(228, 252, 1 - vor.d1 / 0.16);
+      b = 250;
+      er = 98 * emStrength; eg = 152 * emStrength; eb = 204 * emStrength;
+      height = 195;
+    } else {
+      const s = shadeColor(base[0], base[1], base[2], (nLow - 0.5) * 22 * stroke, -0.32);
+      r = s.r; g = s.g; b = s.b; height = clamp(132 + (nLow - 0.5) * 28);
+      if (nLow > 0.65) { er = 26 * emStrength; eg = 54 * emStrength; eb = 92 * emStrength; }
     }
-    rough = 155; spec = 65;
+    rough = 148; spec = 72;
   }
-  if (t === 81) {
-    // 六角玄武晶柱側：立體火山岩柱縱槽紋理（無方框網格）
+  else if (t === 81) {
     const colWave = Math.cos(u * Math.PI * 6);
-    const groove = Math.abs(((u * 3) % 1) - 0.5) < 0.06;
-    delta = groove ? -16 * bevel : colWave * 10 * bevel + (nLow - 0.5) * 10;
-    rough = 160; spec = 62;
+    const groove = Math.abs(wrapF(u * 3) - 0.5) < 0.055;
+    const amt = groove ? -20 * bevel : colWave * 13 * bevel + (nLow - 0.5) * 10;
+    const s = shadeColor(base[0], base[1], base[2], amt, -0.24);
+    r = s.r; g = s.g; b = s.b; height = groove ? 80 : clamp(144 + colWave * 30);
+    rough = 152; spec = 74;
   }
-  if (t === 82) {
-    // 六角玄武晶柱頂：無縫蜂巢六角岩柱頂面與解理暗縫
-    let d1 = 9, d2 = 9;
+  else if (t === 82) {
+    // 蜂巢六角玄武柱頂
+    let d1 = 9, d2 = 9, hid = 0;
     for (let ry = -1; ry <= 2; ry++) {
       for (let cx = -1; cx <= 2; cx++) {
         const hx = cx * 0.5 + (ry & 1 ? 0.25 : 0);
         const hy = ry * 0.5;
         const dd = Math.hypot(u - hx, v - hy);
-        if (dd < d1) { d2 = d1; d1 = dd; }
+        if (dd < d1) { d2 = d1; d1 = dd; hid = hash(cx & 3, ry & 3, 823); }
         else if (dd < d2) d2 = dd;
       }
     }
-    const hexSeam = (d2 - d1) < 0.048;
-    delta = hexSeam ? -18 * bevel : (0.26 - d1) * 20 + (nLow - 0.5) * 10;
-    rough = 145; spec = 80;
+    const hexSeam = d2 - d1 < 0.048;
+    const amt = hexSeam ? -22 * bevel : (0.24 - d1) * 26 + (hid - 0.5) * 14;
+    const s = shadeColor(base[0], base[1], base[2], amt, -0.22);
+    r = s.r; g = s.g; b = s.b; height = hexSeam ? 72 : clamp(164 - d1 * 90);
+    rough = 138; spec = 92;
   }
-  if (t === 83) {
-    // 浮空磁晶岩：沉穩青靛岩層夾帶柔弧青光晶脈（無生硬十字）
-    const strata = smoothNoise2(u * 0.7, v * 1.6, 831, 6);
-    const vein = Math.abs(Math.sin((u * 1.4 + v * 0.9) * Math.PI * 2 + nLow * 1.6)) < 0.075 && nMid > 0.44;
-    delta = (strata - 0.5) * 20;
+  else if (t === 83) {
+    const st = paintStoneBase(u, v, 831, base[0], base[1], base[2], false, stroke, grain, bevel, -0.24);
+    r = st.r; g = st.g; b = st.b; height = st.height;
+    const vein = Math.abs(Math.sin((u * 1.0 + v * 2.0 + nLow * 1.2) * Math.PI * 2)) < 0.08 && nMid > 0.42;
     if (vein) {
-      r = 112; g = 204; b = 198;
-      er = 32 * emStrength; eg = 92 * emStrength; eb = 96 * emStrength;
+      r = 122; g = 216; b = 208; er = 38 * emStrength; eg = 104 * emStrength; eb = 108 * emStrength;
+      rough = 48; spec = 215; height = 195;
     }
-    rough = 175; spec = 65;
   }
-  if (t === 84) {
-    // 結晶琉璃鹽：柔白琉璃鹽盤多角紋理＋微光結晶閃點
-    const pan = smoothNoise2(u, v, 841, 4);
-    const seam = Math.abs(pan - 0.52) < 0.032;
-    delta = seam ? -10 : (pan - 0.5) * 10 + (nFine > 0.94 ? 14 : 0);
-    rough = 42; spec = 205;
+  else if (t === 84) {
+    const vor = tileVoronoi2(u, v, 841, 4, 4, 0.72);
+    const seam = smoothstep(0.06, 0.0, vor.edge);
+    const glint = nFine > 0.945 ? 16 : 0;
+    const s = shadeColor(base[0], base[1], base[2], -seam * 14 + (vor.id - 0.5) * 12 + glint, -0.2);
+    r = s.r; g = s.g; b = s.b; height = clamp(148 - seam * 38);
+    rough = 38; spec = 215;
   }
-  if (t === 85) {
-    // 古代海晶燈：雕花海晶菱格紋框架與溫潤翠玉核心光輝
-    const lattice = Math.abs(Math.abs(u - 0.5) + Math.abs(v - 0.5) - 0.58) < 0.065 || edgeDist < 0.12;
-    if (!lattice) {
-      er = 74 * emStrength; eg = 172 * emStrength; eb = 160 * emStrength;
-      rough = 52; spec = 170;
+  else if (t === 85) {
+    const frame = edgeDist < 0.11 || Math.abs(Math.abs(u - 0.5) + Math.abs(v - 0.5) - 0.54) < 0.055;
+    if (frame) {
+      const s = shadeColor(base[0] * 0.72, base[1] * 0.78, base[2] * 0.80, (edgeDist < 0.05 ? -14 : 10), -0.25);
+      r = s.r; g = s.g; b = s.b; height = 195; rough = 120; spec = 110;
     } else {
-      delta = -18 * bevel;
+      const rad = Math.hypot(u - 0.5, v - 0.5);
+      r = lerp(228, 128, clamp01(rad * 2.1));
+      g = lerp(255, 224, clamp01(rad * 2.1));
+      b = lerp(248, 218, clamp01(rad * 2.1));
+      er = r * 0.65 * emStrength; eg = g * 0.78 * emStrength; eb = b * 0.74 * emStrength;
+      rough = 32; spec = 225; height = 160;
     }
   }
-  if (t === 86) {
-    // 緋紅竹竿：朱紅漆竹圓柱陰影＋溫雅金赭竹節環
-    const cyl = Math.cos((u - 0.5) * Math.PI) * 16 - 4;
-    const node = Math.abs(((v + 0.16) * 3) % 1 - 0.5) < 0.06;
-    if (node) { r = 214; g = 178; b = 118; delta = -6; }
-    else delta = cyl + (nLow - 0.5) * 10;
-    rough = 150; spec = 60;
+  else if (t === 86) {
+    const cyl = Math.cos((u - 0.5) * Math.PI) * 20 - 6;
+    const node = Math.abs(wrapF(v * 3 + 0.16) - 0.5) < 0.055;
+    if (node) { r = 218; g = 182; b = 118; height = 185; rough = 120; spec = 85; }
+    else { const s = shadeColor(base[0], base[1], base[2], cyl + (nLow - 0.5) * 10, 0.26); r = s.r; g = s.g; b = s.b; height = clamp(128 + cyl * 1.8); }
   }
-  if (t === 87) {
-    // 緋紅竹葉：秋楓朱紅葉簇剪影＋葉尖暖金微光（不壓方框邊）
-    const cluster = smoothNoise2(u, v, 871, 6);
-    const curl = Math.sin((u + v) * Math.PI * 3.5) * 0.08 + Math.cos((u - v) * Math.PI * 3.5) * 0.06;
-    const leafMask = cluster + curl;
-    if (leafMask < 0.30) {
-      alpha = 0;
-    } else {
-      delta = (leafMask - 0.55) * 36 * stroke;
-      if (leafMask > 0.76) { r = clamp(r + 22); g = clamp(g + 28); b = clamp(b - 10); }
+  else if (t === 87) {
+    const vor = tileVoronoi2(u, v, 871, 5, 5, 0.86);
+    const vor2 = tileVoronoi2(wrapF(u + 0.41), wrapF(v + 0.27), 877, 5, 5, 0.84);
+    const density = Math.max(smoothstep(0.56, 0.34, vor.d1), smoothstep(0.54, 0.32, vor2.d1));
+    if (density < 0.18) alpha = 0;
+    else {
+      const tip = (vor.dx + vor.dy < -0.04) && vor.d1 < 0.24;
+      const amt = (density - 0.5) * 32 * stroke + (vor.id - 0.5) * 22 + (tip ? 22 : -8);
+      const s = shadeColor(base[0], base[1], base[2], amt, 0.48);
+      r = s.r; g = s.g; b = s.b; height = clamp(90 + density * 125);
     }
-    height = leafMask * 210;
   }
-  if (t === 88 || t === 89) {
-    // 琥珀古木：深栗縱向古木樹皮＋金黃松脂細脈
+  else if (t === 88 || t === 89) {
     if (t === 88) {
-      const bark = smoothNoise2(u * 2.6, v * 0.48, 881, 7);
-      delta = (bark - 0.5) * 28 * stroke + Math.sin(u * Math.PI * 8) * 5;
-      if (bark > 0.77) { r = 208; g = 142; b = 54; }
+      const bk = paintBark(u, v, 881, base[0], base[1], base[2], stroke, grain, 0.35);
+      r = bk.r; g = bk.g; b = bk.b; height = bk.height;
+      if (tileFbm2(u, v, 887, 4, 4) > 0.72 && height < 120) {
+        r = 224; g = 158; b = 56; er = 68 * emStrength; eg = 42 * emStrength; eb = 10 * emStrength;
+        rough = 48; spec = 210;
+      }
     } else {
       const distC = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) * 2;
-      delta = distC > 0.82 ? -12 : Math.sin(distC * Math.PI * 6) * 10;
+      const ring = Math.sin(Math.hypot(u - 0.5, v - 0.5) * Math.PI * 13);
+      const s = shadeColor(base[0], base[1], base[2], distC > 0.84 ? -16 : ring * 12, 0.32);
+      r = s.r; g = s.g; b = s.b;
     }
   }
-  if (t === 90) {
-    // 古代琥珀塊：蜜蠟透光漸層與封存金芒（無方框死線）
-    const radial = Math.hypot(u - 0.5, v - 0.5);
-    const inner = smoothNoise2(u, v, 901, 5);
-    delta = (0.45 - radial) * 26 + (nFine > 0.96 ? 18 : 0);
-    if (radial < 0.32 || inner > 0.65) {
-      er = 128 * emStrength; eg = 82 * emStrength; eb = 22 * emStrength;
-    }
-    rough = 46; spec = 215;
+  else if (t === 90) {
+    const rad = Math.hypot(u - 0.5, v - 0.5);
+    const inner = tileFbm2(u, v, 901, 4, 4);
+    const glint = Math.abs((u - 0.28) + (v - 0.28)) < 0.08 && rad < 0.36;
+    const s = shadeColor(base[0], base[1], base[2], (0.46 - rad) * 38 + (inner - 0.5) * 18 + (glint ? 32 : 0), 0.45);
+    r = s.r; g = s.g; b = s.b;
+    er = (rad < 0.36 ? 138 : 68) * emStrength; eg = (rad < 0.36 ? 86 : 40) * emStrength; eb = 18 * emStrength;
+    rough = 36; spec = 232; height = clamp(160 + (0.46 - rad) * 90);
   }
 
-  // Phase 18：三大原創異界維度方塊 (91..99)
-  if (t === 91) {
-    // 雲穹青金草：青綠夾淡金柔潤草瓣筆觸
-    const tuft = smoothNoise2(u * 1.4, v * 0.8, 911, 7);
-    delta = (tuft - 0.5) * 18 * stroke;
-    if (tuft > 0.74) { r = 216; g = 210; b = 132; }
+  // =========================================================================
+  // 91..99: 三大原創異界維度方塊
+  // =========================================================================
+  else if (t === 91) {
+    const tuft = tileVoronoi2(u, v, 911, 6, 5, 0.84);
+    const s = shadeColor(base[0], base[1], base[2], (tuft.id - 0.5) * 20 + (tuft.dy < 0 ? 10 : -8), 0.25);
+    r = s.r; g = s.g; b = s.b;
+    if (tuft.d1 < 0.16 && tuft.id > 0.72) { r = 228; g = 218; b = 136; }
+    height = clamp(128 + (1 - tuft.d1) * 44);
   }
-  if (t === 92 || t === 93) {
-    // 雲穹白石 & 天穹秘銀礦
-    const marble = smoothNoise2(u * 0.6, v * 1.5, 921, 6);
-    delta = (marble - 0.5) * 18;
-    if (t === 93 && (Math.hypot(u - 0.34, v - 0.38) < 0.14 || Math.hypot(u - 0.70, v - 0.64) < 0.13)) {
-      r = 126; g = 236; b = 226;
-      er = 54 * emStrength; eg = 132 * emStrength; eb = 132 * emStrength;
-      rough = 60; spec = 210;
+  else if (t === 92 || t === 93) {
+    const marble = Math.abs(Math.sin((u * 1.0 + v * 1.0 + nLow * 1.8) * Math.PI * 2));
+    const vein = smoothstep(0.18, 0.0, marble);
+    const s = shadeColor(base[0], base[1], base[2], (nLow - 0.5) * 16 - vein * 14, -0.1);
+    r = s.r; g = s.g; b = s.b;
+    if (vein > 0.3) { r = lerp(r, 178, 0.45); g = lerp(g, 198, 0.45); b = lerp(b, 194, 0.45); }
+    rough = 128; spec = 92; height = clamp(136 - vein * 22);
+    if (t === 93) {
+      const c = paintOreCluster(u, v, 933, 4, 1);
+      if (c === 1) { const dk = shadeColor(r, g, b, -18, -0.2); r = dk.r; g = dk.g; b = dk.b; height = 96; }
+      else if (c >= 2) {
+        r = c === 4 ? 236 : c === 3 ? 132 : 84;
+        g = c === 4 ? 255 : c === 3 ? 240 : 196;
+        b = c === 4 ? 250 : c === 3 ? 228 : 192;
+        er = (c >= 3 ? 64 : 28) * emStrength; eg = (c >= 3 ? 148 : 82) * emStrength; eb = (c >= 3 ? 144 : 84) * emStrength;
+        rough = 42; spec = 228; height = 212;
+      }
     }
   }
-  if (t === 94 || t === 95) {
-    // 熾核玄岩 & 熾核炎鋼礦
-    const strata = smoothNoise2(u * 1.3, v * 0.7, 941, 7);
-    delta = (strata - 0.5) * 20;
-    if (t === 95 && (Math.hypot(u - 0.32, v - 0.64) < 0.14 || Math.hypot(u - 0.68, v - 0.34) < 0.14)) {
-      r = 242; g = 148; b = 52;
-      er = 186 * emStrength; eg = 88 * emStrength; eb = 22 * emStrength;
-      rough = 72; spec = 195;
+  else if (t === 94 || t === 95) {
+    const vor = tileVoronoi2(u, v, 941, 4, 4, 0.80);
+    const crack = smoothstep(0.06, 0.0, vor.edge);
+    const s = shadeColor(base[0], base[1], base[2], (vor.id - 0.5) * 20 - crack * 22, 0.15);
+    r = s.r; g = s.g; b = s.b; height = clamp(136 - crack * 62);
+    if (crack > 0.55) { er = 48 * emStrength; eg = 14 * emStrength; eb = 4 * emStrength; }
+    rough = 186; spec = 38;
+    if (t === 95) {
+      const c = paintOreCluster(u, v, 957, 4, 0);
+      if (c === 1) { r *= 0.72; g *= 0.68; b *= 0.68; height = 88; }
+      else if (c >= 2) {
+        r = c === 4 ? 255 : 246; g = c === 4 ? 222 : c === 3 ? 156 : 108; b = c === 4 ? 124 : 44;
+        er = (c === 4 ? 230 : 186) * emStrength; eg = (c === 4 ? 156 : 86) * emStrength; eb = 22 * emStrength;
+        rough = 52; spec = 218; height = 215;
+      }
     }
   }
-  if (t === 96 || t === 97) {
-    // 星淵晶岩 & 星界耀石礦
-    const neb = smoothNoise2(u, v, 961, 5);
-    delta = (neb - 0.5) * 18;
-    if (t === 97 && (Math.hypot(u - 0.35, v - 0.35) < 0.13 || Math.hypot(u - 0.66, v - 0.68) < 0.13)) {
-      r = 178; g = 136; b = 246;
-      er = 112 * emStrength; eg = 76 * emStrength; eb = 184 * emStrength;
-      rough = 48; spec = 230;
+  else if (t === 96 || t === 97) {
+    const st = paintStoneBase(u, v, 961, base[0], base[1], base[2], false, stroke, grain, bevel, -0.35);
+    r = st.r; g = st.g; b = st.b; height = st.height;
+    if (nFine > 0.96) { r = 186; g = 172; b = 248; er = 68 * emStrength; eg = 54 * emStrength; eb = 132 * emStrength; }
+    rough = 148; spec = 88;
+    if (t === 97) {
+      const c = paintOreCluster(u, v, 977, 4, 1);
+      if (c === 1) { r *= 0.72; g *= 0.70; b *= 0.78; height = 88; }
+      else if (c >= 2) {
+        r = c === 4 ? 242 : c === 3 ? 196 : 142;
+        g = c === 4 ? 222 : c === 3 ? 148 : 96;
+        b = 255;
+        er = (c === 4 ? 192 : 124) * emStrength; eg = (c === 4 ? 148 : 82) * emStrength; eb = 224 * emStrength;
+        rough = 34; spec = 242; height = 222;
+      }
     }
   }
-  if (t === 98) {
-    // 異界星門：流動藍紫星環能量膜
+  else if (t === 98) {
     const distR = Math.hypot(u - 0.5, v - 0.5);
-    const swirl = Math.sin(distR * 20 + Math.atan2(v - 0.5, u - 0.5) * 3);
-    delta = swirl * 18;
-    alpha = 0.78;
-    er = 92 * emStrength; eg = 176 * emStrength; eb = 224 * emStrength;
-    rough = 24; spec = 240;
+    const swirl = Math.sin(distR * 22 + Math.atan2(v - 0.5, u - 0.5) * 3);
+    const s = shadeColor(base[0], base[1], base[2], swirl * 22, -0.45);
+    r = s.r; g = s.g; b = s.b;
+    alpha = 0.78; er = 96 * emStrength; eg = 184 * emStrength; eb = 236 * emStrength;
+    rough = 18; spec = 244;
   }
-  if (t === 99) {
-    // 雲穹青金草側：青金柔草垂覆＋雲穹白石岩底
-    const overhang = 0.24 + 0.14 * smoothNoise2(u, 0.2, 991, 8);
+  else if (t === 99) {
+    const overhang = 0.24 + tileNoise2(u, 0.2, 991, 6, 2) * 0.14;
     if (v < overhang) {
       const topRgb = pack.palette[91];
-      r = topRgb[0]; g = topRgb[1]; b = topRgb[2];
-      delta = v > overhang - 0.05 ? -8 : 6;
-      if (nMid > 0.72) { r = clamp(r + 18); g = clamp(g + 12); }
+      const s = shadeColor(topRgb[0], topRgb[1], topRgb[2], v > overhang - 0.05 ? -8 : 8, 0.22);
+      r = s.r; g = s.g; b = s.b; height = 160;
     } else {
       const stoneRgb = pack.palette[92];
-      r = stoneRgb[0]; g = stoneRgb[1]; b = stoneRgb[2];
-      delta = (smoothNoise2(u * 0.6, v * 1.5, 921, 6) - 0.5) * 18;
-      if (v > overhang && v < overhang + 0.06) delta -= 10;
+      const ao = smoothstep(overhang + 0.08, overhang, v) * -18;
+      const s = shadeColor(stoneRgb[0], stoneRgb[1], stoneRgb[2], (nLow - 0.5) * 16 + ao, -0.1);
+      r = s.r; g = s.g; b = s.b; height = 122;
     }
   }
 
-  // Phase 19：Boss 祭壇、星界紀念碑、雲穹星花、黑曜磚、星淵晶柱 (100..104)
-  if (t === 100) {
-    // 召喚星壇：玄石祭台＋紫金星紋光環
-    const radial = Math.hypot(u - 0.5, v - 0.5);
-    const sigil = Math.abs(radial - 0.30) < 0.055 || (Math.abs(u - 0.5) < 0.045 && radial < 0.34) || (Math.abs(v - 0.5) < 0.045 && radial < 0.34);
-    if (sigil) {
-      r = 216; g = 166; b = 252;
-      er = 195 * emStrength; eg = 118 * emStrength; eb = 248 * emStrength;
-      rough = 42; spec = 230;
-    } else if (isBorder) {
-      delta = -16 * bevel;
-    }
-  }
-  if (t === 101) {
-    // 星界紀念碑：星輝銘刻白金玉碑
-    const obeliskBand = Math.abs(u - 0.5) < 0.14 && v > 0.14 && v < 0.86;
-    const rune = obeliskBand && (Math.abs(((v * 5) % 1) - 0.5) < 0.16 || Math.hypot(u - 0.5, v - 0.3) < 0.08);
-    if (rune) {
-      r = 152; g = 248; b = 238;
-      er = 136 * emStrength; eg = 228 * emStrength; eb = 238 * emStrength;
-      rough = 36; spec = 235;
-    } else {
-      delta = (smoothNoise2(u, v, 1011, 5) - 0.5) * 14 + (isBorder ? -12 : 0);
-      rough = 85; spec = 160;
-    }
-  }
-  if (t === 102) {
-    // 雲穹星花：青白發光星瓣交叉植物
-    const dx = u - 0.5, dy = v - 0.32;
-    const petal = Math.hypot(dx, dy) < 0.21 || (Math.abs(dx) < 0.28 && Math.abs(dy) < 0.07) || (Math.abs(dy) < 0.28 && Math.abs(dx) < 0.07);
-    const stem = Math.abs(u - 0.5) < 0.065 && v >= 0.40 && v < 0.96;
-    const leaf = v > 0.60 && v < 0.76 && Math.abs(u - 0.5) < 0.22;
-    if (!petal && !stem && !leaf) alpha = 0;
-    else if (stem || leaf) { r = 74; g = 164; b = 136; }
-    else if (Math.hypot(dx, dy) < 0.09) {
-      r = 250; g = 226; b = 148;
-      er = 188 * emStrength; eg = 168 * emStrength; eb = 92 * emStrength;
-    } else {
-      r = 152; g = 238; b = 252;
-      er = 92 * emStrength; eg = 188 * emStrength; eb = 224 * emStrength;
-    }
-  }
-  if (t === 103) {
-    // 黑曜磚：錯縫黑曜琉璃砌塊＋淡紫晶灰漿
-    const row = Math.floor(v * 4);
-    const stagger = (row & 1) * 0.5;
-    const mortar = (v * 4) % 1 < 0.12 || ((u * 2 + stagger) % 1) < 0.07;
-    if (mortar) {
-      r = 92; g = 74; b = 124;
-      delta = -8;
-      height = 88;
-    } else {
-      delta = (nLow - 0.5) * 12 + ((u + v) > 1.2 && (u + v) < 1.32 ? 14 : 0);
-      height = 175;
-    }
-    rough = 48; spec = 205;
-  }
-  if (t === 104) {
-    // 星淵晶柱：稜面紫藍晶體與內核發光晶脈
-    const radial = Math.hypot(u - 0.5, v - 0.5);
-    const rib = Math.abs(u - 0.5) < 0.10 || Math.abs(Math.abs(u - 0.5) - Math.abs(v - 0.5)) < 0.06;
-    if (radial < 0.22 || rib) {
-      r = 186; g = 146; b = 252;
-      er = 148 * emStrength; eg = 96 * emStrength; eb = 236 * emStrength;
-      delta = 14;
-    } else {
-      delta = (nLow - 0.5) * 18 - 8;
-      er = 54 * emStrength; eg = 32 * emStrength; eb = 96 * emStrength;
-    }
-    rough = 34; spec = 240; height = 220;
-  }
-
-  // 耕地（橫向翻土溝紋）
-  if (t === 105) {
-    const furrow = Math.sin(v * Math.PI * 8);
-    delta = furrow * 18 + (nFine - 0.5) * 14 * grain;
-    height = 112 + furrow * 34;
-    rough = 235;
-  }
-
-  // 四大農作物（cutout 剪影）
-  if (t === 106) {
-    // 金穗麥田
-    const stalk = Math.abs(((u * 4) % 1) - 0.5) < 0.14 && v > 0.16;
-    const ear = stalk && v > 0.18 && v < 0.54;
-    if (!stalk) alpha = 0;
-    else if (ear) { r = 236; g = 204; b = 82; delta = (nFine - 0.5) * 18; }
-    else { r = 138; g = 166; b = 68; delta = (nLow - 0.5) * 14; }
-    rough = 210;
-  }
-  if (t === 107) {
-    // 星光果藤
-    const stem = Math.abs(u - 0.5) < 0.08 && v > 0.25;
-    const leaf = Math.hypot(u - 0.30, v - 0.62) < 0.16 || Math.hypot(u - 0.70, v - 0.58) < 0.16;
-    const fruit = Math.hypot(u - 0.5, v - 0.34) < 0.18 || Math.hypot(u - 0.34, v - 0.44) < 0.10;
-    if (!stem && !leaf && !fruit) alpha = 0;
-    else if (fruit) { r = 252; g = 224; b = 96; er = 130 * emStrength; eg = 110 * emStrength; eb = 36 * emStrength; }
-    else { r = 74; g = 148; b = 84; delta = (nLow - 0.5) * 16; }
-  }
-  if (t === 108) {
-    // 螢光茶叢
-    const bush = Math.hypot(u - 0.5, (v - 0.62) * 1.1) < 0.36;
-    const bud = Math.hypot(u - 0.38, v - 0.44) < 0.09 || Math.hypot(u - 0.64, v - 0.48) < 0.09 || Math.hypot(u - 0.50, v - 0.34) < 0.08;
-    if (!bush && !bud) alpha = 0;
-    else if (bud) { r = 128; g = 250; b = 218; er = 82 * emStrength; eg = 185 * emStrength; eb = 152 * emStrength; }
-    else { r = 56; g = 138; b = 104; delta = (nMid - 0.5) * 20; }
-  }
-  if (t === 109) {
-    // 寒霜雪蓮
-    const stem = Math.abs(u - 0.5) < 0.07 && v > 0.48;
-    const petal = Math.hypot((u - 0.5) * 1.05, (v - 0.42) * 1.35) < 0.30;
-    const core = Math.hypot(u - 0.5, v - 0.40) < 0.11;
-    if (!stem && !petal) alpha = 0;
-    else if (core) { r = 156; g = 236; b = 255; er = 110 * emStrength; eg = 175 * emStrength; eb = 225 * emStrength; }
-    else if (petal) { r = 228; g = 244; b = 255; delta = (nLow - 0.5) * 12; er = 48 * emStrength; eg = 76 * emStrength; eb = 102 * emStrength; }
-    else { r = 98; g = 154; b = 148; }
-  }
-
-  // 星紋附魔台頂面（黑曜紫紅符文毯）
-  if (t === 110) {
-    const rune = Math.abs(Math.abs(u - 0.5) + Math.abs(v - 0.5) - 0.28) < 0.045;
-    const corner = (u < 0.16 || u > 0.84) && (v < 0.16 || v > 0.84);
-    if (corner) { r = 72; g = 248; b = 255; er = 90 * emStrength; eg = 185 * emStrength; eb = 220 * emStrength; }
-    else if (rune) { r = 242; g = 204; b = 108; er = 128 * emStrength; eg = 96 * emStrength; eb = 32 * emStrength; }
-    else { r = 112; g = 52; b = 156; delta = (nLow - 0.5) * 16; }
-    rough = 90; spec = 150; height = 185;
-  }
-
-  // 星光信標柱核心
-  if (t === 111) {
-    const edge = u < 0.14 || u > 0.86 || v < 0.14 || v > 0.86;
-    const core = Math.hypot(u - 0.5, v - 0.5) < 0.26;
-    if (edge) { r = 56; g = 74; b = 96; rough = 85; spec = 180; }
-    else if (core) { r = 224; g = 255; b = 252; er = 210 * emStrength; eg = 248 * emStrength; eb = 240 * emStrength; }
-    else { r = 102; g = 226; b = 236; er = 120 * emStrength; eg = 196 * emStrength; eb = 208 * emStrength; }
-    height = 215;
-  }
-
-  // v3.2 鐵軌、動力軌、漏斗搬運槽、壓力板、延遲中繼器、聲波感測器、活塞重門 (112..118)
-  if (t === 112) {
-    const railBar = Math.abs(u - 0.24) < 0.085 || Math.abs(u - 0.76) < 0.085;
-    const tie = ((v * 4) % 1) > 0.25 && ((v * 4) % 1) < 0.62 && u > 0.10 && u < 0.90;
-    if (railBar) {
-      r = 184; g = 196; b = 206; delta = (nFine - 0.5) * 14;
-      rough = 72; spec = 210; height = 210;
-    } else if (tie) {
-      r = 122; g = 88; b = 56; delta = (nLow - 0.5) * 18;
-      rough = 215; height = 140;
-    } else {
-      r = 66; g = 72; b = 78; delta = (nMid - 0.5) * 12;
-      height = 96;
-    }
-  }
-  if (t === 113) {
-    const railBar = Math.abs(u - 0.24) < 0.085 || Math.abs(u - 0.76) < 0.085;
-    const coil = Math.abs(u - 0.5) < 0.11;
-    const tie = ((v * 4) % 1) > 0.25 && ((v * 4) % 1) < 0.62 && u > 0.10 && u < 0.90;
-    if (railBar) {
-      r = 240; g = 196; b = 78; rough = 52; spec = 230; height = 215;
-      er = 92 * emStrength; eg = 62 * emStrength; eb = 18 * emStrength;
-    } else if (coil) {
-      r = 112; g = 242; b = 238; er = 148 * emStrength; eg = 216 * emStrength; eb = 220 * emStrength;
-      rough = 48; spec = 235; height = 190;
-    } else if (tie) {
-      r = 116; g = 82; b = 56; delta = (nLow - 0.5) * 16;
-    } else {
-      r = 56; g = 60; b = 68;
-    }
-  }
-  if (t === 114) {
-    const rim = u < 0.15 || u > 0.85 || v < 0.15 || v > 0.85;
-    const pit = u > 0.28 && u < 0.72 && v > 0.28 && v < 0.72;
-    const rivet = (Math.abs(u - 0.09) < 0.035 || Math.abs(u - 0.91) < 0.035) && (Math.abs(v - 0.14) < 0.04 || Math.abs(v - 0.86) < 0.04);
-    if (rivet) { r = 178; g = 192; b = 204; height = 220; }
-    else if (pit) { r = 34; g = 38; b = 44; delta = (nLow - 0.5) * 10; height = 40; }
-    else if (rim) { r = 116; g = 126; b = 136; delta = (nFine - 0.5) * 16; rough = 92; spec = 175; height = 196; }
-    else { r = 74; g = 82; b = 92; delta = (nMid - 0.5) * 12; rough = 110; spec = 145; height = 128; }
-  }
-  if (t === 115) {
-    const trim = u < 0.12 || u > 0.88 || v < 0.12 || v > 0.88;
-    const groove = Math.abs(u - 0.5) < 0.16 && Math.abs(v - 0.5) < 0.16;
-    if (trim) { r = 82; g = 212; b = 214; er = 54 * emStrength; eg = 136 * emStrength; eb = 148 * emStrength; }
-    else if (groove) { r = 148; g = 166; b = 178; delta = -10; height = 120; }
-    else { delta = (nFine - 0.5) * 14; rough = 96; spec = 160; height = 168; }
-  }
-  if (t === 116) {
-    const border = u < 0.10 || u > 0.90 || v < 0.10 || v > 0.90;
-    const pip = Math.abs(v - 0.5) < 0.12 && (Math.abs(u - 0.28) < 0.06 || Math.abs(u - 0.44) < 0.06 || Math.abs(u - 0.60) < 0.06 || Math.abs(u - 0.76) < 0.06);
-    if (pip) { r = 112; g = 246; b = 232; er = 142 * emStrength; eg = 224 * emStrength; eb = 214 * emStrength; height = 220; }
-    else if (border) { r = 46; g = 58; b = 74; delta = -8; }
-    else { delta = (nLow - 0.5) * 18; rough = 104; spec = 145; }
-  }
-  if (t === 117) {
+  // =========================================================================
+  // 100..104: 祭壇、紀念碑、星淵晶柱
+  // =========================================================================
+  else if (t === 100) {
     const rad = Math.hypot(u - 0.5, v - 0.5);
-    const ring1 = Math.abs(rad - 0.19) < 0.045;
-    const ring2 = Math.abs(rad - 0.35) < 0.045;
-    if (ring1 || ring2 || rad < 0.09) {
-      r = 118; g = 236; b = 252; er = 132 * emStrength; eg = 212 * emStrength; eb = 236 * emStrength;
-      rough = 36; spec = 235;
+    const sigil = Math.abs(rad - 0.34) < 0.042 || Math.abs(rad - 0.18) < 0.030
+               || (Math.abs(u - 0.5) < 0.035 && rad < 0.36) || (Math.abs(v - 0.5) < 0.035 && rad < 0.36);
+    if (sigil) {
+      r = 228; g = 178; b = 255; er = 212 * emStrength; eg = 132 * emStrength; eb = 255 * emStrength;
+      rough = 34; spec = 238; height = 205;
+    } else if (edgeDist < 0.09) {
+      r = acc.gold[0] * 0.85; g = acc.gold[1] * 0.82; b = acc.gold[2] * 0.72;
+      rough = 62; spec = 210; height = 182;
     } else {
-      r = 42; g = 62; b = 88; delta = (nMid - 0.5) * 14;
+      const s = shadeColor(base[0], base[1], base[2], (nLow - 0.5) * 16, -0.35);
+      r = s.r; g = s.g; b = s.b; rough = 124; spec = 110;
     }
   }
-  if (t === 118) {
-    const bar = Math.abs(v - 0.5) < 0.10 || Math.abs(v - 0.22) < 0.05 || Math.abs(v - 0.78) < 0.05;
-    const lock = Math.abs(u - 0.5) < 0.10 && Math.abs(v - 0.5) < 0.16;
-    if (lock) { r = 242; g = 186; b = 72; er = 112 * emStrength; eg = 78 * emStrength; eb = 22 * emStrength; height = 225; }
-    else if (bar) { r = 98; g = 110; b = 124; rough = 68; spec = 210; height = 200; }
-    else { r = 52; g = 60; b = 72; delta = (nFine - 0.5) * 16; rough = 88; spec = 175; }
+  else if (t === 101) {
+    const band = Math.abs(u - 0.5) < 0.15 && v > 0.12 && v < 0.88;
+    const rune = band && (Math.abs(wrapF(v * 5) - 0.5) < 0.14 || Math.hypot(u - 0.5, v - 0.28) < 0.08);
+    if (rune) {
+      r = 164; g = 252; b = 244; er = 148 * emStrength; eg = 238 * emStrength; eb = 244 * emStrength;
+      rough = 28; spec = 242; height = 205;
+    } else {
+      const s = shadeColor(base[0], base[1], base[2], (nLow - 0.5) * 14 + (isBorder ? -16 : 0), -0.15);
+      r = s.r; g = s.g; b = s.b; rough = 78; spec = 172;
+    }
+  }
+  else if (t === 104) {
+    const rad = Math.hypot(u - 0.5, v - 0.5);
+    const rib = Math.abs(u - 0.5) < 0.09 || Math.abs(Math.abs(u - 0.5) - Math.abs(v - 0.5)) < 0.055;
+    if (rad < 0.22 || rib) {
+      r = 198; g = 158; b = 255; er = 156 * emStrength; eg = 104 * emStrength; eb = 242 * emStrength;
+      height = 228;
+    } else {
+      const s = shadeColor(base[0], base[1], base[2], (nLow - 0.5) * 20 - 10, -0.35);
+      r = s.r; g = s.g; b = s.b; er = 56 * emStrength; eg = 32 * emStrength; eb = 104 * emStrength;
+      height = 178;
+    }
+    rough = 28; spec = 244;
+  }
+
+  // =========================================================================
+  // 105..109: 耕地與四季農作物
+  // =========================================================================
+  else if (t === 105) {
+    const furrow = Math.sin(v * Math.PI * 8);
+    const s = shadeColor(base[0], base[1], base[2], furrow * 20 + (nLow - 0.5) * 14 + (nFine - 0.5) * 8, 0.28);
+    r = s.r; g = s.g; b = s.b; height = clamp(114 + furrow * 42); rough = 232;
+  }
+  else if (t === 106) {
+    const col = Math.floor(u * 4);
+    const su = wrapF(u * 4);
+    const sway = Math.sin(v * 5 + col * 1.4) * 0.08;
+    const stalk = Math.abs(su - 0.5 + sway) < 0.13 && v > 0.14;
+    const ear = stalk && v > 0.16 && v < 0.54;
+    if (!stalk) alpha = 0;
+    else if (ear) {
+      const bead = Math.sin(v * 38) * 14;
+      const s = shadeColor(238, 206, 82, bead, 0.35);
+      r = s.r; g = s.g; b = s.b;
+    } else {
+      const s = shadeColor(136, 168, 66, (nLow - 0.5) * 16, 0.25);
+      r = s.r; g = s.g; b = s.b;
+    }
+    rough = 205;
+  }
+  else if (t === 107) {
+    const stem = Math.abs(u - 0.5) < 0.065 && v > 0.24;
+    const leaf = Math.hypot(u - 0.30, v - 0.62) < 0.16 || Math.hypot(u - 0.70, v - 0.58) < 0.16;
+    const f1 = Math.hypot(u - 0.5, v - 0.34);
+    const f2 = Math.hypot(u - 0.34, v - 0.44);
+    if (!stem && !leaf && f1 >= 0.17 && f2 >= 0.10) alpha = 0;
+    else if (f1 < 0.17 || f2 < 0.10) {
+      const hi = f1 < 0.07 || f2 < 0.04;
+      r = 255; g = hi ? 244 : 220; b = hi ? 168 : 88;
+      er = 136 * emStrength; eg = 114 * emStrength; eb = 36 * emStrength;
+    } else {
+      const s = shadeColor(68, 152, 82, (nLow - 0.5) * 16, 0.25);
+      r = s.r; g = s.g; b = s.b;
+    }
+  }
+  else if (t === 108) {
+    const bush = Math.hypot(u - 0.5, (v - 0.62) * 1.1) < 0.36;
+    const bud = Math.hypot(u - 0.38, v - 0.44) < 0.085 || Math.hypot(u - 0.64, v - 0.48) < 0.085 || Math.hypot(u - 0.50, v - 0.32) < 0.08;
+    if (!bush && !bud) alpha = 0;
+    else if (bud) {
+      r = 140; g = 255; b = 224; er = 96 * emStrength; eg = 198 * emStrength; eb = 166 * emStrength;
+    } else {
+      const s = shadeColor(52, 140, 102, (nMid - 0.5) * 26, 0.3);
+      r = s.r; g = s.g; b = s.b;
+    }
+  }
+  else if (t === 109) {
+    const stem = Math.abs(u - 0.5) < 0.06 && v > 0.46;
+    const dx = (u - 0.5) * 1.05, dy = (v - 0.42) * 1.35;
+    const rad = Math.hypot(dx, dy);
+    const petal = rad < 0.26 + Math.abs(Math.cos(Math.atan2(dy, dx) * 3)) * 0.06;
+    if (!stem && !petal) alpha = 0;
+    else if (rad < 0.10) {
+      r = 168; g = 240; b = 255; er = 126 * emStrength; eg = 188 * emStrength; eb = 238 * emStrength;
+    } else if (petal) {
+      r = 232; g = 246; b = 255; er = 52 * emStrength; eg = 84 * emStrength; eb = 112 * emStrength;
+    } else {
+      r = 92; g = 156; b = 148;
+    }
+  }
+
+  // =========================================================================
+  // 110..118: 附魔台、信標、鐵軌、自動化紅石元件
+  // =========================================================================
+  else if (t === 110) {
+    const corner = (u < 0.17 || u > 0.83) && (v < 0.17 || v > 0.83);
+    const trim = edgeDist < 0.075 && !corner;
+    const rune = Math.abs(Math.abs(u - 0.5) + Math.abs(v - 0.5) - 0.28) < 0.042;
+    if (corner) { r = 72; g = 248; b = 255; er = 104 * emStrength; eg = 205 * emStrength; eb = 235 * emStrength; rough = 32; spec = 242; height = 212; }
+    else if (trim || rune) { r = 244; g = 206; b = 108; er = 132 * emStrength; eg = 98 * emStrength; eb = 32 * emStrength; rough = 58; spec = 225; height = 196; }
+    else { const s = shadeColor(116, 48, 158, (nLow - 0.5) * 18, -0.2); r = s.r; g = s.g; b = s.b; rough = 92; spec = 145; height = 178; }
+  }
+  else if (t === 111) {
+    const edge = edgeDist < 0.13;
+    const core = Math.hypot(u - 0.5, v - 0.5) < 0.26;
+    if (edge) { r = 52; g = 70; b = 94; rough = 76; spec = 195; height = 205; }
+    else if (core) { r = 232; g = 255; b = 252; er = 218 * emStrength; eg = 252 * emStrength; eb = 244 * emStrength; rough = 24; spec = 246; height = 220; }
+    else { r = 102; g = 226; b = 238; er = 128 * emStrength; eg = 202 * emStrength; eb = 218 * emStrength; rough = 38; spec = 225; height = 190; }
+  }
+  else if (t === 112 || t === 113) {
+    const isPow = t === 113;
+    const railBar = Math.abs(u - 0.24) < 0.085 || Math.abs(u - 0.76) < 0.085;
+    const railHi = Math.abs(u - 0.215) < 0.025 || Math.abs(u - 0.735) < 0.025;
+    const coil = isPow && Math.abs(u - 0.5) < 0.105;
+    const sv = wrapF(v * 4);
+    const tie = sv > 0.24 && sv < 0.62 && u > 0.08 && u < 0.92;
+    if (railBar) {
+      if (isPow) {
+        r = railHi ? 255 : 240; g = railHi ? 236 : 196; b = railHi ? 148 : 74;
+        er = 96 * emStrength; eg = 64 * emStrength; eb = 18 * emStrength;
+      } else {
+        r = railHi ? 230 : 178; g = railHi ? 238 : 192; b = railHi ? 244 : 204;
+      }
+      rough = 50; spec = 235; height = 218;
+    } else if (coil) {
+      r = 118; g = 246; b = 242; er = 152 * emStrength; eg = 224 * emStrength; eb = 226 * emStrength;
+      rough = 42; spec = 238; height = 192;
+    } else if (tie) {
+      const s = shadeColor(122, 86, 54, (sv < 0.34 ? 12 : -8) + (nLow - 0.5) * 14, 0.28);
+      r = s.r; g = s.g; b = s.b; rough = 212; height = 148;
+    } else {
+      const s = shadeColor(60, 66, 74, (nMid - 0.5) * 12, -0.15);
+      r = s.r; g = s.g; b = s.b; height = 88;
+    }
+  }
+  else if (t === 114) {
+    const rim = edgeDist < 0.14;
+    const pit = edgeDist > 0.26;
+    const rivet = (Math.abs(u - 0.08) < 0.032 || Math.abs(u - 0.92) < 0.032) && (Math.abs(v - 0.14) < 0.036 || Math.abs(v - 0.86) < 0.036);
+    if (rivet) { r = 192; g = 204; b = 216; height = 225; rough = 58; spec = 225; }
+    else if (pit) { r = 30; g = 34; b = 42; height = 38; }
+    else if (rim) { const s = shadeColor(120, 130, 140, (u < v ? 14 : -12), -0.15); r = s.r; g = s.g; b = s.b; rough = 82; spec = 188; height = 202; }
+    else { r = 74; g = 82; b = 94; rough = 104; spec = 152; height = 128; }
+  }
+  else if (t === 115) {
+    const trim = edgeDist < 0.10;
+    const groove = Math.abs(u - 0.5) < 0.16 && Math.abs(v - 0.5) < 0.16;
+    if (trim) { r = 82; g = 216; b = 218; er = 58 * emStrength; eg = 144 * emStrength; eb = 156 * emStrength; rough = 52; spec = 205; }
+    else if (groove) { r = 148; g = 166; b = 178; height = 116; }
+    else { const s = shadeColor(base[0], base[1], base[2], (nLow - 0.5) * 14, -0.15); r = s.r; g = s.g; b = s.b; rough = 92; spec = 168; height = 172; }
+  }
+  else if (t === 116) {
+    const border = edgeDist < 0.09;
+    const pip = Math.abs(v - 0.5) < 0.12 && (Math.abs(u - 0.28) < 0.055 || Math.abs(u - 0.44) < 0.055 || Math.abs(u - 0.60) < 0.055 || Math.abs(u - 0.76) < 0.055);
+    if (pip) { r = 118; g = 250; b = 236; er = 148 * emStrength; eg = 228 * emStrength; eb = 220 * emStrength; height = 224; rough = 32; spec = 238; }
+    else if (border) { r = 46; g = 58; b = 74; height = 185; }
+    else { const s = shadeColor(base[0], base[1], base[2], (nLow - 0.5) * 16, -0.15); r = s.r; g = s.g; b = s.b; rough = 98; spec = 155; }
+  }
+  else if (t === 117) {
+    const rad = Math.hypot(u - 0.5, v - 0.5);
+    const ring1 = Math.abs(rad - 0.19) < 0.042;
+    const ring2 = Math.abs(rad - 0.35) < 0.042;
+    if (ring1 || ring2 || rad < 0.09) {
+      r = 122; g = 238; b = 255; er = 138 * emStrength; eg = 218 * emStrength; eb = 242 * emStrength;
+      rough = 28; spec = 240; height = 212;
+    } else {
+      const s = shadeColor(42, 62, 88, (nLow - 0.5) * 14, -0.25);
+      r = s.r; g = s.g; b = s.b; rough = 92; spec = 165;
+    }
+  }
+  else if (t === 118) {
+    const bar = Math.abs(v - 0.5) < 0.095 || Math.abs(v - 0.22) < 0.05 || Math.abs(v - 0.78) < 0.05;
+    const lock = Math.abs(u - 0.5) < 0.105 && Math.abs(v - 0.5) < 0.16;
+    const rivet = bar && (Math.abs(u - 0.12) < 0.032 || Math.abs(u - 0.88) < 0.032);
+    if (lock) { r = 246; g = 190; b = 74; er = 118 * emStrength; eg = 82 * emStrength; eb = 22 * emStrength; height = 228; rough = 48; spec = 232; }
+    else if (rivet) { r = 188; g = 200; b = 212; height = 218; rough = 58; spec = 225; }
+    else if (bar) { r = 102; g = 114; b = 128; rough = 64; spec = 214; height = 200; }
+    else { const s = shadeColor(50, 58, 72, (nLow - 0.5) * 16, -0.2); r = s.r; g = s.g; b = s.b; rough = 86; spec = 178; }
   }
 
   return {
-    r: clamp(r + delta),
-    g: clamp(g + delta),
-    b: clamp(b + delta),
+    r: clamp(r),
+    g: clamp(g),
+    b: clamp(b),
     alpha,
     er: clamp(er),
     eg: clamp(eg),

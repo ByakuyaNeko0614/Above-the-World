@@ -1356,26 +1356,54 @@ export class Renderer {
       calls++;
     }
 
-    // 3b. 第一人稱 3D 手持裝備／挖掘揮臂（獨立清空深度緩衝避免穿牆）
+    // 3b. 第一人稱 3D 手持裝備／32×32 貼圖方塊／挖掘揮臂（獨立清空深度緩衝避免穿牆）
     const vm = extraGeom?.viewmodel;
-    if (vm && vm.positions && vm.colors && vm.positions.length >= 9) {
-      const vmPos = vm.positions instanceof Float32Array ? vm.positions : new Float32Array(vm.positions);
-      const vmCol = vm.colors instanceof Float32Array ? vm.colors : new Float32Array(vm.colors);
-      const vmVerts = Math.floor(Math.min(vmPos.length, vmCol.length) / 9) * 3;
-      if (vmVerts > 0) {
-        g.clear(g.DEPTH_BUFFER_BIT);
+    const hasVmTex = Boolean(vm?.textured && vm.textured.indices && vm.textured.indices.length > 0);
+    const hasVmMesh = Boolean(vm && vm.positions && vm.colors && vm.positions.length >= 9);
+    if (hasVmTex || hasVmMesh) {
+      g.clear(g.DEPTH_BUFFER_BIT);
+      if (hasVmTex) {
+        const vt = vm.textured;
+        const vtPos = vt.positions instanceof Float32Array ? vt.positions : new Float32Array(vt.positions);
+        const vtUv = vt.uv instanceof Float32Array ? vt.uv : new Float32Array(vt.uv);
+        const vtCol = vt.colors instanceof Float32Array ? vt.colors : new Float32Array(vt.colors);
+        const vtLt = vt.light instanceof Float32Array ? vt.light : new Float32Array(vt.light);
+        const vtIdx = (vt.indices instanceof Uint16Array || vt.indices instanceof Uint32Array) ? vt.indices : new Uint16Array(vt.indices);
+        g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, this.materialTex);
+        g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, this.emissiveTex);
+        g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.tex);
         g.uniform3f(this.loc.origin, 0, 0, 0);
-        g.uniform1f(this.loc.posScale, 1);
-        g.uniform1i(this.loc.packUV, 0);
-        g.uniform1i(this.loc.mode, 5);
-        g.disable(g.CULL_FACE);
-        g.bindVertexArray(this.vmVao);
-        this._uploadDynBuf(g.ARRAY_BUFFER, this.vmPosBuf, vmPos);
-        this._uploadDynBuf(g.ARRAY_BUFFER, this.vmColBuf, vmCol);
-        g.drawArrays(g.TRIANGLES, 0, vmVerts);
-        g.enable(g.CULL_FACE);
+        g.uniform1f(this.loc.posScale, 1.0);
+        g.uniform1i(this.loc.packUV, 1);
+        g.uniform1i(this.loc.mode, 8);
+        g.bindVertexArray(this.dropVao);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.dropPosBuf, vtPos);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.dropUvBuf, vtUv);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.dropColBuf, vtCol);
+        this._uploadDynBuf(g.ARRAY_BUFFER, this.dropLightBuf, vtLt);
+        this._uploadDynBuf(g.ELEMENT_ARRAY_BUFFER, this.dropIdxBuf, vtIdx);
+        g.drawElements(g.TRIANGLES, vtIdx.length, vtIdx instanceof Uint32Array ? g.UNSIGNED_INT : g.UNSIGNED_SHORT, 0);
         calls++;
-        triangles += vmVerts / 3;
+        triangles += vtIdx.length / 3;
+      }
+      if (hasVmMesh) {
+        const vmPos = vm.positions instanceof Float32Array ? vm.positions : new Float32Array(vm.positions);
+        const vmCol = vm.colors instanceof Float32Array ? vm.colors : new Float32Array(vm.colors);
+        const vmVerts = Math.floor(Math.min(vmPos.length, vmCol.length) / 9) * 3;
+        if (vmVerts > 0) {
+          g.uniform3f(this.loc.origin, 0, 0, 0);
+          g.uniform1f(this.loc.posScale, 1);
+          g.uniform1i(this.loc.packUV, 0);
+          g.uniform1i(this.loc.mode, 5);
+          g.disable(g.CULL_FACE);
+          g.bindVertexArray(this.vmVao);
+          this._uploadDynBuf(g.ARRAY_BUFFER, this.vmPosBuf, vmPos);
+          this._uploadDynBuf(g.ARRAY_BUFFER, this.vmColBuf, vmCol);
+          g.drawArrays(g.TRIANGLES, 0, vmVerts);
+          g.enable(g.CULL_FACE);
+          calls++;
+          triangles += vmVerts / 3;
+        }
       }
     }
 

@@ -272,7 +272,8 @@ void main(){
     outColor = vec4(mix(c, sky, smoothstep(fog.x * 1.5, fog.y * 2.8, dist)), t.a * 0.68);
     return;
   }
-  if ((mode == 0 || mode == 8) && t.a < 0.5) discard;
+  if (mode == 0 && t.a < 0.5) discard;
+  if (mode == 8 && t.a < 0.08) discard;
   if (mode == 0 && abs(vTile - 12.0) < 0.5 && vCtm > 0.5) {
     float bw = 1.02 / uTileSize;
     float mTop = mod(vCtm, 2.0);
@@ -328,6 +329,8 @@ void main(){
   float fogF = smoothstep(fogStart, fogEnd, dist);
 
   if (mode == 3) {
+    bool isFluidOrPortal = abs(vTile - 8.0) < 0.5 || abs(vTile - 68.0) < 0.5 || abs(vTile - 67.0) < 0.5 || abs(vTile - 98.0) < 0.5;
+    if (!isFluidOrPortal && !gl_FrontFacing) discard;
     if (abs(vTile - 22.0) < 0.5) {
       float iceFresnel = pow(1.0 - max(0.0, abs(V.y)), 3.0);
       vec3 iceLight = max(vec3(skyVal * (0.28 + 0.72 * daylight) + uLightning * 0.55), ambientFloor) + blockGlow * 0.85 + dynLight * 0.65;
@@ -412,8 +415,10 @@ void main(){
       outColor = vec4(mix(cPortal, fogSky, fogF), 0.82);
       return;
     }` : `
-    float shimmer = (vnoise(vWorldPos.xz * 1.2 + vec2(uTime * 0.45, -uTime * 0.35)) - 0.5) * 0.10;
-    voxLit = clamp(voxLit + shimmer, 0.0, 1.15);
+    if (isFluidOrPortal) {
+      float shimmer = (vnoise(vWorldPos.xz * 1.2 + vec2(uTime * 0.45, -uTime * 0.35)) - 0.5) * 0.10;
+      voxLit = clamp(voxLit + shimmer, 0.0, 1.15);
+    }
     `}
   }
 
@@ -428,9 +433,9 @@ void main(){
 
   vec3 em = (mode == 0 || mode == 3 || mode == 8) ? texture(uEmissiveTex, vUV).rgb : vec3(0.0);
   ${hasMed ? `
-  vec4 mat = (mode == 0 || mode == 8) ? texture(uMaterialTex, vUV) : vec4(0.8, 0.5, 0.05, 1.0);
+  vec4 mat = (mode == 0 || mode == 3 || mode == 8) ? texture(uMaterialTex, vUV) : vec4(0.8, 0.5, 0.05, 1.0);
   vec3 bumpN = N;
-  if ((mode == 0 || mode == 8) && vTile >= -0.5 && dist < 34.0) {
+  if ((mode == 0 || mode == 3 || mode == 8) && vTile >= -0.5 && dist < 34.0) {
     float tCol = mod(vTile, ${ATLAS_COLS}.0);
     float tRow = floor(vTile / ${ATLAS_COLS}.0);
     float aw = uTileSize * ${ATLAS_COLS}.0;
@@ -462,7 +467,7 @@ void main(){
     voxLit += vec3(0.10, 0.28, 0.32) * caust * skyVal * daylight;
   }
   float bNdotL = max(0.0, dot(bumpN, L));
-  float reliefMul = (mode == 0 && dist < 34.0) ? clamp(1.0 + 0.55 * (bNdotL - NdotL), 0.72, 1.32) : 1.0;
+  float reliefMul = ((mode == 0 || mode == 3) && dist < 34.0) ? clamp(1.0 + 0.55 * (bNdotL - NdotL), 0.72, 1.32) : 1.0;
   float heldFill = (mode == 8) ? (1.0 - smoothstep(0.95, 1.35, dist)) * 0.48 : 0.0;
   float leafTrans = (isFullFoliage || isCrimson) ? (pow(max(0.0, dot(V, -L)), 2.5) * 0.22 * sunVis * skyVal * daylight) : 0.0;
   float shininess = mix(96.0, 14.0, clamp(mat.r, 0.0, 1.0));

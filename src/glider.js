@@ -34,7 +34,7 @@ export class GliderGrappleController {
       if (b === B.HotSpring || b === B.Lava || b === B.Campfire) return true;
       const info = blockOf(b);
       if (info.thermal === true) {
-        const isOff = info.interact?.kind === 'toggle_light' && ((world.getMeta?.(bx, by, bz) ?? 0) & 4) !== 0;
+        const isOff = info.interact?.kind === 'toggle_light' && ((world.getMeta?.(bx, by, bz) ?? 0) & 8) !== 0;
         if (!isOff) return true;
       }
       if (isSolid(b)) return false;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { B } from '../src/constants.js';
 import { World } from '../src/world.js';
-import { meshChunk } from '../src/mesh.js';
+import { meshChunk, POS_QUANT } from '../src/mesh.js';
 import { isTorchSupported, resolveTorchMeta, blockHighlightBox } from '../src/physics.js';
 import { isNonCubeBlockDrop, getItemVoxelBoxes } from '../src/itemModels.js';
 import { EntitySystem } from '../src/entities.js';
@@ -35,10 +35,10 @@ test('Wall-mounted torches: support checks, orientation resolution, highlight bo
 
   // Test all 4 walls
   const walls = [
-    { wx: 6, wy: 10, wz: 5, meta: 1, checkAxis: 0, expectVal: 60 }, // East wall x=1.0 -> 5*10+10=60
-    { wx: 4, wy: 10, wz: 5, meta: 2, checkAxis: 0, expectVal: 50 }, // West wall x=0.0 -> 5*10=50
-    { wx: 5, wy: 10, wz: 6, meta: 3, checkAxis: 2, expectVal: 60 }, // South wall z=1.0 -> 5*10+10=60
-    { wx: 5, wy: 10, wz: 4, meta: 4, checkAxis: 2, expectVal: 50 }, // North wall z=0.0 -> 5*10=50
+    { wx: 6, wy: 10, wz: 5, meta: 1, checkAxis: 0, expectVal: 6 * POS_QUANT }, // East wall x=1.0
+    { wx: 4, wy: 10, wz: 5, meta: 2, checkAxis: 0, expectVal: 5 * POS_QUANT }, // West wall x=0.0
+    { wx: 5, wy: 10, wz: 6, meta: 3, checkAxis: 2, expectVal: 6 * POS_QUANT }, // South wall z=1.0
+    { wx: 5, wy: 10, wz: 4, meta: 4, checkAxis: 2, expectVal: 5 * POS_QUANT }, // North wall z=0.0
   ];
   for (const wall of walls) {
     const { w: tw, c: tc } = makeEmptyWorld();
@@ -55,7 +55,7 @@ test('Wall-mounted torches: support checks, orientation resolution, highlight bo
     for (let i = 0; i < m.opaque.positions.length; i += 3) {
       // Only consider vertices belonging to torch inside cell (5,10,5)
       const vx = m.opaque.positions[i], vy = m.opaque.positions[i + 1], vz = m.opaque.positions[i + 2];
-      if (vy > 100 && vy < 110 && vx >= 50 && vx <= 60 && vz >= 50 && vz <= 60) {
+      if (vy > 10 * POS_QUANT && vy < 11 * POS_QUANT && vx >= 5 * POS_QUANT && vx <= 6 * POS_QUANT && vz >= 5 * POS_QUANT && vz <= 6 * POS_QUANT) {
         if ((wall.checkAxis === 0 ? vx : vz) === wall.expectVal) touchesWall = true;
       }
     }

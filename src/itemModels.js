@@ -557,13 +557,20 @@ function buildNonCubeBlockBoxes(blockId, tilePalette) {
         const hy = Math.max(0.018, (y1 - y0) * 0.5 * s);
         const hz = Math.max(0.018, (z1 - z0) * 0.5 * s);
         const ft = bx.faceTile;
-        const tIdx = ft === 'top' ? blk.tiles.top
-          : ft === 'bottom' ? blk.tiles.bottom
-          : ft === 'accent' ? (blk.tiles.accent ?? blk.tiles.top)
-          : blk.tiles.side;
-        const rgb = tileRgb(tIdx, tilePalette);
         const shade = bx.shade ?? 1;
-        out.push(box(cx, cy, cz, hx, hy, hz, [rgb[0] * shade, rgb[1] * shade, rgb[2] * shade]));
+        if (!ft || ft === 'all') {
+          const scaleRgb = (rgb) => [rgb[0] * shade, rgb[1] * shade, rgb[2] * shade];
+          out.push(box(cx, cy, cz, hx, hy, hz, scaleRgb(side), {
+            faceRgbs: { top: scaleRgb(top), bottom: scaleRgb(bot), side: scaleRgb(side) },
+          }));
+        } else {
+          const tIdx = ft === 'top' ? blk.tiles.top
+            : ft === 'bottom' ? blk.tiles.bottom
+            : ft === 'accent' ? (blk.tiles.accent ?? blk.tiles.top)
+            : blk.tiles.side;
+          const rgb = tileRgb(tIdx, tilePalette);
+          out.push(box(cx, cy, cz, hx, hy, hz, [rgb[0] * shade, rgb[1] * shade, rgb[2] * shade]));
+        }
       }
       return out;
     }

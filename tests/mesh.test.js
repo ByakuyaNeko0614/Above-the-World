@@ -4,7 +4,7 @@ import { SIZE, HEIGHT, B, index } from '../src/constants.js';
 import { BLOCKS } from '../src/blocks.js';
 import { seedOf } from '../src/noise.js';
 import { World } from '../src/world.js';
-import { meshChunk } from '../src/mesh.js';
+import { meshChunk, POS_QUANT } from '../src/mesh.js';
 
 function emptyWorld() {
   const w = new World(seedOf('mesh-test'));
@@ -39,18 +39,19 @@ test('空世界單一方塊產生 6 面且使用壓縮頂點格式', () => {
   assert.ok(bytes / 24 < 16, `壓縮後每頂點 ${bytes / 24} B 過高`);
 });
 
-test('meshChunk 分離水體與不透明方塊，且水面頂面下降 0.1（109）', () => {
+test('meshChunk 分離水體與不透明方塊，且水面頂面下降 0.1', () => {
   const { w, c } = emptyWorld();
   c.blocks[index(5, 10, 5)] = B.Stone;
   c.blocks[index(7, 10, 7)] = B.Water;
   const m = meshChunk(w, c);
   assert.ok(m.opaque.indices.length > 0);
   assert.ok(m.water.indices.length > 0);
-  let maxWaterY10 = -Infinity;
+  let maxWaterY = -Infinity;
   for (let i = 1; i < m.water.positions.length; i += 3) {
-    maxWaterY10 = Math.max(maxWaterY10, m.water.positions[i]);
+    maxWaterY = Math.max(maxWaterY, m.water.positions[i]);
   }
-  assert.equal(maxWaterY10, 109, `預期水面頂高 109 (10.9)，實際 ${maxWaterY10}`);
+  const expectedY = 10 * POS_QUANT + Math.round(0.9 * POS_QUANT);
+  assert.equal(maxWaterY, expectedY, `預期水面頂高 ${expectedY} (10.9)，實際 ${maxWaterY}`);
 });
 
 test('AO 壓縮數值在 0..255 且被遮蔽頂點較暗', () => {

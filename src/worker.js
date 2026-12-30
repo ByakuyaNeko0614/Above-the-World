@@ -1,5 +1,6 @@
 // 背景執行緒：負責多維度地形生成、體素彩色光照與網格化，透過 Transferable 傳回主執行緒（純邏輯，不碰 DOM）。
 import { key, chunkCoord } from './constants.js';
+import { blockOf } from './blocks.js';
 import { World } from './world.js';
 import { computeChunkLight, updateLightAround } from './lighting.js';
 import { meshChunk } from './mesh.js';
@@ -68,7 +69,12 @@ self.onmessage = (e) => {
     if (typeof msg.dim === 'string') world.setDimension(msg.dim);
     const cx = chunkCoord(msg.x), cz = chunkCoord(msg.z);
     world.setMetaOrRecord(msg.x, msg.y, msg.z, msg.v);
-    if (world.chunks.has(key(cx, cz))) touchLru(cx, cz);
+    if (world.chunks.has(key(cx, cz))) {
+      if (blockOf(world.get(msg.x, msg.y, msg.z)).interact?.kind === 'toggle_light') {
+        updateLightAround(world, msg.x, msg.y, msg.z);
+      }
+      touchLru(cx, cz);
+    }
     world.setDimension(prevDim);
     return;
   }

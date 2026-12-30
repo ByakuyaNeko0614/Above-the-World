@@ -8,6 +8,8 @@ import { CUSTOM_TILES_RGB } from './customBlockDefs.js';
 export const TILE = 16;
 export const ATLAS_COLS = 8;
 export const ATLAS_ROWS = Math.max(15, Math.ceil((119 + CUSTOM_TILES_RGB.length) / ATLAS_COLS));
+export const POS_QUANT = 128;
+export const POS_SCALE = 1 / POS_QUANT;
 
 const AO_CURVE = [0.48, 0.66, 0.83, 1.0];
 
@@ -38,6 +40,14 @@ function rotateUnitBoxXZ(x0, y0, z0, x1, y1, z1, dir) {
   return [z0, y0, 1 - x1, z1, y1, 1 - x0];
 }
 
+function rotateTiltXZ(dx, dz, dir) {
+  const d = dir & 3;
+  if (d === 1) return [-dz, dx];
+  if (d === 2) return [-dx, -dz];
+  if (d === 3) return [dz, -dx];
+  return [dx, dz];
+}
+
 function makeBucket() {
   return { p: [], uv: [], co: [], lt: [], ind: [], n: 0 };
 }
@@ -60,7 +70,7 @@ function finishBucket(b) {
     colors: new Uint8Array(b.co),
     light: new Uint8Array(b.lt),
     indices: b.n <= 65535 ? new Uint16Array(b.ind) : new Uint32Array(b.ind),
-    bounds: positions.length ? [x0 * 0.1, y0 * 0.1, z0 * 0.1, x1 * 0.1, y1 * 0.1, z1 * 0.1] : null,
+    bounds: positions.length ? [x0 * POS_SCALE, y0 * POS_SCALE, z0 * POS_SCALE, x1 * POS_SCALE, y1 * POS_SCALE, z1 * POS_SCALE] : null,
   };
 }
 
@@ -84,7 +94,7 @@ function pushSubBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, blkId, shadeSeed
       const px = q[0] ? x1 : x0;
       const py = q[1] ? y1 : y0;
       const pz = q[2] ? z1 : z0;
-      bucket.p.push(Math.round((bx + px) * 10), Math.round((by + py) * 10), Math.round((bz + pz) * 10));
+      bucket.p.push(Math.round((bx + px) * POS_QUANT), Math.round((by + py) * POS_QUANT), Math.round((bz + pz) * POS_QUANT));
       const u = j === 1 || j === 2 ? 1 : 0, vv = j >= 2 ? 1 : 0;
       bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0) | (hi4 << 4));
       bucket.co.push(cByte, cByte, cByte);
@@ -116,7 +126,7 @@ function pushTiltedBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, topDx, topDz,
       const px = (q[0] ? x1 : x0) + (isTop ? topDx : 0);
       const py = isTop ? y1 : y0;
       const pz = (q[2] ? z1 : z0) + (isTop ? topDz : 0);
-      bucket.p.push(Math.round((bx + px) * 10), Math.round((by + py) * 10), Math.round((bz + pz) * 10));
+      bucket.p.push(Math.round((bx + px) * POS_QUANT), Math.round((by + py) * POS_QUANT), Math.round((bz + pz) * POS_QUANT));
       const u = j === 1 || j === 2 ? 1 : 0, vv = j >= 2 ? 1 : 0;
       bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0) | (hi4 << 4));
       bucket.co.push(cByte, cByte, cByte);
@@ -148,7 +158,7 @@ function pushCrossQuad(bucket, bx, by, bz, blkId, shadeSeed, packedLight, hi4 = 
       const n = bucket.n;
       const ord = rev ? [pts[3], pts[2], pts[1], pts[0]] : pts;
       for (let j = 0; j < 4; j++) {
-        bucket.p.push(Math.round((bx + ord[j][0]) * 10), Math.round((by + ord[j][1]) * 10), Math.round((bz + ord[j][2]) * 10));
+        bucket.p.push(Math.round((bx + ord[j][0]) * POS_QUANT), Math.round((by + ord[j][1]) * POS_QUANT), Math.round((bz + ord[j][2]) * POS_QUANT));
         const u = j === 1 || j === 2 ? 1 : 0;
         const vv = rev ? (j < 2 ? 1 : 0) : (j >= 2 ? 1 : 0);
         bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0) | (hi4 << 4));
@@ -348,6 +358,7 @@ export function meshChunk(w, c) {
             const dir = info.rotatable ? (meta & 3) : 0;
             const gateOpen = info.interact?.kind === 'toggle_gate' && (meta & 4) !== 0;
             const lightOff = info.interact?.kind === 'toggle_light' && (meta & 8) !== 0;
+            const hasPerBoxEmit = info.boxes.some((x) => Array.isArray(x.emit));
             for (const bx of info.boxes) {
               if (gateOpen && bx.openHide) continue;
               if (lightOff && bx.litOnly) continue;
@@ -367,13 +378,13 @@ export function meshChunk(w, c) {
               else if (ft === 'side') tOvr = info.tiles.side;
               else if (ft === 'bottom') tOvr = info.tiles.bottom;
               else if (ft === 'accent') tOvr = info.tiles.accent ?? info.tiles.top;
-              const bxEm = lightOff ? null : (Array.isArray(bx.emit) ? bx.emit : selfEm);
-              const bxLt = (bxEm && !lightOff) ? 0xffd8 : cellLt;
+              const bxEm = lightOff ? null : (Array.isArray(bx.emit) ? bx.emit : (hasPerBoxEmit ? null : selfEm));
               const bxShade = shadeSeed * (bx.shade ?? 1);
               if (Array.isArray(bx.tilt) && (bx.tilt[0] !== 0 || bx.tilt[1] !== 0)) {
-                pushTiltedBox(bucket, x, y, z, x0, y0, z0, x1, y1, z1, bx.tilt[0], bx.tilt[1], b, bxShade, bxLt, bxEm, 0, tOvr);
+                const [tdx, tdz] = rotateTiltXZ(bx.tilt[0], bx.tilt[1], dir);
+                pushTiltedBox(bucket, x, y, z, x0, y0, z0, x1, y1, z1, tdx, tdz, b, bxShade, cellLt, bxEm, 0, tOvr);
               } else {
-                pushSubBox(bucket, x, y, z, x0, y0, z0, x1, y1, z1, b, bxShade, bxLt, bxEm, 0, tOvr);
+                pushSubBox(bucket, x, y, z, x0, y0, z0, x1, y1, z1, b, bxShade, cellLt, bxEm, 0, tOvr);
               }
             }
           }
@@ -467,8 +478,10 @@ export function meshChunk(w, c) {
             else if (j === 2) ao2 = ao;
             else ao3 = ao;
 
-            const qy10 = lowerTop && q[1] === 1 ? Math.max(2, 9 - (liqMeta & 7)) : q[1] * 10;
-            bucket.p.push((x + q[0]) * 10, y * 10 + qy10, (z + q[2]) * 10);
+            const qy = lowerTop && q[1] === 1
+              ? Math.round(Math.max(0.2, 0.9 - (liqMeta & 7) * 0.1) * POS_QUANT)
+              : q[1] * POS_QUANT;
+            bucket.p.push((x + q[0]) * POS_QUANT, y * POS_QUANT + qy, (z + q[2]) * POS_QUANT);
             const u = j === 1 || j === 2 ? 1 : 0, vv = j >= 2 ? 1 : 0;
             bucket.uv.push(t, (u ? 1 : 0) | (vv ? 2 : 0) | (rot << 2) | (hi4 << 4));
             const cByte = Math.max(0, Math.min(255, Math.round(shade * ao * 255)));

@@ -1,5 +1,27 @@
 # Changelog
 
+## v4.0.1 — 修復 AI 方塊工坊與精雕自訂方塊多項渲染錯誤
+- **頂點量化精度升級至 `POS_QUANT = 128`（`src/mesh.js`、`src/renderer.js`）**：
+  - 將原本 `0.1` 格（`* 10`）之頂點量化改為 `POS_QUANT = 128`（`POS_SCALE = 1 / 128 = 0.0078125`，精確 IEEE-754 float32 且於 `y <= 255.99` 不溢位 `Int16Array`），徹底消除 **7 種自訂方塊共 25 個子盒被壓扁消失或 Z-fighting**（`GrandChandelier` 吊鏈/燭臂/燭盤、`Candelabra` 橫臂/蠟燭/燭焰、`AstralOrreryPedestal` 全數 5 環、`RoyalTapestry` 旗面/流蘇壓成 `dz=0`、`StoneGargoyle` 雙眼、`RoyalThrone` 徽章、`OrnateBookshelf` 飾條），並一併消除 `DragonBrazier` 炭床與金邊 Z-fighting 及區塊縫隙。
+- **修正 `metal`／`woodgrain` 塗層洗白與 `pixelGrid` 透明裁切（`src/blockDsl.js`、`src/customBlockDefs.js`、`wiki.html`）**：
+  - `woodgrain` 與 `metal` 圖層未指定 `ly.color` 時改為沿用 `baseRgb`（`[st.r, st.g, st.b]`），修正原本寫死 `[200, 200, 200]` 導致 9 種方塊褪色泛白的錯誤，重新編譯後 `IronPortcullis`（`[173,176,183] → [87,93,105]`）、`GrandChandelier` 鐵鏈（`[163,165,172] → [74,78,91]`）／金臂（`[218,207,168] → [238,200,96]`）、`DragonBrazier` 玄鐵身（`[182,163,122] → [128,109,72]`）／金邊（`[221,211,177] → [237,195,88]`）、`OrnateBookshelf` 胡桃木與多項金飾全面恢復深沉金屬與木質色澤。
+  - `pixelGrid` 物件調色盤改以 `ly.opacity ?? 1` 作為混合權重，讓明確設定 `alpha: 0` 的像素正確鏤空。
+- **修正精雕方塊非發光組件過亮與傾斜子盒未旋轉（`src/mesh.js`）**：
+  - 移除 `shape === 'custom'` 寫死的 `bxLt = 0xffd8`（避免 `DragonBrazier` 鐵足在暗處強行發白光），改為僅替具 `bx.emit` 的發光子盒寫入自發光，其餘組件保留真實區塊天空光／方塊光 `cellLt`。
+  - 新增 `rotateTiltXZ(dx, dz, dir)`，修正旋轉方向時 `bx.tilt` 偏移量未跟隨旋轉的問題（如 `StoneGargoyle` 展開雙翼）。
+- **修正半透明花窗重影、低畫質波光誤套與手持／掉落半透明混合（`src/shaders.js`、`src/renderer.js`）**：
+  - `mode == 3` 針對非流體／非星門之半透明固體方塊（`StainedGlass`、`Ice` 等）丟棄背面（`if (!isFluidOrPortal && !gl_FrontFacing) discard;`），徹底消除彩繪花窗前後雙面重疊造成的雙重窗欞重影與混濁發灰，並保留水／熔岩／溫泉／星門雙面顯示。
+  - 低畫質 `low` 預設之水面波光改以 `if (isFluidOrPortal)` 保護；`mode == 3` 啟用 `uMaterialTex` 高光與微浮雕凹凸貼圖；`renderer.js` 於 `mode == 8` 貼圖掉落物與手持方塊期間啟用 `BLEND`（`SRC_ALPHA, ONE_MINUS_SRC_ALPHA`）並於著色器將 `mode == 8` 透明裁切閾值分離為 `t.a < 0.08`。
+- **統一開關燈 `meta & 8` 與即時體素光照更新（`src/lighting.js`、`src/glider.js`、`src/actions.js`、`src/worker.js`）**：
+  - 統一 `toggle_light` 熄滅旗標為 `meta & 8`（修正 `glider.js` 誤檢 `& 4`）；`blockEmission(id, meta)` 熄滅時回傳 `null`；切換燈火時 `actions.js` 與 `worker.js` 主動觸發 `updateLightAround()` 更新區塊光照。
+- **同步 AI 方塊工坊預覽管線與圖示／物品模型面貼圖（`src/blockEditorApp.js`、`src/icons.js`、`src/itemModels.js`）**：
+  - `blockEditorApp.js` 補齊真實視點 `uEye`、依 `render` 設定 `uAlphaCut`、半像素內縮 `suv` 與夾限高度取樣（防圖集鄰格溢色）、啟用背面剔除 `CULL_FACE`、半透明時關閉 `depthMask`，並改以編譯後 `CUSTOM_TILES_RGB` 顯示色票。
+  - `icons.js` 與 `itemModels.js` 於 `bx.faceTile` 省略或為 `'all'` 時正確依面採用 `top`／`side`／`bottom` 獨立圖磚。
+- **測試、建置與實機瀏覽器 QA**：
+  - 更新 `tests/mesh.test.js`、`tests/v33_visuals_wiki.test.js`、`tests/regression_r1_r4.test.js`、`tests/survival.test.js`、`tests/visuals_r1.test.js` 對齊 `POS_QUANT`，並於 `tests/v40_block_editor_megastructures.test.js` 新增 `v4.0.1 custom block rendering integrity` 專項回歸測試（含 Metal/Woodgrain 保色、`pixelGrid` 鏤空、18 種自訂方塊 0 壓扁／不溢位、暗處鐵足不強制發光與熄滅隱藏火焰、`StoneGargoyle` 翼展旋轉與四階著色器）。
+  - 重編 `src/customBlockDefs.js`、`wiki.html`、`block-editor.html`、`editor.html`、`index.html`；全套測試 **251/251 通過**（0 失敗）。
+  - 實機瀏覽器 QA（`block-editor.html`、`editor.html`、`index.html?world=w_ai_myajv6xs_vas` 天穹萬神殿浮空巨城，`區塊 49/49 · 待建 0`）全數 **0 console / WebGL / favicon 錯誤**，於 `final_step_88.png` 確認 `DragonBrazier`、`StainedGlass`、`GrandChandelier`、`RoyalTapestry`、`OrnateBookshelf` 渲染清晰正確。
+
 ## v4.0.0 — 零 API 金鑰 AI 方塊工坊、18 種精雕自訂方塊與超巨型要塞／Boss 大教堂
 - **零 API 金鑰 AI Agent 方塊編輯器與 DSL 編譯管線（`src/blockDsl.js`、`tools/blockgen.mjs`、`blocks/`、`src/customBlockDefs.js`、`block-editor.html`）**：
   - 全新純邏輯方塊 DSL 與驗證／編譯管線（`blocks/*.block.json` → `node tools/blockgen.mjs --build` → 零依賴 `src/customBlockDefs.js`），支援 **Antigravity／Codex／Claude Code** 等 AI Agent 直接編寫高精細 JSON 規格，完全不依賴內部 API Key。

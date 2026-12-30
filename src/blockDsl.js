@@ -554,7 +554,8 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
   }
 
   if (t === 'woodgrain') {
-    const dark = isRgb(ly.dark) ? ly.dark : [col[0] * 0.65, col[1] * 0.65, col[2] * 0.65];
+    const baseC = isRgb(ly.color) ? ly.color : [st.r, st.g, st.b];
+    const dark = isRgb(ly.dark) ? ly.dark : [baseC[0] * 0.65, baseC[1] * 0.65, baseC[2] * 0.65];
     const axis = ly.axis || 'horizontal';
     const a = axis === 'vertical' ? u : v;
     const b = axis === 'vertical' ? v : u;
@@ -567,18 +568,19 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     }
     const ring = Math.sin((a * 16 + fbm2(b * 3, a * 12, seed ^ (pIdx * 97), 0.8, 3) * 3.8) * Math.PI);
     const gt = clamp01(0.5 + 0.5 * ring);
-    applyBlend(st, lerp(dark[0], col[0], gt), lerp(dark[1], col[1], gt), lerp(dark[2], col[2], gt), ly.opacity ?? 1, {
+    applyBlend(st, lerp(dark[0], baseC[0], gt), lerp(dark[1], baseC[1], gt), lerp(dark[2], baseC[2], gt), ly.opacity ?? 1, {
       height: 128 + gt * 38, rough: ly.rough ?? 156, spec: ly.spec ?? 48,
     });
     return;
   }
 
   if (t === 'metal') {
-    const hi = isRgb(ly.highlight) ? ly.highlight : [Math.min(255, col[0] + 55), Math.min(255, col[1] + 55), Math.min(255, col[2] + 55)];
+    const baseC = isRgb(ly.color) ? ly.color : [st.r, st.g, st.b];
+    const hi = isRgb(ly.highlight) ? ly.highlight : [Math.min(255, baseC[0] + 55), Math.min(255, baseC[1] + 55), Math.min(255, baseC[2] + 55)];
     const brush = fbm2(u * 2, v * 28, seed ^ 0x229, 0.6, 2);
     const sheen = Math.pow(Math.max(0, Math.sin((u + v * 0.6) * Math.PI)), 2) * 0.35;
     const gt = clamp01(brush * 0.5 + sheen);
-    applyBlend(st, lerp(col[0], hi[0], gt), lerp(col[1], hi[1], gt), lerp(col[2], hi[2], gt), ly.opacity ?? 1, {
+    applyBlend(st, lerp(baseC[0], hi[0], gt), lerp(baseC[1], hi[1], gt), lerp(baseC[2], hi[2], gt), ly.opacity ?? 1, {
       height: 155 + brush * 30, rough: ly.rough ?? 58, spec: ly.spec ?? 228,
     });
     if (ly.rivets) {
@@ -829,7 +831,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     if (isRgb(ent)) {
       applyBlend(st, ent[0], ent[1], ent[2], ly.opacity ?? 1, ly);
     } else if (ent && isRgb(ent.rgb)) {
-      applyBlend(st, ent.rgb[0], ent.rgb[1], ent.rgb[2], ent.alpha ?? ly.opacity ?? 1, {
+      applyBlend(st, ent.rgb[0], ent.rgb[1], ent.rgb[2], ly.opacity ?? 1, {
         alpha: ent.alpha, height: ent.height, rough: ent.rough, spec: ent.spec,
         emit: ent.emit ? [ent.emit[0] * emScale, ent.emit[1] * emScale, ent.emit[2] * emScale] : undefined,
       });

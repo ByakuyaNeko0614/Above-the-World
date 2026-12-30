@@ -37,7 +37,8 @@ export const unpackR = (v) => (v >> 8) & 15;
 export const unpackG = (v) => (v >> 4) & 15;
 export const unpackB = (v) => v & 15;
 
-export function blockEmission(id) {
+export function blockEmission(id, meta = 0) {
+  if ((meta & 8) !== 0 && blockOf(id).interact?.kind === 'toggle_light') return null;
   if (id >= 0 && id < EMIT_LUT.length) return EMIT_LUT[id];
   const info = blockOf(id);
   if (Array.isArray(info.emit)) return info.emit;
@@ -142,7 +143,9 @@ export function computeChunkLight(world, chunk) {
         } else if (op > 0) {
           sky = Math.max(0, sky - op);
         }
-        const em = b < EMIT_LUT.length ? EMIT_LUT[b] : null;
+        const em = (chunk.meta && (chunk.meta[i] & 8) !== 0)
+          ? blockEmission(b, chunk.meta[i])
+          : (b < EMIT_LUT.length ? EMIT_LUT[b] : null);
         if (em) {
           light[i] = packLight(sky, em[0], em[1], em[2]);
           emitIndices.push(i);
@@ -353,7 +356,7 @@ function updateWorldChannel(world, wx, wy, wz, shift, mask, allowSky) {
   } else {
     const chIdx = shift === 8 ? 0 : shift === 4 ? 1 : 2;
     const b = world.get(wx, wy, wz);
-    const em = blockEmission(b);
+    const em = blockEmission(b, world.getMeta?.(wx, wy, wz) ?? 0);
     const newEm = em ? em[chIdx] : 0;
     const oldVal = getCh(wx, wy, wz);
 
@@ -391,7 +394,7 @@ function updateWorldChannel(world, wx, wy, wz, shift, mask, allowSky) {
       if (nVal === 0) continue;
 
       if (!allowSky) {
-        const nbEm = blockEmission(world.get(nx, ny, nz));
+        const nbEm = blockEmission(world.get(nx, ny, nz), world.getMeta?.(nx, ny, nz) ?? 0);
         const chIdx = shift === 8 ? 0 : shift === 4 ? 1 : 2;
         if (nbEm && nbEm[chIdx] > 0) {
           localEmitters.push([packRel(ndx, ny, ndz), nx, ny, nz, nbEm[chIdx]]);

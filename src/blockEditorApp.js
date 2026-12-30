@@ -1,5 +1,5 @@
 // Above the World — 離線 AI 方塊工坊前端（零 API 金鑰、WebGL2 3D 凹凸浮雕預覽、32×32 四通道檢視、即時 JSON 驗證）
-import { CUSTOM_BLOCK_DEFS, CUSTOM_TILE_SPECS, CUSTOM_BLOCK_DOCS, CUSTOM_RECIPES } from './customBlockDefs.js';
+import { CUSTOM_BLOCK_DEFS, CUSTOM_TILE_SPECS, CUSTOM_TILES_RGB, CUSTOM_BLOCK_DOCS, CUSTOM_RECIPES } from './customBlockDefs.js';
 import { BLOCK_FORMAT, BLOCK_VERSION, validateBlockSpec, paintLayerTexture, buildBlockAiPrompt } from './blockDsl.js';
 
 const $ = (id) => document.getElementById(id);
@@ -295,7 +295,7 @@ const canvas3d = $('view3d');
 const gl = canvas3d.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
 let prog = null;
 let texHandle = null;
-let uMvp = null, uNight = null, uFace = null;
+let uMvp = null, uNight = null, uEye = null, uAlphaCut = null;
 let drawBatches = [];
 
 if (gl) {
@@ -319,23 +319,28 @@ if (gl) {
   uniform sampler2D uEmissive;
   uniform sampler2D uMat;
   uniform float uNight;
+  uniform vec3 uEye;
+  uniform float uAlphaCut;
   out vec4 outCol;
   void main() {
-    vec2 suv = vec2(vUv.x, (vSlot + vUv.y) / 4.0);
+    float slotMinY = (vSlot * 32.0 + 0.5) / 128.0;
+    float slotMaxY = (vSlot * 32.0 + 31.5) / 128.0;
+    vec2 suv = vec2((0.5 + vUv.x * 31.0) / 32.0, (vSlot * 32.0 + 0.5 + vUv.y * 31.0) / 128.0);
     vec4 a = texture(uAlbedo, suv);
-    if (a.a < 0.08) discard;
+    if (a.a < uAlphaCut) discard;
     vec3 em = texture(uEmissive, suv).rgb;
     vec3 m = texture(uMat, suv).rgb;
-    float eps = 1.0 / 32.0;
-    float hC = texture(uMat, vec2(vUv.x, (vSlot + vUv.y) / 4.0)).g;
-    float hX = texture(uMat, vec2(min(0.99, vUv.x + eps), (vSlot + vUv.y) / 4.0)).g;
-    float hY = texture(uMat, vec2(vUv.x, (vSlot + min(0.99, vUv.y + eps)) / 4.0)).g;
+    float epsX = 1.0 / 32.0;
+    float epsY = 1.0 / 128.0;
+    float hC = m.g;
+    float hX = texture(uMat, vec2(clamp(suv.x + epsX, 0.5 / 32.0, 31.5 / 32.0), suv.y)).g;
+    float hY = texture(uMat, vec2(suv.x, clamp(suv.y + epsY, slotMinY, slotMaxY))).g;
     vec3 N = normalize(vNrm);
     vec3 T = abs(N.y) > 0.7 ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), N));
     vec3 B = normalize(cross(N, T));
     vec3 bumpN = normalize(N + (T * (hC - hX) + B * (hC - hY)) * 2.2);
     vec3 L = normalize(mix(vec3(0.6, 0.9, 0.55), vec3(-0.4, 0.65, -0.5), uNight));
-    vec3 V = normalize(vec3(0.0, 0.25, 2.5) - vWorld);
+    vec3 V = normalize(uEye - vWorld);
     vec3 H = normalize(L + V);
     float diff = max(0.0, dot(bumpN, L));
     float amb = mix(0.46, 0.14, uNight);
@@ -357,11 +362,15 @@ if (gl) {
   gl.linkProgram(prog);
   uMvp = gl.getUniformLocation(prog, 'uMvp');
   uNight = gl.getUniformLocation(prog, 'uNight');
+  uEye = gl.getUniformLocation(prog, 'uEye');
+  uAlphaCut = gl.getUniformLocation(prog, 'uAlphaCut');
   gl.useProgram(prog);
   gl.uniform1i(gl.getUniformLocation(prog, 'uAlbedo'), 0);
   gl.uniform1i(gl.getUniformLocation(prog, 'uEmissive'), 1);
   gl.uniform1i(gl.getUniformLocation(prog, 'uMat'), 2);
   gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+  gl.cullFace(gl.BACK);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 }
@@ -508,8 +517,7 @@ function renderInfoCard(spec) {
 }
 
 function swatchStyle(def) {
-  const tSpec = CUSTOM_TILE_SPECS[def.tiles.side] || CUSTOM_TILE_SPECS[def.tiles.top];
-  const rgb = tSpec?.spec?.baseRgb || [140, 160, 180];
+  const rgb = CUSTOM_TILES_RGB[def.tiles.side - 119] || CUSTOM_TILES_RGB[def.tiles.top - 119] || [140, 160, 180];
   return `background:rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
 }
 
@@ -660,8 +668,13 @@ function frame() {
     gl.useProgram(prog);
     gl.uniformMatrix4fv(uMvp, false, mvp);
     gl.uniform1f(uNight, nightMode ? 1.0 : 0.0);
+    if (uEye) gl.uniform3f(uEye, eye[0], eye[1], eye[2]);
+    if (uAlphaCut) gl.uniform1f(uAlphaCut, currentSpec?.render === 'cutout' ? 0.5 : 0.05);
+    const isTrans = currentSpec?.render === 'translucent';
+    gl.depthMask(!isTrans);
     gl.bindVertexArray(vao);
     gl.drawArrays(gl.TRIANGLES, 0, vtxCount);
+    if (isTrans) gl.depthMask(true);
   }
   requestAnimationFrame(frame);
 }

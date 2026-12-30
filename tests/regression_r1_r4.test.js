@@ -14,7 +14,7 @@ import { computeWeaponHit } from '../src/combat.js';
 import { BossManager } from '../src/bosses.js';
 import { sortChestSlots, ensureKilnEntity, stepKilns } from '../src/stations.js';
 import { BlockEntityStore } from '../src/blockEntities.js';
-import { meshChunk } from '../src/mesh.js';
+import { meshChunk, POS_QUANT } from '../src/mesh.js';
 import { getSettlementsInRange, updateSettlementLighting } from '../src/structures.js';
 import { NpcSystem } from '../src/npc.js';
 import { QuestSystem } from '../src/quests.js';
@@ -421,9 +421,9 @@ test('Gate 2 回歸：貼圖掉落物不重複染色、冰與溫泉不重複出�
     const i0 = meshRes.water.indices[i] * 3;
     const i1 = meshRes.water.indices[i + 1] * 3;
     const i2 = meshRes.water.indices[i + 2] * 3;
-    // Shared vertical X=90, Y>=640 plane between Ice(8,64,8) and HotSpring(9,64,8) should only appear ONCE (for Ice)
+    // Shared vertical X=9, Y>=64 plane between Ice(8,64,8) and HotSpring(9,64,8) should only appear ONCE (for Ice)
     const maxY = Math.max(meshRes.water.positions[i0 + 1], meshRes.water.positions[i1 + 1], meshRes.water.positions[i2 + 1]);
-    if (meshRes.water.positions[i0] === 90 && meshRes.water.positions[i1] === 90 && meshRes.water.positions[i2] === 90 && maxY > 640) {
+    if (meshRes.water.positions[i0] === 9 * POS_QUANT && meshRes.water.positions[i1] === 9 * POS_QUANT && meshRes.water.positions[i2] === 9 * POS_QUANT && maxY > 64 * POS_QUANT) {
       coplanarCount++;
     }
   }

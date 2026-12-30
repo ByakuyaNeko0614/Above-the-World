@@ -180,12 +180,13 @@ function drawCustomSculptedIcon(ctx, blk) {
   const boxes = Array.isArray(blk.boxes) ? blk.boxes : [];
   if (!boxes.length) return false;
   const iso = (x, y, z) => [16 + (x - z) * 11.4, 24.4 + (x + z) * 5.2 - y * 13.0];
-  const colorOfFace = (bx, shade) => {
+  const colorOfFace = (bx, shade, faceFallback = 'side') => {
     const ft = bx.faceTile;
     const tIdx = ft === 'top' ? blk.tiles.top
       : ft === 'bottom' ? blk.tiles.bottom
       : ft === 'accent' ? (blk.tiles.accent ?? blk.tiles.top)
-      : blk.tiles.side;
+      : ft === 'side' ? blk.tiles.side
+      : (faceFallback === 'top' ? blk.tiles.top : blk.tiles.side);
     const raw = DEFAULT_TILES_RGB[tIdx] || [196, 196, 196];
     const s = (bx.shade ?? 1) * shade;
     return rgbStr(raw[0] * s, raw[1] * s, raw[2] * s, 1);
@@ -213,17 +214,17 @@ function drawCustomSculptedIcon(ctx, blk) {
     const p001 = iso(x0, y0, z1), p101 = iso(x1, y0, z1), p100 = iso(x1, y0, z0);
     // Left face (+Z)
     polyPath(ctx, [p011, p111, p101, p001]);
-    ctx.fillStyle = colorOfFace(bx, 0.80);
+    ctx.fillStyle = colorOfFace(bx, 0.80, 'side');
     ctx.fill();
     ctx.stroke();
     // Right face (+X)
     polyPath(ctx, [p111, p110, p100, p101]);
-    ctx.fillStyle = colorOfFace(bx, 0.62);
+    ctx.fillStyle = colorOfFace(bx, 0.62, 'side');
     ctx.fill();
     ctx.stroke();
     // Top face (+Y)
     polyPath(ctx, [p010, p110, p111, p011]);
-    ctx.fillStyle = colorOfFace(bx, bx.emit ? 1.18 : 1.0);
+    ctx.fillStyle = colorOfFace(bx, bx.emit ? 1.18 : 1.0, 'top');
     ctx.fill();
     ctx.stroke();
   }

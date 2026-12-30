@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { SIZE, HEIGHT, B, index } from '../src/constants.js';
 import { World } from '../src/world.js';
 import { Player, fallDamage, blockCollisionBox, stepPhysiology } from '../src/physics.js';
-import { meshChunk } from '../src/mesh.js';
+import { meshChunk, POS_QUANT } from '../src/mesh.js';
 import { serialize, deserialize } from '../src/save.js';
 import {
   INV_SIZE, MAX_STACK, RECIPES,
@@ -137,12 +137,12 @@ test('R1.5 B.Bed 碰撞箱 [0, 0, 0, 1, 0.56, 1] 與 meshChunk 床鋪幾何生�
   const m = meshChunk(w, c);
   assert.ok(m.opaque.positions.length > 24 * 3, '床鋪應生成複合幾何（木框＋床墊＋枕頭）');
   assert.equal(m.water.indices.length, 0);
-  let maxY10 = -Infinity;
-  let minY10 = Infinity;
+  let maxY = -Infinity;
+  let minY = Infinity;
   for (let i = 1; i < m.opaque.positions.length; i += 3) {
-    maxY10 = Math.max(maxY10, m.opaque.positions[i]);
-    minY10 = Math.min(minY10, m.opaque.positions[i]);
+    maxY = Math.max(maxY, m.opaque.positions[i]);
+    minY = Math.min(minY, m.opaque.positions[i]);
   }
-  assert.ok(minY10 >= 100 && maxY10 <= 107, `床鋪高度應介於 10.0..10.7，實際 ${minY10 / 10}..${maxY10 / 10}`);
+  assert.ok(minY >= 10 * POS_QUANT && maxY <= Math.ceil(10.7 * POS_QUANT), `床鋪高度應介於 10.0..10.7，實際 ${minY / POS_QUANT}..${maxY / POS_QUANT}`);
 });
 

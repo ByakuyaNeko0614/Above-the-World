@@ -1457,8 +1457,10 @@ export function createActions(state, settings, systems, callbacks) {
         const m = state.world.getMeta(state.hit.x, state.hit.y, state.hit.z);
         const nm = m ^ 8;
         state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, nm);
+        updateLightAround(state.world, state.hit.x, state.hit.y, state.hit.z);
         workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: nm });
         systems.net?.sendLocalBlockOp?.(state.world.activeDim, state.hit.x, state.hit.y, state.hit.z, state.hit.block, nm);
+        state.ready = false;
         audio.playPlace(B.GlowCrystal);
         hud.show(tr((nm & 8) !== 0 ? 'lightToggledOff' : 'lightToggledOn'));
         return true;

@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { B, SIZE, HEIGHT, SEA } from '../src/constants.js';
+import { B, SIZE, HEIGHT, SEA, index } from '../src/constants.js';
 import { BLOCKS, blockOf } from '../src/blocks.js';
 import { CUSTOM_BLOCK_DEFS, CUSTOM_TILES_RGB } from '../src/customBlockDefs.js';
 import { validateBlockSpec, paintLayerTexture, buildBlockAiPrompt } from '../src/blockDsl.js';
 import { PACK_IDS, DEFAULT_TILES_RGB, resolvePack } from '../src/pack.js';
-import { ATLAS_ROWS } from '../src/mesh.js';
+import { ATLAS_ROWS, POS_QUANT, meshChunk } from '../src/mesh.js';
+import { blockEmission } from '../src/lighting.js';
+import { SHADER_PRESETS, buildMainShaders } from '../src/shaders.js';
 import { getItemVoxelBoxes } from '../src/itemModels.js';
 import { localizedBlockName } from '../src/i18n.js';
 import { BLOCK_DOCS } from '../src/encyclopedia.js';
@@ -61,7 +63,7 @@ test('v4.0 paintLayerTexture produces valid 4-channel PBR data with micro-relief
   let minH = 255, maxH = 0;
   for (let y = 0; y < 32; y += 2) {
     for (let x = 0; x < 32; x += 2) {
-      const px = paintLayerTexture(marble.textures.side, (x + 0.5) / 32, (y + 0.5) / 32, 32, 42);
+      const px = paintLayerTexture(marble.textures.side, (x + 0.5) / 32, (y + 0.5) / 32, 42, null, 32);
       for (const ch of ['r', 'g', 'b', 'er', 'eg', 'eb', 'rough', 'height', 'spec']) {
         assert.ok(Number.isFinite(px[ch]) && px[ch] >= 0 && px[ch] <= 255);
       }
@@ -75,7 +77,7 @@ test('v4.0 paintLayerTexture produces valid 4-channel PBR data with micro-relief
   let minA = 1, maxA = 0;
   for (let y = 0; y < 32; y++) {
     for (let x = 0; x < 32; x++) {
-      const px = paintLayerTexture(glass.textures.all, (x + 0.5) / 32, (y + 0.5) / 32, 32, 99);
+      const px = paintLayerTexture(glass.textures.all, (x + 0.5) / 32, (y + 0.5) / 32, 99, null, 32);
       assert.ok(Number.isFinite(px.alpha) && px.alpha >= 0 && px.alpha <= 1);
       if (px.alpha < minA) minA = px.alpha;
       if (px.alpha > maxA) maxA = px.alpha;
@@ -127,10 +129,10 @@ test('v4.0 custom gameplay mechanics: physics rotation/gate toggle, OrnateBooksh
   const shelfWorld = mockWorldFromMap([[2, 10, 0, B.OrnateBookshelf]]);
   assert.equal(countNearbyBookshelves(shelfWorld, 0, 10, 0), 2);
 
-  // DragonBrazier produces glider thermal updraft when lit, none when extinguished (meta & 4)
+  // DragonBrazier produces glider thermal updraft when lit, none when extinguished (meta & 8)
   const glider = new GliderGrappleController();
   const litWorld = mockWorldFromMap([[5, 20, 5, B.DragonBrazier, 0]]);
-  const offWorld = mockWorldFromMap([[5, 20, 5, B.DragonBrazier, 4]]);
+  const offWorld = mockWorldFromMap([[5, 20, 5, B.DragonBrazier, 8]]);
   assert.equal(glider.hasThermalBelow(litWorld, 5.5, 24, 5.5), true);
   assert.equal(glider.hasThermalBelow(offWorld, 5.5, 24, 5.5), false);
 });
@@ -222,4 +224,102 @@ test('v4.0 block-editor.html is standalone offline with zero external CDNs and z
   assert.ok(html.length > 50000);
   assert.ok(!/<(?:script|link)[^>]+(?:src|href)=["']https?:\/\//i.test(html), 'must not reference external CDNs');
   assert.ok(!/api[_-]?key/i.test(html.replace(/no internal api[_-]?key|zero api[_-]?key|without api[_-]?key|免\s*api\s*key|無須\s*api\s*key|不需\s*api\s*key|不用\s*api\s*key/gi, '')), 'must not contain API-key input controls');
+});
+
+test('v4.0.1 custom block rendering integrity: tinting, pixelGrid alpha, POS_QUANT, lighting, tilt rotation, and shaders', () => {
+  // 1. metal and woodgrain layers without explicit color preserve baseRgb
+  const ironPx = paintLayerTexture({ baseRgb: [48, 48, 56], layers: [{ type: 'metal', highlight: [116, 118, 132], rivets: true }] }, 0.5, 0.5, 17, null, 32);
+  assert.ok((ironPx.r + ironPx.g + ironPx.b) / 3 < 95, `iron metal washed out: ${JSON.stringify(ironPx)}`);
+
+  const brazierSpec = JSON.parse(readFileSync(join(ROOT, 'blocks/117_DragonBrazier.block.json'), 'utf8'));
+  const brazierCenter = paintLayerTexture(brazierSpec.textures.side, 0.5, 0.5, 123, null, 32);
+  assert.ok((brazierCenter.r + brazierCenter.g + brazierCenter.b) / 3 < 95, `DragonBrazier center iron washed out: ${JSON.stringify(brazierCenter)}`);
+
+  const portcullisDef = CUSTOM_BLOCK_DEFS.find((d) => d.key === 'IronPortcullis');
+  const pcRgb = CUSTOM_TILES_RGB[portcullisDef.tiles.side - 119];
+  assert.ok((pcRgb[0] + pcRgb[1] + pcRgb[2]) / 3 < 105, `IronPortcullis compiled RGB washed out: ${pcRgb}`);
+
+  const shelfSpec = JSON.parse(readFileSync(join(ROOT, 'blocks/112_OrnateBookshelf.block.json'), 'utf8'));
+  const walnutPx = paintLayerTexture(shelfSpec.textures.top, 0.5, 0.5, 42, null, 32);
+  assert.ok(walnutPx.r < 130 && walnutPx.g < 100 && walnutPx.b < 75, `OrnateBookshelf walnut washed out: ${JSON.stringify(walnutPx)}`);
+
+  // 2. pixelGrid with explicit alpha: 0 cuts out transparent pixels
+  const cutPx = paintLayerTexture({
+    baseRgb: [200, 100, 100],
+    layers: [{
+      type: 'pixelGrid',
+      rows: Array(16).fill('0'.repeat(16)),
+      palette: { '0': { rgb: [0, 0, 0], alpha: 0 } },
+    }],
+  }, 0.5, 0.5, 1, null, 32);
+  assert.equal(cutPx.alpha, 0, 'pixelGrid alpha: 0 must produce transparent output');
+
+  // 3. Zero sub-boxes collapse under POS_QUANT across all 18 custom blocks
+  const makeChunkWorld = (blkId, meta = 0, darkLight = false) => {
+    const blocks = new Uint8Array(SIZE * SIZE * HEIGHT);
+    const metaArr = new Uint8Array(SIZE * SIZE * HEIGHT);
+    const light = new Uint16Array(SIZE * SIZE * HEIGHT);
+    if (!darkLight) light.fill(0xf000);
+    const i = index(4, 10, 4);
+    blocks[i] = blkId;
+    metaArr[i] = meta;
+    const chunk = { cx: 0, cz: 0, blocks, meta: metaArr, light };
+    const world = { seed: 42, chunks: new Map([['0,0', chunk]]), get: () => B.Air };
+    return { world, chunk };
+  };
+
+  for (const def of CUSTOM_BLOCK_DEFS) {
+    if (!def.boxes) continue;
+    const { world, chunk } = makeChunkWorld(def.id, 0, false);
+    const mesh = meshChunk(world, chunk);
+    assert.equal(mesh.opaque.positions.length, def.boxes.length * 24 * 3, `${def.key} vertex count mismatch`);
+    for (let bi = 0; bi < def.boxes.length; bi++) {
+      let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+      const base = bi * 24 * 3;
+      for (let v = 0; v < 24; v++) {
+        const vx = mesh.opaque.positions[base + v * 3];
+        const vy = mesh.opaque.positions[base + v * 3 + 1];
+        const vz = mesh.opaque.positions[base + v * 3 + 2];
+        assert.ok(vx >= -32768 && vx <= 32767 && vy >= -32768 && vy <= 32767 && vz >= -32768 && vz <= 32767, `${def.key} Int16 overflow`);
+        if (vx < x0) x0 = vx; if (vx > x1) x1 = vx;
+        if (vy < y0) y0 = vy; if (vy > y1) y1 = vy;
+        if (vz < z0) z0 = vz; if (vz > z1) z1 = vz;
+      }
+      assert.ok(x1 > x0 && y1 > y0 && z1 > z0, `${def.key} box#${bi} collapsed at POS_QUANT=${POS_QUANT}: dx=${x1 - x0} dy=${y1 - y0} dz=${z1 - z0}`);
+    }
+  }
+
+  // 4. DragonBrazier iron legs stay unlit in dark cell; toggle_light (meta & 8) hides flames & clears emission
+  const darkLit = makeChunkWorld(B.DragonBrazier, 0, true);
+  const darkLitMesh = meshChunk(darkLit.world, darkLit.chunk);
+  assert.equal(darkLitMesh.opaque.light[0], 0, 'non-emissive iron base must not force sky=15');
+  assert.equal(darkLitMesh.opaque.light[1], 0, 'non-emissive iron base must not force block R=15');
+  assert.ok(Array.isArray(blockEmission(B.DragonBrazier, 0)), 'lit DragonBrazier emits light');
+  assert.equal(blockEmission(B.DragonBrazier, 8), null, 'extinguished DragonBrazier (meta & 8) emits no light');
+
+  const darkOff = makeChunkWorld(B.DragonBrazier, 8, true);
+  const darkOffMesh = meshChunk(darkOff.world, darkOff.chunk);
+  assert.ok(darkOffMesh.opaque.positions.length < darkLitMesh.opaque.positions.length, 'extinguished DragonBrazier hides litOnly flame boxes');
+
+  // 5. Rotated StoneGargoyle (meta=1) rotates tilted wing deltas
+  const g0 = makeChunkWorld(B.StoneGargoyle, 0, false);
+  const g1 = makeChunkWorld(B.StoneGargoyle, 1, false);
+  const m0 = meshChunk(g0.world, g0.chunk).opaque.positions;
+  const m1 = meshChunk(g1.world, g1.chunk).opaque.positions;
+  const gargoyleDef = CUSTOM_BLOCK_DEFS.find((d) => d.key === 'StoneGargoyle');
+  const wingIdx = gargoyleDef.boxes.findIndex((b) => Array.isArray(b.tilt) && (b.tilt[0] !== 0 || b.tilt[1] !== 0));
+  assert.ok(wingIdx >= 0, 'StoneGargoyle should have a tilted wing box');
+  const wing = gargoyleDef.boxes[wingIdx];
+  const base = wingIdx * 24 * 3;
+  // Find expected rotated top corner shift vs unrotated
+  const topSpanX0 = Math.max(...Array.from({ length: 24 }, (_, v) => m0[base + v * 3])) - Math.min(...Array.from({ length: 24 }, (_, v) => m0[base + v * 3]));
+  const topSpanZ1 = Math.max(...Array.from({ length: 24 }, (_, v) => m1[base + v * 3 + 2])) - Math.min(...Array.from({ length: 24 }, (_, v) => m1[base + v * 3 + 2]));
+  assert.ok(Math.abs(topSpanX0 - topSpanZ1) <= 2, `tilted wing did not rotate 90deg in XZ (dx=${wing.tilt[0]}, dz=${wing.tilt[1]}, spanX0=${topSpanX0}, spanZ1=${topSpanZ1})`);
+
+  // 6. All 4 shader presets discard backfaces on non-fluid translucent blocks and lower mode == 8 discard
+  for (const preset of SHADER_PRESETS) {
+    const { fs } = buildMainShaders(preset);
+    assert.ok(fs.includes('if (!isFluidOrPortal && !gl_FrontFacing) discard;'), `${preset} missing translucent backface discard`);
+    assert.ok(fs.includes('if (mode == 8 && t.a < 0.08) discard;'), `${preset} missing mode == 8 translucent discard threshold`);
+  }
 });

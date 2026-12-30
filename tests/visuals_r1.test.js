@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SIZE, HEIGHT, B, index } from '../src/constants.js';
 import { World } from '../src/world.js';
-import { meshChunk } from '../src/mesh.js';
+import { meshChunk, POS_QUANT } from '../src/mesh.js';
 import { seedOf } from '../src/noise.js';
 import {
   RIG_PRESETS,
@@ -100,7 +100,7 @@ test('R1.3 world.js unload({ markNeighbors: false }) 與 mesh.js 冰海無重疊
   // Full flat sheet of 16x16 Ice over Water in a 3x3 chunk neighborhood -> ONLY top faces (256 * 2 tris = 1536 indices)
   assert.equal(m.water.indices.length, 256 * 6, '覆蓋水面的冰層只應輸出頂面，不應有重複水面或垂直側面');
   for (let i = 1; i < m.water.positions.length; i += 3) {
-    assert.equal(m.water.positions[i], 650, '不應產生 639 (Water lowerTop) 或 640 (Ice bottom) 雙重半透明層');
+    assert.equal(m.water.positions[i], 65 * POS_QUANT, '不應產生 Water lowerTop 或 Ice bottom 雙重半透明層');
   }
 
   // 2) Ice overhanging Air DOES emit bottom face
@@ -164,8 +164,8 @@ test('R2.1 mesh.js：B.Torch 產生細長雙段非立方體網格（木柄 + 發
     maxX = Math.max(maxX, m.opaque.positions[i]);
     maxY = Math.max(maxY, m.opaque.positions[i + 1]);
   }
-  assert.ok((maxX - minX) <= 2, `火把寬度應細長（<= 0.2 格 = 2），實際 ${maxX - minX}`);
-  assert.equal(maxY, 657, '火把總高應為 0.72 格（65.7 -> 657）');
+  assert.ok((maxX - minX) <= Math.ceil(0.2 * POS_QUANT), `火把寬度應細長（<= 0.2 格），實際 ${(maxX - minX) / POS_QUANT}`);
+  assert.equal(maxY, Math.round(65.72 * POS_QUANT), '火把總高應為 0.72 格（65.72 * POS_QUANT）');
 
   const tiles = new Set();
   for (let i = 0; i < m.opaque.uv.length; i += 2) tiles.add(m.opaque.uv[i]);

@@ -1,5 +1,6 @@
 // WebGL 2 分級原創光影渲染器：Low/Medium/High/Ultra、大氣 Sky Dome＋雙月極光、風格化水體、1024×1024 PCF 陰影、Bloom＋God Rays＋ACES。
 import { SIZE, HEIGHT, SEA } from './constants.js';
+import { POS_SCALE } from './mesh.js';
 import { buildAtlases } from './textures.js';
 import { SHADER_PRESETS, buildMainShaders, buildSkyShaders, buildShadowShaders, buildPostShaders } from './shaders.js';
 
@@ -365,7 +366,7 @@ function uploadBucket(g, m, ox, oz) {
   } else {
     bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
     for (let i = 0; i < m.positions.length; i += 3) {
-      const vx = m.positions[i] * 0.1 + ox, vy = m.positions[i + 1] * 0.1, vz = m.positions[i + 2] * 0.1 + oz;
+      const vx = m.positions[i] * POS_SCALE + ox, vy = m.positions[i + 1] * POS_SCALE, vz = m.positions[i + 2] * POS_SCALE + oz;
       if (vx < bounds[0]) bounds[0] = vx;
       if (vy < bounds[1]) bounds[1] = vy;
       if (vz < bounds[2]) bounds[2] = vz;
@@ -1032,7 +1033,7 @@ export class Renderer {
         g.activeTexture(g.TEXTURE0);
         g.bindTexture(g.TEXTURE_2D, this.tex);
         g.uniformMatrix4fv(this.shLoc.lightVP, false, lightVP);
-        g.uniform1f(this.shLoc.posScale, 0.1);
+        g.uniform1f(this.shLoc.posScale, POS_SCALE);
         g.uniform1i(this.shLoc.packUV, 1);
         g.uniform1f(this.shLoc.tileSize, this.tileSize);
         g.cullFace(g.BACK);
@@ -1197,7 +1198,7 @@ export class Renderer {
     g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, this.emissiveTex);
     g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.tex);
     g.uniform1i(this.loc.mode, 0);
-    g.uniform1f(this.loc.posScale, 0.1);
+    g.uniform1f(this.loc.posScale, POS_SCALE);
     g.uniform1i(this.loc.packUV, 1);
     for (const c of this.chunks.values()) {
       bytes += c.bytes;
@@ -1244,6 +1245,8 @@ export class Renderer {
       g.uniform1f(this.loc.posScale, 1.0);
       g.uniform1i(this.loc.packUV, 1);
       g.uniform1i(this.loc.mode, 8);
+      g.enable(g.BLEND);
+      g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
       g.bindVertexArray(this.dropVao);
       this._uploadDynBuf(g.ARRAY_BUFFER, this.dropPosBuf, tdPos);
       this._uploadDynBuf(g.ARRAY_BUFFER, this.dropUvBuf, tdUv);
@@ -1251,6 +1254,7 @@ export class Renderer {
       this._uploadDynBuf(g.ARRAY_BUFFER, this.dropLightBuf, tdLt);
       this._uploadDynBuf(g.ELEMENT_ARRAY_BUFFER, this.dropIdxBuf, tdIdx);
       g.drawElements(g.TRIANGLES, tdIdx.length, tdIdx instanceof Uint32Array ? g.UNSIGNED_INT : g.UNSIGNED_SHORT, 0);
+      g.disable(g.BLEND);
       calls++;
       triangles += tdIdx.length / 3;
     }
@@ -1307,7 +1311,7 @@ export class Renderer {
     // 3. 半透明水體與冰（雙面繪製）
     g.bindTexture(g.TEXTURE_2D, this.tex);
     g.uniform1i(this.loc.mode, 3);
-    g.uniform1f(this.loc.posScale, 0.1);
+    g.uniform1f(this.loc.posScale, POS_SCALE);
     g.uniform1i(this.loc.packUV, 1);
     g.disable(g.CULL_FACE);
     for (const c of this.chunks.values()) {
@@ -1376,6 +1380,8 @@ export class Renderer {
         g.uniform1f(this.loc.posScale, 1.0);
         g.uniform1i(this.loc.packUV, 1);
         g.uniform1i(this.loc.mode, 8);
+        g.enable(g.BLEND);
+        g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
         g.bindVertexArray(this.dropVao);
         this._uploadDynBuf(g.ARRAY_BUFFER, this.dropPosBuf, vtPos);
         this._uploadDynBuf(g.ARRAY_BUFFER, this.dropUvBuf, vtUv);
@@ -1383,6 +1389,7 @@ export class Renderer {
         this._uploadDynBuf(g.ARRAY_BUFFER, this.dropLightBuf, vtLt);
         this._uploadDynBuf(g.ELEMENT_ARRAY_BUFFER, this.dropIdxBuf, vtIdx);
         g.drawElements(g.TRIANGLES, vtIdx.length, vtIdx instanceof Uint32Array ? g.UNSIGNED_INT : g.UNSIGNED_SHORT, 0);
+        g.disable(g.BLEND);
         calls++;
         triangles += vtIdx.length / 3;
       }

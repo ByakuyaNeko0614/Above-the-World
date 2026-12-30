@@ -150,13 +150,13 @@ test('v3.5.0 CodexSystem has 64 guided achievements across 8 categories with sta
   assert.equal(cx2.getSummary().fishTotal, 16);
 });
 
-test('v3.5.0 wiki.html WIKI_DATA embeds 16 fish species, 64 guided achievements, and 261 entries', () => {
+test('v3.5.0 wiki.html WIKI_DATA embeds 16 fish species, 64 guided achievements, and 279 entries', () => {
   const html = readFileSync(new URL('../wiki.html', import.meta.url), 'utf8');
   const m = html.match(/const WIKI_DATA = (\{[\s\S]*?\});\s*\/\* WIKI_DATA_END \*\//);
   assert.ok(m, 'wiki.html must contain synced WIKI_DATA');
   const data = JSON.parse(m[1]);
   const live = buildWikiData();
-  assert.equal(data.generatedCount.totalEntries, 261);
+  assert.equal(data.generatedCount.totalEntries, 279);
   assert.equal(data.generatedCount.fishSpecies, 16);
   assert.equal(data.fishSpecies.length, 16);
   assert.equal(data.achievements.length, 64);

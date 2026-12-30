@@ -1,0 +1,96 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 112,
+  "key": "OrnateBookshelf",
+  "name": "典藏星典書櫃",
+  "enName": "Ornate Starlight Bookshelf",
+  "desc": "鑲金胡桃木雕刻書櫃，塞滿各色皮面星典。置於附魔台周圍兩格內每座提供雙倍（+2）書櫃共鳴加成；右鍵翻閱古卷還可獲得世界秘辛與首次 XP！",
+  "enDesc": "Carved gilded bookcase packed with jeweled tomes. Grants +2 enchanting bookshelf power near an Enchanting Table; right-click to read archive lore for XP.",
+  "category": "furniture",
+  "material": "wood",
+  "render": "cutout",
+  "solid": true,
+  "hardness": 1.6,
+  "tool": "axe",
+  "minTier": 0,
+  "enchantPower": 2,
+  "interact": { "kind": "lore_archive" },
+  "aliases": ["ornate_bookshelf", "bookshelf", "library_shelf", "bookcase"],
+  "textures": {
+    "top": {
+      "baseRgb": [104, 66, 36],
+      "rough": 132,
+      "height": 168,
+      "spec": 78,
+      "layers": [
+        { "type": "woodgrain", "dark": [68, 42, 22], "planks": 4, "axis": "horizontal" },
+        { "type": "border", "width": 0.08, "color": [232, 186, 72], "cornerStuds": true, "height": 224, "spec": 236, "rough": 46 }
+      ]
+    },
+    "side": {
+      "baseRgb": [96, 60, 34],
+      "rough": 144,
+      "height": 160,
+      "spec": 64,
+      "layers": [
+        {
+          "type": "bookshelf",
+          "frameColor": [98, 60, 32],
+          "trimColor": [234, 188, 76],
+          "bookPalette": [
+            [168, 36, 48],
+            [36, 86, 152],
+            [42, 124, 78],
+            [134, 54, 148],
+            [188, 122, 34],
+            [142, 48, 38],
+            [46, 126, 146],
+            [92, 62, 138]
+          ]
+        }
+      ]
+    },
+    "bottom": {
+      "baseRgb": [78, 48, 28],
+      "rough": 176,
+      "height": 140,
+      "spec": 32,
+      "layers": [
+        { "type": "woodgrain", "dark": [48, 30, 16], "planks": 3 }
+      ]
+    },
+    "accent": {
+      "baseRgb": [230, 184, 70],
+      "rough": 44,
+      "height": 224,
+      "spec": 238,
+      "layers": [
+        { "type": "metal", "highlight": [255, 234, 148] }
+      ]
+    }
+  },
+  "geometry": {
+    "type": "sculpted",
+    "collisionBox": [0.02, 0, 0.02, 0.98, 1, 0.98],
+    "boxes": [
+      { "min": [0.0, 0.0, 0.0], "max": [1.0, 0.09, 1.0], "faceTile": "top" },
+      { "min": [0.04, 0.09, 0.04], "max": [0.96, 0.91, 0.96], "faceTile": "side" },
+      { "min": [0.0, 0.91, 0.0], "max": [1.0, 1.0, 1.0], "faceTile": "top" },
+      { "min": [0.02, 0.89, 0.02], "max": [0.98, 0.93, 0.98], "faceTile": "accent" }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "ornate_bookshelf_craft",
+      "category": "resonance",
+      "station": "artisan",
+      "pattern": ["PPP", "LGL", "PPP"],
+      "key": { "P": "Planks", "L": "Leather", "G": "GoldIngot" },
+      "qty": 2
+    }
+  ],
+  "synergies": [
+    ["EnchantTable", "置於附魔台周圍兩格內每座提供 +2 書櫃加成（最高 15）", "Grants +2 enchanting power per shelf within 2 blocks (cap 15)"]
+  ]
+}

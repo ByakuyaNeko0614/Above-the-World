@@ -1,0 +1,74 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 114,
+  "key": "RoyalTapestry",
+  "name": "王朝織錦掛毯",
+  "enName": "Royal Crest Tapestry",
+  "desc": "懸掛於黃金橫桿上的緋紅刺繡王徽旗幟，底部綴有金色流蘇，放置時會自動朝向玩家，用於裝點高牆與巨柱之間。",
+  "enDesc": "Wall-mounted crimson crest tapestry hung from a gilded rod with golden fringe. Faces the player on placement to dress towering stone walls.",
+  "category": "decor",
+  "material": "fabric",
+  "render": "cutout",
+  "solid": false,
+  "hardness": 0.5,
+  "tool": "any",
+  "minTier": 0,
+  "aliases": ["royal_tapestry", "tapestry", "banner", "royal_banner"],
+  "textures": {
+    "top": {
+      "baseRgb": [232, 186, 68],
+      "rough": 46,
+      "height": 212,
+      "spec": 238,
+      "layers": [
+        { "type": "metal", "highlight": [255, 232, 152] }
+      ]
+    },
+    "side": {
+      "baseRgb": [138, 22, 36],
+      "rough": 224,
+      "height": 156,
+      "spec": 28,
+      "layers": [
+        { "type": "fbm", "scale": 0.5, "strength": 9, "heightStrength": 18 },
+        { "type": "border", "width": 0.08, "color": [234, 188, 68], "highlight": [255, 232, 148], "height": 208, "rough": 54, "spec": 232 },
+        { "type": "filigree", "style": "crown", "color": [248, 208, 86], "height": 218, "rough": 46, "spec": 238 },
+        { "type": "rect", "x": 0.0, "y": 0.90, "w": 1.0, "h": 0.10, "color": [242, 198, 76], "height": 196, "spec": 224 },
+        { "type": "stripes", "dir": "vertical", "count": 10, "ratio": 0.35, "color": [110, 18, 26], "opacity": 0.32 }
+      ]
+    },
+    "bottom": {
+      "baseRgb": [228, 182, 66],
+      "rough": 120,
+      "height": 160,
+      "spec": 140,
+      "layers": []
+    }
+  },
+  "geometry": {
+    "type": "sculpted",
+    "rotatable": true,
+    "highlightBox": [0.1, 0.02, 0.02, 0.9, 0.98, 0.2],
+    "boxes": [
+      { "min": [0.04, 0.88, 0.04], "max": [0.96, 0.96, 0.14], "faceTile": "top" },
+      { "min": [0.02, 0.86, 0.02], "max": [0.08, 0.98, 0.16], "faceTile": "top" },
+      { "min": [0.92, 0.86, 0.02], "max": [0.98, 0.98, 0.16], "faceTile": "top" },
+      { "min": [0.12, 0.06, 0.05], "max": [0.88, 0.88, 0.12], "faceTile": "side" },
+      { "min": [0.16, 0.0, 0.06], "max": [0.84, 0.06, 0.11], "faceTile": "bottom" }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "royal_tapestry_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": ["GSG", "FFF", " G "],
+      "key": { "G": "GoldIngot", "S": "Stick", "F": "Fiber" },
+      "qty": 2
+    }
+  ],
+  "synergies": [
+    ["GildedMarble", "懸掛於大教堂石牆與門樓上方增添王朝氣魄", "Dresses towering marble and obsidian walls with imperial color"]
+  ]
+}

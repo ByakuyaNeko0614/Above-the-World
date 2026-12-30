@@ -33,7 +33,11 @@ const STAMPS = Object.freeze([
   { id: 'boss_altar', label: '👑 首領星壇', op: { op: 'boss_altar', x: 0, y: 1, z: -28, bossId: 'crystal_monarch', pedestal: true, ring: true, ringRadius: 4, base: 'ObsidianBrick', pillar: 'BasaltPillar', glow: 'SeaLanternBlock' } },
   { id: 'dungeon_room', label: '🏛 地下城廳室', op: { op: 'dungeon_room', x: 0, y: 0, z: -18, w: 19, h: 9, d: 17, wall: 'DeepSlate', floor: 'BasaltHex', ceiling: 'ObsidianBrick', pillar: 'BasaltPillar', trim: 'SeaLanternBlock', archDoors: ['n', 's', 'e', 'w'], doorW: 5, doorH: 4, lights: true } },
   { id: 'corridor', label: '🕳 拱頂長廊', op: { op: 'corridor', x1: 0, y1: 0, z1: 0, x2: 0, y2: 0, z2: -18, width: 5, height: 6, wall: 'DeepSlate', floor: 'BasaltHex', ceiling: 'ObsidianBrick', trim: 'BasaltPillar', archEvery: 5, lights: true } },
-  { id: 'gatehouse', label: '🚪 城堡門樓', op: { op: 'gatehouse', x: 0, y: 0, z: 24, w: 15, h: 13, d: 9, gateW: 5, gateH: 5, wall: 'BasaltHex', trim: 'AetherStone', roof: 'ObsidianBrick', facing: 'south', portcullis: true } },
+  { id: 'gatehouse', label: '🚪 城堡門樓', op: { op: 'gatehouse', x: 0, y: 0, z: 24, w: 19, h: 16, d: 11, gateW: 5, gateH: 6, wall: 'GildedMarble', trim: 'CarvedRunestone', roof: 'ObsidianGildedBrick', facing: 'south', portcullis: true } },
+  { id: 'cathedral_hall', label: '⛪ 穹頂聖殿大廳', op: { op: 'cathedral_hall', x: 0, y: 0, z: -18, w: 31, h: 18, d: 41, wall: 'GildedMarble', pillar: 'GildedPillar', floor: 'MosaicFloor', carpet: 'RoyalCrimsonCarpet', roof: 'ObsidianGildedBrick', archDoors: ['s'], throneDais: true } },
+  { id: 'fortress_keep', label: '🏯 皇冠主堡要塞', op: { op: 'fortress_keep', x: 0, y: 0, z: -26, w: 29, h: 24, d: 29, wall: 'GildedMarble', trim: 'CarvedRunestone', roof: 'ObsidianGildedBrick', library: true } },
+  { id: 'grand_staircase', label: '🪜 御用大階梯', op: { op: 'grand_staircase', x1: 0, y1: 0, z1: 16, x2: 0, y2: 6, z2: 4, width: 7, block: 'GildedMarble', carpet: 'RoyalCrimsonCarpet', pillar: 'GildedPillar' } },
+  { id: 'courtyard_fountain', label: '⛲ 皇家噴泉廣場', op: { op: 'courtyard_fountain', x: 0, y: 0, z: 14, radius: 8, floor: 'MosaicFloor', trim: 'GildedMarble' } },
   { id: 'chest', label: '📦 寶箱', op: { op: 'chest', x: 4, y: 1, z: 4, loot: [['StarCoin', 20], ['Diamond', 4], ['Lantern', 6]] } },
   { id: 'sign', label: '🪧 告示牌', op: { op: 'sign', x: 2, y: 1, z: 6, lines: ['歡迎來到此地', 'AI Map Studio', '', ''] } },
 ]);

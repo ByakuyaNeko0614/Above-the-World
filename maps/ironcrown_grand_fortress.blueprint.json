@@ -14,16 +14,16 @@
   "spawn": {
     "x": 0,
     "y": 69,
-    "z": 46,
+    "z": 48,
     "yaw": 0,
     "pitch": -0.04
   },
   "palette": {
-    "wall": "Cobblestone",
-    "trim": "BasaltHex",
-    "pillar": "BasaltPillar",
-    "roof": "ObsidianBrick",
-    "stone": "AetherStone"
+    "wall": "CarvedRunestone",
+    "trim": "GildedMarble",
+    "pillar": "GildedPillar",
+    "roof": "ObsidianGildedBrick",
+    "stone": "MosaicFloor"
   },
   "ops": [
     {
@@ -31,22 +31,22 @@
       "x": 0,
       "y": 0,
       "z": 0,
-      "radius": 40,
-      "depth": 6,
-      "clearH": 26,
+      "radius": 42,
+      "depth": 4,
+      "clearH": 24,
       "top": "Grass",
       "fill": "Dirt",
-      "rim": "$trim"
+      "rim": "$wall"
     },
     {
       "op": "moat",
       "x": 0,
       "y": 0,
       "z": 0,
-      "rx": 38,
-      "rz": 38,
-      "innerRadius": 31,
-      "depth": 3,
+      "rx": 40,
+      "rz": 40,
+      "innerRadius": 33,
+      "depth": 2,
       "liquid": "Water",
       "rim": "$wall"
     },
@@ -54,41 +54,41 @@
       "op": "flatten",
       "x": 0,
       "y": 0,
-      "z": 46,
-      "radius": 7,
-      "depth": 5,
-      "clearH": 14,
+      "z": 48,
+      "radius": 8,
+      "depth": 4,
+      "clearH": 12,
       "top": "Grass",
       "fill": "Dirt",
-      "rim": "$wall"
+      "rim": "$trim"
     },
     {
       "op": "bridge",
       "x1": 0,
       "y1": 1,
-      "z1": 42,
+      "z1": 44,
       "x2": 0,
       "y2": 1,
-      "z2": 29,
-      "width": 5,
+      "z2": 31,
+      "width": 7,
       "archHeight": 2,
-      "deck": "Planks",
-      "arch": "$trim",
-      "rail": "WoodFence",
+      "deck": "$stone",
+      "arch": "$wall",
+      "rail": "$pillar",
       "pierDepth": 4
     },
     {
       "op": "gatehouse",
       "x": 0,
       "y": 1,
-      "z": 27,
-      "w": 15,
-      "h": 14,
-      "d": 9,
-      "gateW": 5,
-      "gateH": 5,
-      "wall": "$trim",
-      "trim": "$stone",
+      "z": 29,
+      "w": 21,
+      "h": 17,
+      "d": 11,
+      "gateW": 7,
+      "gateH": 6,
+      "wall": "$wall",
+      "trim": "$trim",
       "roof": "$roof",
       "facing": "south",
       "portcullis": true
@@ -101,37 +101,37 @@
       "ops": [
         {
           "op": "castle_wall",
-          "x1": -27,
+          "x1": -29,
           "y": 1,
-          "z1": -27,
-          "x2": -8,
-          "z2": -27,
-          "height": 8,
+          "z1": -29,
+          "x2": -11,
+          "z2": -29,
+          "height": 10,
           "thickness": 3,
           "wall": "$wall",
           "trim": "$trim"
         },
         {
           "op": "castle_wall",
-          "x1": -27,
+          "x1": -29,
           "y": 1,
-          "z1": -27,
-          "x2": -27,
-          "z2": -8,
-          "height": 8,
+          "z1": -29,
+          "x2": -29,
+          "z2": -11,
+          "height": 10,
           "thickness": 3,
           "wall": "$wall",
           "trim": "$trim"
         },
         {
           "op": "tower",
-          "x": -27,
+          "x": -29,
           "y": 1,
-          "z": -27,
+          "z": -29,
           "radius": 4,
-          "height": 22,
-          "wall": "$trim",
-          "trim": "$stone",
+          "height": 24,
+          "wall": "$wall",
+          "trim": "$trim",
           "roof": "$roof",
           "glow": "Lantern",
           "roofStyle": "battlement"
@@ -144,30 +144,27 @@
         [
           0,
           0,
-          23
+          24
         ],
         [
           0,
           0,
-          0
+          12
         ]
       ],
-      "width": 4,
-      "block": "$wall",
-      "curb": "StoneSlab",
+      "width": 5,
+      "block": "$stone",
+      "curb": "$trim",
       "lanterns": true
     },
     {
-      "op": "portal_plaza",
+      "op": "courtyard_fountain",
       "x": 0,
       "y": 0,
-      "z": 8,
+      "z": 12,
       "radius": 6,
       "floor": "$stone",
-      "trim": "$trim",
-      "pillar": "$pillar",
-      "glow": "SeaLanternBlock",
-      "center": "fountain"
+      "trim": "$trim"
     },
     {
       "op": "mirror",
@@ -177,9 +174,9 @@
       "ops": [
         {
           "op": "house",
-          "x": 17,
+          "x": 19,
           "y": 0,
-          "z": 12,
+          "z": 13,
           "w": 11,
           "d": 8,
           "stories": 2,
@@ -196,7 +193,7 @@
     },
     {
       "op": "house",
-      "x": 17,
+      "x": 19,
       "y": 0,
       "z": -9,
       "w": 10,
@@ -205,7 +202,7 @@
       "floorH": 4,
       "wall": "$wall",
       "trim": "$trim",
-      "foundation": "$trim",
+      "foundation": "$wall",
       "roof": "StoneStairs",
       "roofStyle": "hip",
       "facing": "west",
@@ -213,28 +210,28 @@
     },
     {
       "op": "pond",
-      "x": -17,
+      "x": -19,
       "y": 0,
       "z": -9,
       "rx": 5,
       "rz": 4,
       "depth": 2,
       "liquid": "Water",
-      "rim": "$stone"
+      "rim": "$trim"
     },
     {
       "op": "tree",
-      "x": -21,
+      "x": -23,
       "y": 1,
-      "z": -14,
+      "z": -15,
       "species": "cherry",
       "lanterns": true
     },
     {
       "op": "tree",
-      "x": -12,
+      "x": -14,
       "y": 1,
-      "z": -15,
+      "z": -16,
       "species": "oak",
       "lanterns": true
     },
@@ -242,83 +239,63 @@
       "op": "rail_line",
       "points": [
         [
-          -20,
+          -22,
           1,
-          20
+          22
         ],
         [
-          20,
+          22,
           1,
-          20
+          22
         ]
       ],
       "base": "$wall"
     },
     {
-      "op": "dungeon_room",
+      "op": "cathedral_hall",
       "x": 0,
       "y": 0,
-      "z": -11,
-      "w": 21,
-      "h": 9,
-      "d": 19,
+      "z": -10,
+      "w": 27,
+      "h": 19,
+      "d": 27,
       "wall": "$trim",
-      "floor": "$stone",
-      "ceiling": "$roof",
+      "trim": "$wall",
       "pillar": "$pillar",
-      "trim": "SeaLanternBlock",
+      "floor": "$stone",
+      "roof": "$roof",
+      "glass": "StainedGlass",
       "archDoors": [
         "s",
         "e",
         "w"
       ],
-      "doorW": 5,
-      "doorH": 5,
-      "lights": true
-    },
-    {
-      "op": "dungeon_room",
-      "x": 0,
-      "y": 9,
-      "z": -11,
-      "w": 17,
-      "h": 8,
-      "d": 15,
-      "wall": "$stone",
-      "floor": "Planks",
-      "ceiling": "$roof",
-      "pillar": "$pillar",
-      "trim": "AmberBlock",
-      "archDoors": [
-        "s"
-      ],
-      "doorW": 3,
-      "doorH": 4,
-      "lights": true
-    },
-    {
-      "op": "tower",
-      "x": 0,
-      "y": 17,
-      "z": -11,
-      "radius": 4,
-      "height": 14,
-      "wall": "$stone",
-      "trim": "$trim",
-      "roof": "$roof",
-      "glow": "SeaLanternBlock",
-      "roofStyle": "spire"
+      "throneDais": true
     },
     {
       "op": "set",
-      "x": -5,
-      "y": 10,
-      "z": -14,
+      "x": -8,
+      "y": 1,
+      "z": -16,
       "block": "EnchantTable"
     },
     {
+      "op": "set",
+      "x": -10,
+      "y": 1,
+      "z": -16,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 8,
+      "y": 1,
+      "z": -16,
+      "block": "AstralOrreryPedestal"
+    },
+    {
       "op": "chest",
-      "x": 5,
+      "x": 6,
       "y": 1,
       "z": -14,
       "loot": [
@@ -342,7 +319,7 @@
     },
     {
       "op": "chest",
-      "x": -5,
+      "x": -6,
       "y": 1,
       "z": -14,
       "loot": [
@@ -366,13 +343,13 @@
     },
     {
       "op": "sign",
-      "x": 3,
+      "x": 4,
       "y": 1,
-      "z": 44,
+      "z": 46,
       "lines": [
         "鐵冠王朝巨型石堡",
         "無首領・自由探索堡壘",
-        "含王座廳、軍營、庭園",
+        "含王座教堂、軍營庭園",
         "祝建築與冒險愉快！"
       ]
     },
@@ -380,7 +357,7 @@
       "op": "waypoint",
       "x": 0,
       "y": 2,
-      "z": 46,
+      "z": 48,
       "name": "鐵冠堡吊橋",
       "color": "#f3d28f"
     },
@@ -388,8 +365,8 @@
       "op": "waypoint",
       "x": 0,
       "y": 2,
-      "z": -11,
-      "name": "王朝王座廳",
+      "z": -10,
+      "name": "王朝王座教堂",
       "color": "#86fae8"
     }
   ]

@@ -14,15 +14,15 @@
   "spawn": {
     "x": 0,
     "y": 41,
-    "z": 38,
+    "z": 40,
     "yaw": 0,
     "pitch": -0.04
   },
   "palette": {
-    "wall": "DeepSlate",
-    "floor": "BasaltHex",
-    "ceil": "ObsidianBrick",
-    "pillar": "BasaltPillar",
+    "wall": "CarvedRunestone",
+    "floor": "MosaicFloor",
+    "ceil": "ObsidianGildedBrick",
+    "pillar": "GildedPillar",
     "glow": "SeaLanternBlock",
     "accent": "GlowCrystal"
   },
@@ -69,10 +69,10 @@
       "op": "dungeon_room",
       "x": 0,
       "y": 0,
-      "z": 38,
-      "w": 15,
-      "h": 8,
-      "d": 13,
+      "z": 40,
+      "w": 17,
+      "h": 9,
+      "d": 15,
       "wall": "$wall",
       "floor": "$floor",
       "ceiling": "$ceil",
@@ -82,17 +82,21 @@
         "n"
       ],
       "doorW": 5,
-      "doorH": 4,
-      "lights": true
+      "doorH": 5,
+      "lights": true,
+      "vaulted": true,
+      "carpet": true,
+      "brazier": true,
+      "tapestry": true
     },
     {
       "op": "corridor",
       "x1": 0,
       "y1": 0,
-      "z1": 32,
+      "z1": 33,
       "x2": 0,
       "y2": 0,
-      "z2": 13,
+      "z2": 14,
       "width": 7,
       "height": 7,
       "wall": "$wall",
@@ -108,12 +112,12 @@
         [
           2,
           1,
-          33
+          34
         ],
         [
           2,
           1,
-          13
+          14
         ]
       ],
       "base": "$floor"
@@ -123,9 +127,9 @@
       "x": 0,
       "y": 0,
       "z": 0,
-      "w": 29,
-      "h": 12,
-      "d": 27,
+      "w": 33,
+      "h": 14,
+      "d": 31,
       "wall": "$wall",
       "floor": "$floor",
       "ceiling": "$ceil",
@@ -138,45 +142,48 @@
         "w"
       ],
       "doorW": 5,
-      "doorH": 5,
-      "lights": true
+      "doorH": 6,
+      "lights": true,
+      "vaulted": true,
+      "stainedGlass": true,
+      "carpet": true,
+      "brazier": true,
+      "tapestry": true,
+      "mosaicCenter": true
     },
     {
-      "op": "portal_plaza",
+      "op": "courtyard_fountain",
       "x": 0,
       "y": 0,
       "z": 0,
-      "radius": 6,
+      "radius": 7,
       "floor": "$floor",
-      "trim": "$accent",
-      "pillar": "$pillar",
-      "glow": "$glow",
-      "center": "fountain"
+      "trim": "GildedMarble"
     },
     {
       "op": "tree",
-      "x": -9,
+      "x": -10,
       "y": 1,
-      "z": 8,
+      "z": 9,
       "species": "shroom"
     },
     {
       "op": "tree",
-      "x": 9,
+      "x": 10,
       "y": 1,
-      "z": 8,
+      "z": 9,
       "species": "shroom"
     },
     {
       "op": "corridor",
       "x1": 0,
       "y1": 0,
-      "z1": -13,
+      "z1": -15,
       "x2": 0,
       "y2": 0,
-      "z2": -21,
-      "width": 5,
-      "height": 6,
+      "z2": -22,
+      "width": 7,
+      "height": 7,
       "wall": "$wall",
       "floor": "$floor",
       "ceiling": "$ceil",
@@ -188,28 +195,68 @@
       "op": "dungeon_room",
       "x": 0,
       "y": 0,
-      "z": -29,
-      "w": 21,
-      "h": 10,
-      "d": 17,
+      "z": -31,
+      "w": 25,
+      "h": 12,
+      "d": 19,
       "wall": "$ceil",
       "floor": "$floor",
       "ceiling": "$ceil",
-      "pillar": "$accent",
+      "pillar": "$pillar",
       "trim": "$glow",
       "archDoors": [
         "s"
       ],
       "doorW": 5,
-      "doorH": 5,
-      "lights": true
+      "doorH": 6,
+      "lights": true,
+      "vaulted": true,
+      "stainedGlass": true,
+      "carpet": true,
+      "tapestry": true,
+      "brazier": true
     },
     {
       "op": "set",
-      "x": -4,
+      "x": -5,
       "y": 1,
-      "z": -32,
+      "z": -34,
       "block": "EnchantTable"
+    },
+    {
+      "op": "set",
+      "x": -7,
+      "y": 1,
+      "z": -36,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": -5,
+      "y": 1,
+      "z": -36,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 5,
+      "y": 1,
+      "z": -36,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 7,
+      "y": 1,
+      "z": -36,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 0,
+      "y": 1,
+      "z": -35,
+      "block": "AstralOrreryPedestal"
     },
     {
       "op": "set",
@@ -220,9 +267,9 @@
     },
     {
       "op": "chest",
-      "x": 4,
+      "x": 5,
       "y": 1,
-      "z": -32,
+      "z": -33,
       "loot": [
         [
           "AstraliteGem",
@@ -244,10 +291,10 @@
     },
     {
       "op": "corridor",
-      "x1": -14,
+      "x1": -16,
       "y1": 0,
       "z1": 0,
-      "x2": -21,
+      "x2": -22,
       "y2": 0,
       "z2": 0,
       "width": 5,
@@ -261,12 +308,12 @@
     },
     {
       "op": "dungeon_room",
-      "x": -29,
+      "x": -31,
       "y": 0,
       "z": 0,
-      "w": 17,
-      "h": 9,
-      "d": 19,
+      "w": 19,
+      "h": 10,
+      "d": 21,
       "wall": "$wall",
       "floor": "$floor",
       "ceiling": "$ceil",
@@ -277,14 +324,16 @@
         "n"
       ],
       "doorW": 5,
-      "doorH": 4,
+      "doorH": 5,
       "lights": true,
       "pit": true,
-      "pitLiquid": "Water"
+      "pitLiquid": "Water",
+      "vaulted": true,
+      "tapestry": true
     },
     {
       "op": "chest",
-      "x": -34,
+      "x": -36,
       "y": 1,
       "z": 6,
       "loot": [
@@ -308,14 +357,14 @@
     },
     {
       "op": "corridor",
-      "x1": -29,
+      "x1": -31,
       "y1": 0,
-      "z1": -9,
-      "x2": -29,
+      "z1": -10,
+      "x2": -31,
       "y2": 0,
-      "z2": -17,
+      "z2": -18,
       "width": 5,
-      "height": 5,
+      "height": 6,
       "wall": "$wall",
       "floor": "$floor",
       "ceiling": "$ceil",
@@ -325,29 +374,31 @@
     },
     {
       "op": "dungeon_room",
-      "x": -29,
+      "x": -31,
       "y": 0,
-      "z": -24,
-      "w": 15,
-      "h": 8,
-      "d": 15,
+      "z": -26,
+      "w": 17,
+      "h": 9,
+      "d": 17,
       "wall": "$wall",
       "floor": "$floor",
       "ceiling": "$ceil",
-      "pillar": "$accent",
+      "pillar": "$pillar",
       "trim": "$glow",
       "archDoors": [
         "s"
       ],
       "doorW": 5,
-      "doorH": 4,
-      "lights": true
+      "doorH": 5,
+      "lights": true,
+      "vaulted": true,
+      "brazier": true
     },
     {
       "op": "chest",
-      "x": -29,
+      "x": -31,
       "y": 1,
-      "z": -27,
+      "z": -30,
       "loot": [
         [
           "Diamond",
@@ -369,10 +420,10 @@
     },
     {
       "op": "corridor",
-      "x1": 14,
+      "x1": 16,
       "y1": 0,
       "z1": 0,
-      "x2": 21,
+      "x2": 22,
       "y2": 0,
       "z2": 0,
       "width": 5,
@@ -386,12 +437,12 @@
     },
     {
       "op": "dungeon_room",
-      "x": 29,
+      "x": 31,
       "y": 0,
       "z": 0,
-      "w": 17,
-      "h": 9,
-      "d": 19,
+      "w": 19,
+      "h": 10,
+      "d": 21,
       "wall": "$wall",
       "floor": "$floor",
       "ceiling": "$ceil",
@@ -402,12 +453,15 @@
         "n"
       ],
       "doorW": 5,
-      "doorH": 4,
-      "lights": true
+      "doorH": 5,
+      "lights": true,
+      "vaulted": true,
+      "brazier": true,
+      "tapestry": true
     },
     {
       "op": "pond",
-      "x": 33,
+      "x": 35,
       "y": 0,
       "z": 5,
       "rx": 2,
@@ -418,21 +472,21 @@
     },
     {
       "op": "set",
-      "x": 33,
+      "x": 36,
       "y": 1,
       "z": -5,
       "block": "Kiln"
     },
     {
       "op": "set",
-      "x": 33,
+      "x": 36,
       "y": 1,
       "z": -3,
       "block": "ArtisanBench"
     },
     {
       "op": "chest",
-      "x": 25,
+      "x": 26,
       "y": 1,
       "z": -6,
       "loot": [
@@ -456,14 +510,14 @@
     },
     {
       "op": "corridor",
-      "x1": 29,
+      "x1": 31,
       "y1": 0,
-      "z1": -9,
-      "x2": 29,
+      "z1": -10,
+      "x2": 31,
       "y2": 0,
-      "z2": -17,
+      "z2": -18,
       "width": 5,
-      "height": 5,
+      "height": 6,
       "wall": "$wall",
       "floor": "$floor",
       "ceiling": "$ceil",
@@ -473,12 +527,12 @@
     },
     {
       "op": "dungeon_room",
-      "x": 29,
+      "x": 31,
       "y": 0,
-      "z": -24,
-      "w": 15,
-      "h": 8,
-      "d": 15,
+      "z": -26,
+      "w": 17,
+      "h": 9,
+      "d": 17,
       "wall": "$wall",
       "floor": "$floor",
       "ceiling": "$ceil",
@@ -488,14 +542,16 @@
         "s"
       ],
       "doorW": 5,
-      "doorH": 4,
-      "lights": true
+      "doorH": 5,
+      "lights": true,
+      "vaulted": true,
+      "brazier": true
     },
     {
       "op": "chest",
-      "x": 29,
+      "x": 31,
       "y": 1,
-      "z": -27,
+      "z": -30,
       "loot": [
         [
           "Diamond",
@@ -519,7 +575,7 @@
       "op": "sign",
       "x": -3,
       "y": 1,
-      "z": 35,
+      "z": 37,
       "lines": [
         "幽谷迴響地下古城",
         "無首領・純探索遺跡",
@@ -531,7 +587,7 @@
       "op": "waypoint",
       "x": 0,
       "y": 2,
-      "z": 38,
+      "z": 40,
       "name": "迴響古城入口",
       "color": "#86fae8"
     },
@@ -545,7 +601,7 @@
     },
     {
       "op": "waypoint",
-      "x": -29,
+      "x": -31,
       "y": 2,
       "z": 0,
       "name": "沉水蓄水池",

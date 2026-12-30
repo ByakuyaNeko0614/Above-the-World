@@ -1438,6 +1438,85 @@ export function createActions(state, settings, systems, callbacks) {
       hud.openInventory({ kind: 'sign', x: state.hit.x, y: state.hit.y, z: state.hit.z });
       return true;
     }
+    if (hitInfo.interact) {
+      const ik = hitInfo.interact.kind;
+      if (ik === 'toggle_gate') {
+        if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
+        const m = state.world.getMeta(state.hit.x, state.hit.y, state.hit.z);
+        const nm = m ^ 4;
+        state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, nm);
+        workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: nm });
+        systems.net?.sendLocalBlockOp?.(state.world.activeDim, state.hit.x, state.hit.y, state.hit.z, state.hit.block, nm);
+        state.ready = false;
+        audio.playPlace(state.hit.block);
+        hud.show(tr((nm & 4) !== 0 ? 'gateToggledOpen' : 'gateToggledClosed'));
+        return true;
+      }
+      if (ik === 'toggle_light') {
+        if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
+        const m = state.world.getMeta(state.hit.x, state.hit.y, state.hit.z);
+        const nm = m ^ 8;
+        state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, nm);
+        workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: nm });
+        systems.net?.sendLocalBlockOp?.(state.world.activeDim, state.hit.x, state.hit.y, state.hit.z, state.hit.block, nm);
+        audio.playPlace(B.GlowCrystal);
+        hud.show(tr((nm & 8) !== 0 ? 'lightToggledOff' : 'lightToggledOn'));
+        return true;
+      }
+      if (ik === 'rest_throne') {
+        const nowSec = performance.now() / 1000;
+        const wait = Math.ceil((state._throneCdUntil || 0) - nowSec);
+        if (wait > 0) {
+          hud.show(tr('throneCooldown', { s: wait }));
+          return true;
+        }
+        state._throneCdUntil = nowSec + 60;
+        state.health = Math.min(20, (state.health || 0) + 4);
+        state.temperature = 50;
+        if (state.buffs) state.buffs.regenUntil = Math.max(state.buffs.regenUntil || 0, nowSec + 45);
+        particles?.spawnBurst?.(state.hit.x + 0.5, state.hit.y + 1.1, state.hit.z + 0.5, [[1.0, 0.85, 0.35], [0.92, 0.28, 0.34]], 14, 'spiral');
+        audio.playMonumentChime?.(state.world.activeDim);
+        hud.renderVitals?.();
+        hud.updateXpAndBuffs?.();
+        hud.show(tr('throneRested'));
+        return true;
+      }
+      if (ik === 'buff_aura') {
+        const nowSec = performance.now() / 1000;
+        const wait = Math.ceil((state._orreryCdUntil || 0) - nowSec);
+        if (wait > 0) {
+          hud.show(tr('orreryCooldown', { s: wait }));
+          return true;
+        }
+        state._orreryCdUntil = nowSec + 90;
+        state.nightVisionUntil = Math.max(state.nightVisionUntil || 0, nowSec + 90);
+        if (state.buffs) state.buffs.swiftUntil = Math.max(state.buffs.swiftUntil || 0, nowSec + 90);
+        particles?.spawnBurst?.(state.hit.x + 0.5, state.hit.y + 1.2, state.hit.z + 0.5, [[0.52, 0.92, 1.0], [1.0, 0.86, 0.42]], 16, 'spiral');
+        audio.playMonumentChime?.(state.world.activeDim);
+        hud.updateXpAndBuffs?.();
+        hud.show(tr('orreryBlessed'));
+        return true;
+      }
+      if (ik === 'lore_archive') {
+        const ARCHIVES = [
+          ['皇冠穹頂大要塞昔日守護主世界星象羅盤，十二位柱匠將鎏金注入大理石脈絡。', 'The Sovereign Crown Citadel once guarded the Overworld compass; twelve master masons inlaid gold into marble veins.'],
+          ['熾核鍛爐以黑曜鎏金磚封鎖熔漿，龍紋熾火盆的熱氣流足以托起滑翔者的星翼。', 'The Crucible Foundry sealed magma behind gilded obsidian; dragon braziers still lift gliders skyward.'],
+          ['星穹織界者曾於彩繪花窗下紡織維度裂隙，星儀共鳴座記錄了四大世界的運行軌道。', 'The Astral Weaver spun dimensional rifts beneath rose stained glass, charted by Astral Orrery Pedestals.'],
+          ['典藏書櫃散發古老附魔共鳴，置於附魔台周圍兩格內每座可提供雙倍書櫃加成。', 'These gilded archive shelves carry double enchanting resonance when placed near an Enchanting Table.'],
+        ];
+        const idx = Math.abs(Math.imul(state.hit.x, 73) ^ Math.imul(state.hit.y, 31) ^ Math.imul(state.hit.z, 97)) % ARCHIVES.length;
+        const coordKey = `${state.world.activeDim}:${state.hit.x},${state.hit.y},${state.hit.z}`;
+        if (!state._readArchives) state._readArchives = new Set();
+        if (!state._readArchives.has(coordKey)) {
+          state._readArchives.add(coordKey);
+          grantXp(state, 2);
+        }
+        const txt = settings.language === 'en' ? ARCHIVES[idx][1] : ARCHIVES[idx][0];
+        audio.playPlace(B.Planks);
+        hud.show(`${tr('loreReadPrefix')}${txt}`);
+        return true;
+      }
+    }
     if (hitInfo.station) {
       hud.openInventory({ kind: hitInfo.station, x: state.hit.x, y: state.hit.y, z: state.hit.z });
       return true;
@@ -1462,7 +1541,7 @@ export function createActions(state, settings, systems, callbacks) {
         return false;
       }
       blkMeta = tm;
-    } else if (blkShape === 'stairs' || blkShape === 'door') {
+    } else if (blkShape === 'stairs' || blkShape === 'door' || (blkShape === 'custom' && blockOf(blkId).rotatable)) {
       blkMeta = Math.floor(((-state.player.yaw * 2 / Math.PI) % 4 + 4) % 4) & 3;
     } else if (blkShape === 'slab' && blkId !== B.Bed) {
       const topHalf = p.y < state.hit.y || (p.y === state.hit.y && state.player.pitch > 0.15);

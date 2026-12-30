@@ -1,0 +1,68 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 113,
+  "key": "RoyalCrimsonCarpet",
+  "name": "御用緋紅金紋地毯",
+  "enName": "Royal Crimson Carpet",
+  "desc": "織入黃金錦邊與皇冠星紋的厚實天鵝絨長毯，用於鋪設王座大道、城堡走廊與大教堂中殿。",
+  "enDesc": "Plush crimson velvet carpet bordered with golden brocade and woven royal crest motifs for throne rooms and cathedral aisles.",
+  "category": "decor",
+  "material": "fabric",
+  "render": "cutout",
+  "solid": false,
+  "hardness": 0.4,
+  "tool": "any",
+  "minTier": 0,
+  "aliases": ["royal_crimson_carpet", "crimson_carpet", "red_carpet", "carpet"],
+  "textures": {
+    "top": {
+      "baseRgb": [148, 24, 38],
+      "rough": 232,
+      "height": 156,
+      "spec": 18,
+      "layers": [
+        { "type": "fbm", "scale": 0.55, "strength": 10, "heightStrength": 22, "octaves": 3 },
+        { "type": "filigree", "style": "diamond", "color": [178, 38, 52], "opacity": 0.55, "height": 168 },
+        { "type": "border", "width": 0.11, "color": [232, 184, 66], "highlight": [255, 232, 146], "shadow": [142, 98, 24], "cornerStuds": true, "height": 196, "rough": 62, "spec": 220 },
+        { "type": "filigree", "style": "crest", "color": [238, 194, 72], "opacity": 0.85, "height": 194, "rough": 58, "spec": 218 }
+      ]
+    },
+    "side": {
+      "baseRgb": [162, 34, 44],
+      "rough": 220,
+      "height": 150,
+      "spec": 24,
+      "layers": [
+        { "type": "stripes", "dir": "vertical", "count": 8, "ratio": 0.35, "color": [234, 186, 68], "spec": 210 }
+      ]
+    },
+    "bottom": {
+      "baseRgb": [112, 22, 32],
+      "rough": 240,
+      "height": 130,
+      "spec": 8,
+      "layers": []
+    }
+  },
+  "geometry": {
+    "type": "sculpted",
+    "highlightBox": [0, 0, 0, 1, 0.12, 1],
+    "boxes": [
+      { "min": [0.0, 0.0, 0.0], "max": [1.0, 0.08, 1.0], "faceTile": "top" }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "royal_crimson_carpet_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": ["FGF", "FFF"],
+      "key": { "F": "Fiber", "G": "GoldIngot" },
+      "qty": 6
+    }
+  ],
+  "synergies": [
+    ["RoyalThrone", "自入口一路延伸至星冠王座營造頂級儀式感", "Leads majestically from cathedral doors up to the Royal Throne"]
+  ]
+}

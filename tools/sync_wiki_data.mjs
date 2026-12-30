@@ -1,4 +1,4 @@
-// 從遊戲原始模組自動同步 Wiki 資料、全 103 方塊＋136 道具用途與雙向關聯圖（零依賴 Node ESM 腳本）。
+// 從遊戲原始模組自動同步 Wiki 資料、全 121 方塊＋158 道具用途與雙向關聯圖（零依賴 Node ESM 腳本）。
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +35,16 @@ export function buildWikiData() {
       e: localizedBlockName(b.id, 'en'),
       t: rgbHex(blockTile(b.id, 2)),
       s: rgbHex(blockTile(b.id, 0)),
+      bt: rgbHex(b.tiles?.bottom ?? blockTile(b.id, 4)),
+      a: b.tiles?.accent !== undefined ? rgbHex(b.tiles.accent) : null,
+      bx: Array.isArray(b.boxes) ? b.boxes.map(x => ({
+        min: x.min,
+        max: x.max,
+        f: x.faceTile || 'side',
+        sh: x.shade ?? 1,
+        em: x.emit || null,
+        t: x.tilt || null,
+      })) : null,
       sh: b.shape || 'cube',
       mt: b.minTier || 0,
       tl: b.tool || 'any',

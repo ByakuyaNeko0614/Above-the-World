@@ -33,9 +33,9 @@ test('seedOf / hash 與舊版一致', () => {
 
 test('地形 v4 FNV-1a 快照測試與決定性', () => {
   const cases = [
-    ['horizon-08', 0, 0, '127d8eb7'],
+    ['horizon-08', 0, 0, 'f6592db0'],
     ['horizon-08', 5, -3, '27da2d48'],
-    ['abc', 0, 0, 'b37a1349'],
+    ['abc', 0, 0, '2b425c42'],
   ];
   for (const [text, cx, cz, expected] of cases) {
     const s = seedOf(text);

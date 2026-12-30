@@ -3,10 +3,11 @@ import { SIZE, HEIGHT, B, key, index } from './constants.js';
 import { hash } from './noise.js';
 import { blockOf, isOpaque, isSolid, blockTile, blockShape } from './blocks.js';
 import { unpackSky, unpackR, unpackG, unpackB, blockEmission } from './lighting.js';
+import { CUSTOM_TILES_RGB } from './customBlockDefs.js';
 
 export const TILE = 16;
 export const ATLAS_COLS = 8;
-export const ATLAS_ROWS = 15;
+export const ATLAS_ROWS = Math.max(15, Math.ceil((119 + CUSTOM_TILES_RGB.length) / ATLAS_COLS));
 
 const AO_CURVE = [0.48, 0.66, 0.83, 1.0];
 
@@ -28,6 +29,14 @@ const F = [
   { d: [0, 0, 1],  a1: 0, a2: 1, v: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], light: .97 },
   { d: [0, 0, -1], a1: 0, a2: 1, v: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], light: .93 },
 ];
+
+function rotateUnitBoxXZ(x0, y0, z0, x1, y1, z1, dir) {
+  const d = dir & 3;
+  if (d === 0) return [x0, y0, z0, x1, y1, z1];
+  if (d === 1) return [1 - z1, y0, x0, 1 - z0, y1, x1];
+  if (d === 2) return [1 - x1, y0, 1 - z1, 1 - x0, y1, 1 - z0];
+  return [z0, y0, 1 - x1, z1, y1, 1 - x0];
+}
 
 function makeBucket() {
   return { p: [], uv: [], co: [], lt: [], ind: [], n: 0 };
@@ -55,7 +64,7 @@ function finishBucket(b) {
   };
 }
 
-function pushSubBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, blkId, shadeSeed, packedLight, selfEm, hi4 = 0) {
+function pushSubBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, blkId, shadeSeed, packedLight, selfEm, hi4 = 0, tileOverride = -1) {
   const ltBytes = packedLight === null
     ? [255, 0, 0, 0]
     : [
@@ -67,7 +76,7 @@ function pushSubBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, blkId, shadeSeed
 
   for (let f = 0; f < 6; f++) {
     const { v, light } = F[f];
-    const t = blockTile(blkId, f);
+    const t = tileOverride >= 0 ? tileOverride : blockTile(blkId, f);
     const cByte = Math.max(0, Math.min(255, Math.round(light * shadeSeed * 255)));
     const n = bucket.n;
     for (let j = 0; j < 4; j++) {
@@ -86,7 +95,7 @@ function pushSubBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, blkId, shadeSeed
   }
 }
 
-function pushTiltedBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, topDx, topDz, blkId, shadeSeed, packedLight, selfEm, hi4 = 0) {
+function pushTiltedBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, topDx, topDz, blkId, shadeSeed, packedLight, selfEm, hi4 = 0, tileOverride = -1) {
   const ltBytes = packedLight === null
     ? [255, 0, 0, 0]
     : [
@@ -98,7 +107,7 @@ function pushTiltedBox(bucket, bx, by, bz, x0, y0, z0, x1, y1, z1, topDx, topDz,
 
   for (let f = 0; f < 6; f++) {
     const { v, light } = F[f];
-    const t = blockTile(blkId, f);
+    const t = tileOverride >= 0 ? tileOverride : blockTile(blkId, f);
     const cByte = Math.max(0, Math.min(255, Math.round(light * shadeSeed * 255)));
     const n = bucket.n;
     for (let j = 0; j < 4; j++) {
@@ -335,6 +344,38 @@ export function meshChunk(w, c) {
             pushSubBox(bucket, x, y, z, 0.36, 0.0, 0.36, 0.64, 0.24, 0.64, b, shadeSeed, cellLt, selfEm);
           } else if (shape === 'plate') {
             pushSubBox(bucket, x, y, z, 0.12, 0, 0.12, 0.88, 0.09, 0.88, b, shadeSeed, cellLt, selfEm);
+          } else if (shape === 'custom' && Array.isArray(info.boxes)) {
+            const dir = info.rotatable ? (meta & 3) : 0;
+            const gateOpen = info.interact?.kind === 'toggle_gate' && (meta & 4) !== 0;
+            const lightOff = info.interact?.kind === 'toggle_light' && (meta & 8) !== 0;
+            for (const bx of info.boxes) {
+              if (gateOpen && bx.openHide) continue;
+              if (lightOff && bx.litOnly) continue;
+              let [x0, y0, z0] = bx.min;
+              let [x1, y1, z1] = bx.max;
+              if (gateOpen && bx.openLift) {
+                y0 = Math.min(1.0, y0 + bx.openLift);
+                y1 = Math.min(1.0, y1 + bx.openLift);
+                if (y1 - y0 < 0.02) continue;
+              }
+              if (dir !== 0) {
+                [x0, y0, z0, x1, y1, z1] = rotateUnitBoxXZ(x0, y0, z0, x1, y1, z1, dir);
+              }
+              const ft = bx.faceTile;
+              let tOvr = -1;
+              if (ft === 'top') tOvr = info.tiles.top;
+              else if (ft === 'side') tOvr = info.tiles.side;
+              else if (ft === 'bottom') tOvr = info.tiles.bottom;
+              else if (ft === 'accent') tOvr = info.tiles.accent ?? info.tiles.top;
+              const bxEm = lightOff ? null : (Array.isArray(bx.emit) ? bx.emit : selfEm);
+              const bxLt = (bxEm && !lightOff) ? 0xffd8 : cellLt;
+              const bxShade = shadeSeed * (bx.shade ?? 1);
+              if (Array.isArray(bx.tilt) && (bx.tilt[0] !== 0 || bx.tilt[1] !== 0)) {
+                pushTiltedBox(bucket, x, y, z, x0, y0, z0, x1, y1, z1, bx.tilt[0], bx.tilt[1], b, bxShade, bxLt, bxEm, 0, tOvr);
+              } else {
+                pushSubBox(bucket, x, y, z, x0, y0, z0, x1, y1, z1, b, bxShade, bxLt, bxEm, 0, tOvr);
+              }
+            }
           }
           continue;
         }

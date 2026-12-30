@@ -1,0 +1,59 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 109,
+  "key": "StainedGlass",
+  "name": "彩繪星穹花窗",
+  "enName": "Astral Stained Glass",
+  "desc": "以鉛條框鑲嵌寶石藍、緋紅、琥珀金與琉璃青的哥德式玫瑰彩繪花窗，半透明且微帶聖光（亮度 10），照亮宏偉聖殿。",
+  "enDesc": "Gothic leaded rose stained glass composed of translucent sapphire, ruby, gold, and cyan panes emitting a gentle cathedral glow.",
+  "category": "decor",
+  "material": "glass",
+  "render": "translucent",
+  "solid": true,
+  "hardness": 0.6,
+  "tool": "any",
+  "minTier": 0,
+  "emit": [5, 6, 10],
+  "aliases": ["stained_glass", "rose_window", "cathedral_glass"],
+  "textures": {
+    "all": {
+      "baseRgb": [68, 128, 224],
+      "alpha": 0.72,
+      "rough": 26,
+      "height": 124,
+      "spec": 240,
+      "layers": [
+        {
+          "type": "stained_glass",
+          "style": "rose",
+          "leadColor": [34, 34, 46],
+          "leadWidth": 0.044,
+          "paneAlpha": 0.70,
+          "emitStrength": 0.78,
+          "palette": [
+            [52, 134, 248],
+            [228, 58, 92],
+            [250, 202, 68],
+            [68, 218, 228],
+            [156, 84, 242]
+          ]
+        }
+      ]
+    }
+  },
+  "geometry": { "type": "cube" },
+  "recipes": [
+    {
+      "id": "stained_glass_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": ["GGG", "GLG", "GGG"],
+      "key": { "G": "Glass", "L": "LapisCrystal" },
+      "qty": 8
+    }
+  ],
+  "synergies": [
+    ["GildedPillar", "鑲嵌於高聳巨柱間打造哥德大教堂側廊高窗", "Sets between Gilded Pillars to form towering cathedral clerestories"]
+  ]
+}

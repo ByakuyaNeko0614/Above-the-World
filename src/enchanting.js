@@ -1,5 +1,6 @@
 // Minecraft 式多層級附魔系統（12 種附魔、書櫃共鳴加成、經驗等級、修補與鐵砧合併；純邏輯，不碰 DOM）。
 import { B } from './constants.js';
+import { blockOf } from './blocks.js';
 import { itemOf } from './items.js';
 import { consumeItems, countItem } from './inventory.js';
 
@@ -97,10 +98,11 @@ export function countNearbyBookshelves(world, x, y, z) {
     for (let dz = -2; dz <= 2; dz++) {
       for (let dx = -2; dx <= 2; dx++) {
         if (Math.abs(dx) < 2 && Math.abs(dz) < 2) continue;
-        if (BOOKSHELF_BLOCKS.has(world.get(x + dx, y + dy, z + dz))) {
-          count++;
-          if (count >= 15) return 15;
-        }
+        const nb = world.get(x + dx, y + dy, z + dz);
+        const ep = blockOf(nb).enchantPower || 0;
+        if (ep > 0) count += ep;
+        else if (BOOKSHELF_BLOCKS.has(nb)) count += 1;
+        if (count >= 15) return 15;
       }
     }
   }

@@ -1,6 +1,6 @@
 // 共用精雕 3D 體素物品／裝備／遺物／非立方體方塊模型建構器：供地面掉落物與第一人稱手持視角共用（純邏輯，不碰 DOM）。
 import { B } from './constants.js';
-import { blockTile, blockShape } from './blocks.js';
+import { blockOf, blockTile, blockShape } from './blocks.js';
 import { itemOf } from './items.js';
 import { DEFAULT_TILES_RGB } from './pack.js';
 import { hexToRgb01 } from './skins.js';
@@ -542,6 +542,32 @@ function buildNonCubeBlockBoxes(blockId, tilePalette) {
   const side = tileRgb(blockTile(blockId, 0), tilePalette);
   const bot = tileRgb(blockTile(blockId, 3), tilePalette);
 
+  if (shape === 'custom') {
+    const blk = blockOf(blockId);
+    if (Array.isArray(blk.boxes) && blk.boxes.length > 0) {
+      const s = 0.72;
+      const out = [];
+      for (const bx of blk.boxes) {
+        const [x0, y0, z0] = bx.min;
+        const [x1, y1, z1] = bx.max;
+        const cx = ((x0 + x1) * 0.5 - 0.5) * s;
+        const cy = ((y0 + y1) * 0.5 - 0.5) * s;
+        const cz = ((z0 + z1) * 0.5 - 0.5) * s;
+        const hx = Math.max(0.018, (x1 - x0) * 0.5 * s);
+        const hy = Math.max(0.018, (y1 - y0) * 0.5 * s);
+        const hz = Math.max(0.018, (z1 - z0) * 0.5 * s);
+        const ft = bx.faceTile;
+        const tIdx = ft === 'top' ? blk.tiles.top
+          : ft === 'bottom' ? blk.tiles.bottom
+          : ft === 'accent' ? (blk.tiles.accent ?? blk.tiles.top)
+          : blk.tiles.side;
+        const rgb = tileRgb(tIdx, tilePalette);
+        const shade = bx.shade ?? 1;
+        out.push(box(cx, cy, cz, hx, hy, hz, [rgb[0] * shade, rgb[1] * shade, rgb[2] * shade]));
+      }
+      return out;
+    }
+  }
   if (shape === 'torch') return buildTorchBoxes();
   if (shape === 'lantern') {
     const core = blockId === B.SoundSensor ? [0.42, 0.88, 1.0] : [1.0, 0.84, 0.40];

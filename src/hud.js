@@ -1302,7 +1302,7 @@ export function createHud(state, settings, callbacks) {
         B.StarShroomCap, B.CrimsonBamboo, B.CrimsonLeaves, B.AmberLog, B.AmberBlock,
         B.AetherGrass, B.SkyBlossom,
       ]);
-      const isStationOrLight = (blk) => Boolean(blk.station) || (blk.id >= 59 && blk.id <= 65) || blk.id === B.GlowCrystal || blk.id === B.Torch || blk.id === B.Lantern || blk.id === B.Campfire || blk.id === B.StarMonument;
+      const isStationOrLight = (blk) => Boolean(blk.station) || Boolean(blk.interact) || Boolean(blk.emit) || (blk.id >= 59 && blk.id <= 65) || blk.id === B.GlowCrystal || blk.id === B.Torch || blk.id === B.Lantern || blk.id === B.Campfire || blk.id === B.StarMonument;
 
       const populatePicker = () => {
         tooltip.hide();

@@ -11,9 +11,9 @@ import {
   searchEncyclopediaEntries,
 } from '../src/encyclopedia.js';
 
-test('JEI encyclopedia covers all 261 blocks and items with ZH/EN docs and valid categories', () => {
+test('JEI encyclopedia covers all 279 blocks and items with ZH/EN docs and valid categories', () => {
   const idx = getEncyclopediaIndex();
-  assert.equal(idx.entries.length, 261);
+  assert.equal(idx.entries.length, 279);
   const validCats = new Set(JEI_CATEGORIES.filter(c => c !== 'all'));
 
   for (const id of idx.entries) {
@@ -60,7 +60,7 @@ test('JEI chained recipe/uses navigation: Log -> Planks -> Stick -> Torch -> Fla
 });
 
 test('JEI searchEncyclopediaEntries filters by ZH/EN name, usage doc, ID, and category', () => {
-  assert.equal(searchEncyclopediaEntries('', 'zh-Hant', 'all').length, 261);
+  assert.equal(searchEncyclopediaEntries('', 'zh-Hant', 'all').length, 279);
   assert.ok(searchEncyclopediaEntries('鑽石', 'zh-Hant', 'all').includes(1005));
   assert.ok(searchEncyclopediaEntries('Diamond', 'en', 'all').includes(B.DiamondOre));
   assert.ok(searchEncyclopediaEntries('22° 斜插', 'zh-Hant', 'all').includes(B.Torch));

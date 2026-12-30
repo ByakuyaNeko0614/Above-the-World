@@ -16,10 +16,25 @@ export function fallDamage(dist, featherLevel = 0) {
   return dist > safe ? Math.max(0, Math.round(dist - safe)) : 0;
 }
 
+function rotateUnitBoxXZ(box, dir) {
+  const d = dir & 3;
+  if (!box || d === 0) return box;
+  const [x0, y0, z0, x1, y1, z1] = box;
+  if (d === 1) return [1 - z1, y0, x0, 1 - z0, y1, x1];
+  if (d === 2) return [1 - x1, y0, 1 - z1, 1 - x0, y1, 1 - z0];
+  return [z0, y0, 1 - x1, z1, y1, 1 - x0];
+}
+
 export function blockCollisionBox(b, meta = 0) {
   if (!isSolid(b)) return null;
   if (b === B.Bed) return [0, 0, 0, 1, 0.56, 1];
+  const info = blockOf(b);
   const shape = blockShape(b);
+  if (shape === 'custom') {
+    if (info.interact?.kind === 'toggle_gate' && (meta & 4) !== 0) return null;
+    const base = info.collisionBox || [0, 0, 0, 1, 1, 1];
+    return info.rotatable ? rotateUnitBoxXZ(base, meta) : base;
+  }
   if (shape === 'bed') return [0, 0, 0, 1, 0.56, 1];
   if (shape === 'cube' || shape === 'stairs') return [0, 0, 0, 1, 1, 1];
   if (shape === 'timer_slab') return [0, 0, 0, 1, 0.5, 1];
@@ -76,8 +91,13 @@ export function resolveTorchMeta(world, px, py, pz, hit = null) {
 }
 
 export function blockHighlightBox(b, meta = 0) {
-  if (isSolid(b)) return blockCollisionBox(b, meta);
+  const info = blockOf(b);
   const shape = blockShape(b);
+  if (shape === 'custom') {
+    const base = info.highlightBox || info.collisionBox || [0, 0, 0, 1, 1, 1];
+    return info.rotatable ? rotateUnitBoxXZ(base, meta) : base;
+  }
+  if (isSolid(b)) return blockCollisionBox(b, meta);
   if (shape === 'torch') {
     const m = meta & 7;
     if (m === 1) return [0.62, 0.18, 0.36, 1.0, 0.88, 0.64];

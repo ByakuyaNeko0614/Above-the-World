@@ -1,0 +1,93 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 116,
+  "key": "GrandChandelier",
+  "name": "宮廷星晶吊燈",
+  "enName": "Grand Crystal Chandelier",
+  "desc": "以鍛鐵懸鏈、黃金十字燭臂與四盞發光星晶組成的華麗大吊燈（亮度 15）。右鍵可隨時點亮或熄滅燈火！",
+  "enDesc": "Opulent hanging chandelier with wrought-iron chain, four gilded arms, and four glowing crystal globes (light 15). Right-click to toggle.",
+  "category": "lighting",
+  "material": "metal",
+  "render": "cutout",
+  "solid": false,
+  "hardness": 1.4,
+  "tool": "pickaxe",
+  "minTier": 1,
+  "emit": [15, 13, 8],
+  "interact": { "kind": "toggle_light" },
+  "aliases": ["grand_chandelier", "chandelier", "royal_chandelier"],
+  "textures": {
+    "top": {
+      "baseRgb": [46, 50, 60],
+      "rough": 76,
+      "height": 182,
+      "spec": 212,
+      "layers": [
+        { "type": "metal", "highlight": [112, 118, 134], "rivets": true }
+      ]
+    },
+    "side": {
+      "baseRgb": [236, 188, 66],
+      "rough": 42,
+      "height": 212,
+      "spec": 244,
+      "layers": [
+        { "type": "metal", "highlight": [255, 236, 156], "rough": 38, "spec": 248 },
+        { "type": "filigree", "style": "scroll", "color": [174, 126, 28], "opacity": 0.4 }
+      ]
+    },
+    "bottom": {
+      "baseRgb": [212, 166, 54],
+      "rough": 52,
+      "height": 196,
+      "spec": 236,
+      "layers": [
+        { "type": "metal", "highlight": [248, 224, 132] }
+      ]
+    },
+    "accent": {
+      "baseRgb": [255, 240, 174],
+      "emit": [248, 212, 112],
+      "rough": 24,
+      "height": 180,
+      "spec": 242,
+      "layers": [
+        { "type": "gradient", "dir": "radial", "from": [255, 254, 232], "to": [250, 194, 72] }
+      ]
+    }
+  },
+  "geometry": {
+    "type": "sculpted",
+    "highlightBox": [0.06, 0.14, 0.06, 0.94, 1.0, 0.94],
+    "boxes": [
+      { "min": [0.46, 0.56, 0.46], "max": [0.54, 1.0, 0.54], "faceTile": "top" },
+      { "min": [0.36, 0.48, 0.36], "max": [0.64, 0.58, 0.64], "faceTile": "side" },
+      { "min": [0.40, 0.30, 0.40], "max": [0.60, 0.48, 0.60], "faceTile": "side" },
+      { "min": [0.44, 0.16, 0.44], "max": [0.56, 0.30, 0.56], "faceTile": "accent", "litOnly": true, "emit": [15, 13, 8] },
+      { "min": [0.10, 0.42, 0.46], "max": [0.90, 0.49, 0.54], "faceTile": "side" },
+      { "min": [0.46, 0.42, 0.10], "max": [0.54, 0.49, 0.90], "faceTile": "side" },
+      { "min": [0.06, 0.48, 0.42], "max": [0.18, 0.54, 0.58], "faceTile": "top" },
+      { "min": [0.82, 0.48, 0.42], "max": [0.94, 0.54, 0.58], "faceTile": "top" },
+      { "min": [0.42, 0.48, 0.06], "max": [0.58, 0.54, 0.18], "faceTile": "top" },
+      { "min": [0.42, 0.48, 0.82], "max": [0.58, 0.54, 0.94], "faceTile": "top" },
+      { "min": [0.08, 0.54, 0.44], "max": [0.16, 0.72, 0.56], "faceTile": "accent", "litOnly": true, "emit": [15, 13, 7] },
+      { "min": [0.84, 0.54, 0.44], "max": [0.92, 0.72, 0.56], "faceTile": "accent", "litOnly": true, "emit": [15, 13, 7] },
+      { "min": [0.44, 0.54, 0.08], "max": [0.56, 0.72, 0.16], "faceTile": "accent", "litOnly": true, "emit": [15, 13, 7] },
+      { "min": [0.44, 0.54, 0.84], "max": [0.56, 0.72, 0.92], "faceTile": "accent", "litOnly": true, "emit": [15, 13, 7] }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "grand_chandelier_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": [" I ", "GCG", " L "],
+      "key": { "I": "IronIngot", "G": "GoldIngot", "C": "GlowCrystal", "L": "Lantern" },
+      "qty": 1
+    }
+  ],
+  "synergies": [
+    ["RunicArchTrim", "懸掛於大教堂穹頂肋拱下打造宏偉宮廷光感", "Hangs magnificently from Runic Arch Trim vaults"]
+  ]
+}

@@ -723,208 +723,340 @@ export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
     }
   }
 
-  // 3. 主世界 Boss 副本建築群（取代原本露天召喚方塊：古林心殿遺址 / 深海星盤神殿 / 結晶地底試煉殿）
+  // 3. 主世界 Boss 副本建築群（v4.0.0 宏偉大教堂／亞特蘭提斯圓穹殿／地底水晶聖殿）
   for (let drz = -1; drz <= 1; drz++) {
     for (let drx = -1; drx <= 1; drx++) {
       const ba = (drx === 0 && drz === 0) ? anchor : getRegionAnchor(rx + drx, rz + drz, seed, sampleColFn);
-      if (Math.abs(ox + 8 - ba.bx) > 28 || Math.abs(oz + 8 - ba.bz) > 28) continue;
+      if (Math.abs(ox + 8 - ba.bx) > 42 || Math.abs(oz + 8 - ba.bz) > 42) continue;
       const { bx, by, bz, bossKind } = ba;
 
       if (bossKind === 'abyssal_leviathan' && by < SEA - 4) {
-        // 深海星盤神殿：封閉圓穹海神殿、4 根掩體石柱（擋水束）、南向拱廊入口
-        for (let dz = -9; dz <= 9; dz++) {
-          for (let dx = -9; dx <= 9; dx++) {
+        // 深海星盤神殿：35×35 亞特蘭提斯巨型圓穹殿、8 根輝金掩體石柱、彩繪玻璃肋拱穹頂、南向凱旋閘門
+        for (let dz = -17; dz <= 17; dz++) {
+          for (let dx = -17; dx <= 17; dx++) {
             const d2 = dx * dx + dz * dz;
-            if (d2 > 85) continue;
+            if (d2 > 278) continue;
+            const dist = Math.sqrt(d2);
             const wx = bx + dx, wz = bz + dz;
-            const outer = d2 >= 62;
-            const isDoor = dz >= 6 && Math.abs(dx) <= 2;
-            put(wx, by, wz, d2 <= 9 ? B.ObsidianBrick : (outer ? B.DeepSlate : B.BasaltHex));
-            fillFoundation(wx, by, wz, B.DeepSlate, 8);
-            const domeH = Math.max(4, Math.min(10, Math.round(10 - Math.sqrt(d2) * 0.45)));
+            const outer = dist >= 14.8;
+            const isDoor = dz >= 12 && Math.abs(dx) <= 3;
+            const isCarpet = dz >= 3 && dz <= 16 && Math.abs(dx) <= 1;
+            const floorBlk = dist <= 4.2 ? B.MosaicFloor
+              : (dist <= 9.2 && ((Math.abs(dx) + Math.abs(dz)) % 4 === 0) ? B.GildedMarble
+                : (outer ? B.CarvedRunestone : B.MosaicFloor));
+            put(wx, by, wz, floorBlk);
+            fillFoundation(wx, by, wz, B.CarvedRunestone, 12);
+            if (isCarpet) put(wx, by + 1, wz, B.RoyalCrimsonCarpet);
+            const domeH = Math.max(8, Math.min(18, Math.round(18 - dist * 0.56)));
+            const isRib = Math.abs(dx) <= 1 || Math.abs(dz) <= 1 || Math.abs(Math.abs(dx) - Math.abs(dz)) <= 1;
             for (let h = 1; h <= domeH; h++) {
               if (h === domeH) {
-                put(wx, by + h, wz, (Math.abs(dx) <= 2 && Math.abs(dz) <= 2) ? B.Glass : B.DeepSlate);
-              } else if (outer && !(isDoor && h <= 5)) {
-                put(wx, by + h, wz, (h === 1 || h === domeH - 1) ? B.ObsidianBrick : B.DeepSlate);
+                if (dist <= 3.6) put(wx, by + h, wz, B.Glass);
+                else if (isRib) put(wx, by + h, wz, B.GildedMarble);
+                else put(wx, by + h, wz, ((dx + dz) & 1) === 0 ? B.StainedGlass : B.CarvedRunestone);
+              } else if (outer && !(isDoor && h <= 7)) {
+                const isWin = h >= 4 && h <= domeH - 3 && (((Math.abs(dx) + Math.abs(dz)) % 5) <= 1) && !(Math.abs(dx) <= 2 && dz < -12);
+                put(wx, by + h, wz, isWin ? B.StainedGlass
+                  : (h === 1 || h === 2 || h === domeH - 1 ? B.GildedMarble : B.CarvedRunestone));
               } else {
-                put(wx, by + h, wz, B.Air);
+                if (!(isCarpet && h === 1)) put(wx, by + h, wz, B.Air);
               }
             }
           }
         }
-        // 4 根掩體石柱與海晶燈
-        for (const [px, pz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) {
-          for (let p = 1; p <= 6; p++) put(bx + px, by + p, bz + pz, B.BasaltPillar);
-          put(bx + px, by + 4, bz + pz, B.SeaLanternBlock);
+        // 8 根八角形戰術掩體輝金石柱（擋水束）＋海晶燈＋高腳燭台
+        for (const [px, pz] of [[-8, 0], [8, 0], [0, -8], [-6, -6], [6, -6], [-6, 6], [6, 6], [0, 8]]) {
+          for (let p = 1; p <= 10; p++) put(bx + px, by + p, bz + pz, p === 5 ? B.SeaLanternBlock : (p === 10 ? B.RunicArchTrim : B.GildedPillar));
+          const cxOff = px === 0 ? (pz < 0 ? -1 : 1) : (px < 0 ? 1 : -1);
+          if (!(px === 0 && pz === 8)) put(bx + px + cxOff, by + 1, bz + pz, B.Candelabra);
         }
-        // 南向拱廊入口
-        for (let dz = 8; dz <= 13; dz++) {
-          for (let dx = -3; dx <= 3; dx++) {
-            const edge = Math.abs(dx) === 3;
-            put(bx + dx, by, bz + dz, B.ObsidianBrick);
-            fillFoundation(bx + dx, by, bz + dz, B.DeepSlate, 8);
-            for (let h = 1; h <= 5; h++) {
-              if (h === 5) put(bx + dx, by + h, bz + dz, B.ObsidianBrick);
-              else if (edge) put(bx + dx, by + h, bz + dz, (dz % 2 === 0) ? B.BasaltPillar : B.DeepSlate);
-              else put(bx + dx, by + h, bz + dz, B.Air);
+        // 懸吊宮廷吊燈與北端星儀祭壁掛毯
+        for (const [lx, lz] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) {
+          put(bx + lx, by + 11, bz + lz, B.GrandChandelier);
+          put(bx + lx, by + 12, bz + lz, B.GildedMarble);
+        }
+        put(bx, by + 1, bz - 13, B.AstralOrreryPedestal);
+        put(bx - 2, by + 5, bz - 14, B.RoyalTapestry);
+        put(bx + 2, by + 5, bz - 14, B.RoyalTapestry);
+        put(bx, by + 5, bz - 14, B.RoyalTapestry);
+        // 南向凱旋閘門長廊（dz = 15..22）
+        for (let dz = 15; dz <= 22; dz++) {
+          for (let dx = -5; dx <= 5; dx++) {
+            const edge = Math.abs(dx) === 5;
+            const pillar = edge && (dz === 15 || dz === 18 || dz === 22);
+            put(bx + dx, by, bz + dz, Math.abs(dx) <= 1 ? B.MosaicFloor : B.CarvedRunestone);
+            fillFoundation(bx + dx, by, bz + dz, B.DeepSlate, 12);
+            if (Math.abs(dx) <= 1 && dz <= 21) put(bx + dx, by + 1, bz + dz, B.RoyalCrimsonCarpet);
+            for (let h = 1; h <= 9; h++) {
+              if (h === 9) put(bx + dx, by + h, bz + dz, edge ? B.GildedMarble : B.ObsidianGildedBrick);
+              else if (h === 8 && edge) put(bx + dx, by + h, bz + dz, B.RunicArchTrim);
+              else if (edge) put(bx + dx, by + h, bz + dz, pillar ? B.GildedPillar : (h >= 3 && h <= 6 ? B.StainedGlass : B.CarvedRunestone));
+              else if (!(Math.abs(dx) <= 1 && dz <= 21 && h === 1)) put(bx + dx, by + h, bz + dz, B.Air);
             }
           }
         }
-        put(bx - 3, by + 2, bz + 13, B.SeaLanternBlock);
-        put(bx + 3, by + 2, bz + 13, B.SeaLanternBlock);
+        for (let dx = -3; dx <= 3; dx++) {
+          put(bx + dx, by + 6, bz + 21, B.IronPortcullis);
+          put(bx + dx, by + 7, bz + 21, B.IronPortcullis);
+        }
+        put(bx - 4, by + 1, bz + 22, B.DragonBrazier);
+        put(bx + 4, by + 1, bz + 22, B.DragonBrazier);
+        put(bx - 5, by + 10, bz + 22, B.StoneGargoyle);
+        put(bx + 5, by + 10, bz + 22, B.StoneGargoyle);
         put(bx, by + 1, bz, B.BossAltar);
         if (bx >= ox && bx < ox + SIZE && bz >= oz && bz < oz + SIZE) {
           chests.push({ x: bx, y: by + 1, z: bz, type: 'boss_altar', bossId: 'abyssal_leviathan' });
         }
       } else if (by >= SEA + 3 && by < HEIGHT - 20) {
-        // 古林心殿遺址：石木圍城聖殿、四角守望塔、中央採光天窗與南向拱門門樓
-        for (let dz = -9; dz <= 9; dz++) {
-          for (let dx = -9; dx <= 9; dx++) {
+        // 古林心殿遺址：33×33 苔紋要塞大教堂、四角 22 高鐘塔、飛扶壁火盆、彩繪高窗、南向甕城閘門
+        const wallH = 11;
+        const maxH = 16;
+        for (let dz = -16; dz <= 16; dz++) {
+          for (let dx = -16; dx <= 16; dx++) {
             const wx = bx + dx, wz = bz + dz;
-            const onWall = Math.abs(dx) === 9 || Math.abs(dz) === 9;
-            const isCorner = Math.abs(dx) >= 7 && Math.abs(dz) >= 7;
-            const isDoor = dz === 9 && Math.abs(dx) <= 2;
+            const onWall = Math.abs(dx) === 16 || Math.abs(dz) === 16;
+            const isCorner = Math.abs(dx) >= 14 && Math.abs(dz) >= 14;
+            const isDoor = dz === 16 && Math.abs(dx) <= 3;
+            const isCarpet = dz >= 2 && dz <= 15 && Math.abs(dx) <= 2;
             const d2 = dx * dx + dz * dz;
-            put(wx, by, wz, d2 <= 9 ? B.Planks : (onWall ? B.Cobblestone : ((dx + dz) & 1) === 0 ? B.BasaltHex : B.Grass));
-            fillFoundation(wx, by, wz, B.DeepSlate, 10);
-            for (let h = 1; h <= 9; h++) {
-              if (h === 9) {
-                if (d2 <= 16) put(wx, by + h, wz, B.Air);
-                else put(wx, by + h, wz, isCorner ? B.ObsidianBrick : B.WoodSlab);
-              } else if (onWall && !(isDoor && h <= 5)) {
-                put(wx, by + h, wz, isCorner ? B.Log : (h === 8 ? B.BasaltHex : B.Cobblestone));
-              } else {
+            const roofY = Math.round(wallH + (1 - (dx * dx) / 256) * (maxH - wallH));
+            put(wx, by, wz, d2 <= 25 ? B.MosaicFloor : (onWall ? B.CarvedRunestone : ((Math.abs(dx) + Math.abs(dz)) % 4 === 0 ? B.GildedMarble : B.MosaicFloor)));
+            fillFoundation(wx, by, wz, B.CarvedRunestone, 14);
+            if (isCarpet) put(wx, by + 1, wz, B.RoyalCrimsonCarpet);
+            for (let h = 1; h <= roofY; h++) {
+              if (h === roofY) {
+                if (d2 <= 16) put(wx, by + h, wz, B.Glass);
+                else if (Math.abs(dz) % 6 === 0) put(wx, by + h, wz, B.GildedMarble);
+                else put(wx, by + h, wz, isCorner ? B.GildedMarble : B.ObsidianGildedBrick);
+                if (h > wallH && Math.abs(dz) % 6 === 0 && !onWall) put(wx, by + h - 1, wz, B.RunicArchTrim);
+              } else if (onWall && !(isDoor && h <= 7)) {
+                const isWin = !isCorner && h >= 4 && h <= wallH - 2 && (((Math.abs(dx) === 16 ? Math.abs(dz) : Math.abs(dx)) % 6) >= 2 && ((Math.abs(dx) === 16 ? Math.abs(dz) : Math.abs(dx)) % 6) <= 4);
+                const isRoseN = dz === -16 && Math.hypot(dx, h - 7) <= 3.5;
+                put(wx, by + h, wz, (isWin || isRoseN) ? B.StainedGlass
+                  : (h === 1 || h === wallH ? B.GildedMarble : (isCorner ? B.CarvedRunestone : B.MossyTempleBrick)));
+              } else if (!(isCarpet && h === 1) && !(h === roofY - 1 && h > wallH && Math.abs(dz) % 6 === 0)) {
                 put(wx, by + h, wz, B.Air);
               }
             }
-            if (!onWall && d2 >= 36 && d2 <= 49 && ((dx + dz) & 3) === 0) {
-              put(wx, by + 1, wz, B.WildFlower);
+          }
+        }
+        // 外部飛扶壁與龍紋熾火盆
+        for (const off of [-10, -4, 4, 10]) {
+          for (const side of [-1, 1]) {
+            const bx1 = bx + side * 17;
+            for (let h = 1; h <= 9; h++) put(bx1, by + h, bz + off, B.GildedMarble);
+            fillFoundation(bx1, by, bz + off, B.CarvedRunestone, 12);
+            put(bx1, by + 10, bz + off, B.DragonBrazier);
+            const bz1 = bz + side * 17;
+            for (let h = 1; h <= 9; h++) put(bx + off, by + h, bz1, B.GildedMarble);
+            fillFoundation(bx + off, by, bz1, B.CarvedRunestone, 12);
+            put(bx + off, by + 10, bz1, B.DragonBrazier);
+          }
+        }
+        // 四角 22 高鐘塔＋石雕獅鷲與晶石燈火
+        for (const [cxOff, czOff] of [[-15, -15], [15, -15], [-15, 15], [15, 15]]) {
+          for (let h = 1; h <= 21; h++) {
+            for (let tdz = -1; tdz <= 1; tdz++) {
+              for (let tdx = -1; tdx <= 1; tdx++) {
+                const isMid = tdx === 0 && tdz === 0;
+                if (h <= 18) {
+                  put(bx + cxOff + tdx, by + h, bz + czOff + tdz, isMid ? (h % 6 === 0 ? B.Lantern : B.Air) : (h === 18 || h === 12 ? B.GildedMarble : B.MossyTempleBrick));
+                } else {
+                  put(bx + cxOff + tdx, by + h, bz + czOff + tdz, h === 19 ? B.ObsidianGildedBrick : (isMid ? B.CarvedRunestone : B.Air));
+                }
+              }
+            }
+          }
+          put(bx + cxOff, by + 22, bz + czOff, B.StoneGargoyle);
+          put(bx + cxOff, by + 20, bz + czOff, B.GlowCrystal);
+        }
+        // 內殿 8 根輝金巨柱柱廊、燭台與 4 盞宮廷吊燈
+        for (const [px, pz] of [[-8, -10], [8, -10], [-8, -3], [8, -3], [-8, 4], [8, 4], [-8, 10], [8, 10]]) {
+          for (let p = 1; p <= 11; p++) put(bx + px, by + p, bz + pz, p === 11 ? B.RunicArchTrim : B.GildedPillar);
+          put(bx + px + (px < 0 ? 1 : -1), by + 1, bz + pz, B.Candelabra);
+        }
+        for (const [lx, lz] of [[-4, -6], [4, -6], [-4, 6], [4, 6]]) {
+          put(bx + lx, by + 12, bz + lz, B.GrandChandelier);
+          put(bx + lx, by + 13, bz + lz, B.GildedMarble);
+        }
+        // 北牆織錦掛毯、西側御書閣壁龕、東側星儀祭壇
+        for (const tx of [-9, -5, 5, 9]) put(bx + tx, by + 6, bz - 15, B.RoyalTapestry);
+        for (let iz = -5; iz <= 5; iz += 2) {
+          put(bx - 14, by + 1, bz + iz, B.OrnateBookshelf);
+          put(bx - 14, by + 2, bz + iz, B.OrnateBookshelf);
+        }
+        put(bx - 12, by + 1, bz, B.Candelabra);
+        put(bx + 13, by + 1, bz, B.AstralOrreryPedestal);
+        put(bx + 13, by + 1, bz - 3, B.DragonBrazier);
+        put(bx + 13, by + 1, bz + 3, B.DragonBrazier);
+        // 南向甕城門樓（dz = 16..21, dx = -5..5）
+        for (let dz = 16; dz <= 21; dz++) {
+          for (let dx = -5; dx <= 5; dx++) {
+            const side = Math.abs(dx) === 5;
+            put(bx + dx, by, bz + dz, Math.abs(dx) <= 2 ? B.MosaicFloor : B.CarvedRunestone);
+            fillFoundation(bx + dx, by, bz + dz, B.CarvedRunestone, 12);
+            if (Math.abs(dx) <= 2 && dz <= 20) put(bx + dx, by + 1, bz + dz, B.RoyalCrimsonCarpet);
+            for (let h = 1; h <= 10; h++) {
+              if (h === 10 && dz <= 20) put(bx + dx, by + h, bz + dz, B.ObsidianGildedBrick);
+              else if (h === 9 && dz <= 20) put(bx + dx, by + h, bz + dz, B.GildedMarble);
+              else if (side && dz <= 20) put(bx + dx, by + h, bz + dz, (dz === 20 || dz === 16) ? B.GildedPillar : B.MossyTempleBrick);
+              else if (!(Math.abs(dx) <= 2 && dz <= 20 && h === 1)) put(bx + dx, by + h, bz + dz, B.Air);
             }
           }
         }
-        // 四角守望塔與晶石燈火
-        for (const [cxOff, czOff] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) {
-          for (let h = 1; h <= 12; h++) {
-            put(bx + cxOff, by + h, bz + czOff, h === 12 ? B.GlowCrystal : B.Log);
-          }
-          put(bx + cxOff, by + 10, bz + czOff, B.Lantern);
+        for (let dx = -3; dx <= 3; dx++) {
+          put(bx + dx, by + 6, bz + 20, B.IronPortcullis);
+          put(bx + dx, by + 7, bz + 20, B.IronPortcullis);
         }
-        // 內殿 4 柱與南向拱門門樓
-        for (const [px, pz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) {
-          for (let p = 1; p <= 8; p++) put(bx + px, by + p, bz + pz, B.Log);
-          put(bx + px, by + 5, bz + pz, B.Lantern);
-        }
-        for (let dz = 9; dz <= 13; dz++) {
-          for (let dx = -4; dx <= 4; dx++) {
-            const side = Math.abs(dx) === 4;
-            put(bx + dx, by, bz + dz, B.Cobblestone);
-            fillFoundation(bx + dx, by, bz + dz, B.Dirt, 8);
-            for (let h = 1; h <= 7; h++) {
-              if (h === 7 && dz <= 12) put(bx + dx, by + h, bz + dz, B.WoodSlab);
-              else if (side && dz <= 12) put(bx + dx, by + h, bz + dz, (dz === 12 || Math.abs(dx) === 4) ? B.Log : B.Cobblestone);
-              else put(bx + dx, by + h, bz + dz, B.Air);
-            }
-          }
-        }
-        put(bx - 3, by + 3, bz + 13, B.Lantern);
-        put(bx + 3, by + 3, bz + 13, B.Lantern);
+        put(bx - 4, by + 1, bz + 21, B.DragonBrazier);
+        put(bx + 4, by + 1, bz + 21, B.DragonBrazier);
+        put(bx - 5, by + 11, bz + 20, B.StoneGargoyle);
+        put(bx + 5, by + 11, bz + 20, B.StoneGargoyle);
         put(bx, by + 1, bz, B.BossAltar);
         if (bx >= ox && bx < ox + SIZE && bz >= oz && bz < oz + SIZE) {
           chests.push({ x: bx, y: by + 1, z: bz, type: 'boss_altar', bossId: 'sylvan_heartwarden' });
         }
       }
 
-      // 地底多廳室副本：結晶地底試煉殿（晶王廳 y=18 + 東西翼廳 + 通往地表的入口拱門豎井）
+      // 地底多廳室副本：29×29 結晶地底聖殿大廳（晶王廳 y=18 + 東西宏偉翼廳 + 南向甕城豎井錯開地表建築）
       const cy = 18;
-      // 主王座廳 17x17x9
-      for (let dz = -8; dz <= 8; dz++) {
-        for (let dx = -8; dx <= 8; dx++) {
-          const wall = Math.abs(dx) === 8 || Math.abs(dz) === 8;
-          const isDoorS = dz === 8 && Math.abs(dx) <= 2;
-          const isDoorEW = Math.abs(dx) === 8 && Math.abs(dz) <= 1;
-          put(bx + dx, cy, bz + dz, (Math.abs(dx) <= 2 && Math.abs(dz) <= 2) ? B.ObsidianBrick : B.BasaltHex);
-          for (let dy = 1; dy <= 9; dy++) {
-            if (dy === 9) put(bx + dx, cy + dy, bz + dz, B.DeepSlate);
-            else if (wall && !((isDoorS || isDoorEW) && dy <= 4)) {
-              put(bx + dx, cy + dy, bz + dz, (Math.abs(dx) === 8 && Math.abs(dz) === 8) ? B.BasaltPillar : B.DeepSlate);
-            } else {
+      for (let dz = -14; dz <= 14; dz++) {
+        for (let dx = -14; dx <= 14; dx++) {
+          const wall = Math.abs(dx) === 14 || Math.abs(dz) === 14;
+          const isDoorS = dz === 14 && Math.abs(dx) <= 3;
+          const isDoorEW = Math.abs(dx) === 14 && Math.abs(dz) <= 2;
+          const isCarpet = dz >= 2 && dz <= 13 && Math.abs(dx) <= 2;
+          const floorBlk = (Math.abs(dx) <= 4 && Math.abs(dz) <= 4) ? B.ObsidianGildedBrick : B.MosaicFloor;
+          put(bx + dx, cy, bz + dz, wall ? B.CarvedRunestone : floorBlk);
+          if (isCarpet) put(bx + dx, cy + 1, bz + dz, B.RoyalCrimsonCarpet);
+          for (let dy = 1; dy <= 14; dy++) {
+            if (dy === 14) {
+              const isRib = Math.abs(dx) % 7 === 0 || Math.abs(dz) % 7 === 0;
+              put(bx + dx, cy + dy, bz + dz, isRib ? B.GildedMarble : B.ObsidianGildedBrick);
+            } else if (dy === 13 && (Math.abs(dx) % 7 === 0 || Math.abs(dz) % 7 === 0) && !wall) {
+              put(bx + dx, cy + dy, bz + dz, B.RunicArchTrim);
+            } else if (wall && !((isDoorS && dy <= 6) || (isDoorEW && dy <= 5))) {
+              const isCorner = Math.abs(dx) === 14 && Math.abs(dz) === 14;
+              put(bx + dx, cy + dy, bz + dz, isCorner ? B.GildedPillar : (dy === 1 || dy === 13 ? B.GildedMarble : B.CarvedRunestone));
+            } else if (!(isCarpet && dy === 1) && !(dy === 13 && (Math.abs(dx) % 7 === 0 || Math.abs(dz) % 7 === 0))) {
               put(bx + dx, cy + dy, bz + dz, B.Air);
             }
           }
         }
       }
-      for (const [px, pz] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) {
-        for (let dy = 1; dy <= 8; dy++) put(bx + px, cy + dy, bz + pz, B.BasaltPillar);
-        put(bx + px, cy + 4, bz + pz, B.SeaLanternBlock);
+      // 8 根輝金巨柱柱廊、晶石、吊燈與王座高台
+      for (const [px, pz] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [-7, 0], [7, 0], [0, -7], [0, 7]]) {
+        for (let dy = 1; dy <= 12; dy++) {
+          put(bx + px, cy + dy, bz + pz, dy === 6 ? B.SeaLanternBlock : (dy === 12 ? B.RunicArchTrim : B.GildedPillar));
+        }
       }
-      put(bx - 3, cy + 1, bz - 3, B.GlowCrystal);
-      put(bx + 3, cy + 1, bz + 3, B.GlowCrystal);
-      put(bx - 3, cy + 1, bz + 3, B.GlowCrystal);
-      put(bx + 3, cy + 1, bz - 3, B.GlowCrystal);
+      for (const [lx, lz] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) {
+        put(bx + lx, cy + 11, bz + lz, B.GrandChandelier);
+        put(bx + lx, cy + 12, bz + lz, B.GildedMarble);
+      }
+      for (const [gx, gz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) put(bx + gx, cy + 1, bz + gz, B.GlowCrystal);
+      // 北端王座觀景台與織錦掛毯
+      for (let dx = -3; dx <= 3; dx++) put(bx + dx, cy + 1, bz - 11, B.GildedMarble);
+      put(bx, cy + 2, bz - 11, B.RoyalThrone);
+      put(bx - 2, cy + 2, bz - 11, B.Candelabra);
+      put(bx + 2, cy + 2, bz - 11, B.Candelabra);
+      for (const tx of [-9, -4, 4, 9]) put(bx + tx, cy + 6, bz - 13, B.RoyalTapestry);
       put(bx, cy + 1, bz, B.BossAltar);
       if (bx >= ox && bx < ox + SIZE && bz >= oz && bz < oz + SIZE) {
         chests.push({ x: bx, y: cy + 1, z: bz, type: 'boss_altar', bossId: 'crystal_monarch' });
       }
 
-      // 東西側翼廳（附魔室 / 鍛匠整備室）
+      // 東西側宏偉翼廳（西：皇家附魔書庫 / 東：巨匠鍛造與王座休憩室）
       for (const side of [-1, 1]) {
-        const cxWing = bx + side * 12;
-        for (let dz = -4; dz <= 4; dz++) {
-          for (let dx = -3; dx <= 3; dx++) {
-            const wWall = Math.abs(dx) === 3 || Math.abs(dz) === 4;
-            const door = dx === -side * 3 && Math.abs(dz) <= 1;
-            put(cxWing + dx, cy, bz + dz, B.BasaltHex);
-            for (let dy = 1; dy <= 6; dy++) {
-              if (dy === 6) put(cxWing + dx, cy + dy, bz + dz, B.ObsidianBrick);
-              else if (wWall && !(door && dy <= 4)) put(cxWing + dx, cy + dy, bz + dz, B.DeepSlate);
-              else put(cxWing + dx, cy + dy, bz + dz, B.Air);
+        const minX = side < 0 ? -22 : 15;
+        const maxX = side < 0 ? -15 : 22;
+        const midX = side < 0 ? -18 : 18;
+        for (let dz = -6; dz <= 6; dz++) {
+          for (let dx = minX; dx <= maxX; dx++) {
+            const wWall = dx === minX || dx === maxX || Math.abs(dz) === 6;
+            const door = dx === (side < 0 ? -15 : 15) && Math.abs(dz) <= 2;
+            put(bx + dx, cy, bz + dz, B.MosaicFloor);
+            for (let dy = 1; dy <= 8; dy++) {
+              if (dy === 8) put(bx + dx, cy + dy, bz + dz, B.ObsidianGildedBrick);
+              else if (wWall && !(door && dy <= 5)) put(bx + dx, cy + dy, bz + dz, dy === 1 || dy === 7 ? B.GildedMarble : B.CarvedRunestone);
+              else put(bx + dx, cy + dy, bz + dz, B.Air);
             }
           }
         }
-        put(cxWing, cy + 4, bz, B.Lantern);
+        put(bx + midX, cy + 6, bz, B.GrandChandelier);
+        put(bx + midX, cy + 7, bz, B.GildedMarble);
+        put(bx + midX, cy + 4, bz - 5, B.RoyalTapestry);
         if (side === -1) {
-          put(cxWing - 1, cy + 1, bz - 2, B.EnchantTable);
-          put(cxWing + 1, cy + 1, bz + 2, B.GlowCrystal);
+          for (let dz = -4; dz <= 4; dz += 2) {
+            put(bx - 21, cy + 1, bz + dz, B.OrnateBookshelf);
+            put(bx - 21, cy + 2, bz + dz, B.OrnateBookshelf);
+          }
+          put(bx - 18, cy + 1, bz, B.EnchantTable);
+          put(bx - 18, cy + 1, bz - 3, B.AstralOrreryPedestal);
+          put(bx - 18, cy + 1, bz + 3, B.Candelabra);
         } else {
-          put(cxWing + 1, cy + 1, bz - 2, B.Kiln);
-          put(cxWing + 1, cy + 1, bz, B.ArtisanBench);
+          put(bx + 21, cy + 1, bz - 3, B.Kiln);
+          put(bx + 21, cy + 1, bz, B.ArtisanBench);
+          put(bx + 21, cy + 1, bz + 3, B.RoyalThrone);
+          put(bx + 19, cy + 1, bz - 2, B.DragonBrazier);
+          put(bx + 19, cy + 1, bz + 2, B.DragonBrazier);
         }
       }
 
-      // 南向門廳 + 直通地表的階梯入口豎井
-      for (let dz = 8; dz <= 15; dz++) {
-        for (let dx = -3; dx <= 3; dx++) {
-          const wWall = Math.abs(dx) === 3 || dz === 15;
-          put(bx + dx, cy, bz + dz, B.BasaltHex);
-          for (let dy = 1; dy <= 5; dy++) {
-            if (dy === 5) put(bx + dx, cy + dy, bz + dz, B.ObsidianBrick);
-            else if (wWall && !(dz === 8 && Math.abs(dx) <= 2 && dy <= 4)) put(bx + dx, cy + dy, bz + dz, B.DeepSlate);
-            else put(bx + dx, cy + dy, bz + dz, B.Air);
+      // 南向前庭門廳（dz = 14..26）＋互動鐵柵門
+      for (let dz = 14; dz <= 26; dz++) {
+        for (let dx = -4; dx <= 4; dx++) {
+          const wWall = Math.abs(dx) === 4 || dz === 26;
+          put(bx + dx, cy, bz + dz, Math.abs(dx) <= 1 ? B.MosaicFloor : B.CarvedRunestone);
+          if (Math.abs(dx) <= 1 && dz <= 23) put(bx + dx, cy + 1, bz + dz, B.RoyalCrimsonCarpet);
+          for (let dy = 1; dy <= 7; dy++) {
+            if (dy === 7) put(bx + dx, cy + dy, bz + dz, B.ObsidianGildedBrick);
+            else if (wWall && !(dz === 14 && Math.abs(dx) <= 3 && dy <= 6)) put(bx + dx, cy + dy, bz + dz, dy === 1 ? B.GildedMarble : B.CarvedRunestone);
+            else if (!(Math.abs(dx) <= 1 && dz <= 23 && dy === 1)) put(bx + dx, cy + dy, bz + dz, B.Air);
           }
         }
       }
-      put(bx - 2, cy + 3, bz + 12, B.Lantern);
-      put(bx + 2, cy + 3, bz + 12, B.Lantern);
+      for (let dx = -3; dx <= 3; dx++) {
+        put(bx + dx, cy + 5, bz + 15, B.IronPortcullis);
+        put(bx + dx, cy + 6, bz + 15, B.IronPortcullis);
+      }
+      put(bx - 3, cy + 1, bz + 17, B.DragonBrazier);
+      put(bx + 3, cy + 1, bz + 17, B.DragonBrazier);
+      put(bx - 3, cy + 1, bz + 22, B.Candelabra);
+      put(bx + 3, cy + 1, bz + 22, B.Candelabra);
 
-      // 豎井直通地表入口（錯開地表 Boss 祭壇以免重疊）
-      const shaftZ = bz + 14;
-      const topY = Math.min(HEIGHT - 6, Math.max(cy + 8, sampleColFn(bx, shaftZ, seed).h));
-      for (let sy = cy + 1; sy <= topY + 2; sy++) {
+      // 螺旋階梯豎井錯開至 bz+26（完全避開地表古林／深海聖殿南門樓）並加築地表迎賓涼亭
+      const shaftZ = bz + 26;
+      const topY = Math.min(HEIGHT - 8, Math.max(cy + 10, sampleColFn(bx, shaftZ, seed).h));
+      for (let sy = cy + 1; sy <= topY + 1; sy++) {
         for (let dz = -1; dz <= 1; dz++) {
           for (let dx = -1; dx <= 1; dx++) {
             const onEdge = Math.abs(dx) === 1 || Math.abs(dz) === 1;
-            if (onEdge && sy <= topY) put(bx + dx, sy, shaftZ + dz, (sy % 6 === 0 && dx === 0) ? B.SeaLanternBlock : B.DeepSlate);
+            if (onEdge && sy <= topY) put(bx + dx, sy, shaftZ + dz, (sy % 6 === 0 && dx === 0) ? B.SeaLanternBlock : B.CarvedRunestone);
             else if (!onEdge) put(bx + dx, sy, shaftZ + dz, B.Air);
           }
         }
-        // 可步行之螺旋台階緣
-        put(bx + ((sy % 2 === 0) ? -1 : 1), sy, shaftZ, B.Cobblestone);
+        put(bx + ((sy % 2 === 0) ? -1 : 1), sy, shaftZ, B.GildedMarble);
       }
-      put(bx - 2, topY + 1, shaftZ - 1, B.BasaltPillar);
-      put(bx - 2, topY + 2, shaftZ - 1, B.Lantern);
-      put(bx + 2, topY + 1, shaftZ - 1, B.BasaltPillar);
-      put(bx + 2, topY + 2, shaftZ - 1, B.Lantern);
+      // 地表迎賓涼亭
+      for (let dz = -3; dz <= 3; dz++) {
+        for (let dx = -3; dx <= 3; dx++) {
+          const isCorner = Math.abs(dx) === 3 && Math.abs(dz) === 3;
+          const isShaftHole = Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
+          if (!isShaftHole) {
+            put(bx + dx, topY, shaftZ + dz, B.GildedMarble);
+            fillFoundation(bx + dx, topY, shaftZ + dz, B.CarvedRunestone, 10);
+          }
+          for (let h = 1; h <= 5; h++) {
+            if (h === 5) put(bx + dx, topY + h, shaftZ + dz, isCorner ? B.GildedMarble : B.ObsidianGildedBrick);
+            else if (isCorner) put(bx + dx, topY + h, shaftZ + dz, B.GildedPillar);
+            else put(bx + dx, topY + h, shaftZ + dz, B.Air);
+          }
+        }
+      }
+      put(bx - 3, topY + 6, shaftZ + 3, B.StoneGargoyle);
+      put(bx + 3, topY + 6, shaftZ + 3, B.StoneGargoyle);
+      put(bx, topY + 4, shaftZ, B.GrandChandelier);
     }
   }
 
@@ -1218,53 +1350,87 @@ export function stampDimensionStructures(dimId, cx, cz, baseSeed, blocks) {
       addChest(ax, ay + 1, az + 2, 3, 'wind_spires');
     }
 
-    // 2. 雲穹風暴神殿（Aether Storm Sanctum：錐尾浮島、拱廊圓環競技場、四角風塔與南向天橋門樓）
-    if (Math.abs(ox + 8 - bx) <= 28 && Math.abs(oz + 8 - bz) <= 28) {
+    // 2. 雲穹風暴萬神殿（35×35 浮空輝金大理石聖殿、雙重柱廊、四角 22 高風塔尖頂、南向凱旋天橋門樓）
+    if (Math.abs(ox + 8 - bx) <= 38 && Math.abs(oz + 8 - bz) <= 38) {
       const by = 102;
-      for (let dz = -11; dz <= 11; dz++) {
-        for (let dx = -11; dx <= 11; dx++) {
+      for (let dz = -17; dz <= 17; dz++) {
+        for (let dx = -17; dx <= 17; dx++) {
           const d2 = dx * dx + dz * dz;
-          if (d2 > 125) continue;
+          if (d2 > 278) continue;
           const dist = Math.sqrt(d2);
           const wx = bx + dx, wz = bz + dz;
-          const skirt = Math.max(2, Math.round(9 - dist * 0.6));
-          for (let dd = 1; dd <= skirt; dd++) put(wx, by - dd, wz, dd <= 2 ? B.AetherStone : B.FloatStone);
-          put(wx, by, wz, dist > 8.5 ? B.FloatStone : (dist < 3.5 ? B.SeaLanternBlock : B.AetherStone));
-          const isWall = dist >= 9.2 && dist <= 10.6;
-          const isPortal = (Math.abs(dx) <= 2 && Math.abs(dz) >= 8) || (Math.abs(dz) <= 2 && Math.abs(dx) >= 8);
-          for (let h = 1; h <= 9; h++) {
-            if (isWall && h <= 6 && !(isPortal && h <= 5)) {
-              put(wx, by + h, wz, (h === 6 || ((dx + dz) & 1) === 0) ? B.AetherStone : B.BasaltPillar);
-            } else if (h === 7 && dist >= 7.5 && dist <= 10.8) {
-              put(wx, by + h, wz, (dist >= 9.8) ? B.ObsidianBrick : B.Glass);
-            } else if (h === 9 && dist >= 3.2 && dist <= 4.4 && ((dx + dz) & 1) === 0) {
+          const skirt = Math.max(3, Math.round(13 - dist * 0.65));
+          for (let dd = 1; dd <= skirt; dd++) put(wx, by - dd, wz, dd <= 2 ? B.GildedMarble : (dd <= 4 ? B.AetherStone : B.FloatStone));
+          if (dist >= 4 && dist <= 13 && ((dx * dx + dz * dz) % 19 === 0)) {
+            put(wx, by - skirt - 1, wz, B.GlowCrystal);
+            put(wx, by - skirt - 2, wz, B.GlowCrystal);
+          }
+          const isCarpet = dz >= 3 && dz <= 16 && Math.abs(dx) <= 1;
+          const floorBlk = dist < 4.5 ? B.MosaicFloor
+            : (dist > 13.5 ? B.GildedMarble : (((Math.abs(dx) + Math.abs(dz)) % 4 === 0) ? B.AetherStone : B.MosaicFloor));
+          put(wx, by, wz, floorBlk);
+          if (isCarpet) put(wx, by + 1, wz, B.RoyalCrimsonCarpet);
+          const isWall = dist >= 14.6 && dist <= 16.0;
+          const isPortal = Math.abs(dx) <= 3 && dz >= 12;
+          const isSideArch = Math.abs(dz) <= 2 && Math.abs(dx) >= 13;
+          for (let h = 1; h <= 14; h++) {
+            if (isWall && h <= 11 && !((isPortal || isSideArch) && h <= 7)) {
+              const isWin = h >= 4 && h <= 9 && (((Math.abs(dx) + Math.abs(dz)) % 5) <= 1);
+              put(wx, by + h, wz, isWin ? B.StainedGlass
+                : (h === 1 || h === 11 ? B.GildedMarble : (((dx + dz) & 1) === 0 ? B.GildedMarble : B.AetherStone)));
+            } else if (h === 12 && dist >= 11.2 && dist <= 16.2) {
+              put(wx, by + h, wz, dist >= 14.2 ? B.GildedMarble : (dist >= 12.2 ? B.RunicArchTrim : B.StainedGlass));
+            } else if (h === 14 && dist >= 5.2 && dist <= 6.4 && ((dx + dz) & 1) === 0) {
               put(wx, by + h, wz, B.GlowCrystal);
-            } else {
+            } else if (!(isCarpet && h === 1)) {
               put(wx, by + h, wz, B.Air);
             }
           }
         }
       }
-      // 四角浮空風塔尖頂
-      for (const [tx, tz] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) {
-        for (let h = 1; h <= 12; h++) put(bx + tx, by + h, bz + tz, h === 12 ? B.SeaLanternBlock : B.BasaltPillar);
-        put(bx + tx, by + 13, bz + tz, B.GlowCrystal);
+      // 內殿 8 根輝金巨柱柱廊、燭台與 4 盞吊燈
+      for (const [px, pz] of [[-9, -9], [9, -9], [-9, 9], [9, 9], [-10, 0], [10, 0], [0, -10], [0, 10]]) {
+        for (let h = 1; h <= 11; h++) put(bx + px, by + h, bz + pz, h === 11 ? B.RunicArchTrim : (h === 6 ? B.SeaLanternBlock : B.GildedPillar));
+        if (!(px === 0 && pz === 10)) put(bx + px + (px < 0 ? 1 : (px > 0 ? -1 : 0)), by + 1, bz + pz + (px === 0 ? (pz < 0 ? 1 : -1) : 0), B.Candelabra);
       }
-      // 南向登陸天橋與拱門門樓
-      for (let dz = 11; dz <= 16; dz++) {
-        for (let dx = -3; dx <= 3; dx++) {
-          const rail = Math.abs(dx) === 3;
-          put(bx + dx, by, bz + dz, B.AetherStone);
+      for (const [lx, lz] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) {
+        put(bx + lx, by + 11, bz + lz, B.GrandChandelier);
+        put(bx + lx, by + 12, bz + lz, B.GildedMarble);
+      }
+      // 北端星儀祭壇與織錦掛毯
+      put(bx, by + 1, bz - 12, B.AstralOrreryPedestal);
+      for (const tx of [-3, 0, 3]) put(bx + tx, by + 6, bz - 14, B.RoyalTapestry);
+      // 四角 22 高雲穹風塔尖頂＋石雕獅鷲
+      for (const [tx, tz] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) {
+        for (let h = 1; h <= 20; h++) {
+          put(bx + tx, by + h, bz + tz, h === 20 ? B.SeaLanternBlock : (h % 6 === 0 ? B.GildedMarble : B.GildedPillar));
+        }
+        put(bx + tx, by + 21, bz + tz, B.GlowCrystal);
+        put(bx + tx, by + 22, bz + tz, B.StoneGargoyle);
+      }
+      // 南向登陸天橋與凱旋閘門門樓（dz = 16..23）
+      for (let dz = 16; dz <= 23; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+          const rail = Math.abs(dx) === 5;
+          put(bx + dx, by, bz + dz, Math.abs(dx) <= 1 ? B.MosaicFloor : B.GildedMarble);
           put(bx + dx, by - 1, bz + dz, B.FloatStone);
-          for (let h = 1; h <= 6; h++) {
-            if (dz <= 13 && (h === 6 || (rail && h <= 5))) put(bx + dx, by + h, bz + dz, B.AetherStone);
-            else if (dz > 13 && rail && h === 1) put(bx + dx, by + h, bz + dz, B.WoodFence);
-            else put(bx + dx, by + h, bz + dz, B.Air);
+          if (Math.abs(dx) <= 1 && dz <= 22) put(bx + dx, by + 1, bz + dz, B.RoyalCrimsonCarpet);
+          for (let h = 1; h <= 9; h++) {
+            if (dz <= 20 && h === 9) put(bx + dx, by + h, bz + dz, B.GildedMarble);
+            else if (dz <= 20 && rail) put(bx + dx, by + h, bz + dz, (dz === 16 || dz === 20) ? B.GildedPillar : (h >= 3 && h <= 6 ? B.StainedGlass : B.AetherStone));
+            else if (dz > 20 && rail && h === 1) put(bx + dx, by + h, bz + dz, B.GildedPillar);
+            else if (!(Math.abs(dx) <= 1 && dz <= 22 && h === 1)) put(bx + dx, by + h, bz + dz, B.Air);
           }
         }
       }
-      put(bx - 3, by + 2, bz + 16, B.Lantern);
-      put(bx + 3, by + 2, bz + 16, B.Lantern);
+      for (let dx = -3; dx <= 3; dx++) {
+        put(bx + dx, by + 6, bz + 20, B.IronPortcullis);
+        put(bx + dx, by + 7, bz + 20, B.IronPortcullis);
+      }
+      put(bx - 4, by + 1, bz + 23, B.DragonBrazier);
+      put(bx + 4, by + 1, bz + 23, B.DragonBrazier);
+      put(bx - 5, by + 10, bz + 20, B.StoneGargoyle);
+      put(bx + 5, by + 10, bz + 20, B.StoneGargoyle);
       addAltar(bx, by + 1, bz, 'aether_archon');
     }
   } else if (dimId === 'pyroclasm') {
@@ -1290,130 +1456,192 @@ export function stampDimensionStructures(dimId, cx, cz, baseSeed, blocks) {
       addChest(ax, ay + 1, az, 4, 'badlands');
     }
 
-    // 2. 黑曜熔爐堡壘（Obsidian Forge Keep：圍牆堡壘、四角箭樓火盆、4 座溫泉冷卻槽、南門樓＋熔岩橋）
-    if (Math.abs(ox + 8 - bx) <= 28 && Math.abs(oz + 8 - bz) <= 28) {
+    // 2. 黑曜熔爐巨型堡壘（35×35 熔岩護城河黑曜輝金城堡、四角 21 高箭樓火盆、4 座溫泉冷卻池、南門甕城吊橋）
+    if (Math.abs(ox + 8 - bx) <= 38 && Math.abs(oz + 8 - bz) <= 38) {
       const by = 52;
-      for (let dz = -10; dz <= 10; dz++) {
-        for (let dx = -10; dx <= 10; dx++) {
+      for (let dz = -17; dz <= 17; dz++) {
+        for (let dx = -17; dx <= 17; dx++) {
           const wx = bx + dx, wz = bz + dz;
-          const wall = Math.abs(dx) === 9 || Math.abs(dz) === 9;
-          const isMoat = Math.abs(dx) === 10 || Math.abs(dz) === 10;
-          const isDoor = dz === 9 && Math.abs(dx) <= 2;
-          const isHotPool = Math.abs(dx) >= 4 && Math.abs(dx) <= 6 && Math.abs(dz) >= 4 && Math.abs(dz) <= 6;
+          const isMoat = Math.abs(dx) >= 16 || Math.abs(dz) >= 16;
+          const wall = !isMoat && (Math.abs(dx) === 15 || Math.abs(dz) === 15);
+          const isDoor = dz === 15 && Math.abs(dx) <= 3;
+          const isCarpet = !isMoat && dz >= 2 && dz <= 14 && Math.abs(dx) <= 2;
+          const isHotPool = Math.abs(dx) >= 6 && Math.abs(dx) <= 10 && Math.abs(dz) >= 6 && Math.abs(dz) <= 10;
           put(wx, by - 2, wz, B.Obsidian);
           put(wx, by - 1, wz, B.Obsidian);
-          if (isMoat && !(Math.abs(dx) <= 2 && dz === 10)) {
+          if (isMoat && !(Math.abs(dx) <= 4 && dz >= 16)) {
             put(wx, by, wz, B.Lava);
+            for (let h = 1; h <= 16; h++) put(wx, by + h, wz, B.Air);
             continue;
           }
-          put(wx, by, wz, isHotPool ? B.HotSpring : (wall ? B.BasaltHex : B.ObsidianBrick));
-          for (let h = 1; h <= 9; h++) {
+          const floorBlk = isHotPool ? B.HotSpring : (wall ? B.CarvedRunestone : ((Math.abs(dx) + Math.abs(dz)) % 4 === 0 ? B.MosaicFloor : B.ObsidianGildedBrick));
+          put(wx, by, wz, floorBlk);
+          if (isCarpet) put(wx, by + 1, wz, B.RoyalCrimsonCarpet);
+          const vaultH = isMoat ? 0 : 14;
+          for (let h = 1; h <= 16; h++) {
             if (isMoat) {
               put(wx, by + h, wz, B.Air);
-            } else if (h === 9) {
-              const skyVent = Math.abs(dx) <= 2 && Math.abs(dz) <= 2;
-              put(wx, by + h, wz, skyVent ? B.Air : (wall ? B.BasaltHex : B.ObsidianBrick));
-            } else if (wall && !(isDoor && h <= 5)) {
-              const corner = Math.abs(dx) === 9 && Math.abs(dz) === 9;
-              put(wx, by + h, wz, corner ? B.BasaltPillar : (h === 8 ? B.BasaltHex : B.ObsidianBrick));
-            } else {
+            } else if (h === vaultH) {
+              const skyVent = Math.abs(dx) <= 3 && Math.abs(dz) <= 3;
+              const isRib = Math.abs(dx) % 5 === 0 || Math.abs(dz) % 5 === 0;
+              put(wx, by + h, wz, skyVent ? B.Air : (isRib ? B.GildedMarble : B.ObsidianGildedBrick));
+            } else if (h === vaultH - 1 && !wall && (Math.abs(dx) % 5 === 0 || Math.abs(dz) % 5 === 0)) {
+              put(wx, by + h, wz, B.RunicArchTrim);
+            } else if (h > vaultH) {
+              if (wall && ((dx + dz) & 1) === 0 && h === vaultH + 1) put(wx, by + h, wz, B.CarvedRunestone);
+              else put(wx, by + h, wz, B.Air);
+            } else if (wall && !(isDoor && h <= 7)) {
+              const corner = Math.abs(dx) === 15 && Math.abs(dz) === 15;
+              const isWin = !corner && h >= 4 && h <= 10 && (((Math.abs(dx) === 15 ? Math.abs(dz) : Math.abs(dx)) % 6) >= 2 && ((Math.abs(dx) === 15 ? Math.abs(dz) : Math.abs(dx)) % 6) <= 4);
+              put(wx, by + h, wz, corner ? B.GildedPillar : (isWin ? B.StainedGlass : (h === 1 || h === vaultH - 1 ? B.CarvedRunestone : B.ObsidianGildedBrick)));
+            } else if (!(isCarpet && h === 1)) {
               put(wx, by + h, wz, B.Air);
             }
           }
         }
       }
-      // 四角堡壘塔樓與琥珀火盆
-      for (const [cxOff, czOff] of [[-9, -9], [9, -9], [-9, 9], [9, 9]]) {
-        for (let tdz = -1; tdz <= 1; tdz++) {
-          for (let tdx = -1; tdx <= 1; tdx++) {
-            put(bx + cxOff + tdx, by + 10, bz + czOff + tdz, B.BasaltHex);
-            put(bx + cxOff + tdx, by + 11, bz + czOff + tdz, (tdx === 0 && tdz === 0) ? B.AmberBlock : ((Math.abs(tdx) + Math.abs(tdz) === 2) ? B.ObsidianBrick : B.Air));
+      // 四角 21 高堡壘箭樓、龍紋熾火盆與石雕獅鷲（最高 by + 21 = 73 <= 124）
+      for (const [cxOff, czOff] of [[-15, -15], [15, -15], [-15, 15], [15, 15]]) {
+        for (let h = 14; h <= 19; h++) {
+          for (let tdz = -2; tdz <= 2; tdz++) {
+            for (let tdx = -2; tdx <= 2; tdx++) {
+              if (Math.abs(tdx) === 2 && Math.abs(tdz) === 2) continue;
+              const edge = Math.abs(tdx) === 2 || Math.abs(tdz) === 2;
+              put(bx + cxOff + tdx, by + h, bz + czOff + tdz, edge ? (h === 19 ? B.CarvedRunestone : B.ObsidianGildedBrick) : (h === 14 ? B.GildedMarble : B.Air));
+            }
           }
         }
-        put(bx + cxOff, by + 12, bz + czOff, B.Lantern);
+        put(bx + cxOff, by + 20, bz + czOff, B.DragonBrazier);
+        put(bx + cxOff + (cxOff < 0 ? 1 : -1), by + 20, bz + czOff, B.StoneGargoyle);
       }
-      // 內殿 4 柱與南向城門橋
-      for (const [px, pz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) {
-        for (let p = 1; p <= 8; p++) put(bx + px, by + p, bz + pz, B.BasaltPillar);
-        put(bx + px, by + 4, bz + pz, B.AmberBlock);
+      // 內殿 8 根輝金巨柱柱廊、4 盞吊燈與北端統帥王座
+      for (const [px, pz] of [[-5, -5], [5, -5], [-5, 5], [5, 5], [-11, -5], [11, -5], [-11, 5], [11, 5]]) {
+        for (let p = 1; p <= 12; p++) put(bx + px, by + p, bz + pz, p === 6 ? B.AmberBlock : (p === 12 ? B.RunicArchTrim : B.GildedPillar));
       }
-      for (let dz = 10; dz <= 15; dz++) {
-        for (let dx = -3; dx <= 3; dx++) {
-          const edge = Math.abs(dx) === 3;
-          put(bx + dx, by, bz + dz, B.BasaltHex);
+      for (const [lx, lz] of [[-4, -8], [4, -8], [-4, 8], [4, 8]]) {
+        put(bx + lx, by + 11, bz + lz, B.GrandChandelier);
+        put(bx + lx, by + 12, bz + lz, B.GildedMarble);
+      }
+      for (let dx = -3; dx <= 3; dx++) put(bx + dx, by + 1, bz - 12, B.CarvedRunestone);
+      put(bx, by + 2, bz - 12, B.RoyalThrone);
+      put(bx - 2, by + 2, bz - 12, B.DragonBrazier);
+      put(bx + 2, by + 2, bz - 12, B.DragonBrazier);
+      for (const tx of [-9, -4, 4, 9]) put(bx + tx, by + 6, bz - 14, B.RoyalTapestry);
+      // 南向黑曜城門吊橋與甕城（dz = 16..23）
+      for (let dz = 16; dz <= 23; dz++) {
+        for (let dx = -4; dx <= 4; dx++) {
+          const edge = Math.abs(dx) === 4;
+          put(bx + dx, by, bz + dz, Math.abs(dx) <= 1 ? B.MosaicFloor : B.ObsidianGildedBrick);
           put(bx + dx, by - 1, bz + dz, B.Obsidian);
-          for (let h = 1; h <= 6; h++) {
-            if (dz <= 12 && (h === 6 || (edge && h <= 5))) put(bx + dx, by + h, bz + dz, B.ObsidianBrick);
-            else if (dz > 12 && edge && h === 1) put(bx + dx, by + h, bz + dz, B.BasaltPillar);
-            else put(bx + dx, by + h, bz + dz, B.Air);
+          if (Math.abs(dx) <= 1 && dz <= 22) put(bx + dx, by + 1, bz + dz, B.RoyalCrimsonCarpet);
+          for (let h = 1; h <= 9; h++) {
+            if (dz <= 19 && h === 9) put(bx + dx, by + h, bz + dz, B.CarvedRunestone);
+            else if (dz <= 19 && edge) put(bx + dx, by + h, bz + dz, (dz === 19) ? B.GildedPillar : B.ObsidianGildedBrick);
+            else if (dz > 19 && edge && h === 1) put(bx + dx, by + h, bz + dz, B.GildedPillar);
+            else if (!(Math.abs(dx) <= 1 && dz <= 22 && h === 1)) put(bx + dx, by + h, bz + dz, B.Air);
           }
         }
       }
-      put(bx - 3, by + 2, bz + 15, B.Lantern);
-      put(bx + 3, by + 2, bz + 15, B.Lantern);
+      for (let dx = -3; dx <= 3; dx++) {
+        put(bx + dx, by + 6, bz + 19, B.IronPortcullis);
+        put(bx + dx, by + 7, bz + 19, B.IronPortcullis);
+      }
+      put(bx - 3, by + 1, bz + 23, B.DragonBrazier);
+      put(bx + 3, by + 1, bz + 23, B.DragonBrazier);
+      put(bx - 4, by + 10, bz + 19, B.StoneGargoyle);
+      put(bx + 4, by + 10, bz + 19, B.StoneGargoyle);
       addAltar(bx, by + 1, bz, (Math.abs(rx + rz) & 1) ? 'obsidian_colossus' : 'ignis_forge_lord');
     }
   } else if (dimId === 'astral_rift') {
-    // 星穹織界聖殿：八角星晶玻璃穹頂堡壘 + 3 座橋聯浮空共鳴錨塔 + 南向迎賓門廊
-    if (Math.abs(ox + 8 - ax) <= 28 && Math.abs(oz + 8 - az) <= 28) {
+    // 星穹織界大聖殿：35×35 八角星晶彩繪穹頂大教堂 + 3 座內嵌高空漂浮共鳴錨塔 + 南向星門甕城
+    if (Math.abs(ox + 8 - ax) <= 38 && Math.abs(oz + 8 - az) <= 38) {
       const ay = 90;
-      for (let dz = -10; dz <= 10; dz++) {
-        for (let dx = -10; dx <= 10; dx++) {
+      for (let dz = -17; dz <= 17; dz++) {
+        for (let dx = -17; dx <= 17; dx++) {
           const d2 = dx * dx + dz * dz;
-          if (d2 > 105) continue;
+          if (d2 > 268) continue;
           const dist = Math.sqrt(d2);
           const wx = ax + dx, wz = az + dz;
-          const skirt = Math.max(2, Math.round(9 - dist * 0.65));
-          for (let dd = 1; dd <= skirt; dd++) put(wx, ay - dd, wz, dd <= 2 ? B.AstralStone : B.ObsidianBrick);
-          put(wx, ay, wz, dist > 7.5 ? B.ObsidianBrick : (dist < 3.0 ? B.AstralCrystalBlock : B.AstralStone));
-          const domeH = Math.max(4, Math.min(11, Math.round(11 - dist * 0.52)));
-          const isOuter = dist >= 8.2 && dist <= 9.6;
-          const isDoor = dz >= 6 && Math.abs(dx) <= 2;
+          const skirt = Math.max(3, Math.round(13 - dist * 0.65));
+          for (let dd = 1; dd <= skirt; dd++) put(wx, ay - dd, wz, dd <= 2 ? B.CarvedRunestone : B.ObsidianGildedBrick);
+          const isCarpet = dz >= 3 && dz <= 16 && Math.abs(dx) <= 1;
+          const floorBlk = dist < 4.5 ? B.AstralCrystalBlock
+            : (dist > 13.5 ? B.ObsidianGildedBrick : (((Math.abs(dx) + Math.abs(dz)) % 4 === 0) ? B.AstralStone : B.MosaicFloor));
+          put(wx, ay, wz, floorBlk);
+          if (isCarpet) put(wx, ay + 1, wz, B.RoyalCrimsonCarpet);
+          const domeH = Math.max(10, Math.min(19, Math.round(19 - dist * 0.52)));
+          const isOuter = dist >= 14.5;
+          const isDoor = dz >= 12 && Math.abs(dx) <= 3;
+          const isRib = Math.abs(dx) <= 1 || Math.abs(dz) <= 1 || Math.abs(Math.abs(dx) - Math.abs(dz)) <= 1;
           for (let h = 1; h <= domeH; h++) {
             if (h === domeH) {
-              put(wx, ay + h, wz, (dist < 4.5) ? B.Glass : (((dx + dz) & 1) === 0 ? B.AstralCrystalBlock : B.Glass));
-            } else if (isOuter && !(isDoor && h <= 5)) {
-              put(wx, ay + h, wz, (((dx + dz) & 3) === 0) ? B.AstralCrystalBlock : B.ObsidianBrick);
-            } else {
+              if (dist < 4.5) put(wx, ay + h, wz, B.Glass);
+              else if (isRib) put(wx, ay + h, wz, B.GildedMarble);
+              else put(wx, ay + h, wz, ((dx + dz) & 1) === 0 ? B.StainedGlass : B.AstralCrystalBlock);
+            } else if (isOuter && !(isDoor && h <= 7)) {
+              const isWin = h >= 4 && h <= domeH - 3 && (((Math.abs(dx) + Math.abs(dz)) % 5) <= 1);
+              put(wx, ay + h, wz, isWin ? B.StainedGlass
+                : (h === 1 || h === domeH - 1 ? B.CarvedRunestone : B.ObsidianGildedBrick));
+            } else if (!(isCarpet && h === 1)) {
               put(wx, ay + h, wz, B.Air);
             }
           }
         }
       }
-      // 南向星門門廊
-      for (let dz = 9; dz <= 14; dz++) {
-        for (let dx = -3; dx <= 3; dx++) {
-          const rail = Math.abs(dx) === 3;
-          put(ax + dx, ay, az + dz, B.AstralStone);
-          put(ax + dx, ay - 1, az + dz, B.ObsidianBrick);
-          for (let h = 1; h <= 6; h++) {
-            if (dz <= 11 && (h === 6 || (rail && h <= 5))) put(ax + dx, ay + h, az + dz, B.ObsidianBrick);
-            else if (dz > 11 && rail && h === 1) put(ax + dx, ay + h, az + dz, B.BasaltPillar);
-            else put(ax + dx, ay + h, az + dz, B.Air);
+      // 內殿 8 根輝金星柱、吊燈與北端星儀祭壇
+      for (const [px, pz] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, -11], [0, 11], [-12, 0], [12, 0]]) {
+        if (px === 12 && pz === 0) continue; // 保留東側共鳴錨塔空間
+        for (let h = 1; h <= 11; h++) put(ax + px, ay + h, az + pz, h === 6 ? B.SeaLanternBlock : (h === 11 ? B.RunicArchTrim : B.GildedPillar));
+      }
+      for (const [lx, lz] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) {
+        put(ax + lx, ay + 13, az + lz, B.GrandChandelier);
+        put(ax + lx, ay + 14, az + lz, B.GildedMarble);
+      }
+      put(ax, ay + 1, az - 7, B.StarMonument);
+      put(ax, ay + 1, az - 12, B.AstralOrreryPedestal);
+      for (const tx of [-4, -1, 2, 5]) put(ax + tx, ay + 6, az - 14, B.RoyalTapestry);
+      // 南向星門甕城門廊（dz = 15..22）
+      for (let dz = 15; dz <= 22; dz++) {
+        for (let dx = -4; dx <= 4; dx++) {
+          const rail = Math.abs(dx) === 4;
+          put(ax + dx, ay, az + dz, Math.abs(dx) <= 1 ? B.MosaicFloor : B.AstralStone);
+          put(ax + dx, ay - 1, az + dz, B.ObsidianGildedBrick);
+          if (Math.abs(dx) <= 1 && dz <= 21) put(ax + dx, ay + 1, az + dz, B.RoyalCrimsonCarpet);
+          for (let h = 1; h <= 9; h++) {
+            if (dz <= 19 && h === 9) put(ax + dx, ay + h, az + dz, B.ObsidianGildedBrick);
+            else if (dz <= 19 && rail) put(ax + dx, ay + h, az + dz, (dz === 19) ? B.GildedPillar : (h >= 3 && h <= 6 ? B.StainedGlass : B.CarvedRunestone));
+            else if (dz > 19 && rail && h === 1) put(ax + dx, ay + h, az + dz, B.GildedPillar);
+            else if (!(Math.abs(dx) <= 1 && dz <= 21 && h === 1)) put(ax + dx, ay + h, az + dz, B.Air);
           }
         }
       }
-      put(ax - 3, ay + 2, az + 14, B.SeaLanternBlock);
-      put(ax + 3, ay + 2, az + 14, B.SeaLanternBlock);
-      put(ax, ay + 1, az - 4, B.StarMonument);
+      for (let dx = -3; dx <= 3; dx++) {
+        put(ax + dx, ay + 6, az + 19, B.IronPortcullis);
+        put(ax + dx, ay + 7, az + 19, B.IronPortcullis);
+      }
+      put(ax - 3, ay + 1, az + 22, B.DragonBrazier);
+      put(ax + 3, ay + 1, az + 22, B.DragonBrazier);
+      put(ax - 4, ay + 10, az + 19, B.StoneGargoyle);
+      put(ax + 4, ay + 10, az + 19, B.StoneGargoyle);
       addAltar(ax, ay + 1, az, 'astral_weaver');
-      addChest(ax + 3, ay + 1, az + 2, 4, 'luminescent_mycelia');
+      addChest(ax + 4, ay + 1, az + 3, 4, 'luminescent_mycelia');
 
-      // 3 座外圍漂浮共鳴錨塔（對應 bosses.js 錨點座標 + 晶石跳台引導）
+      // 3 座高架漂浮共鳴錨塔（精確對應 bosses.js 錨點座標 [11,0], [-11,6], [-11,-6]，宏偉穹頂內懸空祭台）
       const anchors = [[11, 0], [-11, 6], [-11, -6]];
       for (const [adx, adz] of anchors) {
         const tx = ax + adx, tz = az + adz, ty = ay + 6;
         for (let dz = -2; dz <= 2; dz++) {
           for (let dx = -2; dx <= 2; dx++) {
             if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
-            put(tx + dx, ty, tz + dz, (dx === 0 && dz === 0) ? B.AstralCrystalBlock : B.ObsidianBrick);
-            put(tx + dx, ty - 1, tz + dz, B.AstralStone);
+            put(tx + dx, ty, tz + dz, (dx === 0 && dz === 0) ? B.AstralCrystalBlock : B.ObsidianGildedBrick);
+            put(tx + dx, ty - 1, tz + dz, B.GildedMarble);
             for (let h = 1; h <= 4; h++) put(tx + dx, ty + h, tz + dz, B.Air);
           }
         }
         put(tx, ty + 1, tz, B.AstralCrystalBlock);
         put(tx, ty + 2, tz, B.ResonancePillar);
         put(tx, ty + 3, tz, B.SeaLanternBlock);
+        put(tx + (adx > 0 ? -1 : 1), ty + 1, tz, B.Candelabra);
         // 往主殿方向的引導晶石踏板
         const sx = Math.round(adx * 0.72), sz = Math.round(adz * 0.72);
         put(ax + sx, ay + 3, az + sz, B.AstralCrystalBlock);
@@ -1490,15 +1718,15 @@ export function getDimensionPoiForCell(dimId, prx, prz, baseSeed = 0) {
   const rs = ((baseSeed >>> 0) ^ dimSettlementSalt(dimId)) >>> 0;
   const acx = regX * DIM_REGION_CHUNKS + 3 + Math.floor(hash(regX, regZ, rs ^ 0x1234) * 8);
   const acz = regZ * DIM_REGION_CHUNKS + 3 + Math.floor(hash(regX, regZ, rs ^ 0x2345) * 8);
-  if (Math.hypot(px - (acx * SIZE + 8), pz - (acz * SIZE + 8)) < 24) return null;
+  if (Math.hypot(px - (acx * SIZE + 8), pz - (acz * SIZE + 8)) < 34) return null;
   const bcx = regX * DIM_REGION_CHUNKS + 3 + ((acx - regX * DIM_REGION_CHUNKS + 4) % 8);
   const bcz = regZ * DIM_REGION_CHUNKS + 3 + ((acz - regZ * DIM_REGION_CHUNKS + 4) % 8);
-  if (Math.hypot(px - (bcx * SIZE + 8), pz - (bcz * SIZE + 8)) < 24) return null;
+  if (Math.hypot(px - (bcx * SIZE + 8), pz - (bcz * SIZE + 8)) < 34) return null;
 
   const srx = Math.floor(chunkCoord(px) / SETTLEMENT_REGION_CHUNKS);
   const srz = Math.floor(chunkCoord(pz) / SETTLEMENT_REGION_CHUNKS);
   const settle = settlementForRegion(srx, srz, baseSeed, null, dimId);
-  if (settle && Math.hypot(px - settle.ax, pz - settle.az) < 26) return null;
+  if (settle && Math.hypot(px - settle.ax, pz - settle.az) < 28) return null;
 
   const pickIdx = Math.floor(hash(prx, prz, s ^ 0x37c3) * kinds.length) % kinds.length;
   const spec = kinds[pickIdx];

@@ -1,0 +1,84 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 111,
+  "key": "GildedPillar",
+  "name": "鎏金雕紋巨柱",
+  "enName": "Gilded Fluted Pillar",
+  "desc": "科林斯式多層雕刻雲石巨柱，具寬闊柱礎、雙環金箍、立體直槽柱身與華麗柱頭，氣勢恢宏。",
+  "enDesc": "Sculpted Corinthian marble column with wide plinth, torus gold rings, fluted shaft, and ornate flared capital.",
+  "category": "architecture",
+  "material": "stone",
+  "render": "cutout",
+  "solid": true,
+  "hardness": 2.6,
+  "tool": "pickaxe",
+  "minTier": 1,
+  "aliases": ["gilded_pillar", "marble_pillar", "fluted_pillar", "royal_column"],
+  "textures": {
+    "top": {
+      "baseRgb": [242, 236, 224],
+      "rough": 54,
+      "height": 176,
+      "spec": 188,
+      "layers": [
+        { "type": "border", "width": 0.14, "color": [238, 194, 72], "highlight": [255, 236, 152], "shadow": [152, 112, 30], "cornerStuds": true, "height": 236, "spec": 244, "rough": 40 },
+        { "type": "filigree", "style": "diamond", "color": [224, 180, 68], "opacity": 0.65, "spec": 230 }
+      ]
+    },
+    "side": {
+      "baseRgb": [232, 226, 216],
+      "rough": 68,
+      "height": 160,
+      "spec": 164,
+      "layers": [
+        { "type": "fluting", "count": 6, "depth": 34, "bandY": [0.09, 0.91], "bandWidth": 0.06, "bandColor": [236, 192, 74], "bandSpec": 240 },
+        { "type": "veins", "freq": 3.0, "warp": 2.0, "thickness": 0.032, "color": [222, 186, 86], "opacity": 0.28, "spec": 210 }
+      ]
+    },
+    "bottom": {
+      "baseRgb": [216, 210, 200],
+      "rough": 88,
+      "height": 152,
+      "spec": 130,
+      "layers": [
+        { "type": "border", "width": 0.12, "color": [206, 166, 58], "height": 212 }
+      ]
+    },
+    "accent": {
+      "baseRgb": [234, 188, 68],
+      "rough": 42,
+      "height": 220,
+      "spec": 242,
+      "layers": [
+        { "type": "metal", "highlight": [255, 236, 154], "rough": 40, "spec": 248 },
+        { "type": "filigree", "style": "scroll", "color": [174, 128, 32], "opacity": 0.45, "height": 196 }
+      ]
+    }
+  },
+  "geometry": {
+    "type": "sculpted",
+    "collisionBox": [0.12, 0, 0.12, 0.88, 1, 0.88],
+    "highlightBox": [0.06, 0, 0.06, 0.94, 1, 0.94],
+    "boxes": [
+      { "min": [0.04, 0.0, 0.04], "max": [0.96, 0.12, 0.96], "faceTile": "top" },
+      { "min": [0.12, 0.12, 0.12], "max": [0.88, 0.18, 0.88], "faceTile": "accent" },
+      { "min": [0.20, 0.18, 0.20], "max": [0.80, 0.82, 0.80], "faceTile": "side" },
+      { "min": [0.12, 0.82, 0.12], "max": [0.88, 0.88, 0.88], "faceTile": "accent" },
+      { "min": [0.04, 0.88, 0.04], "max": [0.96, 1.0, 0.96], "faceTile": "top" }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "gilded_pillar_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": ["M", "G", "M"],
+      "key": { "M": "GildedMarble", "G": "GoldIngot" },
+      "qty": 4
+    }
+  ],
+  "synergies": [
+    ["GildedMarble", "上下疊放即可形成宏偉連貫的宮殿柱廊", "Stacks cleanly for majestic colonnades"]
+  ]
+}

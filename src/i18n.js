@@ -1,6 +1,7 @@
 // 多語系字串表與翻譯工具（純邏輯，不碰 DOM）。
 import { blockOf } from './blocks.js';
 import { itemOf } from './items.js';
+import { CUSTOM_EN_BLOCKS } from './customBlockDefs.js';
 
 const EN_BLOCKS = {
   Air: 'Air',
@@ -107,6 +108,7 @@ const EN_BLOCKS = {
   TimerRelay: 'Timer Relay',
   SoundSensor: 'Sound Sensor',
   PistonDoor: 'Piston Bulkhead Door',
+  ...CUSTOM_EN_BLOCKS,
 };
 
 const EN_RECIPES = {
@@ -872,6 +874,16 @@ export const STRINGS = Object.freeze({
     mpHudClient: '連線 · {ping}ms',
     wikiBtn: '教學百科',
     editorBtn: 'AI 地圖工坊',
+    blockEditorBtn: 'AI 方塊工坊',
+    throneRested: '安坐於星冠王座休整，回復體力並獲得緩癒祝福！',
+    throneCooldown: '王座祝福尚需冷卻 {s} 秒',
+    orreryBlessed: '星儀共鳴啟動：獲得 90 秒夜視與疾行祝福！',
+    orreryCooldown: '星儀共鳴尚需冷卻 {s} 秒',
+    lightToggledOn: '已點燃燈火',
+    lightToggledOff: '已熄滅燈火',
+    gateToggledOpen: '城門鐵柵已升起',
+    gateToggledClosed: '城門鐵柵已降下',
+    loreReadPrefix: '典藏古卷：',
     wikiOpenBtn: '開啟完整教學 Wiki',
     cartDeployed: '已放置 {name}（右鍵搭乘 · 蹲下右鍵開貨艙 · 左鍵收回）',
     cartBoarded: '已搭乘 {name}（W/S 推進 · 按 C 或 F 下車）',
@@ -1551,6 +1563,16 @@ export const STRINGS = Object.freeze({
     mpHudClient: 'P2P · {ping}ms',
     wikiBtn: 'Wiki Guide',
     editorBtn: 'AI Map Studio',
+    blockEditorBtn: 'AI Block Studio',
+    throneRested: 'Rested upon the Royal Throne — restored vitality & calm regeneration!',
+    throneCooldown: 'Throne blessing cooling down ({s}s)',
+    orreryBlessed: 'Astral Orrery resonated: 90s Night Vision & Swiftness!',
+    orreryCooldown: 'Astral Orrery cooling down ({s}s)',
+    lightToggledOn: 'Lit',
+    lightToggledOff: 'Extinguished',
+    gateToggledOpen: 'Portcullis raised',
+    gateToggledClosed: 'Portcullis lowered',
+    loreReadPrefix: 'Archive Tome: ',
     wikiOpenBtn: 'Open Full Wiki Guide',
     cartDeployed: 'Deployed {name} (RMB to ride · Crouch+RMB cargo · LMB pack)',
     cartBoarded: 'Riding {name} (W/S push · C or F dismount)',

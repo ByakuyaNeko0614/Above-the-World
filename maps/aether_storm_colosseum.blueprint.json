@@ -14,14 +14,14 @@
   "spawn": {
     "x": 0,
     "y": 89,
-    "z": 46,
+    "z": 50,
     "yaw": 0,
     "pitch": -0.05
   },
   "palette": {
-    "wall": "AetherStone",
-    "trim": "BasaltPillar",
-    "roof": "ObsidianBrick",
+    "wall": "GildedMarble",
+    "trim": "GildedPillar",
+    "roof": "ObsidianGildedBrick",
     "glow": "SeaLanternBlock",
     "ground": "AetherGrass"
   },
@@ -72,9 +72,9 @@
       "op": "island",
       "x": 0,
       "y": 0,
-      "z": 46,
-      "rx": 11,
-      "rz": 9,
+      "z": 50,
+      "rx": 12,
+      "rz": 10,
       "depth": 10,
       "clearH": 14,
       "top": "$ground",
@@ -85,31 +85,31 @@
       "op": "gatehouse",
       "x": 0,
       "y": 0,
-      "z": 38,
-      "w": 13,
-      "h": 11,
-      "d": 7,
+      "z": 41,
+      "w": 19,
+      "h": 16,
+      "d": 9,
       "gateW": 5,
-      "gateH": 5,
+      "gateH": 6,
       "wall": "$wall",
-      "trim": "$trim",
+      "trim": "CarvedRunestone",
       "roof": "$roof",
       "facing": "south",
-      "portcullis": false
+      "portcullis": true
     },
     {
       "op": "bridge",
       "x1": 0,
       "y1": 1,
-      "z1": 35,
+      "z1": 37,
       "x2": 0,
       "y2": 1,
-      "z2": 22,
-      "width": 5,
+      "z2": 24,
+      "width": 7,
       "archHeight": 2,
-      "deck": "$wall",
-      "arch": "$trim",
-      "rail": "WoodFence",
+      "deck": "MosaicFloor",
+      "arch": "$wall",
+      "rail": "$trim",
       "pierDepth": 0
     },
     {
@@ -117,12 +117,12 @@
       "x": 0,
       "y": 0,
       "z": 0,
-      "rx": 26,
-      "rz": 26,
+      "rx": 28,
+      "rz": 28,
       "depth": 15,
       "clearH": 14,
-      "top": "$wall",
-      "body": "BasaltHex",
+      "top": "MosaicFloor",
+      "body": "AetherStone",
       "crystals": true,
       "waterfall": true
     },
@@ -131,7 +131,7 @@
       "x": 0,
       "y": 1,
       "z": 0,
-      "radius": 24,
+      "radius": 26,
       "height": 3,
       "block": "$wall",
       "hollow": true
@@ -141,9 +141,9 @@
       "x": 0,
       "y": 4,
       "z": 0,
-      "radius": 22,
+      "radius": 24,
       "height": 3,
-      "block": "$wall",
+      "block": "AetherStone",
       "hollow": true
     },
     {
@@ -151,19 +151,29 @@
       "x": 0,
       "y": 7,
       "z": 0,
-      "radius": 20,
+      "radius": 22,
       "height": 3,
       "block": "$trim",
       "hollow": true
     },
     {
+      "op": "cylinder",
+      "x": 0,
+      "y": 10,
+      "z": 0,
+      "radius": 22,
+      "height": 1,
+      "block": "StainedGlass",
+      "hollow": true
+    },
+    {
       "op": "box",
-      "x1": -3,
+      "x1": -4,
       "y1": 1,
-      "z1": 18,
-      "x2": 3,
-      "y2": 9,
-      "z2": 25,
+      "z1": 19,
+      "x2": 4,
+      "y2": 10,
+      "z2": 27,
       "block": "Air"
     },
     {
@@ -176,14 +186,28 @@
           "op": "tower",
           "x": 0,
           "y": 1,
-          "z": -22,
-          "radius": 3,
-          "height": 18,
+          "z": -24,
+          "radius": 4,
+          "height": 22,
           "wall": "$wall",
-          "trim": "$trim",
+          "trim": "CarvedRunestone",
           "roof": "$roof",
           "glow": "$glow",
           "roofStyle": "spire"
+        },
+        {
+          "op": "set",
+          "x": 0,
+          "y": 1,
+          "z": -15,
+          "block": "DragonBrazier"
+        },
+        {
+          "op": "set",
+          "x": 6,
+          "y": 1,
+          "z": -15,
+          "block": "Candelabra"
         }
       ]
     },
@@ -195,11 +219,11 @@
       "ops": [
         {
           "op": "island",
-          "x": 35,
+          "x": 38,
           "y": 1,
           "z": 0,
-          "rx": 9,
-          "rz": 9,
+          "rx": 10,
+          "rz": 10,
           "depth": 9,
           "clearH": 14,
           "top": "$ground",
@@ -208,41 +232,48 @@
         },
         {
           "op": "bridge",
-          "x1": 23,
+          "x1": 25,
           "y1": 1,
           "z1": 0,
-          "x2": 29,
+          "x2": 31,
           "y2": 2,
           "z2": 0,
-          "width": 3,
+          "width": 5,
           "archHeight": 2,
-          "deck": "$wall",
-          "arch": "$trim",
-          "rail": "WoodFence",
+          "deck": "MosaicFloor",
+          "arch": "$wall",
+          "rail": "$trim",
           "pierDepth": 0
         },
         {
           "op": "box",
-          "x1": 18,
+          "x1": 20,
           "y1": 1,
           "z1": -2,
-          "x2": 25,
+          "x2": 27,
           "y2": 8,
           "z2": 2,
           "block": "Air"
         },
         {
           "op": "tower",
-          "x": 35,
+          "x": 38,
           "y": 2,
           "z": 0,
-          "radius": 3,
-          "height": 13,
+          "radius": 4,
+          "height": 16,
           "wall": "$wall",
           "trim": "$trim",
           "roof": "$roof",
           "glow": "$glow",
           "roofStyle": "dome"
+        },
+        {
+          "op": "set",
+          "x": 38,
+          "y": 2,
+          "z": 6,
+          "block": "AstralOrreryPedestal"
         }
       ]
     },
@@ -262,7 +293,7 @@
     {
       "op": "sphere",
       "x": 0,
-      "y": 24,
+      "y": 26,
       "z": 0,
       "radius": 4,
       "block": "$glow",
@@ -270,9 +301,9 @@
     },
     {
       "op": "chest",
-      "x": 35,
+      "x": 38,
       "y": 2,
-      "z": 5,
+      "z": -6,
       "loot": [
         [
           "AetheriumIngot",
@@ -296,7 +327,7 @@
       "op": "chest",
       "x": -5,
       "y": 1,
-      "z": 46,
+      "z": 50,
       "loot": [
         [
           "HorizonGlider",
@@ -320,7 +351,7 @@
       "op": "sign",
       "x": 3,
       "y": 1,
-      "z": 44,
+      "z": 47,
       "lines": [
         "天穹雷暴競技場",
         "Aether Colosseum",
@@ -332,7 +363,7 @@
       "op": "waypoint",
       "x": 0,
       "y": 2,
-      "z": 46,
+      "z": 50,
       "name": "天穹登陸港",
       "color": "#86fae8"
     },

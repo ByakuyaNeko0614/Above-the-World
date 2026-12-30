@@ -1,7 +1,16 @@
 // WebAudio 程序化音效與環境音合成（不需外部音檔；無 AudioContext 時安全降級）。
 import { B } from './constants.js';
+import { CUSTOM_BLOCK_DEFS } from './customBlockDefs.js';
+
+const CUSTOM_MAT_MAP = new Map();
+for (const def of CUSTOM_BLOCK_DEFS) {
+  const m = def.material === 'crystal' ? 'glass' : def.material;
+  CUSTOM_MAT_MAP.set(def.id, m || 'stone');
+}
 
 export function materialOf(blockId) {
+  const cm = CUSTOM_MAT_MAP.get(blockId);
+  if (cm) return cm;
   switch (blockId) {
     case B.Grass:
     case B.Dirt:
@@ -97,6 +106,8 @@ const MAT_SPEC = {
   glass:  { freq: 2400, q: 2.2, dur: 0.14, gain: 0.30, tone: 2150},
   leaves: { freq: 1450, q: 0.7, dur: 0.13, gain: 0.22, tone: 0   },
   snow:   { freq: 950,  q: 0.9, dur: 0.11, gain: 0.24, tone: 0   },
+  metal:  { freq: 1850, q: 3.4, dur: 0.13, gain: 0.28, tone: 740 },
+  fabric: { freq: 520,  q: 0.7, dur: 0.08, gain: 0.20, tone: 90  },
 };
 
 export class AudioEngine {

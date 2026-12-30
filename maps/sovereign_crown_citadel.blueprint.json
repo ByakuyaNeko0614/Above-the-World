@@ -1,0 +1,588 @@
+{
+  "format": "above-the-world-blueprint",
+  "version": 1,
+  "name": "星冠王朝帝都巨城",
+  "dim": "overworld",
+  "seedText": "sovereign-crown-citadel-v4",
+  "mode": "creative",
+  "time": 0.14000000000000012,
+  "origin": [
+    0,
+    68,
+    0
+  ],
+  "spawn": {
+    "x": 0,
+    "y": 69,
+    "z": 54,
+    "yaw": 0,
+    "pitch": -0.08
+  },
+  "palette": {
+    "wall": "GildedMarble",
+    "trim": "CarvedRunestone",
+    "roof": "ObsidianGildedBrick",
+    "pillar": "GildedPillar",
+    "floor": "MosaicFloor",
+    "glass": "StainedGlass"
+  },
+  "starterKit": [
+    [
+      "StarSword",
+      1
+    ],
+    [
+      "HorizonGlider",
+      1
+    ],
+    [
+      "Lantern",
+      16
+    ],
+    [
+      "GoldenBread",
+      16
+    ]
+  ],
+  "starterArmor": {
+    "head": "StarCrown",
+    "chest": "StarArmor",
+    "legs": "StarGreaves",
+    "feet": "StarBoots",
+    "acc1": "StarlightLantern",
+    "acc2": "AquaTalisman"
+  },
+  "ops": [
+    {
+      "op": "flatten",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "radius": 52,
+      "depth": 2,
+      "clearH": 14,
+      "top": "Grass",
+      "fill": "Stone",
+      "rim": "$trim"
+    },
+    {
+      "op": "moat",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "rx": 50,
+      "rz": 50,
+      "innerRadius": 43,
+      "depth": 2,
+      "liquid": "Water",
+      "rim": "$trim"
+    },
+    {
+      "op": "flatten",
+      "x": 0,
+      "y": 0,
+      "z": 54,
+      "radius": 8,
+      "depth": 2,
+      "clearH": 10,
+      "top": "$floor",
+      "fill": "Stone",
+      "rim": "$wall"
+    },
+    {
+      "op": "bridge",
+      "x1": 0,
+      "y1": 1,
+      "z1": 50,
+      "x2": 0,
+      "y2": 1,
+      "z2": 39,
+      "width": 7,
+      "archHeight": 2,
+      "deck": "$floor",
+      "arch": "$wall",
+      "rail": "$pillar",
+      "pierDepth": 4
+    },
+    {
+      "op": "gatehouse",
+      "x": 0,
+      "y": 1,
+      "z": 39,
+      "w": 23,
+      "h": 19,
+      "d": 11,
+      "gateW": 7,
+      "gateH": 7,
+      "wall": "$trim",
+      "trim": "$wall",
+      "roof": "$roof",
+      "facing": "south",
+      "portcullis": true
+    },
+    {
+      "op": "mirror",
+      "axis": "xz",
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "castle_wall",
+          "x1": -41,
+          "y": 1,
+          "z1": -41,
+          "x2": -12,
+          "z2": -41,
+          "height": 11,
+          "thickness": 3,
+          "wall": "$trim",
+          "trim": "$wall"
+        },
+        {
+          "op": "castle_wall",
+          "x1": -41,
+          "y": 1,
+          "z1": -41,
+          "x2": -41,
+          "z2": -12,
+          "height": 11,
+          "thickness": 3,
+          "wall": "$trim",
+          "trim": "$wall"
+        },
+        {
+          "op": "tower",
+          "x": -41,
+          "y": 1,
+          "z": -41,
+          "radius": 5,
+          "height": 28,
+          "wall": "$trim",
+          "trim": "$wall",
+          "roof": "$roof",
+          "glow": "SeaLanternBlock",
+          "roofStyle": "spire"
+        }
+      ]
+    },
+    {
+      "op": "mirror",
+      "axis": "x",
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "tower",
+          "x": 41,
+          "y": 1,
+          "z": 0,
+          "radius": 4,
+          "height": 24,
+          "wall": "$trim",
+          "trim": "$wall",
+          "roof": "$roof",
+          "glow": "AmberBlock",
+          "roofStyle": "battlement"
+        },
+        {
+          "op": "tower",
+          "x": 22,
+          "y": 1,
+          "z": 39,
+          "radius": 4,
+          "height": 22,
+          "wall": "$trim",
+          "trim": "$wall",
+          "roof": "$roof",
+          "glow": "Lantern",
+          "roofStyle": "spire"
+        },
+        {
+          "op": "grove",
+          "x": 24,
+          "y": 1,
+          "z": 25,
+          "radius": 8,
+          "count": 4,
+          "species": "cherry",
+          "lanterns": true
+        }
+      ]
+    },
+    {
+      "op": "courtyard_fountain",
+      "x": 0,
+      "y": 0,
+      "z": 25,
+      "radius": 7,
+      "floor": "$floor",
+      "trim": "$wall"
+    },
+    {
+      "op": "grand_staircase",
+      "x1": 0,
+      "y1": 0,
+      "z1": 18,
+      "x2": 0,
+      "y2": 1,
+      "z2": 15,
+      "width": 9,
+      "block": "$wall",
+      "carpet": "RoyalCrimsonCarpet",
+      "pillar": "$pillar"
+    },
+    {
+      "op": "cathedral_hall",
+      "x": 0,
+      "y": 0,
+      "z": -2,
+      "w": 35,
+      "h": 24,
+      "d": 37,
+      "wall": "$wall",
+      "trim": "$trim",
+      "pillar": "$pillar",
+      "floor": "$floor",
+      "roof": "$roof",
+      "glass": "$glass",
+      "archDoors": [
+        "s",
+        "n",
+        "e",
+        "w"
+      ],
+      "throneDais": true
+    },
+    {
+      "op": "corridor",
+      "x1": 0,
+      "y1": 0,
+      "z1": -20,
+      "x2": 0,
+      "y2": 0,
+      "z2": -24,
+      "width": 7,
+      "height": 8,
+      "wall": "$trim",
+      "floor": "$floor",
+      "ceiling": "$roof",
+      "trim": "$pillar",
+      "archEvery": 4,
+      "lights": true
+    },
+    {
+      "op": "fortress_keep",
+      "x": 0,
+      "y": 0,
+      "z": -34,
+      "w": 29,
+      "h": 28,
+      "d": 23,
+      "wall": "$wall",
+      "trim": "$trim",
+      "roof": "$roof",
+      "library": true
+    },
+    {
+      "op": "corridor",
+      "x1": 17,
+      "y1": 0,
+      "z1": -2,
+      "x2": 22,
+      "y2": 0,
+      "z2": -2,
+      "width": 7,
+      "height": 7,
+      "wall": "$trim",
+      "floor": "$floor",
+      "ceiling": "$roof",
+      "trim": "$pillar",
+      "archEvery": 4,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": 29,
+      "y": 0,
+      "z": -2,
+      "w": 15,
+      "h": 11,
+      "d": 23,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$roof",
+      "pillar": "$pillar",
+      "trim": "SeaLanternBlock",
+      "archDoors": [
+        "w"
+      ],
+      "doorW": 5,
+      "doorH": 6,
+      "lights": true,
+      "vaulted": true,
+      "stainedGlass": true,
+      "carpet": true,
+      "tapestry": true,
+      "buttresses": true,
+      "gargoyles": true
+    },
+    {
+      "op": "set",
+      "x": 34,
+      "y": 1,
+      "z": -9,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 34,
+      "y": 2,
+      "z": -9,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 34,
+      "y": 1,
+      "z": -7,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 34,
+      "y": 1,
+      "z": -5,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 34,
+      "y": 1,
+      "z": 3,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 34,
+      "y": 1,
+      "z": 5,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 30,
+      "y": 1,
+      "z": -2,
+      "block": "EnchantTable"
+    },
+    {
+      "op": "set",
+      "x": 30,
+      "y": 1,
+      "z": -5,
+      "block": "AstralOrreryPedestal"
+    },
+    {
+      "op": "set",
+      "x": 30,
+      "y": 1,
+      "z": 1,
+      "block": "AstralOrreryPedestal"
+    },
+    {
+      "op": "set",
+      "x": 30,
+      "y": 1,
+      "z": 4,
+      "block": "Candelabra"
+    },
+    {
+      "op": "corridor",
+      "x1": -17,
+      "y1": 0,
+      "z1": -2,
+      "x2": -22,
+      "y2": 0,
+      "z2": -2,
+      "width": 7,
+      "height": 7,
+      "wall": "$trim",
+      "floor": "$floor",
+      "ceiling": "$roof",
+      "trim": "$pillar",
+      "archEvery": 4,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": -29,
+      "y": 0,
+      "z": -2,
+      "w": 15,
+      "h": 11,
+      "d": 23,
+      "wall": "$trim",
+      "floor": "$floor",
+      "ceiling": "$roof",
+      "pillar": "$pillar",
+      "trim": "AmberBlock",
+      "archDoors": [
+        "e"
+      ],
+      "doorW": 5,
+      "doorH": 6,
+      "lights": true,
+      "vaulted": true,
+      "stainedGlass": true,
+      "carpet": true,
+      "brazier": true,
+      "tapestry": true,
+      "buttresses": true,
+      "gargoyles": true
+    },
+    {
+      "op": "set",
+      "x": -34,
+      "y": 1,
+      "z": -8,
+      "block": "Kiln"
+    },
+    {
+      "op": "set",
+      "x": -34,
+      "y": 1,
+      "z": -5,
+      "block": "ArtisanBench"
+    },
+    {
+      "op": "set",
+      "x": -34,
+      "y": 1,
+      "z": -2,
+      "block": "RoyalThrone",
+      "meta": 3
+    },
+    {
+      "op": "set",
+      "x": -32,
+      "y": 1,
+      "z": 4,
+      "block": "DragonBrazier"
+    },
+    {
+      "op": "set",
+      "x": -27,
+      "y": 1,
+      "z": 4,
+      "block": "Candelabra"
+    },
+    {
+      "op": "chest",
+      "x": -34,
+      "y": 1,
+      "z": 6,
+      "loot": [
+        [
+          "Diamond",
+          16
+        ],
+        [
+          "AetheriumIngot",
+          12
+        ],
+        [
+          "StarCoin",
+          100
+        ],
+        [
+          "StarfruitCake",
+          8
+        ]
+      ]
+    },
+    {
+      "op": "chest",
+      "x": 34,
+      "y": 1,
+      "z": 7,
+      "loot": [
+        [
+          "AstraliteGem",
+          8
+        ],
+        [
+          "EnchantTable",
+          1
+        ],
+        [
+          "StarCoin",
+          80
+        ],
+        [
+          "RegenNectar",
+          6
+        ]
+      ]
+    },
+    {
+      "op": "chest",
+      "x": -5,
+      "y": 1,
+      "z": 54,
+      "loot": [
+        [
+          "HorizonGlider",
+          1
+        ],
+        [
+          "Lantern",
+          16
+        ],
+        [
+          "GoldenBread",
+          16
+        ],
+        [
+          "IronPortcullis",
+          8
+        ]
+      ]
+    },
+    {
+      "op": "sign",
+      "x": 5,
+      "y": 1,
+      "z": 52,
+      "lines": [
+        "星冠王朝帝都巨城",
+        "Sovereign Crown Citadel",
+        "無首領・超巨型皇城建築",
+        "右鍵體驗鐵柵、火盆與王座"
+      ]
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 54,
+      "name": "帝都南門橋頭",
+      "color": "#f3d28f"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 3,
+      "z": -2,
+      "name": "星冠大教堂",
+      "color": "#86fae8"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 3,
+      "z": -34,
+      "name": "皇城鐘塔主堡",
+      "color": "#ffd86b"
+    }
+  ]
+}

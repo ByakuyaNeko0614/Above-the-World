@@ -3,6 +3,7 @@ import { B } from './constants.js';
 import { BLOCKS, blockOf, blockTile, blockShape } from './blocks.js';
 import { itemOf, describeEntry } from './items.js';
 import { ATLAS_COLS } from './mesh.js';
+import { DEFAULT_TILES_RGB } from './pack.js';
 
 const ICON_PX = 64;
 const ICON_SCALE = ICON_PX / 32;
@@ -175,9 +176,67 @@ function drawIsoPrism(ctx, atlasCanvas, entryId, topY = 3.5, leftH = 13) {
   return true;
 }
 
+function drawCustomSculptedIcon(ctx, blk) {
+  const boxes = Array.isArray(blk.boxes) ? blk.boxes : [];
+  if (!boxes.length) return false;
+  const iso = (x, y, z) => [16 + (x - z) * 11.4, 24.4 + (x + z) * 5.2 - y * 13.0];
+  const colorOfFace = (bx, shade) => {
+    const ft = bx.faceTile;
+    const tIdx = ft === 'top' ? blk.tiles.top
+      : ft === 'bottom' ? blk.tiles.bottom
+      : ft === 'accent' ? (blk.tiles.accent ?? blk.tiles.top)
+      : blk.tiles.side;
+    const raw = DEFAULT_TILES_RGB[tIdx] || [196, 196, 196];
+    const s = (bx.shade ?? 1) * shade;
+    return rgbStr(raw[0] * s, raw[1] * s, raw[2] * s, 1);
+  };
+  const sorted = boxes.slice().sort((a, b) => {
+    const da = (a.min[0] + a.max[0]) + (a.min[2] + a.max[2]) + (a.min[1] + a.max[1]) * 0.45;
+    const db = (b.min[0] + b.max[0]) + (b.min[2] + b.max[2]) + (b.min[1] + b.max[1]) * 0.45;
+    return da - db;
+  });
+  for (const bx of sorted) {
+    if (bx.emit) {
+      const mid = iso((bx.min[0] + bx.max[0]) * 0.5 - 0.5, (bx.min[1] + bx.max[1]) * 0.5, (bx.min[2] + bx.max[2]) * 0.5 - 0.5);
+      const hex = '#' + bx.emit.map((v) => Math.max(0, Math.min(255, Math.round(v * 17))).toString(16).padStart(2, '0')).join('');
+      radialGlow(ctx, mid[0], mid[1], 7.5, hex, 0.34);
+    }
+  }
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 0.45;
+  ctx.strokeStyle = 'rgba(18,22,30,0.45)';
+  for (const bx of sorted) {
+    const x0 = bx.min[0] - 0.5, x1 = bx.max[0] - 0.5;
+    const y0 = bx.min[1], y1 = bx.max[1];
+    const z0 = bx.min[2] - 0.5, z1 = bx.max[2] - 0.5;
+    const p010 = iso(x0, y1, z0), p110 = iso(x1, y1, z0), p111 = iso(x1, y1, z1), p011 = iso(x0, y1, z1);
+    const p001 = iso(x0, y0, z1), p101 = iso(x1, y0, z1), p100 = iso(x1, y0, z0);
+    // Left face (+Z)
+    polyPath(ctx, [p011, p111, p101, p001]);
+    ctx.fillStyle = colorOfFace(bx, 0.80);
+    ctx.fill();
+    ctx.stroke();
+    // Right face (+X)
+    polyPath(ctx, [p111, p110, p100, p101]);
+    ctx.fillStyle = colorOfFace(bx, 0.62);
+    ctx.fill();
+    ctx.stroke();
+    // Top face (+Y)
+    polyPath(ctx, [p010, p110, p111, p011]);
+    ctx.fillStyle = colorOfFace(bx, bx.emit ? 1.18 : 1.0);
+    ctx.fill();
+    ctx.stroke();
+  }
+  return true;
+}
+
 function drawBlockGlyph(ctx, atlasCanvas, entryId) {
   const blk = blockOf(entryId);
   const shape = blockShape(entryId);
+
+  if (shape === 'custom' && Array.isArray(blk.boxes) && drawCustomSculptedIcon(ctx, blk)) {
+    return;
+  }
 
   if (blk.key === 'Torch') {
     radialGlow(ctx, 16, 10, 9.5, '#ff9d2e', 0.5);

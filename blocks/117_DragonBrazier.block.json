@@ -1,0 +1,93 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 117,
+  "key": "DragonBrazier",
+  "name": "龍紋熾火盆",
+  "enName": "Dragon-Claw Brazier",
+  "desc": "以玄鐵與鎏金龍爪托起的熊熊熾火盆（亮度 15）。可提供保暖熱源、為滑翔翼製造上升熱氣流，且右鍵可點燃或熄滅。",
+  "enDesc": "Forged iron tripod brazier with gilded dragon rims and roaring embers (light 15). Warms nearby players, feeds glider thermals, and toggles on RMB.",
+  "category": "lighting",
+  "material": "metal",
+  "render": "cutout",
+  "solid": true,
+  "hardness": 2.4,
+  "tool": "pickaxe",
+  "minTier": 1,
+  "emit": [15, 10, 4],
+  "thermal": true,
+  "heatSource": true,
+  "interact": { "kind": "toggle_light" },
+  "aliases": ["dragon_brazier", "brazier", "fire_basin", "castle_brazier"],
+  "textures": {
+    "top": {
+      "baseRgb": [68, 28, 18],
+      "rough": 192,
+      "height": 144,
+      "spec": 40,
+      "layers": [
+        { "type": "veins", "freq": 5.0, "warp": 2.6, "thickness": 0.14, "color": [255, 118, 28], "emit": [235, 96, 18], "opacity": 0.92 }
+      ]
+    },
+    "side": {
+      "baseRgb": [48, 48, 56],
+      "rough": 74,
+      "height": 182,
+      "spec": 216,
+      "layers": [
+        { "type": "metal", "highlight": [116, 118, 132], "rivets": true },
+        { "type": "border", "width": 0.12, "color": [232, 178, 58], "height": 222, "rough": 46, "spec": 238 }
+      ]
+    },
+    "bottom": {
+      "baseRgb": [226, 174, 58],
+      "rough": 46,
+      "height": 218,
+      "spec": 238,
+      "layers": [
+        { "type": "metal", "highlight": [255, 228, 138] }
+      ]
+    },
+    "accent": {
+      "baseRgb": [255, 148, 36],
+      "emit": [255, 158, 46],
+      "rough": 60,
+      "height": 170,
+      "spec": 120,
+      "layers": [
+        { "type": "gradient", "dir": "vertical", "from": [255, 242, 124], "to": [236, 68, 16] }
+      ]
+    }
+  },
+  "geometry": {
+    "type": "sculpted",
+    "collisionBox": [0.12, 0, 0.12, 0.88, 0.72, 0.88],
+    "highlightBox": [0.08, 0, 0.08, 0.92, 0.98, 0.92],
+    "boxes": [
+      { "min": [0.22, 0.0, 0.22], "max": [0.78, 0.10, 0.78], "faceTile": "side" },
+      { "min": [0.18, 0.10, 0.18], "max": [0.30, 0.44, 0.30], "faceTile": "side" },
+      { "min": [0.70, 0.10, 0.18], "max": [0.82, 0.44, 0.30], "faceTile": "side" },
+      { "min": [0.18, 0.10, 0.70], "max": [0.30, 0.44, 0.82], "faceTile": "side" },
+      { "min": [0.70, 0.10, 0.70], "max": [0.82, 0.44, 0.82], "faceTile": "side" },
+      { "min": [0.12, 0.40, 0.12], "max": [0.88, 0.60, 0.88], "faceTile": "side" },
+      { "min": [0.08, 0.56, 0.08], "max": [0.92, 0.66, 0.92], "faceTile": "bottom" },
+      { "min": [0.18, 0.58, 0.18], "max": [0.82, 0.68, 0.82], "faceTile": "top", "emit": [12, 5, 1] },
+      { "min": [0.26, 0.66, 0.26], "max": [0.74, 0.84, 0.74], "faceTile": "accent", "litOnly": true, "emit": [15, 10, 4] },
+      { "min": [0.36, 0.82, 0.36], "max": [0.64, 0.98, 0.64], "faceTile": "accent", "litOnly": true, "emit": [15, 14, 7] }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "dragon_brazier_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": [" C ", "IGI", " I "],
+      "key": { "C": "Coal", "I": "IronIngot", "G": "GoldIngot" },
+      "qty": 1
+    }
+  ],
+  "synergies": [
+    ["HorizonGlider", "炙熱火焰可產生上升熱氣流托舉滑翔翼", "Generates rising thermal updrafts for the Horizon Glider"],
+    ["ObsidianGildedBrick", "擺放於黑曜城堡通道兩側形成史詩火廊", "Lines obsidian citadel corridors with dramatic firelight"]
+  ]
+}

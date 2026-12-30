@@ -10,6 +10,7 @@ import { NPC_ROLES, TRADES_BY_ROLE } from './npc.js';
 import { CROP_DEFS } from './farming.js';
 import { RELIC_SKILLS } from './relics.js';
 import { FISH_SPECIES, SUNKEN_TREASURES } from './fishing.js';
+import { CUSTOM_BLOCK_DOCS, CUSTOM_SYNERGIES } from './customBlockDefs.js';
 import { localizedBlockName } from './i18n.js';
 
 export const JEI_CATEGORIES = Object.freeze(['all', 'blocks', 'materials', 'tools', 'combat', 'farming', 'tech']);
@@ -150,6 +151,7 @@ export const BLOCK_DOCS = {
   101: ['右鍵點擊可循環切換延遲秒數（1 / 2 / 4 / 8 秒），用來延長壓力板或聲波感測晶體的輸出時間。', 'Right-click to cycle delay (1s / 2s / 4s / 8s); holds open doors and bridges after a pulse arrives.'],
   102: ['偵測 8.5 格內的腳步、方塊挖掘、放置與礦車聲響並發射無線共鳴脈衝，打造免接觸聲控機關！', 'Detects footsteps, mining, building, and carts within 8.5 blocks to emit wireless resonance pulses.'],
   103: ['重型強化金屬閘門，接收到共鳴能量（如壓力板／中繼器／聲波晶體）時會自動開啟放行，斷電後緊密閉合。', 'Heavy armored gate that opens automatically when powered by a resonance beam and seals tight when unpowered.'],
+  ...CUSTOM_BLOCK_DOCS,
 };
 
 export const LOOT_SOURCES = [
@@ -162,6 +164,16 @@ export const LOOT_SOURCES = [
   { pool: '惡地遺跡寶箱', en: 'Badlands Ruins Chest', ids: [B.ObsidianBrick] },
   { pool: '星螢菌林寶箱', en: 'Mycelia Cavern Chest', ids: [B.AstralCrystalBlock] },
 ];
+
+function resolveSynergyTarget(t) {
+  if (typeof t === 'number') return t;
+  if (typeof t === 'string') {
+    if (B[t] !== undefined) return B[t];
+    const hit = ITEM_LIST.find((it) => it.key === t);
+    if (hit) return hit.id;
+  }
+  return 0;
+}
 
 export const SYNERGY_PAIRS = [
   [1023, B.IronOre, '需青石十字鎬以上才能開採', 'Requires Stone Pickaxe+ to mine'],
@@ -234,6 +246,7 @@ export const SYNERGY_PAIRS = [
   [1162, 1163, '開啟沉沒古雙耳瓶有機率開出海神冠飾碎片', 'Cracking Ancient Amphorae can yield Crown Shards'],
   [1165, 1064, '由避水呼吸護符進階鍛造，額外附帶深海疾行加速', 'Upgraded from Aqua Talisman with +1 Depth Strider'],
   [1164, 1155, '以星紋鸚鵡螺與海馬烹製的頂級海鮮盛宴', 'Grand feast cooked with Star Nautilus and Seahorse'],
+  ...CUSTOM_SYNERGIES.map(([src, tgt, zh, en]) => [src, resolveSynergyTarget(tgt), zh, en]).filter(([, tgt]) => tgt > 0),
 ];
 
 export function expandRecipeGrid(recipe) {

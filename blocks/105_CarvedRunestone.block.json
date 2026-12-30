@@ -1,0 +1,48 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 105,
+  "key": "CarvedRunestone",
+  "name": "符文雕花石磚",
+  "enName": "Carved Runestone",
+  "desc": "刻滿古代星紋符印的深色花崗石磚，凹槽內嵌青金微光（亮度 11），適用於地下城、神殿牆體與祭壇拱門。",
+  "enDesc": "Chiseled sanctuary masonry inlaid with glowing cyan-gold astral runes (light 11). Ideal for dungeon halls and sacred arches.",
+  "category": "arcane",
+  "material": "stone",
+  "render": "opaque",
+  "solid": true,
+  "hardness": 3.0,
+  "tool": "pickaxe",
+  "minTier": 1,
+  "emit": [4, 10, 12],
+  "aliases": ["carved_runestone", "runestone", "rune_brick"],
+  "textures": {
+    "all": {
+      "baseRgb": [68, 76, 94],
+      "rough": 146,
+      "height": 156,
+      "spec": 74,
+      "layers": [
+        { "type": "fbm", "scale": 0.42, "strength": 12, "heightStrength": 22, "octaves": 3 },
+        { "type": "masonry", "rows": 2, "cols": 2, "mortar": 0.055, "mortarColor": [38, 44, 58], "bevel": 0.14, "vary": 10 },
+        { "type": "border", "width": 0.06, "color": [122, 138, 162], "highlight": [174, 192, 218], "shadow": [38, 42, 54], "cornerStuds": true, "height": 220, "spec": 150 },
+        { "type": "rune", "style": "diamond", "color": [108, 232, 255], "emit": [82, 214, 248], "glow": true, "height": 84 }
+      ]
+    }
+  },
+  "geometry": { "type": "cube" },
+  "recipes": [
+    {
+      "id": "carved_runestone_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": ["DDD", "DLD", "DDD"],
+      "key": { "D": "DeepSlate", "L": "LapisCrystal" },
+      "qty": 8
+    }
+  ],
+  "synergies": [
+    ["RunicArchTrim", "搭配雕花穹頂肋拱形成完整的神殿拱頂", "Pairs with Runic Arch Trim for vaulted ribs"],
+    ["EnchantTable", "營造神秘高輝度的地下附魔殿堂氛圍", "Creates atmospheric lighting in enchanting halls"]
+  ]
+}

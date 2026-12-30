@@ -1,0 +1,91 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 119,
+  "key": "RoyalThrone",
+  "name": "星冠王座",
+  "enName": "Royal Sovereign Throne",
+  "desc": "以大理石、鎏金扶手、緋紅天鵝絨靠墊與星冠徽頂精雕而成的君王寶座。右鍵安坐休整可回復 +4 生命、平衡體溫並獲得 45 秒再生祝福（冷卻 60 秒）。",
+  "enDesc": "High-backed marble, gold, and crimson velvet throne crowned with a gilded spire. Right-click to rest for +4 HP, thermal balance, and 45s Regeneration (60s CD).",
+  "category": "furniture",
+  "material": "stone",
+  "render": "cutout",
+  "solid": true,
+  "hardness": 3.2,
+  "tool": "pickaxe",
+  "minTier": 1,
+  "interact": { "kind": "rest_throne" },
+  "aliases": ["royal_throne", "throne", "crown_throne"],
+  "textures": {
+    "top": {
+      "baseRgb": [238, 192, 68],
+      "rough": 42,
+      "height": 222,
+      "spec": 244,
+      "layers": [
+        { "type": "metal", "highlight": [255, 238, 158], "rivets": true }
+      ]
+    },
+    "side": {
+      "baseRgb": [228, 224, 218],
+      "rough": 62,
+      "height": 168,
+      "spec": 172,
+      "layers": [
+        { "type": "veins", "freq": 3.0, "warp": 2.1, "thickness": 0.045, "color": [230, 186, 68], "opacity": 0.65, "spec": 236 },
+        { "type": "border", "width": 0.08, "color": [228, 184, 68], "height": 220, "spec": 238 }
+      ]
+    },
+    "bottom": {
+      "baseRgb": [146, 22, 36],
+      "rough": 230,
+      "height": 156,
+      "spec": 22,
+      "layers": [
+        { "type": "fbm", "scale": 0.5, "strength": 10, "heightStrength": 20 },
+        { "type": "filigree", "style": "crown", "color": [244, 200, 74], "height": 204, "spec": 226 }
+      ]
+    },
+    "accent": {
+      "baseRgb": [108, 228, 255],
+      "emit": [82, 206, 245],
+      "rough": 24,
+      "height": 212,
+      "spec": 246,
+      "layers": [
+        { "type": "gradient", "dir": "radial", "from": [224, 254, 255], "to": [62, 168, 236] }
+      ]
+    }
+  },
+  "geometry": {
+    "type": "sculpted",
+    "rotatable": true,
+    "collisionBox": [0.08, 0, 0.08, 0.92, 0.6, 0.92],
+    "highlightBox": [0.06, 0, 0.06, 0.94, 1.15, 0.94],
+    "boxes": [
+      { "min": [0.06, 0.0, 0.06], "max": [0.94, 0.14, 0.94], "faceTile": "side" },
+      { "min": [0.12, 0.14, 0.14], "max": [0.88, 0.36, 0.86], "faceTile": "side" },
+      { "min": [0.18, 0.36, 0.22], "max": [0.82, 0.46, 0.82], "faceTile": "bottom" },
+      { "min": [0.08, 0.36, 0.16], "max": [0.22, 0.62, 0.86], "faceTile": "top" },
+      { "min": [0.78, 0.36, 0.16], "max": [0.92, 0.62, 0.86], "faceTile": "top" },
+      { "min": [0.12, 0.36, 0.06], "max": [0.88, 1.04, 0.22], "faceTile": "side" },
+      { "min": [0.22, 0.44, 0.20], "max": [0.78, 0.98, 0.25], "faceTile": "bottom" },
+      { "min": [0.16, 1.04, 0.08], "max": [0.84, 1.16, 0.22], "faceTile": "top" },
+      { "min": [0.38, 1.16, 0.10], "max": [0.62, 1.28, 0.20], "faceTile": "top" },
+      { "min": [0.45, 1.18, 0.18], "max": [0.55, 1.26, 0.24], "faceTile": "accent", "emit": [8, 13, 15] }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "royal_throne_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": [" G ", "MFM", "MMM"],
+      "key": { "G": "GoldIngot", "M": "GildedMarble", "F": "RoyalCrimsonCarpet" },
+      "qty": 1
+    }
+  ],
+  "synergies": [
+    ["RoyalCrimsonCarpet", "鋪設於高台之上搭配緋紅地毯形成王座主軸", "Anchored atop elevated daises with Royal Crimson Carpet"]
+  ]
+}

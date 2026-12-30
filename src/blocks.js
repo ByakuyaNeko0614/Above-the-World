@@ -1,5 +1,6 @@
 // 方塊登錄表（純邏輯，不碰 DOM）。ID 永久固定，不可變更。
 import { B } from './constants.js';
+import { CUSTOM_BLOCK_DEFS } from './customBlockDefs.js';
 
 export const BLOCKS = Object.freeze([
   Object.freeze({ id: 0,  key: 'Air',            name: '空氣',       tiles: { top: 0,  side: 0,  bottom: 0  }, solid: false, render: 'none',        hardness: 0,    drop: 0,              breakable: false, placeable: false }),
@@ -106,6 +107,7 @@ export const BLOCKS = Object.freeze([
   Object.freeze({ id: 101, key: 'TimerRelay',     name: '計時延遲中繼器', tiles: { top: 116, side: 116, bottom: 26  }, solid: true,  render: 'cutout', hardness: 1.2, drop: B.TimerRelay,     breakable: true, placeable: true, tool: 'pickaxe', minTier: 1, shape: 'timer_slab', emit: [5, 11, 12], station: 'timer_relay' }),
   Object.freeze({ id: 102, key: 'SoundSensor',    name: '聲波感測晶體',   tiles: { top: 117, side: 117, bottom: 26  }, solid: true,  render: 'cutout', hardness: 1.4, drop: B.SoundSensor,    breakable: true, placeable: true, tool: 'pickaxe', minTier: 1, shape: 'lantern', emit: [6, 13, 15] }),
   Object.freeze({ id: 103, key: 'PistonDoor',     name: '活塞重型閘門',   tiles: { top: 118, side: 118, bottom: 118 }, solid: true,  render: 'cutout', hardness: 2.8, drop: B.PistonDoor,     breakable: true, placeable: true, tool: 'pickaxe', minTier: 2, shape: 'door' }),
+  ...CUSTOM_BLOCK_DEFS,
 ]);
 
 export const DEFAULT_HOTBAR = [B.Grass, B.Dirt, B.Stone, B.Cobblestone, B.Planks, B.Log, B.Glass, B.Sand, B.Bricks];
@@ -119,5 +121,6 @@ export const blockShape = (id) => blockOf(id).shape || 'cube';
 // 面索引：0:+X, 1:-X, 2:+Y(top), 3:-Y(bottom), 4:+Z, 5:-Z
 export function blockTile(id, face) {
   const t = blockOf(id).tiles;
+  if (face === 'accent') return t.accent ?? t.top;
   return face === 2 ? t.top : face === 3 ? t.bottom : t.side;
 }

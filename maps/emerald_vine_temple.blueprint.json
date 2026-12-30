@@ -14,17 +14,17 @@
   "spawn": {
     "x": 0,
     "y": 69,
-    "z": 42,
+    "z": 46,
     "yaw": 0,
     "pitch": -0.04
   },
   "palette": {
-    "wall": "Cobblestone",
-    "trim": "BasaltHex",
-    "pillar": "Log",
-    "roof": "WoodSlab",
+    "wall": "MossyTempleBrick",
+    "trim": "CarvedRunestone",
+    "pillar": "GildedPillar",
+    "roof": "ObsidianGildedBrick",
     "glow": "GlowCrystal",
-    "accent": "AmberBlock"
+    "floor": "MosaicFloor"
   },
   "starterKit": [
     [
@@ -74,67 +74,67 @@
       "x": 0,
       "y": 0,
       "z": 0,
-      "radius": 38,
-      "depth": 6,
+      "radius": 42,
+      "depth": 4,
       "clearH": 24,
       "top": "Grass",
       "fill": "Dirt",
-      "rim": "$wall"
+      "rim": "$trim"
     },
     {
       "op": "moat",
       "x": 0,
       "y": 0,
       "z": 0,
-      "rx": 35,
-      "rz": 35,
-      "innerRadius": 28,
+      "rx": 39,
+      "rz": 39,
+      "innerRadius": 32,
       "depth": 2,
       "liquid": "Water",
-      "rim": "$wall"
+      "rim": "$trim"
     },
     {
       "op": "flatten",
       "x": 0,
       "y": 0,
-      "z": 42,
+      "z": 46,
       "radius": 8,
-      "depth": 5,
-      "clearH": 14,
+      "depth": 4,
+      "clearH": 12,
       "top": "Grass",
       "fill": "Dirt",
-      "rim": "$wall"
+      "rim": "$trim"
     },
     {
       "op": "bridge",
       "x1": 0,
       "y1": 1,
-      "z1": 37,
+      "z1": 41,
       "x2": 0,
       "y2": 1,
-      "z2": 26,
-      "width": 5,
+      "z2": 29,
+      "width": 7,
       "archHeight": 2,
-      "deck": "WoodSlab",
+      "deck": "$floor",
       "arch": "$wall",
-      "rail": "WoodFence",
+      "rail": "$pillar",
       "pierDepth": 3
     },
     {
       "op": "gatehouse",
       "x": 0,
       "y": 1,
-      "z": 24,
-      "w": 15,
-      "h": 12,
-      "d": 9,
+      "z": 27,
+      "w": 19,
+      "h": 16,
+      "d": 11,
       "gateW": 5,
-      "gateH": 5,
+      "gateH": 6,
       "wall": "$wall",
-      "trim": "$pillar",
-      "roof": "$trim",
+      "trim": "GildedMarble",
+      "roof": "$roof",
       "facing": "south",
-      "portcullis": false
+      "portcullis": true
     },
     {
       "op": "path",
@@ -142,73 +142,39 @@
         [
           0,
           0,
-          20
+          22
         ],
         [
           0,
           0,
-          5
+          9
         ]
       ],
-      "width": 4,
-      "block": "$wall",
+      "width": 5,
+      "block": "$floor",
       "curb": "$trim",
       "lanterns": true
     },
     {
-      "op": "dungeon_room",
+      "op": "cathedral_hall",
       "x": 0,
       "y": 0,
       "z": -8,
-      "w": 23,
-      "h": 11,
-      "d": 21,
+      "w": 29,
+      "h": 20,
+      "d": 31,
       "wall": "$wall",
-      "floor": "Planks",
-      "ceiling": "$trim",
+      "trim": "$trim",
       "pillar": "$pillar",
-      "trim": "$glow",
+      "floor": "$floor",
+      "roof": "$roof",
+      "glass": "StainedGlass",
       "archDoors": [
         "s",
         "e",
         "w"
       ],
-      "doorW": 5,
-      "doorH": 5,
-      "lights": true
-    },
-    {
-      "op": "pyramid",
-      "x": 0,
-      "y": 11,
-      "z": -8,
-      "radius": 11,
-      "height": 8,
-      "block": "$trim",
-      "hollow": false
-    },
-    {
-      "op": "box",
-      "x1": -2,
-      "y1": 11,
-      "z1": -10,
-      "x2": 2,
-      "y2": 12,
-      "z2": -6,
-      "block": "Glass"
-    },
-    {
-      "op": "boss_altar",
-      "x": 0,
-      "y": 1,
-      "z": -8,
-      "bossId": "sylvan_heartwarden",
-      "pedestal": true,
-      "ring": true,
-      "ringRadius": 5,
-      "base": "$trim",
-      "pillar": "$pillar",
-      "glow": "$glow"
+      "bossId": "sylvan_heartwarden"
     },
     {
       "op": "mirror",
@@ -218,9 +184,9 @@
       "ops": [
         {
           "op": "pond",
-          "x": 18,
+          "x": 20,
           "y": 0,
-          "z": 10,
+          "z": 12,
           "rx": 4,
           "rz": 4,
           "depth": 2,
@@ -229,37 +195,37 @@
         },
         {
           "op": "tree",
-          "x": 18,
+          "x": 20,
           "y": 1,
-          "z": 18,
+          "z": 20,
           "species": "cherry",
           "lanterns": true
         },
         {
           "op": "tree",
-          "x": 21,
+          "x": 24,
           "y": 1,
           "z": -4,
           "species": "bamboo"
         },
         {
           "op": "tree",
-          "x": 18,
+          "x": 20,
           "y": 1,
-          "z": -12,
+          "z": -14,
           "species": "oak",
           "lanterns": true
         },
         {
           "op": "tower",
-          "x": 21,
+          "x": 24,
           "y": 0,
-          "z": 20,
-          "radius": 3,
-          "height": 13,
+          "z": 22,
+          "radius": 4,
+          "height": 18,
           "wall": "$wall",
-          "trim": "$pillar",
-          "roof": "$trim",
+          "trim": "GildedMarble",
+          "roof": "$roof",
           "glow": "$glow",
           "roofStyle": "spire"
         }
@@ -269,7 +235,7 @@
       "op": "scatter",
       "x": 0,
       "y": 1,
-      "z": 6,
+      "z": 10,
       "radius": 22,
       "count": 32,
       "block": "WildFlower"
@@ -278,7 +244,7 @@
       "op": "chest",
       "x": -4,
       "y": 1,
-      "z": 42,
+      "z": 46,
       "loot": [
         [
           "GoldenBread",
@@ -300,7 +266,7 @@
     },
     {
       "op": "chest",
-      "x": -16,
+      "x": -19,
       "y": 1,
       "z": -8,
       "loot": [
@@ -326,7 +292,7 @@
       "op": "sign",
       "x": 3,
       "y": 1,
-      "z": 39,
+      "z": 43,
       "lines": [
         "翡翠藤心神廟",
         "Emerald Temple",
@@ -338,7 +304,7 @@
       "op": "waypoint",
       "x": 0,
       "y": 2,
-      "z": 42,
+      "z": 46,
       "name": "神廟南門廣場",
       "color": "#6ef0a6"
     },

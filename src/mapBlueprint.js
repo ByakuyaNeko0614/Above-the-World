@@ -6,12 +6,13 @@ import { seedOf, hash, fbm2 } from './noise.js';
 import { SAVE_FORMAT, SAVE_VERSION, serialize, validate } from './save.js';
 import { BlockEntityStore } from './blockEntities.js';
 import { DIMENSIONS, getDimension } from './dimensions.js';
+import { CUSTOM_BLOCK_ALIASES } from './customBlockDefs.js';
 
 export const BLUEPRINT_FORMAT = 'above-the-world-blueprint';
 export const BLUEPRINT_VERSION = 1;
 
 const MAX_TRANSFORM_DEPTH = 4;
-const DEFAULT_MAX_BLOCKS = 250000;
+const DEFAULT_MAX_BLOCKS = 650000;
 
 function num(v, fallback) {
   if (v === undefined || v === null || v === '') return fallback;
@@ -141,7 +142,7 @@ const BLOCK_ALIASES = Object.freeze({
   savanna_grass: B.SavannaGrass,
   aether_grass: B.AetherGrass,
   aether_stone: B.AetherStone,
-  marble: B.AetherStone,
+  marble: B.GildedMarble ?? B.AetherStone,
   white_stone: B.AetherStone,
   aetherium: B.AetheriumOre,
   pyro_stone: B.PyroStone,
@@ -166,7 +167,7 @@ const BLOCK_ALIASES = Object.freeze({
   cauldron: B.Cauldron,
   astrolabe: B.AstrolabeTable,
   astrolabe_table: B.AstrolabeTable,
-  bookshelf: B.ArtisanBench,
+  bookshelf: B.OrnateBookshelf ?? B.ArtisanBench,
   enchant_table: B.EnchantTable,
   enchanting_table: B.EnchantTable,
   chest: B.Chest,
@@ -196,6 +197,7 @@ const BLOCK_ALIASES = Object.freeze({
   iron_ore: B.IronOre,
   coal_ore: B.CoalOre,
   diamond_ore: B.DiamondOre,
+  ...CUSTOM_BLOCK_ALIASES,
 });
 
 const BLOCK_KEY_MAP = new Map();
@@ -1310,19 +1312,27 @@ function buildDungeonRoom(ctx, tf, op) {
   const x = Math.round(Number(op.x) || 0);
   const y = Math.round(Number(op.y) || 0);
   const z = Math.round(Number(op.z) || 0);
-  const w = Math.max(7, Math.min(48, Math.round(Number(op.w) || 19)));
-  const h = Math.max(5, Math.min(24, Math.round(Number(op.h) || 9)));
-  const d = Math.max(7, Math.min(48, Math.round(Number(op.d) || 19)));
+  const w = Math.max(7, Math.min(72, Math.round(Number(op.w) || 19)));
+  const h = Math.max(5, Math.min(36, Math.round(Number(op.h) || 9)));
+  const d = Math.max(7, Math.min(72, Math.round(Number(op.d) || 19)));
   const wallB = ctx.blk(op.wall, B.DeepSlate);
   const floorB = ctx.blk(op.floor, B.BasaltHex);
   const ceilB = ctx.blk(op.ceiling, B.ObsidianBrick);
   const pillarB = ctx.blk(op.pillar, B.BasaltPillar);
   const trimB = ctx.blk(op.trim, B.SeaLanternBlock);
   const lights = op.lights !== false;
-  const doorW = Math.max(2, Math.min(7, Math.round(Number(op.doorW) || 3)));
+  const doorW = Math.max(2, Math.min(9, Math.round(Number(op.doorW) || 3)));
   const doorH = Math.max(3, Math.min(h - 2, Math.round(Number(op.doorH) || 4)));
   const halfDW = Math.floor(doorW / 2);
   const doors = new Set((Array.isArray(op.archDoors) ? op.archDoors : []).map((s) => String(s).toLowerCase()));
+  const glassB = B.StainedGlass ?? B.Glass;
+  const ribB = B.RunicArchTrim ?? pillarB;
+  const chandB = B.GrandChandelier ?? B.Lantern;
+  const brazB = B.DragonBrazier ?? B.Lantern;
+  const carpetB = B.RoyalCrimsonCarpet ?? floorB;
+  const tapB = B.RoyalTapestry ?? trimB;
+  const mosaicB = B.MosaicFloor ?? trimB;
+  const gargB = B.StoneGargoyle ?? trimB;
 
   const x0 = x - Math.floor(w / 2);
   const x1 = x0 + w - 1;
@@ -1335,12 +1345,27 @@ function buildDungeonRoom(ctx, tf, op) {
       const onX = ix === x0 || ix === x1;
       const onZ = iz === z0 || iz === z1;
       const edgeRing = ix === x0 + 1 || ix === x1 - 1 || iz === z0 + 1 || iz === z1 - 1;
-      ctx.put(tf, ix, y, iz, (onX || onZ) ? wallB : (edgeRing && lights && ((ix + iz) % 4 === 0)) ? trimB : floorB);
+      let fBlk = (onX || onZ) ? wallB : (edgeRing && lights && ((ix + iz) % 4 === 0)) ? trimB : floorB;
+      if (op.mosaicCenter && Math.abs(ix - x) <= 3 && Math.abs(iz - z) <= 3 && !(onX || onZ)) {
+        fBlk = ((Math.abs(ix - x) + Math.abs(iz - z)) & 1) === 0 ? mosaicB : floorB;
+      }
+      ctx.put(tf, ix, y, iz, fBlk);
       ctx.put(tf, ix, y1, iz, (onX || onZ) ? wallB : ceilB);
       for (let iy = y + 1; iy < y1; iy++) {
-        if (onX || onZ) ctx.put(tf, ix, iy, iz, (onX && onZ) ? pillarB : wallB);
-        else ctx.put(tf, ix, iy, iz, B.Air);
+        if (onX || onZ) {
+          const isWin = Boolean(op.stainedGlass) && !(onX && onZ) && iy >= y + 3 && iy <= y1 - 3 && (((onX ? (iz - z0) : (ix - x0)) % 6) === 3);
+          ctx.put(tf, ix, iy, iz, isWin ? glassB : (onX && onZ) ? pillarB : wallB);
+        } else {
+          ctx.put(tf, ix, iy, iz, B.Air);
+        }
       }
+    }
+  }
+
+  // 選用紅金地毯軸道
+  if (op.carpet) {
+    for (let iz = z0 + 2; iz <= z1 - 2; iz++) {
+      for (let dx = -1; dx <= 1; dx++) ctx.put(tf, x + dx, y + 1, iz, carpetB);
     }
   }
 
@@ -1356,12 +1381,46 @@ function buildDungeonRoom(ctx, tf, op) {
     }
   }
 
-  // 拱頂樑與垂燈
+  // 拱頂樑與垂燈／吊燈
   if (lights) {
     for (let ix = x0 + 2; ix <= x1 - 2; ix += 6) {
-      for (let iz = z0 + 1; iz <= z1 - 1; iz++) ctx.put(tf, ix, y1 - 1, iz, pillarB);
-      ctx.put(tf, ix, y1 - 2, z, B.Lantern);
+      for (let iz = z0 + 1; iz <= z1 - 1; iz++) ctx.put(tf, ix, y1 - 1, iz, op.vaulted ? ribB : pillarB);
+      ctx.put(tf, ix, y1 - 2, z, op.vaulted ? chandB : B.Lantern);
     }
+  }
+  if (op.brazier) {
+    for (const [sx, sz] of [[x0 + 2, z0 + 2], [x1 - 2, z0 + 2], [x0 + 2, z1 - 2], [x1 - 2, z1 - 2]]) {
+      ctx.put(tf, sx, y + 1, sz, brazB);
+    }
+  }
+  if (op.tapestry && h >= 7) {
+    for (let ix = x0 + 4; ix <= x1 - 4; ix += 8) {
+      if (Math.abs(ix - x) <= halfDW + 1) continue;
+      ctx.put(tf, ix, y + 4, z0 + 1, tapB, 0);
+      ctx.put(tf, ix, y + 4, z1 - 1, tapB, 2);
+    }
+  }
+  if (op.buttresses) {
+    for (let iz = z0 + 3; iz <= z1 - 3; iz += 6) {
+      for (let iy = y; iy <= y1 - 2; iy++) {
+        ctx.put(tf, x0 - 1, iy, iz, pillarB);
+        ctx.put(tf, x1 + 1, iy, iz, pillarB);
+        if (iy <= y + Math.floor(h * 0.55)) {
+          ctx.put(tf, x0 - 2, iy, iz, wallB);
+          ctx.put(tf, x1 + 2, iy, iz, wallB);
+        }
+      }
+      if (op.gargoyles) {
+        ctx.put(tf, x0 - 1, y1 - 1, iz, gargB, 1);
+        ctx.put(tf, x1 + 1, y1 - 1, iz, gargB, 3);
+      }
+    }
+  }
+  if (op.gargoyles) {
+    ctx.put(tf, x0, y1 + 1, z0, gargB, 0);
+    ctx.put(tf, x1, y1 + 1, z0, gargB, 0);
+    ctx.put(tf, x0, y1 + 1, z1, gargB, 2);
+    ctx.put(tf, x1, y1 + 1, z1, gargB, 2);
   }
 
   // 選用凹陷液體池/熔岩溝
@@ -1401,8 +1460,8 @@ function buildCorridor(ctx, tf, op) {
   const x2 = Math.round(num(op.x2, 12));
   const y2 = Math.round(num(op.y2 ?? op.y1 ?? op.y, y1));
   const z2 = Math.round(num(op.z2, 0));
-  const width = Math.max(3, Math.min(11, Math.round(num(op.width, 5))));
-  const height = Math.max(4, Math.min(12, Math.round(num(op.height, 5))));
+  const width = Math.max(3, Math.min(13, Math.round(num(op.width, 5))));
+  const height = Math.max(4, Math.min(16, Math.round(num(op.height, 5))));
   const wallB = ctx.blk(op.wall, B.DeepSlate);
   const floorB = ctx.blk(op.floor, B.BasaltHex);
   const ceilB = ctx.blk(op.ceiling, B.ObsidianBrick);
@@ -1451,18 +1510,24 @@ function buildGatehouse(ctx, tf, op) {
   const x = Math.round(Number(op.x) || 0);
   const y = Math.round(Number(op.y) || 0);
   const z = Math.round(Number(op.z) || 0);
-  const w = Math.max(9, Math.min(25, Math.round(Number(op.w) || 15)));
-  const h = Math.max(8, Math.min(24, Math.round(Number(op.h) || 13)));
-  const d = Math.max(5, Math.min(15, Math.round(Number(op.d) || 9)));
-  const gateW = Math.max(3, Math.min(7, Math.round(Number(op.gateW) || 5)));
+  const w = Math.max(9, Math.min(35, Math.round(Number(op.w) || 15)));
+  const h = Math.max(8, Math.min(36, Math.round(Number(op.h) || 13)));
+  const d = Math.max(5, Math.min(21, Math.round(Number(op.d) || 9)));
+  const gateW = Math.max(3, Math.min(9, Math.round(Number(op.gateW) || 5)));
   const gateH = Math.max(4, Math.min(h - 3, Math.round(Number(op.gateH) || 5)));
   const wallB = ctx.blk(op.wall, B.BasaltHex);
   const trimB = ctx.blk(op.trim, B.AetherStone);
   const roofB = ctx.blk(op.roof, B.ObsidianBrick);
+  const portcullisB = B.IronPortcullis ?? B.WoodFence;
+  const glassB = B.StainedGlass ?? B.Glass;
+  const gargB = B.StoneGargoyle ?? trimB;
+  const brazB = B.DragonBrazier ?? B.Lantern;
+  const tapB = B.RoyalTapestry ?? trimB;
   const portcullis = op.portcullis !== false;
   const facing = String(op.facing || 'south').toLowerCase();
   const rotSteps = facing === 'east' ? 1 : facing === 'north' ? 2 : facing === 'west' ? 3 : 0;
   const gtf = rotSteps === 0 ? tf : composeRotateTransform(tf, rotSteps, x, z);
+  const rm = (m) => (m + rotSteps) & 3;
 
   const hw = Math.floor(w / 2);
   const hd = Math.floor(d / 2);
@@ -1478,8 +1543,8 @@ function buildGatehouse(ctx, tf, op) {
           continue;
         }
         const edge = ix === x - hw || ix === x + hw || iz === z - hd || iz === z + hd;
-        const win = iy >= gateH + 2 && iy <= gateH + 3 && Math.abs(ix - x) === 0 && (iz === z - hd || iz === z + hd);
-        if (win) ctx.put(gtf, ix, y + iy, iz, B.Glass);
+        const win = iy >= gateH + 2 && iy <= Math.min(h - 3, gateH + 5) && (Math.abs(ix - x) === 0 || Math.abs(ix - x) === 3) && (iz === z - hd || iz === z + hd);
+        if (win) ctx.put(gtf, ix, y + iy, iz, glassB);
         else if (!edge && iy >= gateH + 2 && iy < h - 1) ctx.put(gtf, ix, y + iy, iz, B.Air);
         else ctx.put(gtf, ix, y + iy, iz, (iy === h - 1 || iy === gateH + 1) ? trimB : wallB);
       }
@@ -1489,20 +1554,28 @@ function buildGatehouse(ctx, tf, op) {
       }
     }
   }
-  // 閘門鐵柵
+  // 互動式鍛鐵城門鐵柵（右鍵可升降）
   if (portcullis) {
     for (let ix = x - hgw; ix <= x + hgw; ix++) {
-      if (Math.abs(ix - x) === hgw) ctx.put(gtf, ix, y + gateH - 1, z, B.WoodFence);
-      ctx.put(gtf, ix, y + gateH - 1, z + hd - 1, B.WoodFence);
-      if (ix % 2 === 0) ctx.put(gtf, ix, y + gateH - 2, z + hd - 1, B.WoodFence);
+      for (let iy = gateH - 2; iy <= gateH - 1; iy++) {
+        if (iy >= 1) ctx.put(gtf, ix, y + iy, z + hd - 1, portcullisB, rm(0));
+      }
+    }
+    ctx.put(gtf, x - hgw, y + gateH - 3 > 0 ? y + gateH - 3 : y + 1, z + hd - 1, portcullisB, rm(0));
+    ctx.put(gtf, x + hgw, y + gateH - 3 > 0 ? y + gateH - 3 : y + 1, z + hd - 1, portcullisB, rm(0));
+  }
+  // 門側龍紋熾火盆與織錦掛毯
+  for (const sx of [-hgw - 2, hgw + 2]) {
+    if (Math.abs(sx) <= hw) {
+      ctx.put(gtf, x + sx, y + 1, z + hd + 1, brazB);
+      ctx.put(gtf, x + sx, y + 1, z - hd - 1, brazB);
     }
   }
-  // 門側雙燈籠
-  for (const sx of [-hgw - 1, hgw + 1]) {
-    ctx.put(gtf, x + sx, y + 3, z + hd + 1, B.Lantern);
-    ctx.put(gtf, x + sx, y + 3, z - hd - 1, B.Lantern);
+  if (h >= 12) {
+    ctx.put(gtf, x - hgw - 1, y + gateH + 1, z + hd + 1, tapB, rm(0));
+    ctx.put(gtf, x + hgw + 1, y + gateH + 1, z + hd + 1, tapB, rm(0));
   }
-  // 兩翼角樓塔尖
+  // 兩翼角樓塔尖與石雕獅鷲
   for (const sx of [-hw + 1, hw - 1]) {
     const tx = x + sx;
     for (let dx = -2; dx <= 2; dx++) {
@@ -1512,7 +1585,323 @@ function buildGatehouse(ctx, tf, op) {
       }
     }
     ctx.put(gtf, tx, y + h + 2, z, trimB);
-    ctx.put(gtf, tx, y + h + 3, z, B.Lantern);
+    ctx.put(gtf, tx, y + h + 3, z, gargB, rm(0));
+  }
+}
+
+function buildCathedralHall(ctx, tf, op) {
+  const x = Math.round(num(op.x, 0));
+  const y = Math.round(num(op.y, 0));
+  const z = Math.round(num(op.z, 0));
+  const w = Math.max(15, Math.min(61, Math.round(num(op.w, 33))));
+  const h = Math.max(12, Math.min(34, Math.round(num(op.h, 20))));
+  const d = Math.max(21, Math.min(71, Math.round(num(op.d, 45))));
+  const facing = String(op.facing || 'south').toLowerCase();
+  const rotSteps = facing === 'east' ? 1 : facing === 'north' ? 2 : facing === 'west' ? 3 : 0;
+  const ctf = rotSteps === 0 ? tf : composeRotateTransform(tf, rotSteps, x, z);
+  const rm = (m) => (m + rotSteps) & 3;
+  const wallB = ctx.blk(op.wall, B.GildedMarble ?? B.AetherStone);
+  const trimB = ctx.blk(op.trim, B.CarvedRunestone ?? B.BasaltHex);
+  const pillarB = ctx.blk(op.pillar, B.GildedPillar ?? B.BasaltPillar);
+  const floorB = ctx.blk(op.floor, B.MosaicFloor ?? B.AetherStone);
+  const carpetB = ctx.blk(op.carpet, B.RoyalCrimsonCarpet ?? B.Bricks);
+  const roofB = ctx.blk(op.roof, B.ObsidianGildedBrick ?? B.ObsidianBrick);
+  const glassB = ctx.blk(op.glass, B.StainedGlass ?? B.Glass);
+  const ribB = B.RunicArchTrim ?? trimB;
+  const chandB = B.GrandChandelier ?? B.Lantern;
+  const brazB = B.DragonBrazier ?? B.Lantern;
+  const tapB = B.RoyalTapestry ?? trimB;
+  const gargB = B.StoneGargoyle ?? trimB;
+  const shelfB = B.OrnateBookshelf ?? B.Planks;
+  const throneB = B.RoyalThrone ?? B.GildedMarble ?? B.AetherStone;
+  const orreryB = B.AstralOrreryPedestal ?? B.GlowCrystal;
+  const candB = B.Candelabra ?? B.Lantern;
+  const doors = new Set((Array.isArray(op.archDoors) ? op.archDoors : ['s']).map((s) => String(s).toLowerCase()));
+
+  const hw = Math.floor(w / 2);
+  const hd = Math.floor(d / 2);
+  const x0 = x - hw, x1 = x + hw;
+  const z0 = z - hd, z1 = z + hd;
+  const naveHW = Math.max(5, Math.floor(hw * 0.56));
+  const wallH = Math.floor(h * 0.65);
+
+  // 1. 基座地坪與主外牆（含高聳彩繪花窗與外牆扶壁）
+  for (let ix = x0; ix <= x1; ix++) {
+    for (let iz = z0; iz <= z1; iz++) {
+      const onX = ix === x0 || ix === x1;
+      const onZ = iz === z0 || iz === z1;
+      const isCorner = onX && onZ;
+      const distEdge = Math.min(Math.abs(ix - x0), Math.abs(x1 - ix), Math.abs(iz - z0), Math.abs(z1 - iz));
+      ctx.put(ctf, ix, y - 1, iz, trimB);
+      ctx.put(ctf, ix, y, iz, distEdge <= 2 || ((ix + iz) % 4 === 0) ? floorB : wallB);
+      for (let iy = y + 1; iy <= y + wallH; iy++) {
+        if (onX || onZ) {
+          const isBayWinX = onX && ((iz - z0) % 6 >= 2 && (iz - z0) % 6 <= 4) && iy >= y + 3 && iy <= y + wallH - 3;
+          const isRoseN = onZ && iz === z0 && Math.hypot(ix - x, iy - (y + Math.floor(wallH * 0.58))) <= Math.min(5, hw * 0.36);
+          const isRoseS = onZ && iz === z1 && Math.hypot(ix - x, iy - (y + Math.floor(wallH * 0.72))) <= Math.min(4, hw * 0.28);
+          if (isBayWinX || isRoseN || isRoseS) ctx.put(ctf, ix, iy, iz, glassB);
+          else ctx.put(ctf, ix, iy, iz, (isCorner || iy === y + 1 || iy === y + wallH) ? trimB : wallB);
+        } else {
+          ctx.put(ctf, ix, iy, iz, B.Air);
+        }
+      }
+    }
+  }
+
+  // 2. 尖拱形哥德穹頂屋頂與內部肋拱
+  for (let ix = x0; ix <= x1; ix++) {
+    const t = Math.abs(ix - x) / Math.max(1, hw);
+    const roofY = y + wallH + Math.round((1 - t * t) * (h - wallH));
+    for (let iz = z0; iz <= z1; iz++) {
+      const onZ = iz === z0 || iz === z1;
+      const isRib = ((iz - z0) % 6 === 0);
+      ctx.put(ctf, ix, roofY, iz, (onZ || isRib) ? trimB : roofB);
+      if (isRib && !onZ && Math.abs(ix - x) < hw) {
+        ctx.put(ctf, ix, roofY - 1, iz, ribB);
+      }
+      if (onZ) {
+        for (let iy = y + wallH + 1; iy < roofY; iy++) {
+          const isTopRose = Math.hypot(ix - x, iy - (y + wallH + 3)) <= 2.4;
+          ctx.put(ctf, ix, iy, iz, isTopRose ? glassB : wallB);
+        }
+      } else {
+        for (let iy = y + wallH + 1; iy < roofY; iy++) {
+          ctx.put(ctf, ix, iy, iz, B.Air);
+        }
+      }
+    }
+  }
+
+  // 3. 外部飛扶壁與守護獅鷲
+  for (let iz = z0 + 6; iz <= z1 - 6; iz += 6) {
+    for (const sx of [-1, 1]) {
+      const bx1 = sx < 0 ? x0 - 1 : x1 + 1;
+      const bx2 = sx < 0 ? x0 - 2 : x1 + 2;
+      const bx3 = sx < 0 ? x0 - 3 : x1 + 3;
+      for (let iy = y; iy <= y + wallH + 1; iy++) ctx.put(ctf, bx1, iy, iz, trimB);
+      for (let iy = y; iy <= y + Math.floor(wallH * 0.72); iy++) ctx.put(ctf, bx2, iy, iz, wallB);
+      for (let iy = y; iy <= y + Math.floor(wallH * 0.42); iy++) ctx.put(ctf, bx3, iy, iz, trimB);
+      ctx.put(ctf, bx1, y + wallH + 2, iz, gargB, rm(sx < 0 ? 1 : 3));
+      ctx.put(ctf, bx2, y + Math.floor(wallH * 0.72) + 1, iz, brazB);
+    }
+  }
+
+  // 4. 內部中殿巨柱柱廊、宮廷吊燈與織錦掛毯
+  for (let iz = z0 + 6; iz <= z1 - 6; iz += 6) {
+    for (const sx of [-1, 1]) {
+      const px = x + sx * naveHW;
+      for (let iy = y + 1; iy <= y + wallH + 1; iy++) {
+        ctx.put(ctf, px, iy, iz, pillarB);
+      }
+      ctx.put(ctf, px + (sx < 0 ? 1 : -1), y + 1, iz, brazB);
+      ctx.put(ctf, x + sx * (hw - 1), y + 5, iz, tapB, rm(sx < 0 ? 3 : 1));
+      ctx.put(ctf, x + sx * (hw - 1), y + 1, iz + 2, shelfB);
+    }
+    ctx.put(ctf, x, y + h - 3, iz, chandB);
+    ctx.put(ctf, x, y + h - 2, iz, trimB);
+  }
+
+  // 5. 御用緋紅金紋大道地毯
+  for (let iz = z0 + 5; iz <= z1 - 2; iz++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      if (Math.abs(dx) === 2 && ((iz % 2) === 0)) ctx.put(ctf, x + dx, y, iz, floorB);
+      ctx.put(ctf, x + dx, y + 1, iz, carpetB);
+    }
+  }
+
+  // 6. 四角尖塔頂與守護獅鷲
+  for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) {
+    for (let iy = y; iy <= y + wallH + 8; iy++) {
+      ctx.put(ctf, cx, iy, cz, trimB);
+    }
+    ctx.put(ctf, cx, y + wallH + 9, cz, gargB, rm(cz === z0 ? 0 : 2));
+  }
+
+  // 7. 門洞切口
+  const carve = (side) => {
+    const dw = 3, dh = Math.min(8, wallH - 2);
+    for (let dy = 1; dy <= dh; dy++) {
+      for (let off = -dw; off <= dw; off++) {
+        if (dy === dh && Math.abs(off) === dw) continue;
+        if (side === 's' || side === 'south') ctx.put(ctf, x + off, y + dy, z1, B.Air);
+        else if (side === 'n' || side === 'north') ctx.put(ctf, x + off, y + dy, z0, B.Air);
+        else if (side === 'w' || side === 'west') ctx.put(ctf, x0, y + dy, z + off, B.Air);
+        else if (side === 'e' || side === 'east') ctx.put(ctf, x1, y + dy, z + off, B.Air);
+      }
+    }
+  };
+  for (const s of doors) carve(s);
+
+  // 8. 北端星冠王座高台或首領星壇
+  if (op.throneDais) {
+    const tz = z0 + 4;
+    for (let ix = x - 5; ix <= x + 5; ix++) {
+      for (let iz = tz - 2; iz <= tz + 2; iz++) {
+        ctx.put(ctf, ix, y + 1, iz, trimB);
+        if (Math.abs(ix - x) <= 3 && iz <= tz + 1) ctx.put(ctf, ix, y + 2, iz, floorB);
+      }
+    }
+    ctx.put(ctf, x, y + 3, tz - 1, throneB, rm(0));
+    ctx.put(ctf, x - 3, y + 3, tz, candB, rm(0));
+    ctx.put(ctf, x + 3, y + 3, tz, candB, rm(0));
+    ctx.put(ctf, x - 4, y + 2, tz + 2, orreryB);
+    ctx.put(ctf, x + 4, y + 2, tz + 2, orreryB);
+  }
+  if (op.bossId) {
+    ctx.putBossAltar(ctf, x, y + 1, z, op.bossId);
+  }
+}
+
+function buildFortressKeep(ctx, tf, op) {
+  const x = Math.round(num(op.x, 0));
+  const y = Math.round(num(op.y, 0));
+  const z = Math.round(num(op.z, 0));
+  const w = Math.max(19, Math.min(45, Math.round(num(op.w, 29))));
+  const h = Math.max(18, Math.min(42, Math.round(num(op.h, 26))));
+  const d = Math.max(19, Math.min(45, Math.round(num(op.d, 29))));
+  const wallB = ctx.blk(op.wall, B.GildedMarble ?? B.BasaltHex);
+  const trimB = ctx.blk(op.trim, B.CarvedRunestone ?? B.DeepSlate);
+  const roofB = ctx.blk(op.roof, B.ObsidianGildedBrick ?? B.ObsidianBrick);
+  const pillarB = B.GildedPillar ?? B.BasaltPillar;
+  const floorB = B.MosaicFloor ?? wallB;
+  const glassB = B.StainedGlass ?? B.Glass;
+  const gargB = B.StoneGargoyle ?? trimB;
+  const shelfB = B.OrnateBookshelf ?? B.Planks;
+  const chandB = B.GrandChandelier ?? B.Lantern;
+  const brazB = B.DragonBrazier ?? B.Lantern;
+
+  const hw = Math.floor(w / 2), hd = Math.floor(d / 2);
+  const x0 = x - hw, x1 = x + hw, z0 = z - hd, z1 = z + hd;
+  const midY = y + Math.floor(h * 0.45);
+  const topY = y + h;
+
+  // 加厚基座與主塔體
+  for (let ix = x0; ix <= x1; ix++) {
+    for (let iz = z0; iz <= z1; iz++) {
+      const onX = ix === x0 || ix === x1, onZ = iz === z0 || iz === z1;
+      const skirt = Math.abs(ix - x) === hw + 1 || Math.abs(iz - z) === hd + 1;
+      ctx.put(tf, ix, y, iz, floorB);
+      ctx.put(tf, ix, midY, iz, (Math.abs(ix - x) <= 3 && Math.abs(iz - z) <= 3) ? B.Air : trimB);
+      ctx.put(tf, ix, topY, iz, trimB);
+      for (let iy = y + 1; iy < topY; iy++) {
+        if (onX || onZ) {
+          const isDoor = iz === z1 && Math.abs(ix - x) <= 2 && iy <= y + 6;
+          const isWin = !isDoor && iy >= y + 4 && iy <= topY - 4 && (iy % 6 === 0 || iy % 6 === 1 || iy % 6 === 2) && (((onX ? iz : ix) % 5) === 0);
+          ctx.put(tf, ix, iy, iz, isDoor ? B.Air : isWin ? glassB : (iy === midY ? trimB : wallB));
+        } else if (iy !== midY) {
+          ctx.put(tf, ix, iy, iz, B.Air);
+        }
+      }
+      if ((onX || onZ) && ((ix + iz) & 1) === 0) ctx.put(tf, ix, topY + 1, iz, trimB);
+      void skirt;
+    }
+  }
+  // 四角大圓塔尖＋守護獅鷲
+  for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) {
+    for (let iy = y; iy <= topY + 8; iy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dz = -2; dz <= 2; dz++) {
+          if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
+          const edge = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+          if (iy <= topY + 4) {
+            ctx.put(tf, cx + dx, iy, cz + dz, edge ? trimB : (iy === y || iy === midY ? floorB : B.Air));
+          } else {
+            const rad = Math.max(0, 2 - Math.floor((iy - (topY + 4)) / 2));
+            if (Math.abs(dx) <= rad && Math.abs(dz) <= rad) ctx.put(tf, cx + dx, iy, cz + dz, roofB);
+          }
+        }
+      }
+    }
+    ctx.put(tf, cx, topY + 9, cz, gargB, cz === z0 ? 0 : 2);
+  }
+  // 中央頂尖鐘塔
+  for (let iy = topY; iy <= topY + 14; iy++) {
+    const r = Math.max(1, 5 - Math.floor((iy - topY) / 3));
+    for (let dx = -r; dx <= r; dx++) {
+      for (let dz = -r; dz <= r; dz++) {
+        if (Math.abs(dx) === r || Math.abs(dz) === r) ctx.put(tf, x + dx, iy, z + dz, iy > topY + 8 ? roofB : trimB);
+      }
+    }
+  }
+  ctx.put(tf, x, topY + 15, z, B.GlowCrystal);
+  // 內部吊燈、火盆與皇家書庫
+  ctx.put(tf, x, midY - 2, z, chandB);
+  ctx.put(tf, x, topY - 2, z, chandB);
+  for (const [sx, sz] of [[x - 5, z - 5], [x + 5, z - 5], [x - 5, z + 5], [x + 5, z + 5]]) {
+    for (let iy = y + 1; iy < topY; iy++) ctx.put(tf, sx, iy, sz, pillarB);
+    ctx.put(tf, sx + (sx < x ? 1 : -1), y + 1, sz, brazB);
+  }
+  if (op.library !== false) {
+    for (let ix = x0 + 4; ix <= x1 - 4; ix++) {
+      if (Math.abs(ix - x) <= 3) continue;
+      ctx.put(tf, ix, midY + 1, z0 + 2, shelfB);
+      ctx.put(tf, ix, midY + 2, z0 + 2, shelfB);
+    }
+    ctx.put(tf, x, midY + 1, z0 + 5, B.EnchantTable);
+    ctx.put(tf, x - 2, midY + 1, z0 + 5, B.AstralOrreryPedestal ?? B.GlowCrystal);
+    ctx.put(tf, x + 2, midY + 1, z0 + 5, B.AstralOrreryPedestal ?? B.GlowCrystal);
+  }
+}
+
+function buildGrandStaircase(ctx, tf, op) {
+  const x1 = Math.round(num(op.x1, 0)), y1 = Math.round(num(op.y1, 0)), z1 = Math.round(num(op.z1, 14));
+  const x2 = Math.round(num(op.x2, 0)), y2 = Math.round(num(op.y2, 6)), z2 = Math.round(num(op.z2, 2));
+  const width = Math.max(3, Math.min(13, Math.round(num(op.width, 7))));
+  const blk = ctx.blk(op.block, B.GildedMarble ?? B.StoneStairs);
+  const carpetB = ctx.blk(op.carpet, B.RoyalCrimsonCarpet ?? blk);
+  const pillarB = ctx.blk(op.pillar, B.GildedPillar ?? B.BasaltPillar);
+  const brazB = B.DragonBrazier ?? B.Lantern;
+  const hw = Math.floor(width / 2);
+  const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+  const steps = Math.max(1, Math.round(Math.hypot(dx, dz)));
+  const alongZ = Math.abs(dz) >= Math.abs(dx);
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const cx = Math.round(x1 + dx * t), cy = Math.round(y1 + dy * t), cz = Math.round(z1 + dz * t);
+    for (let w = -hw; w <= hw; w++) {
+      const px = alongZ ? cx + w : cx;
+      const pz = alongZ ? cz : cz + w;
+      for (let fy = Math.min(y1, y2); fy <= cy; fy++) ctx.put(tf, px, fy, pz, blk);
+      if (Math.abs(w) < hw - 1) {
+        ctx.put(tf, px, cy + 1, pz, carpetB);
+        for (let hy = 2; hy <= 6; hy++) ctx.put(tf, px, cy + hy, pz, B.Air);
+      } else if (Math.abs(w) === hw && i % 4 === 0) {
+        ctx.put(tf, px, cy + 1, pz, pillarB);
+        ctx.put(tf, px, cy + 2, pz, brazB);
+        for (let hy = 3; hy <= 6; hy++) ctx.put(tf, px, cy + hy, pz, B.Air);
+      } else if (Math.abs(w) === hw) {
+        ctx.put(tf, px, cy + 1, pz, blk);
+        for (let hy = 2; hy <= 6; hy++) ctx.put(tf, px, cy + hy, pz, B.Air);
+      } else {
+        for (let hy = 1; hy <= 6; hy++) ctx.put(tf, px, cy + hy, pz, B.Air);
+      }
+    }
+  }
+}
+
+function buildCourtyardFountain(ctx, tf, op) {
+  const x = Math.round(num(op.x, 0)), y = Math.round(num(op.y, 0)), z = Math.round(num(op.z, 0));
+  const r = Math.max(4, Math.min(14, Math.round(num(op.radius, 7))));
+  const floorB = ctx.blk(op.floor, B.MosaicFloor ?? B.AetherStone);
+  const trimB = ctx.blk(op.trim, B.GildedMarble ?? B.AetherStone);
+  const pillarB = B.GildedPillar ?? B.BasaltPillar;
+  const candB = B.Candelabra ?? B.Lantern;
+  for (let dx = -r; dx <= r; dx++) {
+    for (let dz = -r; dz <= r; dz++) {
+      const dist = Math.hypot(dx, dz);
+      if (dist > r + 0.3) continue;
+      ctx.put(tf, x + dx, y, z + dz, dist > r - 1.5 ? trimB : floorB);
+      if (dist <= r - 2 && dist > 1.6) {
+        ctx.put(tf, x + dx, y + 1, z + dz, dist > r - 3 ? trimB : B.Water);
+      } else if (dist <= 1.6) {
+        ctx.put(tf, x + dx, y + 1, z + dz, trimB);
+      }
+    }
+  }
+  for (let iy = 1; iy <= 5; iy++) ctx.put(tf, x, y + iy, z, iy === 5 ? B.SeaLanternBlock : pillarB);
+  for (const [ox, oz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (let iy = 1; iy <= 4; iy++) ctx.put(tf, x + ox, y + iy, z + oz, B.Water);
+    ctx.put(tf, x + ox * (r - 1), y + 1, z + oz * (r - 1), candB);
   }
 }
 
@@ -1576,11 +1965,11 @@ function applyOp(ctx, tf, op, depth = 0) {
     const x = Math.round(Number(op.x) || 0);
     const y = Math.round(Number(op.y) || 0);
     const z = Math.round(Number(op.z) || 0);
-    const r = op.radius !== undefined ? Math.max(1, Math.min(48, Math.round(Number(op.radius)))) : null;
-    const hw = r ?? Math.max(1, Math.min(48, Math.round((Number(op.w) || 16) / 2)));
-    const hd = r ?? Math.max(1, Math.min(48, Math.round((Number(op.d) || 16) / 2)));
+    const r = op.radius !== undefined ? Math.max(1, Math.min(72, Math.round(Number(op.radius)))) : null;
+    const hw = r ?? Math.max(1, Math.min(72, Math.round((Number(op.w) || 16) / 2)));
+    const hd = r ?? Math.max(1, Math.min(72, Math.round((Number(op.d) || 16) / 2)));
     const fillDepth = Math.max(1, Math.min(20, Math.round(Number(op.depth) || 4)));
-    const clearH = Math.max(0, Math.min(24, Math.round(num(op.clearH, 10))));
+    const clearH = Math.max(0, Math.min(36, Math.round(num(op.clearH, 10))));
     const topB = ctx.blk(op.top ?? op.block, B.Grass);
     const fillB = ctx.blk(op.fill, B.Dirt);
     const rimB = op.rim !== undefined ? ctx.blk(op.rim, B.Stone) : null;
@@ -1844,6 +2233,10 @@ function applyOp(ctx, tf, op, depth = 0) {
   if (type === 'dungeon_room') { buildDungeonRoom(ctx, tf, op); return; }
   if (type === 'corridor') { buildCorridor(ctx, tf, op); return; }
   if (type === 'gatehouse') { buildGatehouse(ctx, tf, op); return; }
+  if (type === 'cathedral_hall') { buildCathedralHall(ctx, tf, op); return; }
+  if (type === 'fortress_keep') { buildFortressKeep(ctx, tf, op); return; }
+  if (type === 'grand_staircase') { buildGrandStaircase(ctx, tf, op); return; }
+  if (type === 'courtyard_fountain') { buildCourtyardFountain(ctx, tf, op); return; }
   if (type === 'castle_wall') {
     const x1 = Math.round(num(op.x1, 0));
     const z1 = Math.round(num(op.z1, 0));
@@ -2286,7 +2679,10 @@ GlowCrystal, SeaLanternBlock, AmberBlock, SaltCrust, FloatStone,
 MyceliumGrass, StarShroomStem, StarShroomCap, CrimsonBamboo, WildFlower, SkyBlossom,
 AetherGrass, AetherStone, PyroStone, AstralStone, AstralCrystalBlock,
 Torch, Lantern, Campfire, Bed, Chest, Sign, ArtisanBench, Kiln, EnchantTable, AstrolabeTable,
-DimensionPortal, StarMonument, BossAltar, WaypointBeacon, Farmland, CropWheat, CropStarfruit, Rail, PoweredRail
+DimensionPortal, StarMonument, BossAltar, WaypointBeacon, Farmland, CropWheat, CropStarfruit, Rail, PoweredRail,
+GildedMarble, CarvedRunestone, ObsidianGildedBrick, MossyTempleBrick, MosaicFloor, StainedGlass,
+RunicArchTrim, GildedPillar, OrnateBookshelf, RoyalCrimsonCarpet, RoyalTapestry, IronPortcullis,
+GrandChandelier, DragonBrazier, Candelabra, RoyalThrone, StoneGargoyle, AstralOrreryPedestal
 
 HIGH-CRAFT DSL "ops" (coordinates relative to "origin", y=0 is ground deck):
 - Terrain:
@@ -2307,6 +2703,10 @@ HIGH-CRAFT DSL "ops" (coordinates relative to "origin", y=0 is ground deck):
   { "op": "dungeon_room", "x": 0, "y": 0, "z": 0, "w": 19, "h": 9, "d": 19, "wall": "DeepSlate", "floor": "BasaltHex", "ceiling": "ObsidianBrick", "pillar": "BasaltPillar", "trim": "SeaLanternBlock", "archDoors": ["n","s","e","w"], "doorW": 3, "doorH": 4, "lights": true, "pit": false, "pitLiquid": "Lava" }
   { "op": "corridor", "x1": 0, "y1": 0, "z1": 0, "x2": 18, "y2": 0, "z2": 0, "width": 5, "height": 5, "wall": "DeepSlate", "floor": "BasaltHex", "ceiling": "ObsidianBrick", "trim": "BasaltPillar", "archEvery": 6, "lights": true }
   { "op": "gatehouse", "x": 0, "y": 0, "z": 0, "w": 15, "h": 13, "d": 9, "gateW": 5, "gateH": 5, "wall": "BasaltHex", "trim": "AetherStone", "roof": "ObsidianBrick", "facing": "south"|"north"|"east"|"west", "portcullis": true }
+  { "op": "cathedral_hall", "x": 0, "y": 0, "z": 0, "w": 33, "h": 20, "d": 45, "wall": "GildedMarble", "trim": "CarvedRunestone", "pillar": "GildedPillar", "floor": "MosaicFloor", "carpet": "RoyalCrimsonCarpet", "roof": "ObsidianGildedBrick", "glass": "StainedGlass", "archDoors": ["s"], "facing": "south"|"north"|"east"|"west", "throneDais": true, "bossId": "aether_archon" }
+  { "op": "fortress_keep", "x": 0, "y": 0, "z": 0, "w": 29, "h": 26, "d": 29, "wall": "GildedMarble", "trim": "CarvedRunestone", "roof": "ObsidianGildedBrick", "library": true }
+  { "op": "grand_staircase", "x1": 0, "y1": 0, "z1": 14, "x2": 0, "y2": 6, "z2": 2, "width": 7, "block": "GildedMarble", "carpet": "RoyalCrimsonCarpet", "pillar": "GildedPillar" }
+  { "op": "courtyard_fountain", "x": 0, "y": 0, "z": 0, "radius": 7, "floor": "MosaicFloor", "trim": "GildedMarble" }
 - Primitives:
   { "op": "box", "x1": -4, "y1": 1, "z1": -4, "x2": 4, "y2": 5, "z2": 4, "block": "$wall", "floor": "$floor", "roof": "$roof", "corner": "$trim", "hollow": true }
   { "op": "cylinder", "x": 0, "y": 0, "z": 0, "radius": 5, "height": 6, "block": "$wall", "hollow": true }

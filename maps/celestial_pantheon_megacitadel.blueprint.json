@@ -1,0 +1,474 @@
+{
+  "format": "above-the-world-blueprint",
+  "version": 1,
+  "name": "天穹萬神殿浮空巨城",
+  "dim": "aetheris",
+  "seedText": "celestial-pantheon-megacitadel-v4",
+  "mode": "survival",
+  "time": 0.1200000000000001,
+  "origin": [
+    0,
+    88,
+    0
+  ],
+  "spawn": {
+    "x": 0,
+    "y": 89,
+    "z": 54,
+    "yaw": 0,
+    "pitch": -0.08
+  },
+  "palette": {
+    "wall": "GildedMarble",
+    "trim": "CarvedRunestone",
+    "roof": "ObsidianGildedBrick",
+    "pillar": "GildedPillar",
+    "floor": "MosaicFloor",
+    "glass": "StainedGlass"
+  },
+  "starterKit": [
+    [
+      "StarSword",
+      1
+    ],
+    [
+      "ResonanceStaff",
+      1
+    ],
+    [
+      "HorizonGlider",
+      1
+    ],
+    [
+      "FeatherDew",
+      8
+    ],
+    [
+      "VitalityElixir",
+      8
+    ],
+    [
+      "RegenNectar",
+      6
+    ],
+    [
+      "StarfruitCake",
+      10
+    ]
+  ],
+  "starterArmor": {
+    "head": "StarCrown",
+    "chest": "StarArmor",
+    "legs": "StarGreaves",
+    "feet": "StarBoots",
+    "acc1": "StarlightLantern",
+    "acc2": "AquaTalisman"
+  },
+  "ops": [
+    {
+      "op": "island",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "rx": 40,
+      "rz": 40,
+      "depth": 18,
+      "clearH": 14,
+      "top": "$floor",
+      "body": "AetherStone",
+      "crystals": true,
+      "waterfall": true
+    },
+    {
+      "op": "island",
+      "x": 0,
+      "y": 0,
+      "z": 50,
+      "rx": 12,
+      "rz": 9,
+      "depth": 10,
+      "clearH": 12,
+      "top": "AetherGrass",
+      "body": "AetherStone",
+      "crystals": true
+    },
+    {
+      "op": "bridge",
+      "x1": 0,
+      "y1": 1,
+      "z1": 45,
+      "x2": 0,
+      "y2": 1,
+      "z2": 33,
+      "width": 7,
+      "archHeight": 3,
+      "deck": "$floor",
+      "arch": "$wall",
+      "rail": "$pillar",
+      "pierDepth": 0
+    },
+    {
+      "op": "gatehouse",
+      "x": 0,
+      "y": 1,
+      "z": 33,
+      "w": 23,
+      "h": 18,
+      "d": 11,
+      "gateW": 7,
+      "gateH": 7,
+      "wall": "$wall",
+      "trim": "$trim",
+      "roof": "$roof",
+      "facing": "south",
+      "portcullis": true
+    },
+    {
+      "op": "cathedral_hall",
+      "x": 0,
+      "y": 1,
+      "z": 0,
+      "w": 35,
+      "h": 24,
+      "d": 43,
+      "wall": "$wall",
+      "trim": "$trim",
+      "pillar": "$pillar",
+      "floor": "$floor",
+      "roof": "$roof",
+      "glass": "$glass",
+      "archDoors": [
+        "s",
+        "n",
+        "e",
+        "w"
+      ],
+      "bossId": "aether_archon"
+    },
+    {
+      "op": "corridor",
+      "x1": 0,
+      "y1": 1,
+      "z1": -21,
+      "x2": 0,
+      "y2": 1,
+      "z2": -24,
+      "width": 7,
+      "height": 8,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$roof",
+      "trim": "$pillar",
+      "archEvery": 4,
+      "lights": true
+    },
+    {
+      "op": "fortress_keep",
+      "x": 0,
+      "y": 1,
+      "z": -31,
+      "w": 25,
+      "h": 24,
+      "d": 19,
+      "wall": "$wall",
+      "trim": "$trim",
+      "roof": "$roof",
+      "library": true
+    },
+    {
+      "op": "island",
+      "x": 46,
+      "y": 0,
+      "z": 0,
+      "rx": 10,
+      "rz": 12,
+      "depth": 11,
+      "clearH": 14,
+      "top": "$floor",
+      "body": "AetherStone",
+      "crystals": true
+    },
+    {
+      "op": "bridge",
+      "x1": 35,
+      "y1": 1,
+      "z1": 0,
+      "x2": 39,
+      "y2": 1,
+      "z2": 0,
+      "width": 5,
+      "archHeight": 2,
+      "deck": "$floor",
+      "arch": "$wall",
+      "rail": "$pillar",
+      "pierDepth": 0
+    },
+    {
+      "op": "dungeon_room",
+      "x": 46,
+      "y": 1,
+      "z": 0,
+      "w": 15,
+      "h": 11,
+      "d": 17,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$roof",
+      "pillar": "$pillar",
+      "trim": "SeaLanternBlock",
+      "archDoors": [
+        "w"
+      ],
+      "doorW": 5,
+      "doorH": 6,
+      "lights": true,
+      "vaulted": true,
+      "stainedGlass": true,
+      "carpet": true,
+      "tapestry": true
+    },
+    {
+      "op": "set",
+      "x": 51,
+      "y": 2,
+      "z": -4,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 51,
+      "y": 2,
+      "z": -2,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 51,
+      "y": 2,
+      "z": 2,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 51,
+      "y": 2,
+      "z": 4,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": 47,
+      "y": 2,
+      "z": 0,
+      "block": "EnchantTable"
+    },
+    {
+      "op": "set",
+      "x": 47,
+      "y": 2,
+      "z": -4,
+      "block": "AstralOrreryPedestal"
+    },
+    {
+      "op": "island",
+      "x": -46,
+      "y": 0,
+      "z": 0,
+      "rx": 10,
+      "rz": 12,
+      "depth": 11,
+      "clearH": 14,
+      "top": "AetherGrass",
+      "body": "AetherStone",
+      "crystals": true
+    },
+    {
+      "op": "bridge",
+      "x1": -35,
+      "y1": 1,
+      "z1": 0,
+      "x2": -39,
+      "y2": 1,
+      "z2": 0,
+      "width": 5,
+      "archHeight": 2,
+      "deck": "$floor",
+      "arch": "$wall",
+      "rail": "$pillar",
+      "pierDepth": 0
+    },
+    {
+      "op": "courtyard_fountain",
+      "x": -46,
+      "y": 1,
+      "z": 0,
+      "radius": 6,
+      "floor": "$floor",
+      "trim": "$wall"
+    },
+    {
+      "op": "set",
+      "x": -46,
+      "y": 2,
+      "z": -8,
+      "block": "AstrolabeTable"
+    },
+    {
+      "op": "tree",
+      "x": -50,
+      "y": 1,
+      "z": 7,
+      "species": "aether",
+      "lanterns": true
+    },
+    {
+      "op": "bridge",
+      "x1": 0,
+      "y1": 1,
+      "z1": -38,
+      "x2": 0,
+      "y2": 2,
+      "z2": -44,
+      "width": 5,
+      "archHeight": 2,
+      "deck": "$floor",
+      "arch": "AstralCrystalBlock",
+      "rail": "$pillar",
+      "pierDepth": 0
+    },
+    {
+      "op": "island",
+      "x": 0,
+      "y": 1,
+      "z": -49,
+      "rx": 13,
+      "rz": 11,
+      "depth": 12,
+      "clearH": 16,
+      "top": "AstralStone",
+      "body": "ObsidianGildedBrick",
+      "crystals": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": 0,
+      "y": 2,
+      "z": -49,
+      "w": 19,
+      "h": 12,
+      "d": 15,
+      "wall": "ObsidianGildedBrick",
+      "floor": "$floor",
+      "ceiling": "AstralCrystalBlock",
+      "pillar": "$pillar",
+      "trim": "SeaLanternBlock",
+      "archDoors": [
+        "s"
+      ],
+      "doorW": 5,
+      "doorH": 6,
+      "lights": true,
+      "vaulted": true,
+      "stainedGlass": true,
+      "brazier": true,
+      "tapestry": true
+    },
+    {
+      "op": "boss_altar",
+      "x": 0,
+      "y": 3,
+      "z": -49,
+      "bossId": "astral_weaver",
+      "pedestal": true,
+      "ring": true,
+      "ringRadius": 4,
+      "base": "ObsidianGildedBrick",
+      "pillar": "AstralCrystalBlock",
+      "glow": "SeaLanternBlock"
+    },
+    {
+      "op": "chest",
+      "x": 47,
+      "y": 2,
+      "z": 5,
+      "loot": [
+        [
+          "AetheriumIngot",
+          16
+        ],
+        [
+          "AstraliteGem",
+          10
+        ],
+        [
+          "StarCoin",
+          100
+        ],
+        [
+          "EnchantTable",
+          1
+        ]
+      ]
+    },
+    {
+      "op": "chest",
+      "x": -5,
+      "y": 1,
+      "z": 54,
+      "loot": [
+        [
+          "HorizonGlider",
+          1
+        ],
+        [
+          "FeatherDew",
+          8
+        ],
+        [
+          "VitalityElixir",
+          6
+        ],
+        [
+          "StarfruitCake",
+          8
+        ]
+      ]
+    },
+    {
+      "op": "sign",
+      "x": 5,
+      "y": 1,
+      "z": 51,
+      "lines": [
+        "天穹萬神殿浮空巨城",
+        "五島聯邦雙王神殿",
+        "主殿：天穹執政官",
+        "北島：星淵織夢者"
+      ]
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 54,
+      "name": "萬神殿南門港",
+      "color": "#86fae8"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 4,
+      "z": 0,
+      "name": "天穹萬神主殿",
+      "color": "#ffd86b"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 5,
+      "z": -49,
+      "name": "北島織夢聖殿",
+      "color": "#ff6bd6"
+    }
+  ]
+}

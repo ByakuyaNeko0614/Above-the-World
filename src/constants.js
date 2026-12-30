@@ -1,5 +1,6 @@
 // 共用常數與座標工具（純邏輯，不碰 DOM）。
-export const VERSION = '3.2.0';
+import { CUSTOM_B } from './customBlockDefs.js';
+export const VERSION = '4.0.0';
 export const SIZE = 16;
 export const HEIGHT = 192;
 export const SEA = 64;
@@ -112,6 +113,7 @@ export const B = Object.freeze({
   TimerRelay: 101,
   SoundSensor: 102,
   PistonDoor: 103,
+  ...CUSTOM_B,
 });
 
 export const key = (x, z) => `${x},${z}`;

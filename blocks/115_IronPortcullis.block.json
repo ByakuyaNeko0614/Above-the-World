@@ -1,0 +1,58 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 115,
+  "key": "IronPortcullis",
+  "name": "鍛鐵城門鐵柵",
+  "enName": "Iron Portcullis",
+  "desc": "以厚重鍛鐵條與鉚釘橫樑焊接而成的要塞閘門。右鍵點擊即可將整排鐵柵升起通行或降下封鎖！",
+  "enDesc": "Heavy forged wrought-iron castle gate with riveted crossbars. Right-click to raise the portcullis open or slam it shut.",
+  "category": "architecture",
+  "material": "metal",
+  "render": "cutout",
+  "solid": true,
+  "hardness": 3.8,
+  "tool": "pickaxe",
+  "minTier": 1,
+  "interact": { "kind": "toggle_gate" },
+  "aliases": ["iron_portcullis", "portcullis", "iron_grate", "iron_bars"],
+  "textures": {
+    "all": {
+      "baseRgb": [58, 62, 72],
+      "rough": 74,
+      "height": 182,
+      "spec": 218,
+      "layers": [
+        { "type": "metal", "highlight": [132, 140, 156], "rivets": true, "rough": 66, "spec": 232 }
+      ]
+    }
+  },
+  "geometry": {
+    "type": "sculpted",
+    "rotatable": true,
+    "collisionBox": [0, 0, 0.36, 1, 1, 0.64],
+    "highlightBox": [0, 0, 0.30, 1, 1, 0.70],
+    "boxes": [
+      { "min": [0.06, 0.0, 0.42], "max": [0.18, 1.0, 0.58], "faceTile": "side", "openLift": 0.76 },
+      { "min": [0.32, 0.0, 0.42], "max": [0.44, 1.0, 0.58], "faceTile": "side", "openLift": 0.76 },
+      { "min": [0.56, 0.0, 0.42], "max": [0.68, 1.0, 0.58], "faceTile": "side", "openLift": 0.76 },
+      { "min": [0.82, 0.0, 0.42], "max": [0.94, 1.0, 0.58], "faceTile": "side", "openLift": 0.76 },
+      { "min": [0.0, 0.16, 0.40], "max": [1.0, 0.28, 0.60], "faceTile": "top", "openHide": true },
+      { "min": [0.0, 0.64, 0.40], "max": [1.0, 0.76, 0.60], "faceTile": "top", "openLift": 0.20 },
+      { "min": [0.0, 0.88, 0.38], "max": [1.0, 1.0, 0.62], "faceTile": "top" }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "iron_portcullis_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": ["I I", "III", "I I"],
+      "key": { "I": "IronIngot" },
+      "qty": 4
+    }
+  ],
+  "synergies": [
+    ["StoneGargoyle", "設置於要塞門樓拱門下並以石雕獅鷲鎮守上方", "Guards castle gatehouses beneath Stone Gargoyles"]
+  ]
+}

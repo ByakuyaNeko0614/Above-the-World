@@ -2,6 +2,8 @@
 import { hash } from './noise.js';
 import { ATLAS_COLS, ATLAS_ROWS } from './mesh.js';
 import { resolvePack } from './pack.js';
+import { CUSTOM_TILE_SPECS } from './customBlockDefs.js';
+import { paintLayerTexture } from './blockDsl.js';
 
 const clamp = (v) => (v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v));
 const clamp01 = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : v);
@@ -206,6 +208,10 @@ function paintStoneBase(u, v, seed, baseR, baseG, baseB, poly, stroke, grain, be
 }
 
 export function paintTilePixel(t, u, v, pack, resolution = 32) {
+  const customSpec = CUSTOM_TILE_SPECS[t];
+  if (customSpec) {
+    return paintLayerTexture(customSpec.spec, u, v, customSpec.seed, pack, resolution);
+  }
   const base = pack.palette[t] ?? pack.palette[3];
   const acc = pack.accents;
   const { grain, bevel, stroke, emissive: emStrength } = pack.brush;

@@ -14,15 +14,15 @@
   "spawn": {
     "x": 0,
     "y": 49,
-    "z": 32,
+    "z": 34,
     "yaw": 0,
     "pitch": -0.04
   },
   "palette": {
-    "wall": "ObsidianBrick",
-    "trim": "BasaltHex",
-    "floor": "PyroStone",
-    "pillar": "BasaltPillar",
+    "wall": "ObsidianGildedBrick",
+    "trim": "CarvedRunestone",
+    "floor": "MosaicFloor",
+    "pillar": "GildedPillar",
     "glow": "AmberBlock"
   },
   "ops": [
@@ -31,30 +31,30 @@
       "x": 0,
       "y": 0,
       "z": 0,
-      "w": 72,
-      "d": 72,
-      "depth": 5,
-      "clearH": 22,
-      "top": "$floor",
+      "w": 78,
+      "d": 78,
+      "depth": 4,
+      "clearH": 20,
+      "top": "PyroStone",
       "fill": "Obsidian",
       "rim": "$wall"
     },
     {
       "op": "box",
-      "x1": -34,
+      "x1": -36,
       "y1": -2,
       "z1": -7,
-      "x2": 34,
+      "x2": 36,
       "y2": 0,
       "z2": 7,
       "block": "Lava"
     },
     {
       "op": "box",
-      "x1": -34,
+      "x1": -36,
       "y1": -3,
       "z1": -7,
-      "x2": 34,
+      "x2": 36,
       "y2": -3,
       "z2": 7,
       "block": "Obsidian"
@@ -69,7 +69,7 @@
       "z2": -12,
       "width": 7,
       "archHeight": 3,
-      "deck": "$trim",
+      "deck": "$floor",
       "arch": "$wall",
       "rail": "$pillar",
       "pierDepth": 4
@@ -82,29 +82,29 @@
       "ops": [
         {
           "op": "bridge",
-          "x1": 20,
+          "x1": 22,
           "y1": 1,
           "z1": 12,
-          "x2": 20,
+          "x2": 22,
           "y2": 1,
           "z2": -12,
           "width": 5,
           "archHeight": 2,
-          "deck": "$trim",
+          "deck": "$floor",
           "arch": "$wall",
           "rail": "$pillar",
           "pierDepth": 4
         },
         {
           "op": "dungeon_room",
-          "x": 24,
+          "x": 26,
           "y": 0,
-          "z": -22,
-          "w": 15,
-          "h": 8,
-          "d": 15,
+          "z": -24,
+          "w": 17,
+          "h": 10,
+          "d": 17,
           "wall": "$wall",
-          "floor": "$trim",
+          "floor": "$floor",
           "ceiling": "$wall",
           "pillar": "$pillar",
           "trim": "$glow",
@@ -113,8 +113,12 @@
             "w"
           ],
           "doorW": 5,
-          "doorH": 4,
-          "lights": true
+          "doorH": 5,
+          "lights": true,
+          "vaulted": true,
+          "brazier": true,
+          "tapestry": true,
+          "stainedGlass": true
         }
       ]
     },
@@ -122,12 +126,12 @@
       "op": "dungeon_room",
       "x": 0,
       "y": 0,
-      "z": -22,
-      "w": 23,
-      "h": 11,
-      "d": 17,
+      "z": -24,
+      "w": 27,
+      "h": 13,
+      "d": 21,
       "wall": "$wall",
-      "floor": "$trim",
+      "floor": "$floor",
       "ceiling": "$wall",
       "pillar": "$pillar",
       "trim": "$glow",
@@ -137,40 +141,54 @@
         "w"
       ],
       "doorW": 5,
-      "doorH": 5,
-      "lights": true
+      "doorH": 6,
+      "lights": true,
+      "vaulted": true,
+      "stainedGlass": true,
+      "carpet": true,
+      "brazier": true,
+      "tapestry": true,
+      "mosaicCenter": true
     },
     {
       "op": "set",
-      "x": -6,
+      "x": -7,
       "y": 1,
-      "z": -26,
+      "z": -30,
       "block": "Kiln"
     },
     {
       "op": "set",
-      "x": -4,
+      "x": -5,
       "y": 1,
-      "z": -26,
+      "z": -30,
       "block": "Kiln"
     },
     {
       "op": "set",
-      "x": 4,
+      "x": 5,
       "y": 1,
-      "z": -26,
+      "z": -30,
       "block": "ArtisanBench"
+    },
+    {
+      "op": "set",
+      "x": 0,
+      "y": 1,
+      "z": -32,
+      "block": "RoyalThrone",
+      "meta": 0
     },
     {
       "op": "rail_line",
       "points": [
         [
-          -30,
+          -32,
           1,
           18
         ],
         [
-          30,
+          32,
           1,
           18
         ]
@@ -181,12 +199,12 @@
       "op": "rail_line",
       "points": [
         [
-          -20,
+          -22,
           1,
           18
         ],
         [
-          -20,
+          -22,
           1,
           -18
         ]
@@ -197,12 +215,12 @@
       "op": "rail_line",
       "points": [
         [
-          20,
+          22,
           1,
           18
         ],
         [
-          20,
+          22,
           1,
           -18
         ]
@@ -211,9 +229,9 @@
     },
     {
       "op": "pond",
-      "x": -12,
+      "x": -13,
       "y": 0,
-      "z": 26,
+      "z": 27,
       "rx": 4,
       "rz": 3,
       "depth": 1,
@@ -222,23 +240,23 @@
     },
     {
       "op": "tree",
-      "x": -16,
+      "x": -17,
       "y": 1,
-      "z": 22,
+      "z": 23,
       "species": "bamboo"
     },
     {
       "op": "tree",
-      "x": 16,
+      "x": 17,
       "y": 1,
-      "z": 22,
+      "z": 23,
       "species": "bamboo"
     },
     {
       "op": "chest",
-      "x": 6,
+      "x": 7,
       "y": 1,
-      "z": -26,
+      "z": -30,
       "loot": [
         [
           "PyriteIngot",
@@ -260,9 +278,9 @@
     },
     {
       "op": "chest",
-      "x": 10,
+      "x": 11,
       "y": 1,
-      "z": 28,
+      "z": 29,
       "loot": [
         [
           "Minecart",
@@ -286,7 +304,7 @@
       "op": "sign",
       "x": 3,
       "y": 1,
-      "z": 29,
+      "z": 31,
       "lines": [
         "熾核熔岩礦軌樞紐",
         "無首領・礦車轉運站",
@@ -298,7 +316,7 @@
       "op": "waypoint",
       "x": 0,
       "y": 2,
-      "z": 32,
+      "z": 34,
       "name": "南岸月台",
       "color": "#ff967a"
     },
@@ -306,7 +324,7 @@
       "op": "waypoint",
       "x": 0,
       "y": 2,
-      "z": -22,
+      "z": -24,
       "name": "熔岩總站",
       "color": "#ffaa44"
     }

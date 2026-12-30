@@ -1,0 +1,63 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 108,
+  "key": "MosaicFloor",
+  "name": "星象鑲嵌花磚",
+  "enName": "Astral Mosaic Floor",
+  "desc": "以大理石、群青青金石與金箔拼貼而成的八芒星羅盤花磚，專為大教堂中庭、王座廳與 Boss 競技場中心打造。",
+  "enDesc": "Intricate 8-fold star-compass floor mosaic inlaid with white marble, lapis blue stone, and gilded brass tesserae.",
+  "category": "decor",
+  "material": "stone",
+  "render": "opaque",
+  "solid": true,
+  "hardness": 2.2,
+  "tool": "pickaxe",
+  "minTier": 1,
+  "aliases": ["mosaic_floor", "star_mosaic", "palace_floor"],
+  "textures": {
+    "top": {
+      "baseRgb": [232, 228, 220],
+      "rough": 62,
+      "height": 168,
+      "spec": 175,
+      "layers": [
+        { "type": "mosaic", "primary": [238, 234, 224], "secondary": [40, 72, 146], "gold": [240, 194, 72], "grout": [84, 86, 98] }
+      ]
+    },
+    "side": {
+      "baseRgb": [212, 206, 198],
+      "rough": 86,
+      "height": 154,
+      "spec": 124,
+      "layers": [
+        { "type": "masonry", "rows": 2, "cols": 2, "mortar": 0.05, "mortarColor": [112, 114, 128], "bevel": 0.12 },
+        { "type": "rect", "x": 0, "y": 0, "w": 1, "h": 0.16, "color": [40, 72, 146], "spec": 178, "height": 192 },
+        { "type": "rect", "x": 0, "y": 0.16, "w": 1, "h": 0.07, "color": [240, 194, 72], "spec": 236, "rough": 42, "height": 220 }
+      ]
+    },
+    "bottom": {
+      "baseRgb": [168, 166, 162],
+      "rough": 165,
+      "height": 144,
+      "spec": 40,
+      "layers": [
+        { "type": "fbm", "scale": 0.45, "strength": 10, "heightStrength": 14 }
+      ]
+    }
+  },
+  "geometry": { "type": "cube" },
+  "recipes": [
+    {
+      "id": "mosaic_floor_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": ["MLM", "LGL", "MLM"],
+      "key": { "M": "GildedMarble", "L": "LapisCrystal", "G": "GoldIngot" },
+      "qty": 8
+    }
+  ],
+  "synergies": [
+    ["GildedMarble", "鑲嵌於大理石地坪中央作為大廳視覺焦點", "Creates dramatic centerpieces inside Gilded Marble halls"]
+  ]
+}

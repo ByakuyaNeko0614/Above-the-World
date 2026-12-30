@@ -14,15 +14,15 @@
   "spawn": {
     "x": 0,
     "y": 69,
-    "z": 38,
+    "z": 40,
     "yaw": 0,
     "pitch": -0.04
   },
   "palette": {
     "sand": "Sandstone",
-    "trim": "AmberBlock",
-    "brick": "Terracotta",
-    "floor": "BasaltHex",
+    "trim": "GildedMarble",
+    "brick": "CarvedRunestone",
+    "floor": "MosaicFloor",
     "glow": "SeaLanternBlock"
   },
   "ops": [
@@ -31,31 +31,31 @@
       "x": 0,
       "y": 0,
       "z": 0,
-      "radius": 42,
-      "depth": 6,
+      "radius": 44,
+      "depth": 4,
       "clearH": 26,
       "top": "Sand",
       "fill": "$sand",
-      "rim": "$sand"
+      "rim": "$trim"
     },
     {
       "op": "pyramid",
       "x": 0,
       "y": 0,
       "z": -4,
-      "radius": 22,
-      "height": 21,
+      "radius": 24,
+      "height": 23,
       "block": "$sand",
       "hollow": false
     },
     {
       "op": "pyramid",
       "x": 0,
-      "y": 20,
+      "y": 22,
       "z": -4,
-      "radius": 4,
-      "height": 4,
-      "block": "$trim",
+      "radius": 5,
+      "height": 5,
+      "block": "AmberBlock",
       "hollow": false
     },
     {
@@ -63,13 +63,13 @@
       "x": 0,
       "y": 0,
       "z": -4,
-      "w": 19,
-      "h": 9,
-      "d": 19,
+      "w": 23,
+      "h": 11,
+      "d": 23,
       "wall": "$sand",
       "floor": "$floor",
-      "ceiling": "$brick",
-      "pillar": "$trim",
+      "ceiling": "ObsidianGildedBrick",
+      "pillar": "GildedPillar",
       "trim": "$glow",
       "archDoors": [
         "s",
@@ -77,25 +77,38 @@
         "w"
       ],
       "doorW": 5,
-      "doorH": 5,
-      "lights": true
+      "doorH": 6,
+      "lights": true,
+      "vaulted": true,
+      "carpet": true,
+      "brazier": true,
+      "tapestry": true,
+      "mosaicCenter": true
     },
     {
       "op": "corridor",
       "x1": 0,
       "y1": 0,
-      "z1": 5,
+      "z1": 7,
       "x2": 0,
       "y2": 0,
-      "z2": 19,
-      "width": 5,
-      "height": 6,
+      "z2": 21,
+      "width": 7,
+      "height": 7,
       "wall": "$sand",
       "floor": "$floor",
       "ceiling": "$brick",
-      "trim": "$trim",
+      "trim": "GildedPillar",
       "archEvery": 4,
       "lights": true
+    },
+    {
+      "op": "set",
+      "x": 0,
+      "y": 1,
+      "z": -12,
+      "block": "RoyalThrone",
+      "meta": 0
     },
     {
       "op": "portal_plaza",
@@ -103,9 +116,9 @@
       "y": 0,
       "z": -4,
       "radius": 4,
-      "floor": "$brick",
+      "floor": "$floor",
       "trim": "$trim",
-      "pillar": "$sand",
+      "pillar": "GildedPillar",
       "glow": "$glow",
       "center": "monument"
     },
@@ -117,80 +130,92 @@
       "ops": [
         {
           "op": "corridor",
-          "x1": 9,
+          "x1": 11,
           "y1": 0,
           "z1": -4,
-          "x2": 16,
+          "x2": 18,
           "y2": 0,
           "z2": -4,
-          "width": 3,
-          "height": 5,
+          "width": 5,
+          "height": 6,
           "wall": "$sand",
           "floor": "$floor",
           "ceiling": "$brick",
-          "trim": "$trim",
+          "trim": "GildedPillar",
           "archEvery": 4,
           "lights": true
         },
         {
           "op": "dungeon_room",
-          "x": 22,
+          "x": 25,
           "y": 0,
           "z": -4,
-          "w": 11,
-          "h": 6,
-          "d": 11,
+          "w": 13,
+          "h": 8,
+          "d": 13,
           "wall": "$sand",
           "floor": "$floor",
-          "ceiling": "$brick",
-          "pillar": "$trim",
+          "ceiling": "ObsidianGildedBrick",
+          "pillar": "GildedPillar",
           "trim": "$glow",
           "archDoors": [
             "w"
           ],
           "doorW": 3,
-          "doorH": 4,
-          "lights": true
+          "doorH": 5,
+          "lights": true,
+          "vaulted": true,
+          "brazier": true,
+          "tapestry": true
         },
         {
           "op": "tower",
-          "x": 14,
+          "x": 15,
           "y": 0,
-          "z": 24,
-          "radius": 2,
-          "height": 15,
+          "z": 25,
+          "radius": 3,
+          "height": 18,
           "wall": "$sand",
           "trim": "$trim",
-          "roof": "$trim",
+          "roof": "AmberBlock",
           "glow": "$glow",
           "roofStyle": "spire"
         },
         {
           "op": "pond",
-          "x": 20,
+          "x": 22,
           "y": 0,
           "z": 16,
           "rx": 6,
           "rz": 4,
           "depth": 2,
           "liquid": "Water",
-          "rim": "$sand"
+          "rim": "$trim"
         },
         {
           "op": "tree",
-          "x": 25,
+          "x": 27,
           "y": 1,
           "z": 14,
           "species": "palm"
         },
         {
           "op": "tree",
-          "x": 16,
+          "x": 18,
           "y": 1,
-          "z": 21,
+          "z": 22,
           "species": "palm"
         }
       ]
+    },
+    {
+      "op": "courtyard_fountain",
+      "x": 0,
+      "y": 0,
+      "z": 29,
+      "radius": 5,
+      "floor": "$floor",
+      "trim": "$trim"
     },
     {
       "op": "path",
@@ -198,31 +223,45 @@
         [
           0,
           0,
-          38
+          40
         ],
         [
           0,
           0,
-          18
+          21
         ]
       ],
-      "width": 4,
-      "block": "$sand",
-      "curb": "$brick",
+      "width": 5,
+      "block": "$floor",
+      "curb": "$trim",
       "lanterns": true
     },
     {
       "op": "set",
-      "x": -22,
+      "x": -25,
       "y": 1,
-      "z": -6,
+      "z": -7,
       "block": "EnchantTable"
     },
     {
-      "op": "chest",
-      "x": 22,
+      "op": "set",
+      "x": -27,
       "y": 1,
-      "z": -6,
+      "z": -8,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": -23,
+      "y": 1,
+      "z": -8,
+      "block": "AstralOrreryPedestal"
+    },
+    {
+      "op": "chest",
+      "x": 25,
+      "y": 1,
+      "z": -7,
       "loot": [
         [
           "StarCoin",
@@ -244,9 +283,9 @@
     },
     {
       "op": "chest",
-      "x": -22,
+      "x": -25,
       "y": 1,
-      "z": -2,
+      "z": -1,
       "loot": [
         [
           "IronIngot",
@@ -270,7 +309,7 @@
       "op": "sign",
       "x": 3,
       "y": 1,
-      "z": 33,
+      "z": 36,
       "lines": [
         "日冕金字塔王陵",
         "Sunspire Desert Tomb",
@@ -282,7 +321,7 @@
       "op": "waypoint",
       "x": 0,
       "y": 2,
-      "z": 38,
+      "z": 40,
       "name": "綠洲參道口",
       "color": "#f3d28f"
     },

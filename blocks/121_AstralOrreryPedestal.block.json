@@ -1,0 +1,87 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 121,
+  "key": "AstralOrreryPedestal",
+  "name": "星儀共鳴座",
+  "enName": "Astral Orrery Pedestal",
+  "desc": "以大理石與星淵黑曜基座托起黃銅星環與懸浮星晶（亮度 15）。右鍵共鳴可獲得 90 秒夜視與疾行祝福（冷卻 90 秒）。",
+  "enDesc": "Tiered marble pedestal holding brass astrolabe rings and a levitating star crystal (light 15). Right-click for 90s Night Vision & Swiftness.",
+  "category": "arcane",
+  "material": "crystal",
+  "render": "cutout",
+  "solid": true,
+  "hardness": 2.8,
+  "tool": "pickaxe",
+  "minTier": 1,
+  "emit": [9, 13, 15],
+  "interact": { "kind": "buff_aura" },
+  "aliases": ["astral_orrery_pedestal", "orrery", "astrolabe_pedestal"],
+  "textures": {
+    "top": {
+      "baseRgb": [38, 42, 68],
+      "rough": 72,
+      "height": 176,
+      "spec": 188,
+      "layers": [
+        { "type": "mosaic", "primary": [48, 56, 94], "secondary": [126, 88, 212], "gold": [238, 194, 72], "grout": [26, 28, 46] }
+      ]
+    },
+    "side": {
+      "baseRgb": [224, 222, 232],
+      "rough": 64,
+      "height": 168,
+      "spec": 184,
+      "layers": [
+        { "type": "fluting", "count": 4, "depth": 26, "bandY": [0.12, 0.88], "bandColor": [236, 192, 74] }
+      ]
+    },
+    "bottom": {
+      "baseRgb": [234, 188, 68],
+      "rough": 38,
+      "height": 222,
+      "spec": 248,
+      "layers": [
+        { "type": "metal", "highlight": [255, 238, 158] }
+      ]
+    },
+    "accent": {
+      "baseRgb": [128, 234, 255],
+      "emit": [116, 218, 255],
+      "rough": 20,
+      "height": 210,
+      "spec": 250,
+      "layers": [
+        { "type": "gradient", "dir": "radial", "from": [242, 255, 255], "to": [108, 128, 252] }
+      ]
+    }
+  },
+  "geometry": {
+    "type": "sculpted",
+    "collisionBox": [0.12, 0, 0.12, 0.88, 0.96, 0.88],
+    "boxes": [
+      { "min": [0.10, 0.0, 0.10], "max": [0.90, 0.12, 0.90], "faceTile": "top" },
+      { "min": [0.24, 0.12, 0.24], "max": [0.76, 0.42, 0.76], "faceTile": "side" },
+      { "min": [0.14, 0.42, 0.14], "max": [0.86, 0.50, 0.86], "faceTile": "top" },
+      { "min": [0.16, 0.68, 0.46], "max": [0.84, 0.74, 0.54], "faceTile": "bottom" },
+      { "min": [0.46, 0.68, 0.16], "max": [0.54, 0.74, 0.84], "faceTile": "bottom" },
+      { "min": [0.16, 0.54, 0.47], "max": [0.22, 0.90, 0.53], "faceTile": "bottom" },
+      { "min": [0.78, 0.54, 0.47], "max": [0.84, 0.90, 0.53], "faceTile": "bottom" },
+      { "min": [0.22, 0.86, 0.47], "max": [0.78, 0.92, 0.53], "faceTile": "bottom" },
+      { "min": [0.36, 0.58, 0.36], "max": [0.64, 0.86, 0.64], "faceTile": "accent", "emit": [11, 14, 15] }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "astral_orrery_pedestal_craft",
+      "category": "resonance",
+      "station": "artisan",
+      "pattern": [" S ", "GCG", "MSM"],
+      "key": { "S": "StarEssence", "G": "GoldIngot", "C": "GlowCrystal", "M": "GildedMarble" },
+      "qty": 1
+    }
+  ],
+  "synergies": [
+    ["AstrolabeTable", "與製圖星盤桌並置於觀星塔與圖書館中", "Completes grand observatories and royal libraries"]
+  ]
+}

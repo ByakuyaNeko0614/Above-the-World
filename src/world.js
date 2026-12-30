@@ -24,7 +24,7 @@ export class World {
   editCount = 0;
   changes = 0;
   blockChanges = 0;
-  editLimit = 400000;
+  editLimit = 800000;
 
   constructor(seed) {
     this.seed = seed;

@@ -1,0 +1,89 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 118,
+  "key": "Candelabra",
+  "name": "黃金三臂燭台",
+  "enName": "Golden Candelabra",
+  "desc": "精緻的三臂鍛金落地／桌面燭台，綴以象牙蠟燭與暖光燭火（亮度 14），右鍵可切換點燃與熄滅。",
+  "enDesc": "Ornate three-branch golden candelabrum bearing ivory wax tapers and warm flames (light 14). Toggle flames with RMB.",
+  "category": "lighting",
+  "material": "metal",
+  "render": "cutout",
+  "solid": false,
+  "hardness": 0.9,
+  "tool": "pickaxe",
+  "minTier": 0,
+  "emit": [14, 12, 6],
+  "interact": { "kind": "toggle_light" },
+  "aliases": ["candelabra", "candle_stand", "golden_candelabra"],
+  "textures": {
+    "top": {
+      "baseRgb": [244, 236, 214],
+      "rough": 146,
+      "height": 170,
+      "spec": 78,
+      "layers": [
+        { "type": "gradient", "dir": "vertical", "from": [252, 246, 228], "to": [224, 206, 174] }
+      ]
+    },
+    "side": {
+      "baseRgb": [238, 192, 72],
+      "rough": 40,
+      "height": 216,
+      "spec": 246,
+      "layers": [
+        { "type": "metal", "highlight": [255, 238, 158], "rough": 36, "spec": 250 }
+      ]
+    },
+    "bottom": {
+      "baseRgb": [204, 158, 48],
+      "rough": 54,
+      "height": 196,
+      "spec": 228,
+      "layers": []
+    },
+    "accent": {
+      "baseRgb": [255, 222, 92],
+      "emit": [255, 204, 72],
+      "rough": 32,
+      "height": 180,
+      "spec": 180,
+      "layers": [
+        { "type": "gradient", "dir": "vertical", "from": [255, 252, 214], "to": [255, 134, 34] }
+      ]
+    }
+  },
+  "geometry": {
+    "type": "sculpted",
+    "rotatable": true,
+    "highlightBox": [0.16, 0, 0.34, 0.84, 0.96, 0.66],
+    "boxes": [
+      { "min": [0.30, 0.0, 0.30], "max": [0.70, 0.08, 0.70], "faceTile": "side" },
+      { "min": [0.44, 0.08, 0.44], "max": [0.56, 0.60, 0.56], "faceTile": "side" },
+      { "min": [0.18, 0.46, 0.45], "max": [0.82, 0.52, 0.55], "faceTile": "side" },
+      { "min": [0.16, 0.52, 0.42], "max": [0.28, 0.58, 0.58], "faceTile": "side" },
+      { "min": [0.72, 0.52, 0.42], "max": [0.84, 0.58, 0.58], "faceTile": "side" },
+      { "min": [0.42, 0.60, 0.42], "max": [0.58, 0.66, 0.58], "faceTile": "side" },
+      { "min": [0.19, 0.58, 0.46], "max": [0.25, 0.78, 0.54], "faceTile": "top" },
+      { "min": [0.75, 0.58, 0.46], "max": [0.81, 0.78, 0.54], "faceTile": "top" },
+      { "min": [0.46, 0.66, 0.46], "max": [0.54, 0.86, 0.54], "faceTile": "top" },
+      { "min": [0.19, 0.78, 0.46], "max": [0.25, 0.90, 0.54], "faceTile": "accent", "litOnly": true, "emit": [15, 12, 5] },
+      { "min": [0.75, 0.78, 0.46], "max": [0.81, 0.90, 0.54], "faceTile": "accent", "litOnly": true, "emit": [15, 12, 5] },
+      { "min": [0.46, 0.86, 0.46], "max": [0.54, 0.98, 0.54], "faceTile": "accent", "litOnly": true, "emit": [15, 13, 6] }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "candelabra_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": ["T T", " G ", " G "],
+      "key": { "T": "Torch", "G": "GoldIngot" },
+      "qty": 2
+    }
+  ],
+  "synergies": [
+    ["RoyalThrone", "放置於星冠王座與書櫃兩側增添典雅燭光", "Flanks Royal Thrones and bookshelves with warm candlelight"]
+  ]
+}

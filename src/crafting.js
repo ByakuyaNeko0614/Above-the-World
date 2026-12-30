@@ -1,7 +1,8 @@
 // 深度 2×2 / 3×3 合成系統與分類藍圖配方書（84+ 配方，支援形狀對齊、水平鏡像、無序合成、探索解鎖與批次製作；純邏輯，不碰 DOM）。
 import { B } from './constants.js';
-import { isValidEntryId, entryName } from './items.js';
+import { isValidEntryId, entryName, ITEM_LIST } from './items.js';
 import { addItem, consumeItems, countItem } from './inventory.js';
+import { CUSTOM_RECIPES } from './customBlockDefs.js';
 
 export const RECIPE_CATEGORIES = Object.freeze([
   'tools',
@@ -304,7 +305,39 @@ const RAW_RECIPES = [
   { id: 'tidecaller_charm_craft', category: 'resonance',   pattern: [' P ', 'SCS', ' P '], key: { P: I.SunkenPearl, S: I.SunkenCrownShard, C: I.AquaTalisman }, out: [I.TidecallerCharm, 1] },
 ];
 
-export const CRAFTING_RECIPES = Object.freeze(RAW_RECIPES.map(compileRecipe));
+function resolveCustomRecipeKey(k) {
+  if (typeof k === 'number') return k;
+  if (typeof k !== 'string') return 0;
+  if (B[k] !== undefined) return B[k];
+  if (I[k] !== undefined) return I[k];
+  const hit = ITEM_LIST.find((it) => it.key === k);
+  return hit ? hit.id : 0;
+}
+
+const COMPILED_CUSTOM_RECIPES = CUSTOM_RECIPES.map((r) => {
+  const outId = resolveCustomRecipeKey(r.outKey) || r.outId;
+  const spec = {
+    id: r.id,
+    category: r.category || 'building',
+    station: r.station || 'pocket',
+    out: [outId, r.qty || 1],
+    anyLog: Boolean(r.anyLog),
+    anyLeaf: Boolean(r.anyLeaf),
+  };
+  if (r.pattern && r.key) {
+    spec.pattern = r.pattern;
+    const km = {};
+    for (const [ch, val] of Object.entries(r.key)) {
+      km[ch] = resolveCustomRecipeKey(val);
+    }
+    spec.key = km;
+  } else if (Array.isArray(r.ingredients)) {
+    spec.ingredients = r.ingredients.map(([k, q]) => [resolveCustomRecipeKey(k), q || 1]);
+  }
+  return spec;
+});
+
+export const CRAFTING_RECIPES = Object.freeze([...RAW_RECIPES, ...COMPILED_CUSTOM_RECIPES].map(compileRecipe));
 
 function trimGrid(grid, gridSize) {
   let minR = gridSize, maxR = -1, minC = gridSize, maxC = -1;

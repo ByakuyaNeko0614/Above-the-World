@@ -1,0 +1,546 @@
+{
+  "format": "above-the-world-blueprint",
+  "version": 1,
+  "name": "熾焰霸主黑曜大教堂",
+  "dim": "pyroclasm",
+  "seedText": "infernal-sovereign-cathedral-v4",
+  "mode": "survival",
+  "time": 0.25,
+  "origin": [
+    0,
+    48,
+    0
+  ],
+  "spawn": {
+    "x": 0,
+    "y": 49,
+    "z": 54,
+    "yaw": 0,
+    "pitch": -0.06
+  },
+  "palette": {
+    "wall": "ObsidianGildedBrick",
+    "trim": "CarvedRunestone",
+    "roof": "Obsidian",
+    "pillar": "GildedPillar",
+    "floor": "MosaicFloor",
+    "glass": "StainedGlass"
+  },
+  "starterKit": [
+    [
+      "StarSword",
+      1
+    ],
+    [
+      "ResonanceStaff",
+      1
+    ],
+    [
+      "RecurveBow",
+      1
+    ],
+    [
+      "Arrow",
+      64
+    ],
+    [
+      "VitalityElixir",
+      10
+    ],
+    [
+      "LotusElixir",
+      6
+    ],
+    [
+      "RegenNectar",
+      6
+    ],
+    [
+      "StarfruitCake",
+      10
+    ]
+  ],
+  "starterArmor": {
+    "head": "StarCrown",
+    "chest": "StarArmor",
+    "legs": "StarGreaves",
+    "feet": "StarBoots",
+    "acc1": "StarlightLantern",
+    "acc2": "AquaTalisman"
+  },
+  "ops": [
+    {
+      "op": "flatten",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "radius": 54,
+      "depth": 2,
+      "clearH": 10,
+      "top": "PyroStone",
+      "fill": "Obsidian",
+      "rim": "$wall"
+    },
+    {
+      "op": "moat",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "rx": 52,
+      "rz": 52,
+      "innerRadius": 45,
+      "depth": 2,
+      "liquid": "Lava",
+      "rim": "Obsidian"
+    },
+    {
+      "op": "flatten",
+      "x": 0,
+      "y": 0,
+      "z": 54,
+      "radius": 9,
+      "depth": 2,
+      "clearH": 10,
+      "top": "$trim",
+      "fill": "Obsidian",
+      "rim": "$wall"
+    },
+    {
+      "op": "bridge",
+      "x1": 0,
+      "y1": 1,
+      "z1": 50,
+      "x2": 0,
+      "y2": 1,
+      "z2": 41,
+      "width": 7,
+      "archHeight": 2,
+      "deck": "$floor",
+      "arch": "$wall",
+      "rail": "$pillar",
+      "pierDepth": 4
+    },
+    {
+      "op": "mirror",
+      "axis": "x",
+      "cx": 0,
+      "cz": 0,
+      "ops": [
+        {
+          "op": "bridge",
+          "x1": 14,
+          "y1": 1,
+          "z1": 49,
+          "x2": 14,
+          "y2": 1,
+          "z2": 41,
+          "width": 5,
+          "archHeight": 2,
+          "deck": "$floor",
+          "arch": "$wall",
+          "rail": "$pillar",
+          "pierDepth": 4
+        },
+        {
+          "op": "castle_wall",
+          "x1": -43,
+          "y": 1,
+          "z1": -43,
+          "x2": -13,
+          "z2": -43,
+          "height": 11,
+          "thickness": 3,
+          "wall": "$wall",
+          "trim": "$trim"
+        },
+        {
+          "op": "castle_wall",
+          "x1": -43,
+          "y": 1,
+          "z1": -43,
+          "x2": -43,
+          "z2": -13,
+          "height": 11,
+          "thickness": 3,
+          "wall": "$wall",
+          "trim": "$trim"
+        },
+        {
+          "op": "tower",
+          "x": -43,
+          "y": 1,
+          "z": -43,
+          "radius": 5,
+          "height": 24,
+          "wall": "$wall",
+          "trim": "$trim",
+          "roof": "$roof",
+          "glow": "AmberBlock",
+          "roofStyle": "battlement"
+        },
+        {
+          "op": "tower",
+          "x": 43,
+          "y": 1,
+          "z": 41,
+          "radius": 5,
+          "height": 24,
+          "wall": "$wall",
+          "trim": "$trim",
+          "roof": "$roof",
+          "glow": "AmberBlock",
+          "roofStyle": "battlement"
+        },
+        {
+          "op": "pond",
+          "x": 18,
+          "y": 0,
+          "z": 27,
+          "rx": 4,
+          "rz": 3,
+          "depth": 1,
+          "liquid": "HotSpring",
+          "rim": "$wall"
+        }
+      ]
+    },
+    {
+      "op": "castle_wall",
+      "x1": -43,
+      "y": 1,
+      "z1": 41,
+      "x2": -13,
+      "z2": 41,
+      "height": 11,
+      "thickness": 3,
+      "wall": "$wall",
+      "trim": "$trim"
+    },
+    {
+      "op": "castle_wall",
+      "x1": 13,
+      "y1": 1,
+      "z1": 41,
+      "x2": 43,
+      "z2": 41,
+      "height": 11,
+      "thickness": 3,
+      "wall": "$wall",
+      "trim": "$trim"
+    },
+    {
+      "op": "gatehouse",
+      "x": 0,
+      "y": 1,
+      "z": 41,
+      "w": 25,
+      "h": 19,
+      "d": 11,
+      "gateW": 7,
+      "gateH": 7,
+      "wall": "$wall",
+      "trim": "$trim",
+      "roof": "$roof",
+      "facing": "south",
+      "portcullis": true
+    },
+    {
+      "op": "cathedral_hall",
+      "x": 0,
+      "y": 1,
+      "z": 2,
+      "w": 35,
+      "h": 22,
+      "d": 39,
+      "wall": "$wall",
+      "trim": "$trim",
+      "pillar": "$pillar",
+      "floor": "$floor",
+      "roof": "$roof",
+      "glass": "$glass",
+      "archDoors": [
+        "s",
+        "n",
+        "e",
+        "w"
+      ],
+      "bossId": "ignis_forge_lord"
+    },
+    {
+      "op": "corridor",
+      "x1": 0,
+      "y1": 1,
+      "z1": -17,
+      "x2": 0,
+      "y2": 1,
+      "z2": -22,
+      "width": 7,
+      "height": 8,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$trim",
+      "trim": "$pillar",
+      "archEvery": 4,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": 0,
+      "y": 1,
+      "z": -31,
+      "w": 31,
+      "h": 14,
+      "d": 19,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$trim",
+      "pillar": "$pillar",
+      "trim": "AmberBlock",
+      "archDoors": [
+        "s"
+      ],
+      "doorW": 7,
+      "doorH": 6,
+      "lights": true,
+      "vaulted": true,
+      "stainedGlass": true,
+      "carpet": true,
+      "brazier": true,
+      "tapestry": true,
+      "buttresses": true,
+      "gargoyles": true,
+      "pit": true,
+      "pitLiquid": "Lava"
+    },
+    {
+      "op": "set",
+      "x": 0,
+      "y": 2,
+      "z": -39,
+      "block": "RoyalThrone",
+      "meta": 0
+    },
+    {
+      "op": "boss_altar",
+      "x": 0,
+      "y": 2,
+      "z": -31,
+      "bossId": "obsidian_colossus",
+      "pedestal": true,
+      "ring": true,
+      "ringRadius": 5,
+      "base": "$wall",
+      "pillar": "$pillar",
+      "glow": "AmberBlock"
+    },
+    {
+      "op": "corridor",
+      "x1": 17,
+      "y1": 1,
+      "z1": 2,
+      "x2": 22,
+      "y2": 1,
+      "z2": 2,
+      "width": 7,
+      "height": 7,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$trim",
+      "trim": "$pillar",
+      "archEvery": 4,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": 29,
+      "y": 1,
+      "z": 2,
+      "w": 15,
+      "h": 11,
+      "d": 21,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$trim",
+      "pillar": "$pillar",
+      "trim": "AmberBlock",
+      "archDoors": [
+        "w"
+      ],
+      "doorW": 5,
+      "doorH": 6,
+      "lights": true,
+      "vaulted": true,
+      "brazier": true,
+      "tapestry": true,
+      "stainedGlass": true
+    },
+    {
+      "op": "set",
+      "x": 34,
+      "y": 2,
+      "z": -4,
+      "block": "Kiln"
+    },
+    {
+      "op": "set",
+      "x": 34,
+      "y": 2,
+      "z": -2,
+      "block": "Kiln"
+    },
+    {
+      "op": "set",
+      "x": 34,
+      "y": 2,
+      "z": 2,
+      "block": "ArtisanBench"
+    },
+    {
+      "op": "corridor",
+      "x1": -17,
+      "y1": 1,
+      "z1": 2,
+      "x2": -22,
+      "y2": 1,
+      "z2": 2,
+      "width": 7,
+      "height": 7,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$trim",
+      "trim": "$pillar",
+      "archEvery": 4,
+      "lights": true
+    },
+    {
+      "op": "dungeon_room",
+      "x": -29,
+      "y": 1,
+      "z": 2,
+      "w": 15,
+      "h": 11,
+      "d": 21,
+      "wall": "$wall",
+      "floor": "$floor",
+      "ceiling": "$trim",
+      "pillar": "$pillar",
+      "trim": "AmberBlock",
+      "archDoors": [
+        "e"
+      ],
+      "doorW": 5,
+      "doorH": 6,
+      "lights": true,
+      "vaulted": true,
+      "brazier": true,
+      "tapestry": true,
+      "stainedGlass": true
+    },
+    {
+      "op": "set",
+      "x": -34,
+      "y": 2,
+      "z": 2,
+      "block": "RoyalThrone",
+      "meta": 3
+    },
+    {
+      "op": "set",
+      "x": -34,
+      "y": 2,
+      "z": -5,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "set",
+      "x": -34,
+      "y": 2,
+      "z": 7,
+      "block": "OrnateBookshelf"
+    },
+    {
+      "op": "chest",
+      "x": 34,
+      "y": 2,
+      "z": 7,
+      "loot": [
+        [
+          "PyriteIngot",
+          24
+        ],
+        [
+          "AetheriumIngot",
+          12
+        ],
+        [
+          "LotusElixir",
+          6
+        ],
+        [
+          "StarCoin",
+          90
+        ]
+      ]
+    },
+    {
+      "op": "chest",
+      "x": -5,
+      "y": 1,
+      "z": 54,
+      "loot": [
+        [
+          "LotusElixir",
+          8
+        ],
+        [
+          "VitalityElixir",
+          8
+        ],
+        [
+          "StarfruitCake",
+          8
+        ],
+        [
+          "StarCoin",
+          50
+        ]
+      ]
+    },
+    {
+      "op": "sign",
+      "x": 5,
+      "y": 1,
+      "z": 52,
+      "lines": [
+        "熾焰霸主黑曜大教堂",
+        "雙首領超巨型熔爐堡",
+        "主殿：熾焰鍛主",
+        "北殿：黑曜巨像"
+      ]
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 2,
+      "z": 54,
+      "name": "黑曜南門橋頭",
+      "color": "#ff967a"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 4,
+      "z": 2,
+      "name": "熾焰大教堂",
+      "color": "#ffaa44"
+    },
+    {
+      "op": "waypoint",
+      "x": 0,
+      "y": 4,
+      "z": -31,
+      "name": "黑曜巨像鬥場",
+      "color": "#ff6b6b"
+    }
+  ]
+}

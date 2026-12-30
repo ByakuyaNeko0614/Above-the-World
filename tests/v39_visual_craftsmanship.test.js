@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { B } from '../src/constants.js';
-import { PACK_IDS, resolvePack } from '../src/pack.js';
+import { PACK_IDS, DEFAULT_TILES_RGB, resolvePack } from '../src/pack.js';
 import { paintTilePixel } from '../src/textures.js';
 import { buildMainShaders } from '../src/shaders.js';
 import { getItemVoxelBoxes } from '../src/itemModels.js';
@@ -11,12 +11,13 @@ import { buildFirstPersonViewmodel } from '../src/viewmodel.js';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
-test('paintTilePixel outputs valid clamped values with zero NaN across all 119 tiles and 3 packs', () => {
+test('paintTilePixel outputs valid clamped values with zero NaN across all base + custom tiles and 3 packs', () => {
   const samples = [0.04, 0.27, 0.52, 0.78, 0.96];
   for (const id of PACK_IDS) {
     const pack = resolvePack(id);
-    assert.equal(pack.palette.length, 119);
-    for (let t = 0; t < 119; t++) {
+    assert.equal(pack.palette.length, DEFAULT_TILES_RGB.length);
+    assert.ok(pack.palette.length >= 119, `${id} expected >= 119 tiles, got ${pack.palette.length}`);
+    for (let t = 0; t < pack.palette.length; t++) {
       for (const u of samples) {
         const px = paintTilePixel(t, u, (u * 1.37) % 1, pack, 32);
         for (const ch of ['r', 'g', 'b', 'er', 'eg', 'eb', 'rough', 'height', 'spec']) {

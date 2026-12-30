@@ -5,7 +5,7 @@ import { B } from '../src/constants.js';
 import { materialOf, AudioEngine } from '../src/audio.js';
 
 test('materialOf 涵蓋所有方塊且分類正確', () => {
-  const valid = new Set(['dirt', 'stone', 'wood', 'sand', 'glass', 'leaves', 'snow']);
+  const valid = new Set(['dirt', 'stone', 'wood', 'sand', 'glass', 'leaves', 'snow', 'metal', 'fabric']);
   for (const blk of BLOCKS) {
     assert.ok(valid.has(materialOf(blk.id)), `${blk.key} 材質無效`);
   }

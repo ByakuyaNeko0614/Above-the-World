@@ -1,0 +1,81 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 104,
+  "key": "GildedMarble",
+  "name": "鎏金雲紋大理石",
+  "enName": "Gilded Veined Marble",
+  "desc": "以純白雲石融合黃金脈絡與斜角金框精雕而成的高貴建築方塊，適合宮殿、聖殿與巨柱基座。",
+  "enDesc": "Luxurious white marble shot through with burnished gold veins and beveled gilded trim — ideal for grand palaces and cathedrals.",
+  "category": "architecture",
+  "material": "stone",
+  "render": "opaque",
+  "solid": true,
+  "hardness": 2.4,
+  "tool": "pickaxe",
+  "minTier": 1,
+  "aliases": ["gilded_marble", "royal_marble", "white_marble"],
+  "textures": {
+    "top": {
+      "baseRgb": [238, 234, 226],
+      "rough": 58,
+      "height": 162,
+      "spec": 182,
+      "layers": [
+        { "type": "fbm", "scale": 0.35, "strength": 10, "heightStrength": 14, "octaves": 3 },
+        { "type": "veins", "freq": 2.8, "warp": 2.2, "thickness": 0.055, "color": [196, 190, 184], "opacity": 0.52, "rough": 76 },
+        { "type": "veins", "freq": 3.4, "warp": 2.6, "thickness": 0.036, "color": [234, 190, 74], "opacity": 0.9, "rough": 38, "spec": 240, "height": 192 },
+        { "type": "border", "width": 0.075, "color": [228, 184, 68], "highlight": [255, 234, 152], "shadow": [146, 108, 32], "cornerStuds": true, "height": 224, "rough": 44, "spec": 236 },
+        { "type": "filigree", "style": "diamond", "color": [222, 178, 66], "opacity": 0.38, "spec": 220, "height": 188 }
+      ]
+    },
+    "side": {
+      "baseRgb": [234, 230, 222],
+      "rough": 62,
+      "height": 158,
+      "spec": 176,
+      "layers": [
+        { "type": "gradient", "dir": "vertical", "from": [244, 240, 232], "to": [218, 214, 206], "opacity": 0.45 },
+        { "type": "fbm", "scale": 0.35, "strength": 9, "heightStrength": 12 },
+        { "type": "veins", "freq": 3.2, "warp": 2.4, "thickness": 0.048, "color": [182, 178, 174], "opacity": 0.52 },
+        { "type": "veins", "freq": 3.8, "warp": 2.8, "thickness": 0.034, "color": [236, 192, 76], "opacity": 0.88, "rough": 40, "spec": 242, "height": 190 },
+        { "type": "rect", "x": 0, "y": 0, "w": 1, "h": 0.11, "color": [226, 182, 68], "height": 226, "rough": 44, "spec": 238 },
+        { "type": "rect", "x": 0, "y": 0.89, "w": 1, "h": 0.11, "color": [210, 166, 56], "height": 222, "rough": 48, "spec": 232 },
+        { "type": "border", "width": 0.045, "color": [246, 216, 122], "inset": 0.12, "opacity": 0.72, "height": 196, "spec": 225 }
+      ]
+    },
+    "bottom": {
+      "baseRgb": [218, 214, 206],
+      "rough": 82,
+      "height": 148,
+      "spec": 140,
+      "layers": [
+        { "type": "veins", "freq": 3.0, "warp": 2.2, "thickness": 0.04, "color": [214, 174, 68], "opacity": 0.72, "spec": 220 },
+        { "type": "border", "width": 0.06, "color": [196, 158, 56], "height": 200 }
+      ]
+    }
+  },
+  "geometry": { "type": "cube" },
+  "recipes": [
+    {
+      "id": "gilded_marble_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": ["SGS", "GCG", "SGS"],
+      "key": { "S": "AetherStone", "G": "GoldIngot", "C": "Stone" },
+      "qty": 8
+    },
+    {
+      "id": "gilded_marble_alt",
+      "category": "building",
+      "station": "artisan",
+      "pattern": ["SG", "GS"],
+      "key": { "S": "SaltCrust", "G": "GoldIngot" },
+      "qty": 4
+    }
+  ],
+  "synergies": [
+    ["GildedPillar", "常作為鎏金雕紋巨柱的基座與山牆建材", "Pairs with Gilded Pillars for grand colonnades"],
+    ["RoyalCrimsonCarpet", "紅金地毯鋪設於雲紋大理石上形成皇室動線", "Contrasts richly with Royal Crimson Carpet"]
+  ]
+}

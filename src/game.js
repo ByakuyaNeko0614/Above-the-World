@@ -833,7 +833,8 @@ export function start(factory) {
     const frameHeldSlot = state.mode === 'survival' ? state.inventory[state.selected - 1] : null;
     const frameHeldId = state.mode === 'survival' ? (frameHeldSlot ? frameHeldSlot.id : 0) : state.hotbar[state.selected - 1];
     const frameAccLantern = state.equipment?.acc1?.id === 1113 || state.equipment?.acc2?.id === 1113;
-    const frameActiveLightId = (frameHeldId === B.Torch || frameHeldId === B.Lantern || frameHeldId === B.SeaLanternBlock || frameHeldId === B.GlowCrystal || frameHeldId === B.Campfire || frameHeldId === 1113)
+    const frameHeldEmit = frameHeldId > 0 && frameHeldId < 1000 && Array.isArray(blockOf(frameHeldId).emit);
+    const frameActiveLightId = (frameHeldId === B.Torch || frameHeldId === B.Lantern || frameHeldId === B.SeaLanternBlock || frameHeldId === B.GlowCrystal || frameHeldId === B.Campfire || frameHeldId === 1113 || frameHeldEmit)
       ? frameHeldId
       : (frameAccLantern ? 1113 : 0);
     const frameWeatherEff = weather.effectiveWeather(frameBiome, state.worldTime, settings.weatherMode);
@@ -1466,7 +1467,7 @@ export function start(factory) {
             for (let dz = -2; dz <= 2 && !nearHeat; dz++)
               for (let dx = -2; dx <= 2 && !nearHeat; dx++) {
                 const nb = state.world.get(px0 + dx, py0 + dy, pz0 + dz);
-                if (nb === B.Torch || nb === B.Campfire || nb === B.Kiln || nb === B.Lava) nearHeat = true;
+                if (nb === B.Torch || nb === B.Campfire || nb === B.Kiln || nb === B.Lava || blockOf(nb).heatSource === true) nearHeat = true;
               }
           cachedNearHeat = nearHeat;
         }

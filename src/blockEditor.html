@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Above the World — AI 方塊工坊</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1817'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%2386fae8' stroke-width='2.5' stroke-opacity='0.6'/%3E%3Cpath d='M16 40l9-13 6 8 7-14 10 19H16z' fill='%23d4e7b1' fill-opacity='0.22' stroke='%23d4e7b1' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M32 10l2.4 5 5 2.4-5 2.4L32 24.8l-2.4-5-5-2.4 5-2.4z' fill='%23ffd26b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="blockEditor.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-dot">◈</div>
+    <div>
+      <h1 data-zh="Above the World · AI 方塊工坊" data-en="Above the World · AI Block Studio">Above the World · AI 方塊工坊</h1>
+      <small data-zh="零金鑰 Agent 工作流 · 32×32 PBR 四通道預覽 · 3D 雕刻方盒檢視器" data-en="Zero-Key Agent Workflow · 32×32 PBR Inspector · 3D Sculpted Preview">零金鑰 Agent 工作流 · 32×32 PBR 四通道預覽 · 3D 雕刻方盒檢視器</small>
+    </div>
+  </div>
+  <div class="top-acts">
+    <button type="button" id="langBtn" class="mini">EN</button>
+    <a class="top-link" href="editor.html" target="_blank" rel="noopener" data-zh="地圖工坊" data-en="Map Studio">地圖工坊</a>
+    <a class="top-link" href="wiki.html" target="_blank" rel="noopener" data-zh="百科" data-en="Wiki">百科</a>
+    <a class="top-link" href="index.html" target="_blank" rel="noopener" data-zh="遊戲首頁" data-en="Game">遊戲首頁</a>
+    <button type="button" id="copyPromptBtn" class="gold" data-zh="📋 複製 AI Agent 提示詞" data-en="📋 Copy AI Agent Prompt">📋 複製 AI Agent 提示詞</button>
+  </div>
+</header>
+
+<div class="studio">
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <div class="pane-head">
+      <input id="blockSearch" placeholder="搜尋自訂方塊… / Search blocks…">
+      <div class="filter-pills" id="catFilters">
+        <button type="button" class="chip active" data-cat="all" data-zh="全部" data-en="All">全部</button>
+        <button type="button" class="chip" data-cat="architecture" data-zh="建築" data-en="Arch">建築</button>
+        <button type="button" class="chip" data-cat="decor" data-zh="裝飾" data-en="Decor">裝飾</button>
+        <button type="button" class="chip" data-cat="lighting" data-zh="照明" data-en="Light">照明</button>
+        <button type="button" class="chip" data-cat="furniture" data-zh="家具" data-en="Furn">家具</button>
+        <button type="button" class="chip" data-cat="arcane" data-zh="奧術" data-en="Arcane">奧術</button>
+      </div>
+    </div>
+    <div id="blockList" class="block-list"></div>
+    <div class="tpl-section">
+      <div class="field-label" data-zh="快速新建範本（給 Agent 改寫）" data-en="Starter Templates (for AI Agents)">快速新建範本（給 Agent 改寫）</div>
+      <div class="tpl-grid" id="tplGrid">
+        <button type="button" class="chip" data-tpl="cube" data-zh="雕刻石磚" data-en="Carved Brick">雕刻石磚</button>
+        <button type="button" class="chip" data-tpl="pillar" data-zh="古典巨柱" data-en="Pillar">古典巨柱</button>
+        <button type="button" class="chip" data-tpl="stained_glass" data-zh="彩繪花窗" data-en="Stained Glass">彩繪花窗</button>
+        <button type="button" class="chip" data-tpl="lamp" data-zh="吊燈火盆" data-en="Chandelier">吊燈火盆</button>
+        <button type="button" class="chip" data-tpl="furniture" data-zh="王座家具" data-en="Throne">王座家具</button>
+        <button type="button" class="chip" data-tpl="statue" data-zh="石雕像" data-en="Statue">石雕像</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER VIEWPORT -->
+  <main class="center">
+    <div class="view-bar">
+      <div class="view-group">
+        <button type="button" id="spinBtn" class="mini active" data-zh="自動旋轉" data-en="Auto Spin">自動旋轉</button>
+        <button type="button" id="nightBtn" class="mini" data-zh="夜晚光影" data-en="Night Light">夜晚光影</button>
+        <button type="button" id="interactBtn" class="mini" hidden data-zh="測試互動" data-en="Toggle State">測試互動</button>
+        <button type="button" id="resetCamBtn" class="mini" data-zh="重置視角" data-en="Reset Cam">重置視角</button>
+      </div>
+      <div class="view-group">
+        <span class="meta-badge" id="blockMetaBadge">Ready</span>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="view3d"></canvas>
+      <div class="canvas-hint" data-zh="左鍵拖曳旋轉 · 滾輪縮放 · 32×32 即時凹凸浮雕著色" data-en="Drag to orbit · Scroll to zoom · Live 32×32 relief-bump shading">左鍵拖曳旋轉 · 滾輪縮放 · 32×32 即時凹凸浮雕著色</div>
+    </div>
+
+    <section class="tex-inspector">
+      <div class="tex-bar">
+        <strong data-zh="32×32 材質四通道檢視" data-en="32×32 Texture Channels">32×32 材質四通道檢視</strong>
+        <div class="channel-pills" id="channelPills">
+          <button type="button" class="chip active" data-ch="albedo">Albedo</button>
+          <button type="button" class="chip" data-ch="emissive">Emissive</button>
+          <button type="button" class="chip" data-ch="height">Relief</button>
+          <button type="button" class="chip" data-ch="spec">Spec/Rough</button>
+        </div>
+      </div>
+      <div class="tex-grid" id="texGrid">
+        <div class="tex-card"><canvas id="texTop" width="128" height="128"></canvas><span data-zh="頂面 Top" data-en="Top">頂面 Top</span></div>
+        <div class="tex-card"><canvas id="texSide" width="128" height="128"></canvas><span data-zh="側面 Side" data-en="Side">側面 Side</span></div>
+        <div class="tex-card"><canvas id="texBottom" width="128" height="128"></canvas><span data-zh="底面 Bottom" data-en="Bottom">底面 Bottom</span></div>
+        <div class="tex-card"><canvas id="texAccent" width="128" height="128"></canvas><span data-zh="飾面 Accent" data-en="Accent">飾面 Accent</span></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RIGHT PANEL -->
+  <aside class="inspector">
+    <div class="card info-card" id="infoCard"></div>
+    <div class="card json-card">
+      <div class="json-head">
+        <span class="field-label" style="margin:0" data-zh=".block.json 宣告式規格（即時驗證）" data-en=".block.json Spec (Live Validation)">.block.json 宣告式規格（即時驗證）</span>
+        <div class="json-acts">
+          <button type="button" id="copyJsonBtn" class="mini" data-zh="複製" data-en="Copy">複製</button>
+          <button type="button" id="downloadJsonBtn" class="mini gold" data-zh="下載 JSON" data-en="Download">下載 JSON</button>
+        </div>
+      </div>
+      <textarea id="jsonEditor" spellcheck="false"></textarea>
+      <div id="validationBox" class="validation ok">OK</div>
+    </div>
+    <div class="card agent-card">
+      <strong data-zh="零 API 金鑰 AI Agent 編輯流程" data-en="Zero-Key AI Agent Workflow">零 API 金鑰 AI Agent 編輯流程</strong>
+      <ol data-zh-list="true" id="agentSteps">
+        <li>點擊右上「複製 AI Agent 提示詞」貼給 Antigravity / Codex / Claude Code</li>
+        <li>讓 Agent 編輯或新增 <code>blocks/*.block.json</code></li>
+        <li>執行 <code>node tools/blockgen.mjs --build</code> 編譯進遊戲、圖示、百科與地圖工坊</li>
+      </ol>
+    </div>
+  </aside>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script type="module" src="blockEditorApp.js"></script>
+</body>
+</html>

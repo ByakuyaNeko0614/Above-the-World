@@ -1,0 +1,46 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 107,
+  "key": "MossyTempleBrick",
+  "name": "青苔古殿雕磚",
+  "enName": "Mossy Temple Brick",
+  "desc": "佈滿歷史風霜與翡翠苔痕的古殿砌石，四角嵌有淺浮雕壓線，極適合叢林聖殿、古林要塞與城牆基腳。",
+  "enDesc": "Weathered sanctuary stone blocks draped in lush emerald moss with recessed carved borders — perfect for forest ruins and bastion bases.",
+  "category": "architecture",
+  "material": "stone",
+  "render": "opaque",
+  "solid": true,
+  "hardness": 2.2,
+  "tool": "pickaxe",
+  "minTier": 1,
+  "aliases": ["mossy_temple_brick", "mossy_brick", "temple_brick"],
+  "textures": {
+    "all": {
+      "baseRgb": [126, 130, 122],
+      "rough": 192,
+      "height": 152,
+      "spec": 32,
+      "layers": [
+        { "type": "fbm", "scale": 0.45, "strength": 14, "heightStrength": 24, "octaves": 3 },
+        { "type": "masonry", "rows": 3, "cols": 2, "mortar": 0.058, "mortarColor": [58, 72, 54], "bevel": 0.16, "vary": 16 },
+        { "type": "filigree", "style": "lattice", "color": [92, 98, 90], "opacity": 0.25, "height": 132, "spec": 18 },
+        { "type": "moss", "color": [74, 138, 68], "dark": [34, 72, 32], "coverage": 0.48, "edgeBias": 0.72, "opacity": 0.94 }
+      ]
+    }
+  },
+  "geometry": { "type": "cube" },
+  "recipes": [
+    {
+      "id": "mossy_temple_brick_craft",
+      "category": "building",
+      "station": "artisan",
+      "ingredients": [["Cobblestone", 2], ["Leaves", 1]],
+      "anyLeaf": true,
+      "qty": 2
+    }
+  ],
+  "synergies": [
+    ["StoneGargoyle", "與石雕守護獅鷲搭配營造古老森之要塞質感", "Gives Stone Gargoyles an ancient overgrown fortress feel"]
+  ]
+}

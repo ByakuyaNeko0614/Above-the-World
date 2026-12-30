@@ -1,6 +1,6 @@
 // 地平線滑翔翼（升阻比與熱氣流）與晶能鉤索牽引擺盪（純邏輯，不碰 DOM）。
 import { B } from './constants.js';
-import { isSolid } from './blocks.js';
+import { isSolid, blockOf } from './blocks.js';
 import { ray } from './physics.js';
 
 export class GliderGrappleController {
@@ -29,8 +29,14 @@ export class GliderGrappleController {
   hasThermalBelow(world, x, y, z) {
     const bx = Math.floor(x), bz = Math.floor(z);
     for (let dy = 0; dy <= 14 && y - dy >= 1; dy++) {
-      const b = world.get(bx, Math.floor(y - dy), bz);
+      const by = Math.floor(y - dy);
+      const b = world.get(bx, by, bz);
       if (b === B.HotSpring || b === B.Lava || b === B.Campfire) return true;
+      const info = blockOf(b);
+      if (info.thermal === true) {
+        const isOff = info.interact?.kind === 'toggle_light' && ((world.getMeta?.(bx, by, bz) ?? 0) & 4) !== 0;
+        if (!isOff) return true;
+      }
       if (isSolid(b)) return false;
     }
     return false;

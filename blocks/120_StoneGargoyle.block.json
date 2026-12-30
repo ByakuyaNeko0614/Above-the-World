@@ -1,0 +1,88 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 120,
+  "key": "StoneGargoyle",
+  "name": "石雕守護獅鷲",
+  "enName": "Stone Guardian Gargoyle",
+  "desc": "蹲踞於城堡垛口、門樓與塔尖的哥德式石雕守護像，展開雙翼並閃耀琥珀微光雙眸，守護整座要塞。",
+  "enDesc": "Crouching gothic guardian statue with swept stone wings and faintly glowing amber eyes for castle battlements and spires.",
+  "category": "decor",
+  "material": "stone",
+  "render": "cutout",
+  "solid": true,
+  "hardness": 3.0,
+  "tool": "pickaxe",
+  "minTier": 1,
+  "emit": [2, 1, 0],
+  "aliases": ["stone_gargoyle", "gargoyle", "statue", "guardian_statue"],
+  "textures": {
+    "top": {
+      "baseRgb": [126, 130, 140],
+      "rough": 182,
+      "height": 162,
+      "spec": 46,
+      "layers": [
+        { "type": "fbm", "scale": 0.45, "strength": 16, "heightStrength": 26, "octaves": 3 },
+        { "type": "moss", "color": [72, 114, 68], "coverage": 0.24, "edgeBias": 0.45, "opacity": 0.65 }
+      ]
+    },
+    "side": {
+      "baseRgb": [108, 112, 124],
+      "rough": 192,
+      "height": 156,
+      "spec": 42,
+      "layers": [
+        { "type": "fbm", "scale": 0.42, "strength": 18, "heightStrength": 28, "octaves": 3 },
+        { "type": "border", "width": 0.06, "color": [156, 160, 174], "shadow": [56, 58, 68], "height": 202 }
+      ]
+    },
+    "bottom": {
+      "baseRgb": [84, 88, 98],
+      "rough": 208,
+      "height": 144,
+      "spec": 24,
+      "layers": []
+    },
+    "accent": {
+      "baseRgb": [255, 198, 72],
+      "emit": [244, 176, 48],
+      "rough": 32,
+      "height": 200,
+      "spec": 230,
+      "layers": []
+    }
+  },
+  "geometry": {
+    "type": "sculpted",
+    "rotatable": true,
+    "collisionBox": [0.16, 0, 0.16, 0.84, 0.96, 0.84],
+    "boxes": [
+      { "min": [0.10, 0.0, 0.10], "max": [0.90, 0.16, 0.90], "faceTile": "side" },
+      { "min": [0.22, 0.16, 0.24], "max": [0.40, 0.42, 0.44], "faceTile": "top" },
+      { "min": [0.60, 0.16, 0.24], "max": [0.78, 0.42, 0.44], "faceTile": "top" },
+      { "min": [0.30, 0.22, 0.30], "max": [0.70, 0.64, 0.72], "faceTile": "side" },
+      { "min": [0.34, 0.64, 0.50], "max": [0.66, 0.90, 0.80], "faceTile": "top" },
+      { "min": [0.42, 0.68, 0.78], "max": [0.58, 0.80, 0.90], "faceTile": "side" },
+      { "min": [0.36, 0.76, 0.78], "max": [0.44, 0.82, 0.84], "faceTile": "accent", "emit": [15, 11, 3] },
+      { "min": [0.56, 0.76, 0.78], "max": [0.64, 0.82, 0.84], "faceTile": "accent", "emit": [15, 11, 3] },
+      { "min": [0.34, 0.88, 0.52], "max": [0.42, 1.02, 0.62], "faceTile": "side", "tilt": [-0.05, -0.06] },
+      { "min": [0.58, 0.88, 0.52], "max": [0.66, 1.02, 0.62], "faceTile": "side", "tilt": [0.05, -0.06] },
+      { "min": [0.08, 0.42, 0.12], "max": [0.30, 0.96, 0.42], "faceTile": "side", "tilt": [-0.14, -0.10] },
+      { "min": [0.70, 0.42, 0.12], "max": [0.92, 0.96, 0.42], "faceTile": "side", "tilt": [0.14, -0.10] }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "stone_gargoyle_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": ["S S", "SDS", "DDD"],
+      "key": { "S": "Stone", "D": "DeepSlate" },
+      "qty": 2
+    }
+  ],
+  "synergies": [
+    ["MossyTempleBrick", "蹲踞於城堡角樓與青苔古殿外牆增添哥德威嚴", "Crowns battlements and temple spires with gothic authority"]
+  ]
+}

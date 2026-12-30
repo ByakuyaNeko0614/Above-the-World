@@ -1,0 +1,46 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 106,
+  "key": "ObsidianGildedBrick",
+  "name": "黑曜鎏金磚",
+  "enName": "Gilded Obsidian Brick",
+  "desc": "將熾熱熔金澆灌於黑曜磚縫與角釘之中，散發淡淡琥珀餘輝，是黑曜大堡壘與熾淵神殿的主力磚材。",
+  "enDesc": "Volcanic obsidian ashlar sealed with glowing molten-gold seams and brass rivets — the signature masonry of infernal citadels.",
+  "category": "architecture",
+  "material": "stone",
+  "render": "opaque",
+  "solid": true,
+  "hardness": 4.8,
+  "tool": "pickaxe",
+  "minTier": 2,
+  "emit": [5, 3, 1],
+  "aliases": ["obsidian_gilded_brick", "gilded_obsidian", "royal_obsidian"],
+  "textures": {
+    "all": {
+      "baseRgb": [36, 30, 48],
+      "rough": 88,
+      "height": 158,
+      "spec": 168,
+      "layers": [
+        { "type": "fbm", "scale": 0.4, "strength": 11, "heightStrength": 20, "octaves": 3 },
+        { "type": "masonry", "rows": 4, "cols": 2, "mortar": 0.055, "mortarColor": [238, 168, 54], "inlayEmit": [146, 84, 18], "mortarHeight": 96, "bevel": 0.14, "vary": 8, "cornerStudColor": [252, 208, 92] },
+        { "type": "border", "width": 0.05, "color": [188, 134, 46], "highlight": [252, 212, 108], "shadow": [92, 58, 22], "height": 224, "rough": 46, "spec": 236 }
+      ]
+    }
+  },
+  "geometry": { "type": "cube" },
+  "recipes": [
+    {
+      "id": "obsidian_gilded_brick_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": ["OOO", "OGO", "OOO"],
+      "key": { "O": "ObsidianBrick", "G": "GoldIngot" },
+      "qty": 8
+    }
+  ],
+  "synergies": [
+    ["DragonBrazier", "與龍紋熾火盆的烈焰交映出史詩級黑金殿堂", "Frames Dragon Braziers with dramatic black-gold contrast"]
+  ]
+}

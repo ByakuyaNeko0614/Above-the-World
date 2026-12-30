@@ -1,5 +1,22 @@
 # Changelog
 
+## v4.0.0 — 零 API 金鑰 AI 方塊工坊、18 種精雕自訂方塊與超巨型要塞／Boss 大教堂
+- **零 API 金鑰 AI Agent 方塊編輯器與 DSL 編譯管線（`src/blockDsl.js`、`tools/blockgen.mjs`、`blocks/`、`src/customBlockDefs.js`、`block-editor.html`）**：
+  - 全新純邏輯方塊 DSL 與驗證／編譯管線（`blocks/*.block.json` → `node tools/blockgen.mjs --build` → 零依賴 `src/customBlockDefs.js`），支援 **Antigravity／Codex／Claude Code** 等 AI Agent 直接編寫高精細 JSON 規格，完全不依賴內部 API Key。
+  - 新增獨立單檔離線視覺化 **AI 方塊工坊**（`src/blockEditor.{html,css}`、`src/blockEditorApp.js`、`tools/build_block_editor.mjs` → `block-editor.html`，`146.9 KiB`，零 CDN／零 API 金鑰欄），內建 32×32 四通道 PBR 貼圖預覽、即時 3D 雕刻方盒檢視器（複用持久 VBO 避免即時編輯漏記憶體）、日夜切換、開關燈／閘門互動預覽與一鍵複製 AI Agent 提示詞。附完整規格文件 [`blocks/README.md`](blocks/README.md)。
+- **18 種超精細自訂方塊（ID `104..121`，52 枚獨立 32×32 PBR 圖磚，`ATLAS_ROWS = 22`）**：
+  - 涵蓋皇家建築石材、光學彩窗、雕塑家具、動態照明與互動機構：`GildedMarble (104)`、`CarvedRunestone (105)`、`ObsidianGildedBrick (106)`、`MossyTempleBrick (107)`、`MosaicFloor (108)`、`StainedGlass (109)`、`RunicArchTrim (110)`、`GildedPillar (111)`、`OrnateBookshelf (112)`、`RoyalCrimsonCarpet (113)`、`RoyalTapestry (114)`、`IronPortcullis (115)`、`GrandChandelier (116)`、`DragonBrazier (117)`、`Candelabra (118)`、`RoyalThrone (119)`、`StoneGargoyle (120)`、`AstralOrreryPedestal (121)`。
+  - 完整串接 `constants.js`、`blocks.js`、`pack.js`、`mesh.js`、`textures.js`、`physics.js`（旋轉與閘門切換）、`audio.js`（新增金屬／織品材質音效）、`itemModels.js`、`icons.js`（64×64 多盒雕塑圖示）、`crafting.js`（全數具合成配方）、`i18n.js`（1:1 雙語）、`encyclopedia.js`、`enchanting.js`（`OrnateBookshelf` 附魔書架加成）、`glider.js`（`DragonBrazier` 熱氣流；**修復熄滅火盆仍產生上升氣流之 Bug**）、`game.js`、`hud.js`、`actions.js`。
+- **超巨型要塞／Boss 大教堂與全 4 維度程序化 Boss 副本大幅擴建（`src/mapBlueprint.js`、`src/structures.js`、`src/mapPresets.js`、`src/world.js`、`src/editorApp.js`、`maps/`）**：
+  - `src/mapBlueprint.js` 新增 4 個巨型建築指令（`cathedral_hall`、`fortress_keep`、`grand_staircase`、`courtyard_fountain`），擴充 `flatten` 夾限並修正旋轉 `meta`、室內掛毯方向與樓梯淨空高度；`World.editLimit` 提升至 `800,000`；地圖工坊提示詞同步 18 種自訂方塊與 4 種新指令，並新增 4 個巨型印章。
+  - 全面擴大 `src/structures.js` 全 **6 座程序化 Boss 副本**（主世界：`abyssal_leviathan` 35×35 圓穹、`sylvan_heartwarden` 33×33 大教堂、`crystal_monarch` 29×29 拱頂大廳與南移地表階梯亭；異界：`aether_archon` 35×35 萬神殿浮島、`ignis_forge_lord`/`obsidian_colossus` 35×35 熔岩護城河堡壘、`astral_weaver` 35×35 星穹水晶大教堂），完整保留既有祭壇座標與異界寶箱上限。
+  - `MAP_PRESETS` 擴充為 **21 張範本**（`scenic: 9`、`boss_dungeon: 7`、`dungeon: 5`），新增 **3 座超巨型建築**（`sovereign_crown_citadel` `105×46×115`、`infernal_sovereign_cathedral` `109×30×118`、`celestial_pantheon_megacitadel` `111×75×119`）並全面升級 9 座既有要塞／地下城範本；`maps/` 現共匯出 **15 組** `.atw-save.json` 與 `.blueprint.json` 並更新 [`maps/README.md`](maps/README.md)。
+- **Wiki 圖示同步、Favicon 清理、測試與實機 QA**：
+  - `tools/sync_wiki_data.mjs` 輸出方塊 `bt`／`a`／`bx` 幾何資訊，`wiki.html`（`382.2 KiB`）更新為 `v4.0.0`（`121` 方塊、`158` 道具、`279` 條目、`193` 配方、`35` 熔煉、`228` 配方書按鈕）、補齊 `◈ AI 方塊工坊` 入口、實作 `StainedGlass` 彩繪花窗與 `custom` 多盒雕塑方塊圖示。
+  - 為 `src/index.html`、`src/editor.html`、`src/blockEditor.html` 與 `wiki.html` 加入內嵌 SVG favicon，消除 `/favicon.ico` 403/404 錯誤。
+  - 重建 `block-editor.html`（`146.9 KiB`）、`editor.html`（`644.7 KiB`）、`index.html`（`2115.0 KiB`）；新增 `tests/v40_block_editor_megastructures.test.js` 並更新相關快照／數量測試，全套 **250/250** 通過（0 失敗）。
+  - 實機瀏覽器 QA 全數通過：`block-editor.html`、`editor.html`、`index.html?world=w_ai_my9z7yq3_co0`、`index.html?debug`（`ready: true`、0 console/WebGL/favicon 錯誤）與 `wiki.html`（0 console/favicon 錯誤、`#109` 彩繪星穹花窗、`#119` 星冠王座、`#116` 宮廷星晶吊燈精雕圖示確認於 `final_step_57.png`）。
+
 ## v3.10.0 — 合成台配對修復、右鍵優先操作整合、HUD 精簡與音效／打擊感全面重製
 - **修復合成台 3×3 居中配方無法產出、4+ 無序配方誤歸類隨身 2×2 與空框 UI（`src/crafting.js`、`src/hud.js`、`src/items.js`）**：
   - `src/crafting.js` 新增 `trimPattern()` 並在 `compileRecipe()` 預先計算裁邊後之 `matchPattern`（保留原 `pattern` 供 JEI／Wiki 居中顯示），修復 `nature_staff`（`森心自然法杖`，`[' H ', ' C ', ' S ']`）因 `trimGrid()` 裁為 `1×3` 而永遠無法通過 `matchPatternRows()` 比對的致命 Bug；`matchGrid()` 與 `autoFillGrid()` 改採 `matchPattern` 與尺寸回退，實測全配方 `autoFillGrid → matchGrid` 0 失敗。

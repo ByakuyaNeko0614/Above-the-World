@@ -1,10 +1,22 @@
 // 原創風格化材質包管理器與自訂包驗證（純邏輯，不碰 DOM）。
+import { CUSTOM_TILES_RGB } from './customBlockDefs.js';
 export const PACK_FORMAT = 'above-the-world-pack';
 export const LEGACY_PACK_FORMAT = 'beyond-the-horizon-pack';
 export const PACK_VERSION = 1;
 export const CUSTOM_PACK_KEY = 'atw.customPack.v1';
 export const LEGACY_CUSTOM_PACK_KEY = 'bth.customPack.v1';
 export const PACK_IDS = Object.freeze(['horizon_ink', 'astral_poly', 'terracotta_storybook']);
+
+const tintAstralRgb = ([r, g, b]) => Object.freeze([
+  Math.max(0, Math.min(255, Math.round(r * 0.90 + 10))),
+  Math.max(0, Math.min(255, Math.round(g * 0.96 + 8))),
+  Math.max(0, Math.min(255, Math.round(b * 1.06 + 14))),
+]);
+const tintStorybookRgb = ([r, g, b]) => Object.freeze([
+  Math.max(0, Math.min(255, Math.round(r * 1.06 + 10))),
+  Math.max(0, Math.min(255, Math.round(g * 1.02 + 5))),
+  Math.max(0, Math.min(255, Math.round(b * 0.90))),
+]);
 
 export const DEFAULT_TILES_RGB = Object.freeze([
   [96, 158, 102],  // 0 草頂
@@ -126,6 +138,7 @@ export const DEFAULT_TILES_RGB = Object.freeze([
   [76, 98, 116],   // 116 計時延遲中繼器
   [72, 168, 194],  // 117 聲波感測晶體
   [64, 72, 84],    // 118 活塞重型閘門
+  ...CUSTOM_TILES_RGB,
 ]);
 
 export const BUILTIN_PACKS = Object.freeze({
@@ -274,6 +287,7 @@ export const BUILTIN_PACKS = Object.freeze({
       [68, 92, 128],   // 116 計時延遲中繼器
       [88, 188, 224],  // 117 聲波感測晶體
       [54, 62, 84],    // 118 活塞重型閘門
+      ...CUSTOM_TILES_RGB.map(tintAstralRgb),
     ]),
     accents: Object.freeze({
       coal: [28, 32, 46],
@@ -416,6 +430,7 @@ export const BUILTIN_PACKS = Object.freeze({
       [92, 104, 112],  // 116 計時延遲中繼器
       [86, 178, 186],  // 117 聲波感測晶體
       [76, 74, 78],    // 118 活塞重型閘門
+      ...CUSTOM_TILES_RGB.map(tintStorybookRgb),
     ]),
     accents: Object.freeze({
       coal: [48, 46, 48],

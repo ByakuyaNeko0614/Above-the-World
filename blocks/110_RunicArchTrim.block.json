@@ -1,0 +1,77 @@
+{
+  "format": "above-the-world-block",
+  "version": 1,
+  "id": 110,
+  "key": "RunicArchTrim",
+  "name": "雕花穹頂肋拱",
+  "enName": "Runic Arch Trim",
+  "desc": "用於穹頂肋骨、屋簷托座與拱廊收邊的階梯雕刻石構，中央鑲嵌鎏金拱心石與青金微光刻紋。",
+  "enDesc": "Stepped corbel arch trim with a gilded keystone and faintly glowing carved rune band for vaulted cathedral ribs and cornices.",
+  "category": "architecture",
+  "material": "stone",
+  "render": "cutout",
+  "solid": true,
+  "hardness": 2.4,
+  "tool": "pickaxe",
+  "minTier": 1,
+  "emit": [2, 5, 6],
+  "aliases": ["runic_arch_trim", "arch_trim", "vault_rib", "cornice"],
+  "textures": {
+    "top": {
+      "baseRgb": [168, 166, 174],
+      "rough": 118,
+      "height": 168,
+      "spec": 112,
+      "layers": [
+        { "type": "fbm", "scale": 0.4, "strength": 10, "heightStrength": 18 },
+        { "type": "border", "width": 0.09, "color": [232, 188, 72], "cornerStuds": true, "height": 224, "rough": 46, "spec": 236 }
+      ]
+    },
+    "side": {
+      "baseRgb": [152, 152, 164],
+      "rough": 124,
+      "height": 162,
+      "spec": 102,
+      "layers": [
+        { "type": "fbm", "scale": 0.42, "strength": 10, "heightStrength": 16 },
+        { "type": "arch", "thickness": 0.11, "color": [188, 188, 198], "keystoneColor": [242, 198, 76], "height": 232, "spec": 160 },
+        { "type": "border", "width": 0.06, "color": [222, 178, 66], "height": 218, "spec": 228 },
+        { "type": "rune", "style": "border", "color": [112, 224, 248], "emit": [64, 182, 214], "height": 96 }
+      ]
+    },
+    "bottom": {
+      "baseRgb": [118, 118, 130],
+      "rough": 146,
+      "height": 140,
+      "spec": 70,
+      "layers": [
+        { "type": "border", "width": 0.1, "color": [214, 172, 66], "height": 204 }
+      ]
+    }
+  },
+  "geometry": {
+    "type": "sculpted",
+    "rotatable": true,
+    "collisionBox": [0, 0.25, 0, 1, 1, 1],
+    "highlightBox": [0, 0.18, 0, 1, 1, 1],
+    "boxes": [
+      { "min": [0, 0.64, 0], "max": [1, 1.0, 1], "faceTile": "top" },
+      { "min": [0.06, 0.36, 0], "max": [0.94, 0.64, 0.88], "faceTile": "side" },
+      { "min": [0.18, 0.18, 0], "max": [0.82, 0.36, 0.62], "faceTile": "side" },
+      { "min": [0.36, 0.10, 0.04], "max": [0.64, 0.44, 0.68], "faceTile": "top", "shade": 1.06 }
+    ]
+  },
+  "recipes": [
+    {
+      "id": "runic_arch_trim_craft",
+      "category": "building",
+      "station": "artisan",
+      "pattern": ["MMM", " G "],
+      "key": { "M": "CarvedRunestone", "G": "GoldIngot" },
+      "qty": 6
+    }
+  ],
+  "synergies": [
+    ["GildedPillar", "架設於巨柱頂端承接大教堂拱頂肋骨", "Rests atop Gilded Pillars to carry vaulted ribs"]
+  ]
+}

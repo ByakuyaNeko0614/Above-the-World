@@ -635,7 +635,7 @@ function buildNonCubeBlockBoxes(blockId, tilePalette) {
       box(0, -0.26, 0, 0.11, 0.10, 0.11, mix(side, 0.72)),
     ];
   }
-  if (shape === 'bed') {
+  if (blockId === B.Bed || shape === 'bed') {
     return [
       box(0, -0.06, 0, 0.30, 0.09, 0.38, [0.78, 0.28, 0.28]),
       box(0, 0.04, -0.24, 0.27, 0.055, 0.12, WHITE),

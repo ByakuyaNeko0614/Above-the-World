@@ -210,7 +210,11 @@ function paintStoneBase(u, v, seed, baseR, baseG, baseB, poly, stroke, grain, be
 export function paintTilePixel(t, u, v, pack, resolution = 32) {
   const customSpec = CUSTOM_TILE_SPECS[t];
   if (customSpec) {
-    return paintLayerTexture(customSpec.spec, u, v, customSpec.seed, pack, resolution);
+    const override = pack?.id === 'custom' && Array.isArray(pack?.palette?.[t]) ? pack.palette[t] : null;
+    const specBase = customSpec.spec?.baseRgb;
+    const changed = override && (!Array.isArray(specBase) || override[0] !== specBase[0] || override[1] !== specBase[1] || override[2] !== specBase[2]);
+    const effSpec = changed ? { ...customSpec.spec, baseRgb: override } : customSpec.spec;
+    return paintLayerTexture(effSpec, u, v, customSpec.seed, pack, resolution);
   }
   const base = pack.palette[t] ?? pack.palette[3];
   const acc = pack.accents;

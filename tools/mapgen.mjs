@@ -6,7 +6,7 @@ import { MAP_PRESETS, getPresetById, composeBlueprintFromPrompt } from '../src/m
 
 function getArg(flag, fallback = null) {
   const i = process.argv.indexOf(flag);
-  if (i >= 0 && i + 1 < process.argv.length) return process.argv[i + 1];
+  if (i >= 0 && i + 1 < process.argv.length && !process.argv[i + 1].startsWith('--')) return process.argv[i + 1];
   return fallback;
 }
 
@@ -38,7 +38,12 @@ let blueprint = null;
 if (bpFile) {
   blueprint = readFileSync(resolve(bpFile), 'utf8');
 } else if (presetId) {
-  blueprint = getPresetById(presetId).blueprint;
+  const found = MAP_PRESETS.find((p) => p.id === presetId);
+  if (!found) {
+    console.error(`找不到預設地圖：${presetId}`);
+    process.exit(1);
+  }
+  blueprint = found.blueprint;
 } else if (promptArg) {
   blueprint = composeBlueprintFromPrompt(promptArg, { dim: dimArg, size: sizeArg });
 } else {

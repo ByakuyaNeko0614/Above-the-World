@@ -457,8 +457,9 @@ export function findNearestStructure(px, pz, seed, sampleColFn, targetType = nul
   return best;
 }
 
-export function findNearestBossAltar(px, pz, dimId, seed, sampleColFn) {
+export function findNearestBossAltar(px, pz, dimId, seed, sampleColFn, bossFilter = null) {
   if (dimId === 'overworld') {
+    if (typeof sampleColFn !== 'function') return null;
     const regionW = SIZE * REGION_CHUNKS;
     const rx0 = Math.floor(px / regionW);
     const rz0 = Math.floor(pz / regionW);
@@ -471,6 +472,7 @@ export function findNearestBossAltar(px, pz, dimId, seed, sampleColFn) {
           candidates.push({ bossId: a.bossKind, x: a.bx, y: a.by + 1, z: a.bz });
         }
         for (const c of candidates) {
+          if (bossFilter && c.bossId !== bossFilter) continue;
           const dist = Math.round(Math.hypot(c.x - px, c.z - pz));
           if (!best || dist < best.dist) best = { ...c, dist };
         }
@@ -1032,12 +1034,20 @@ export function stampStructures(cx, cz, seed, blocks, sampleColFn) {
         for (let dz = -1; dz <= 1; dz++) {
           for (let dx = -1; dx <= 1; dx++) {
             const onEdge = Math.abs(dx) === 1 || Math.abs(dz) === 1;
-            if (onEdge && sy <= topY) put(bx + dx, sy, shaftZ + dz, (sy % 6 === 0 && dx === 0) ? B.SeaLanternBlock : B.CarvedRunestone);
+            const isArch = dz === -1 && dx === 0 && sy >= cy + 1 && sy <= cy + 4;
+            if (isArch) put(bx + dx, sy, shaftZ + dz, B.Air);
+            else if (onEdge && sy <= topY) put(bx + dx, sy, shaftZ + dz, (sy % 6 === 0 && dx === 0) ? B.SeaLanternBlock : B.CarvedRunestone);
             else if (!onEdge) put(bx + dx, sy, shaftZ + dz, B.Air);
           }
         }
-        put(bx + ((sy % 2 === 0) ? -1 : 1), sy, shaftZ, B.GildedMarble);
+        // Alternating step ledges inside shaft (north/west/east) keeping bottom doorway clear
+        if (sy >= cy + 2 && sy <= topY) {
+          const side = sy % 2 === 0 ? -1 : 1;
+          put(bx + side, sy, shaftZ, B.GildedMarble);
+        }
       }
+      // Clear vestibule side just inside the archway
+      for (let sy = cy + 1; sy <= cy + 4; sy++) put(bx, sy, bz + 25, B.Air);
       // 地表迎賓涼亭
       for (let dz = -3; dz <= 3; dz++) {
         for (let dx = -3; dx <= 3; dx++) {
@@ -1968,7 +1978,7 @@ function stampDimensionPoi(poi, put, fillFoundation) {
       }
     }
     put(px, py + 1, pz, B.LevitationPad);
-    put(px - 2, py + 1, pz, B.SolarCrystal);
+    put(px - 2, py + 1, pz, B.PressurePlate);
     put(px + 2, py + 1, pz, B.ResonancePillar);
     for (let dz = -2; dz <= 2; dz++) {
       for (let dx = -2; dx <= 2; dx++) {

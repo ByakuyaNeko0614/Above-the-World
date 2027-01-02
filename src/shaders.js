@@ -226,13 +226,13 @@ void main(){
     outColor = vec4(mix(lc, sky, smoothstep(fog.x, fog.y, dist)), 1.0);
     return;
   }
-  if (mode == 5) {
+  if (mode == 5 || mode == 10) {
     vec3 mN = cross(dFdx(vWorldPos), dFdy(vWorldPos));
     float mLen = length(mN);
     vec3 sN = mLen > 1e-5 ? mN / mLen : vec3(0.0, 1.0, 0.0);
     if (!gl_FrontFacing) sN = -sN;
     vec3 mV = normalize(eye - vWorldPos);
-    float isVm = 1.0 - smoothstep(0.95, 1.35, dist);
+    float isVm = (mode == 10) ? 1.0 : 0.0;
     vec3 sunDirN = normalize(uSunDir);
     vec3 studioKey = normalize(vec3(0.45, 0.78, 0.42));
     vec3 keyL = normalize(mix(sunDirN, studioKey, max(isVm * 0.65, 1.0 - smoothstep(0.0, 0.35, sunDirN.y))));
@@ -243,7 +243,7 @@ void main(){
     float mRim = pow(1.0 - max(0.0, dot(sN, mV)), 3.0) * (0.04 + isVm * 0.12);
     vec3 c = vColor * hemiTint * (baseDay * (0.68 + 0.44 * mDiff) + dynLight) + vec3(mSpec + mRim * baseDay);
     ${hasHigh ? `
-    if (uShadowEnabled > 0.01 && dist >= 1.3 && sunDirN.y > 0.04) {
+    if (mode != 10 && uShadowEnabled > 0.01 && dist >= 1.3 && sunDirN.y > 0.04) {
       float mSh = sampleShadow(vWorldPos, sN, dist, max(0.0, dot(sN, sunDirN)));
       c *= mix(0.68, 1.0, mSh);
     }
@@ -320,7 +320,7 @@ void main(){
   vec3 viewDir = normalize(vWorldPos - eye);
   float vh = clamp(viewDir.y, 0.0, 1.0);
   vec3 zenithCol = mix(vec3(0.03, 0.05, 0.12), vec3(0.28, 0.56, 0.82), smoothstep(0.25, 0.78, daylight));
-  float domeMask = step(30.0, fog.y) * (1.0 - step(0.15, uDimAmbient.r)) * smoothstep(0.10, 0.22, length(sky));
+  float domeMask = step(30.0, fog.y) * (1.0 - step(0.15, length(uDimAmbient))) * smoothstep(0.10, 0.22, length(sky));
   vec3 domeGrad = mix(sky, zenithCol, smoothstep(0.0, 0.65, vh) * domeMask);
   float sunView = pow(max(0.0, dot(viewDir, L)), 6.0) * sunVis * domeMask;
   vec3 fogSky = ${hasMed ? 'mix(domeGrad, sunCol * 0.94, sunView * 0.28)' : 'sky'};

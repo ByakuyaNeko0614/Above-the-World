@@ -22,24 +22,24 @@ const BOSS_LABELS = Object.freeze({
 });
 
 const STAMPS = Object.freeze([
-  { id: 'house', label: '🏠 房屋', op: { op: 'house', x: 0, y: 0, z: 14, w: 9, d: 7, stories: 2, floorH: 4, wall: 'Planks', trim: 'Log', foundation: 'Cobblestone', roof: 'WoodStairs', roofStyle: 'gable', facing: 'south', furnished: true } },
-  { id: 'pagoda', label: '🏯 寶塔', op: { op: 'pagoda', x: 0, y: 0, z: 0, tiers: 4, radius: 6, wall: 'AetherStone', pillar: 'CherryLog', roof: 'ObsidianBrick', accent: 'AmberBlock' } },
-  { id: 'tower', label: '🗼 圓塔', op: { op: 'tower', x: 18, y: 0, z: 0, radius: 4, height: 16, wall: 'AetherStone', trim: 'BasaltPillar', roof: 'ObsidianBrick', glow: 'SeaLanternBlock', roofStyle: 'spire' } },
-  { id: 'bridge', label: '🌉 拱橋', op: { op: 'bridge', x1: -12, y1: 1, z1: 10, x2: 12, y2: 1, z2: 10, width: 3, archHeight: 3, deck: 'StoneSlab', arch: 'BasaltHex', rail: 'WoodFence', pierDepth: 4 } },
-  { id: 'castle_wall', label: '🏰 城牆', op: { op: 'castle_wall', x1: -16, y: 0, z1: -16, x2: 16, z2: -16, height: 7, thickness: 3, wall: 'BasaltHex', trim: 'AetherStone', gate: true } },
-  { id: 'island', label: '🏝 浮島', op: { op: 'island', x: 24, y: 4, z: 0, rx: 9, rz: 9, depth: 9, clearH: 12, top: 'AetherGrass', body: 'AetherStone', crystals: true } },
-  { id: 'tree', label: '🌸 櫻花樹', op: { op: 'tree', x: 10, y: 1, z: 8, species: 'cherry', lanterns: true } },
-  { id: 'portal_plaza', label: '🌀 星門廣場', op: { op: 'portal_plaza', x: 0, y: 0, z: 18, radius: 7, floor: 'AetherStone', trim: 'BasaltHex', pillar: 'BasaltPillar', glow: 'SeaLanternBlock', center: 'portal' } },
-  { id: 'boss_altar', label: '👑 首領星壇', op: { op: 'boss_altar', x: 0, y: 1, z: -28, bossId: 'crystal_monarch', pedestal: true, ring: true, ringRadius: 4, base: 'ObsidianBrick', pillar: 'BasaltPillar', glow: 'SeaLanternBlock' } },
-  { id: 'dungeon_room', label: '🏛 地下城廳室', op: { op: 'dungeon_room', x: 0, y: 0, z: -18, w: 19, h: 9, d: 17, wall: 'DeepSlate', floor: 'BasaltHex', ceiling: 'ObsidianBrick', pillar: 'BasaltPillar', trim: 'SeaLanternBlock', archDoors: ['n', 's', 'e', 'w'], doorW: 5, doorH: 4, lights: true } },
-  { id: 'corridor', label: '🕳 拱頂長廊', op: { op: 'corridor', x1: 0, y1: 0, z1: 0, x2: 0, y2: 0, z2: -18, width: 5, height: 6, wall: 'DeepSlate', floor: 'BasaltHex', ceiling: 'ObsidianBrick', trim: 'BasaltPillar', archEvery: 5, lights: true } },
-  { id: 'gatehouse', label: '🚪 城堡門樓', op: { op: 'gatehouse', x: 0, y: 0, z: 24, w: 19, h: 16, d: 11, gateW: 5, gateH: 6, wall: 'GildedMarble', trim: 'CarvedRunestone', roof: 'ObsidianGildedBrick', facing: 'south', portcullis: true } },
-  { id: 'cathedral_hall', label: '⛪ 穹頂聖殿大廳', op: { op: 'cathedral_hall', x: 0, y: 0, z: -18, w: 31, h: 18, d: 41, wall: 'GildedMarble', pillar: 'GildedPillar', floor: 'MosaicFloor', carpet: 'RoyalCrimsonCarpet', roof: 'ObsidianGildedBrick', archDoors: ['s'], throneDais: true } },
-  { id: 'fortress_keep', label: '🏯 皇冠主堡要塞', op: { op: 'fortress_keep', x: 0, y: 0, z: -26, w: 29, h: 24, d: 29, wall: 'GildedMarble', trim: 'CarvedRunestone', roof: 'ObsidianGildedBrick', library: true } },
-  { id: 'grand_staircase', label: '🪜 御用大階梯', op: { op: 'grand_staircase', x1: 0, y1: 0, z1: 16, x2: 0, y2: 6, z2: 4, width: 7, block: 'GildedMarble', carpet: 'RoyalCrimsonCarpet', pillar: 'GildedPillar' } },
-  { id: 'courtyard_fountain', label: '⛲ 皇家噴泉廣場', op: { op: 'courtyard_fountain', x: 0, y: 0, z: 14, radius: 8, floor: 'MosaicFloor', trim: 'GildedMarble' } },
-  { id: 'chest', label: '📦 寶箱', op: { op: 'chest', x: 4, y: 1, z: 4, loot: [['StarCoin', 20], ['Diamond', 4], ['Lantern', 6]] } },
-  { id: 'sign', label: '🪧 告示牌', op: { op: 'sign', x: 2, y: 1, z: 6, lines: ['歡迎來到此地', 'AI Map Studio', '', ''] } },
+  { id: 'house', label: '🏠 房屋', enLabel: '🏠 House', op: { op: 'house', x: 0, y: 0, z: 14, w: 9, d: 7, stories: 2, floorH: 4, wall: 'Planks', trim: 'Log', foundation: 'Cobblestone', roof: 'WoodStairs', roofStyle: 'gable', facing: 'south', furnished: true } },
+  { id: 'pagoda', label: '🏯 寶塔', enLabel: '🏯 Pagoda', op: { op: 'pagoda', x: 0, y: 0, z: 0, tiers: 4, radius: 6, wall: 'AetherStone', pillar: 'CherryLog', roof: 'ObsidianBrick', accent: 'AmberBlock' } },
+  { id: 'tower', label: '🗼 圓塔', enLabel: '🗼 Tower', op: { op: 'tower', x: 18, y: 0, z: 0, radius: 4, height: 16, wall: 'AetherStone', trim: 'BasaltPillar', roof: 'ObsidianBrick', glow: 'SeaLanternBlock', roofStyle: 'spire' } },
+  { id: 'bridge', label: '🌉 拱橋', enLabel: '🌉 Bridge', op: { op: 'bridge', x1: -12, y1: 1, z1: 10, x2: 12, y2: 1, z2: 10, width: 3, archHeight: 3, deck: 'StoneSlab', arch: 'BasaltHex', rail: 'WoodFence', pierDepth: 4 } },
+  { id: 'castle_wall', label: '🏰 城牆', enLabel: '🏰 Wall', op: { op: 'castle_wall', x1: -16, y: 0, z1: -16, x2: 16, z2: -16, height: 7, thickness: 3, wall: 'BasaltHex', trim: 'AetherStone', gate: true } },
+  { id: 'island', label: '🏝 浮島', enLabel: '🏝 Island', op: { op: 'island', x: 24, y: 4, z: 0, rx: 9, rz: 9, depth: 9, clearH: 12, top: 'AetherGrass', body: 'AetherStone', crystals: true } },
+  { id: 'tree', label: '🌸 櫻花樹', enLabel: '🌸 Sakura Tree', op: { op: 'tree', x: 10, y: 1, z: 8, species: 'cherry', lanterns: true } },
+  { id: 'portal_plaza', label: '🌀 星門廣場', enLabel: '🌀 Portal Plaza', op: { op: 'portal_plaza', x: 0, y: 0, z: 18, radius: 7, floor: 'AetherStone', trim: 'BasaltHex', pillar: 'BasaltPillar', glow: 'SeaLanternBlock', center: 'portal' } },
+  { id: 'boss_altar', label: '👑 首領星壇', enLabel: '👑 Boss Altar', op: { op: 'boss_altar', x: 0, y: 1, z: -28, bossId: 'crystal_monarch', pedestal: true, ring: true, ringRadius: 4, base: 'ObsidianBrick', pillar: 'BasaltPillar', glow: 'SeaLanternBlock' } },
+  { id: 'dungeon_room', label: '🏛 地下城廳室', enLabel: '🏛 Dungeon Room', op: { op: 'dungeon_room', x: 0, y: 0, z: -18, w: 19, h: 9, d: 17, wall: 'DeepSlate', floor: 'BasaltHex', ceiling: 'ObsidianBrick', pillar: 'BasaltPillar', trim: 'SeaLanternBlock', archDoors: ['n', 's', 'e', 'w'], doorW: 5, doorH: 4, lights: true } },
+  { id: 'corridor', label: '🕳 拱頂長廊', enLabel: '🕳 Corridor', op: { op: 'corridor', x1: 0, y1: 0, z1: 0, x2: 0, y2: 0, z2: -18, width: 5, height: 6, wall: 'DeepSlate', floor: 'BasaltHex', ceiling: 'ObsidianBrick', trim: 'BasaltPillar', archEvery: 5, lights: true } },
+  { id: 'gatehouse', label: '🚪 城堡門樓', enLabel: '🚪 Gatehouse', op: { op: 'gatehouse', x: 0, y: 0, z: 24, w: 19, h: 16, d: 11, gateW: 5, gateH: 6, wall: 'GildedMarble', trim: 'CarvedRunestone', roof: 'ObsidianGildedBrick', facing: 'south', portcullis: true } },
+  { id: 'cathedral_hall', label: '⛪ 穹頂聖殿大廳', enLabel: '⛪ Cathedral', op: { op: 'cathedral_hall', x: 0, y: 0, z: -18, w: 31, h: 18, d: 41, wall: 'GildedMarble', pillar: 'GildedPillar', floor: 'MosaicFloor', carpet: 'RoyalCrimsonCarpet', roof: 'ObsidianGildedBrick', archDoors: ['s'], throneDais: true } },
+  { id: 'fortress_keep', label: '🏯 皇冠主堡要塞', enLabel: '🏯 Keep', op: { op: 'fortress_keep', x: 0, y: 0, z: -26, w: 29, h: 24, d: 29, wall: 'GildedMarble', trim: 'CarvedRunestone', roof: 'ObsidianGildedBrick', library: true } },
+  { id: 'grand_staircase', label: '🪜 御用大階梯', enLabel: '🪜 Grand Stairs', op: { op: 'grand_staircase', x1: 0, y1: 0, z1: 16, x2: 0, y2: 6, z2: 4, width: 7, block: 'GildedMarble', carpet: 'RoyalCrimsonCarpet', pillar: 'GildedPillar' } },
+  { id: 'courtyard_fountain', label: '⛲ 皇家噴泉廣場', enLabel: '⛲ Fountain', op: { op: 'courtyard_fountain', x: 0, y: 0, z: 14, radius: 8, floor: 'MosaicFloor', trim: 'GildedMarble' } },
+  { id: 'chest', label: '📦 寶箱', enLabel: '📦 Chest', op: { op: 'chest', x: 4, y: 1, z: 4, loot: [['StarCoin', 20], ['Diamond', 4], ['Lantern', 6]] } },
+  { id: 'sign', label: '🪧 告示牌', enLabel: '🪧 Sign', op: { op: 'sign', x: 2, y: 1, z: 6, lines: ['歡迎來到此地', 'AI Map Studio', '', ''] } },
 ]);
 
 const DIM_SKY = Object.freeze({
@@ -125,11 +125,13 @@ function createStudioRenderer(canvas3d, badgeEl) {
   let lineColBuf = null;
   let triCount = 0;
   let lineCount = 0;
+  let opaqueTriCount = 0;
   let uMvp = null;
   let uFogColor = null;
   let uFogDist = null;
   let use2dFallback = false;
   let ctx2d = null;
+  let fallbackCanvas = null;
   let cachedCells = [];
   let cachedBounds = null;
   let cachedSpawn = null;
@@ -187,7 +189,16 @@ function createStudioRenderer(canvas3d, badgeEl) {
     if (badgeEl) badgeEl.textContent = 'WebGL 2';
   } catch {
     use2dFallback = true;
-    ctx2d = canvas3d.getContext('2d');
+    const hadGl = Boolean(gl);
+    gl = null;
+    prog = null;
+    ctx2d = hadGl ? null : canvas3d.getContext('2d');
+    if (!ctx2d && canvas3d.parentElement) {
+      fallbackCanvas = document.createElement('canvas');
+      fallbackCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+      canvas3d.parentElement.appendChild(fallbackCanvas);
+      ctx2d = fallbackCanvas.getContext('2d');
+    }
     if (badgeEl) badgeEl.textContent = '2D Iso Fallback';
   }
 
@@ -196,6 +207,7 @@ function createStudioRenderer(canvas3d, badgeEl) {
     cachedSpawn = spawn || null;
     if (!canvasData) {
       triCount = 0;
+      opaqueTriCount = 0;
       lineCount = 0;
       cachedCells = [];
       return;
@@ -264,6 +276,7 @@ function createStudioRenderer(canvas3d, badgeEl) {
     const allC = new Float32Array(col.length + tCol.length);
     allC.set(col, 0);
     allC.set(tCol, col.length);
+    opaqueTriCount = pos.length / 3;
     triCount = allP.length / 3;
 
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
@@ -317,6 +330,14 @@ function createStudioRenderer(canvas3d, badgeEl) {
     }
 
     if (use2dFallback) {
+      if (fallbackCanvas) {
+        fallbackCanvas.hidden = canvas3d.hidden;
+        if (fallbackCanvas.width !== w || fallbackCanvas.height !== h) {
+          fallbackCanvas.width = w;
+          fallbackCanvas.height = h;
+        }
+      }
+      if (!ctx2d) return;
       ctx2d.fillStyle = '#091416';
       ctx2d.fillRect(0, 0, w, h);
       const scale = Math.max(2, Math.min(12, 340 / Math.max(12, cam.dist)));
@@ -356,6 +377,7 @@ function createStudioRenderer(canvas3d, badgeEl) {
     gl.enableVertexAttribArray(aCol);
 
     if (lineCount > 0) {
+      gl.depthMask(true);
       gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf);
       gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, lineColBuf);
@@ -368,7 +390,15 @@ function createStudioRenderer(canvas3d, badgeEl) {
       gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, colBuf);
       gl.vertexAttribPointer(aCol, 4, gl.FLOAT, false, 0, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, triCount);
+      if (opaqueTriCount > 0) {
+        gl.depthMask(true);
+        gl.drawArrays(gl.TRIANGLES, 0, opaqueTriCount);
+      }
+      if (triCount > opaqueTriCount) {
+        gl.depthMask(false);
+        gl.drawArrays(gl.TRIANGLES, opaqueTriCount, triCount - opaqueTriCount);
+        gl.depthMask(true);
+      }
     }
   }
 
@@ -670,7 +700,7 @@ function initStudio() {
     const q = filter.trim().toLowerCase();
     for (const blk of BLOCKS) {
       if (blk.id === 0) continue;
-      if (q && !blk.name.toLowerCase().includes(q) && !blk.key.toLowerCase().includes(q) && String(blk.id) !== q) continue;
+      if (q && !blk.name.toLowerCase().includes(q) && !(blk.enName || '').toLowerCase().includes(q) && !blk.key.toLowerCase().includes(q) && String(blk.id) !== q) continue;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `blk-btn${blk.id === state.selectedBlock ? ' selected' : ''}`;
@@ -679,7 +709,8 @@ function initStudio() {
       sw.style.background = blockHex(blk.id);
       const nm = document.createElement('span');
       nm.className = 'blk-name';
-      nm.textContent = `${blk.name} (${blk.id})`;
+      const disp = state.lang === 'en' ? (blk.enName || blk.key) : blk.name;
+      nm.textContent = `${disp} (${blk.id})`;
       btn.append(sw, nm);
       btn.onclick = () => {
         state.selectedBlock = blk.id;
@@ -696,14 +727,15 @@ function initStudio() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'mini';
-      btn.textContent = st.label;
+      const lbl = state.lang === 'en' ? (st.enLabel || st.label) : st.label;
+      btn.textContent = lbl;
       btn.onclick = () => {
         pushUndo();
         const next = structuredClone(state.blueprint);
         next.ops = Array.isArray(next.ops) ? next.ops : [];
         next.ops.push(structuredClone(st.op));
         compileAndLoad(next, { resetCam: false });
-        toast(`已加入元件：${st.label}`);
+        toast(state.lang === 'en' ? `Added stamp: ${lbl}` : `已加入元件：${lbl}`);
       };
       grid.append(btn);
     }
@@ -772,8 +804,13 @@ function initStudio() {
       toast(`❌ ${ext.error}`);
       return;
     }
-    pushUndo();
-    if (compileAndLoad(ext.data)) toast('🧩 已成功編譯 AI 藍圖！');
+    const prevSnap = JSON.stringify(state.blueprint);
+    if (compileAndLoad(ext.data)) {
+      state.undoStack.push(prevSnap);
+      if (state.undoStack.length > 40) state.undoStack.shift();
+      state.redoStack.length = 0;
+      toast('🧩 已成功編譯 AI 藍圖！');
+    }
   };
 
   // Optional direct LLM API config
@@ -812,10 +849,22 @@ function initStudio() {
       currentBlueprint: $('refineMode').checked ? state.blueprint : null,
     });
     status.textContent = '呼叫 AI 建築師生成中...';
+    const readErrorMsg = async (resp) => {
+      const raw = await resp.text().catch(() => '');
+      try {
+        const j = JSON.parse(raw);
+        if (j?.error?.message) return j.error.message;
+        if (typeof j?.error === 'string') return j.error;
+      } catch { /* plain text */ }
+      return raw.slice(0, 160) || `HTTP ${resp.status}`;
+    };
     try {
       let text = '';
       if (provider === 'gemini') {
-        const url = endpoint || `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+        let url = endpoint || `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+        if (endpoint && key && !/[?&]key=/.test(endpoint)) {
+          url += `${endpoint.includes('?') ? '&' : '?'}key=${encodeURIComponent(key)}`;
+        }
         const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -824,8 +873,8 @@ function initStudio() {
             generationConfig: { responseMimeType: 'application/json' },
           }),
         });
+        if (!resp.ok) throw new Error(await readErrorMsg(resp));
         const data = await resp.json();
-        if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
         text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       } else if (provider === 'openai') {
         const url = endpoint || 'https://api.openai.com/v1/chat/completions';
@@ -838,8 +887,8 @@ function initStudio() {
             temperature: 0.7,
           }),
         });
+        if (!resp.ok) throw new Error(await readErrorMsg(resp));
         const data = await resp.json();
-        if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
         text = data?.choices?.[0]?.message?.content || '';
       } else {
         const url = endpoint || 'http://localhost:11434/api/generate';
@@ -848,13 +897,16 @@ function initStudio() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ model, prompt: promptStr, stream: false, format: 'json' }),
         });
+        if (!resp.ok) throw new Error(await readErrorMsg(resp));
         const data = await resp.json();
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         text = data?.response || '';
       }
       $('aiReplyPaste').value = text;
-      pushUndo();
+      const prevSnap = JSON.stringify(state.blueprint);
       if (compileAndLoad(text)) {
+        state.undoStack.push(prevSnap);
+        if (state.undoStack.length > 40) state.undoStack.shift();
+        state.redoStack.length = 0;
         status.textContent = '✓ AI 藍圖生成並編譯完成！';
         toast('✨ AI 地圖已生成！');
       } else {
@@ -869,12 +921,18 @@ function initStudio() {
 
   function setViewMode(mode) {
     state.viewMode = mode;
+    state.rectStart = null;
     view3d.hidden = mode !== '3d';
     view2d.hidden = mode !== '2d';
     $('toolPalette').hidden = mode !== '2d';
     $('canvasWrap').classList.toggle('slice-mode', mode === '2d');
     $('mode3dBtn').classList.toggle('active', mode === '3d');
     $('mode2dBtn').classList.toggle('active', mode === '2d');
+    if (mode === '3d') {
+      $('hoverInfo').textContent = state.lang === 'en'
+        ? 'Drag to orbit · Right-drag pan · Scroll zoom · R reset'
+        : '拖曳旋轉 · 右鍵平移 · 滾輪縮放 · R 重置';
+    }
     const slider = $('ySlider');
     slider.value = mode === '3d' ? String(state.maxSliceY) : String(state.sliceY);
     $('yLabel').textContent = mode === '3d' ? `Y ≤ ${state.maxSliceY}` : `Y = ${state.sliceY}`;
@@ -910,6 +968,7 @@ function initStudio() {
 
   function setTool(toolName) {
     state.tool = toolName;
+    state.rectStart = null;
     document.querySelectorAll('#toolPalette button').forEach((b) => b.classList.toggle('active', b.dataset.tool === state.tool));
     $('bossTypeSelect').hidden = state.tool !== 'boss';
   }
@@ -938,8 +997,11 @@ function initStudio() {
   $('redoBtn').onclick = redo;
 
   $('compileJsonBtn').onclick = () => {
-    pushUndo();
+    const prevSnap = JSON.stringify(state.blueprint);
     if (compileAndLoad($('jsonEditor').value, { syncEditor: false, resetCam: false })) {
+      state.undoStack.push(prevSnap);
+      if (state.undoStack.length > 40) state.undoStack.shift();
+      state.redoStack.length = 0;
       toast('✓ 藍圖編譯成功');
     }
   };
@@ -958,8 +1020,13 @@ function initStudio() {
     e.target.value = '';
     if (!f) return;
     const text = await f.text();
-    pushUndo();
-    if (compileAndLoad(text)) toast(`已匯入藍圖：${f.name}`);
+    const prevSnap = JSON.stringify(state.blueprint);
+    if (compileAndLoad(text)) {
+      state.undoStack.push(prevSnap);
+      if (state.undoStack.length > 40) state.undoStack.shift();
+      state.redoStack.length = 0;
+      toast(`已匯入藍圖：${f.name}`);
+    }
   };
   $('exportBpBtn').onclick = () => {
     const blob = new Blob([JSON.stringify(state.blueprint, null, 2)], { type: 'application/json' });
@@ -983,30 +1050,46 @@ function initStudio() {
     toast('💾 已下載 Above the World 存檔 JSON');
   };
 
-  $('playMapBtn').onclick = () => {
+  $('playMapBtn').onclick = async () => {
     if (!state.compiled?.ok) return;
-    const data = structuredClone(state.compiled.saveData);
     const newId = `w_ai_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
-    data.id = newId;
-    data.updated = Date.now();
     const res = compileBlueprint(state.blueprint, { id: newId });
     if (!res.ok) return;
-    storage.putWorld(newId, res.saveJson);
+    if (storage.putWorldAsync) await storage.putWorldAsync(newId, res.saveJson);
+    else storage.putWorld(newId, res.saveJson);
     const list = storage.readIndex().filter((w) => w.id !== newId);
     list.unshift(summaryOf(res.saveData));
-    storage.writeIndex(list);
-    toast('🚀 已寫入本機世界清單，正在開啟遊戲...');
-    window.open(`index.html?world=${encodeURIComponent(newId)}`, '_blank', 'noopener');
+    if (storage.writeIndexAsync) await storage.writeIndexAsync(list);
+    else storage.writeIndex(list);
+    const targetUrl = `index.html?world=${encodeURIComponent(newId)}`;
+    const win = window.open(targetUrl, '_blank', 'noopener');
+    if (!win) {
+      toast(`⚠ 瀏覽器已阻擋新分頁，請允許彈出視窗或前往 ${targetUrl}`);
+    } else {
+      toast('🚀 已寫入本機世界清單，正在開啟遊戲...');
+    }
   };
 
   // 語言切換
   $('langBtn').onclick = () => {
     state.lang = state.lang === 'zh-Hant' ? 'en' : 'zh-Hant';
+    document.documentElement.lang = state.lang;
     $('langBtn').textContent = state.lang === 'en' ? '繁中' : 'EN';
     document.querySelectorAll('[data-zh]').forEach((el) => {
       el.textContent = state.lang === 'en' ? el.dataset.en : el.dataset.zh;
     });
+    const isEn = state.lang === 'en';
+    if ($('blockSearch')) $('blockSearch').placeholder = isEn ? 'Search blocks…' : '搜尋方塊…';
+    if ($('aiPrompt')) $('aiPrompt').placeholder = isEn ? 'Describe your map or structure…' : '描述你想建造的地圖或建築…';
+    if ($('aiReplyPaste')) $('aiReplyPaste').placeholder = isEn ? 'Paste AI JSON reply here…' : '在此貼上 AI 回覆的 JSON 藍圖…';
+    if (state.viewMode === '3d') {
+      $('hoverInfo').textContent = isEn
+        ? 'Drag to orbit · Right-drag pan · Scroll zoom · R reset'
+        : '拖曳旋轉 · 右鍵平移 · 滾輪縮放 · R 重置';
+    }
     renderPresets();
+    renderBlocks($('blockSearch').value);
+    renderStamps();
   };
 
   // 3D 滑鼠控制
@@ -1033,6 +1116,7 @@ function initStudio() {
     renderer3d.render(state.cam);
   };
   view3d.onpointerup = () => { drag3d = null; };
+  view3d.onpointercancel = () => { drag3d = null; };
   view3d.onwheel = (e) => {
     e.preventDefault();
     state.cam.dist = Math.max(14, Math.min(260, state.cam.dist * (e.deltaY > 0 ? 1.12 : 0.89)));
@@ -1043,6 +1127,7 @@ function initStudio() {
   let drag2d = null;
   view2d.oncontextmenu = (e) => e.preventDefault();
   view2d.onpointerdown = (e) => {
+    view2d.setPointerCapture?.(e.pointerId);
     const pos = sliceEventToWorld(e);
     if (e.button === 2 || e.button === 1) {
       drag2d = { pan: true, sx: e.clientX, sy: e.clientY, px: state.slicePan.x, pz: state.slicePan.z };
@@ -1091,6 +1176,7 @@ function initStudio() {
       return;
     }
     if (state.tool === 'rect') {
+      if (e.button !== 0) return;
       state.rectStart = pos;
       return;
     }
@@ -1113,7 +1199,7 @@ function initStudio() {
     render2dSlice();
   };
   view2d.onpointerup = (e) => {
-    if (state.rectStart) {
+    if (state.rectStart && e.button === 0) {
       const end = sliceEventToWorld(e);
       pushUndo();
       for (let x = Math.min(state.rectStart.x, end.x); x <= Math.max(state.rectStart.x, end.x); x++) {
@@ -1126,6 +1212,10 @@ function initStudio() {
     } else if (drag2d && !drag2d.pan) {
       compileAndLoad(state.blueprint, { resetCam: false });
     }
+    drag2d = null;
+  };
+  view2d.onpointercancel = () => {
+    state.rectStart = null;
     drag2d = null;
   };
   view2d.onwheel = (e) => {
@@ -1143,13 +1233,31 @@ function initStudio() {
       return;
     }
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
     const k = e.key.toLowerCase();
     if (k === 'r') { focusCameraToBounds(true); refreshScene(); }
-    else if (k === '[') { state.sliceY = Math.max(1, state.sliceY - 1); $('ySlider').value = String(state.sliceY); $('yLabel').textContent = `Y = ${state.sliceY}`; refreshScene(); }
-    else if (k === ']') { state.sliceY = Math.min(HEIGHT - 2, state.sliceY + 1); $('ySlider').value = String(state.sliceY); $('yLabel').textContent = `Y = ${state.sliceY}`; refreshScene(); }
-    else if (['b', 'e', 'f', 'i', 'p', 'w', 'k'].includes(k)) {
+    else if (k === '[' || k === ']') {
+      const slider = $('ySlider');
+      const sMin = Number(slider.min) || 1;
+      const sMax = Number(slider.max) || (HEIGHT - 2);
+      const delta = k === '[' ? -1 : 1;
+      if (state.viewMode === '3d') {
+        state.maxSliceY = Math.max(sMin, Math.min(sMax, state.maxSliceY + delta));
+        slider.value = String(state.maxSliceY);
+        $('yLabel').textContent = `Y ≤ ${state.maxSliceY}`;
+      } else {
+        state.sliceY = Math.max(sMin, Math.min(sMax, state.sliceY + delta));
+        slider.value = String(state.sliceY);
+        $('yLabel').textContent = `Y = ${state.sliceY}`;
+      }
+      refreshScene();
+    } else if (['b', 'e', 'f', 'i', 'p', 'w', 'k'].includes(k)) {
       const map = { b: 'paint', e: 'erase', f: 'rect', i: 'pick', p: 'spawn', w: 'wp', k: 'boss' };
       setTool(map[k]);
     }

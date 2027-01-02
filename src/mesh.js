@@ -247,10 +247,10 @@ export function meshChunk(w, c) {
         const isWaterBucket = isLiquid || isTranslucent;
         const bucket = isWaterBucket ? wat : opq;
         const shadeSeed = .92 + .08 * hash(ox + x, oz + z, w.seed ^ y);
-        const selfEm = blockEmission(b);
+        const meta = c.meta ? c.meta[idx] : 0;
+        const selfEm = blockEmission(b, meta);
 
         if (shape !== 'cube' || b === B.Bed) {
-          const meta = c.meta ? c.meta[idx] : 0;
           const cellLt = hasChunkLight ? lightAt(x, y, z, 0xf000) : null;
           if (b === B.Bed || shape === 'bed') {
             // Wooden frame & 4 legs (B.Planks = tile 11)

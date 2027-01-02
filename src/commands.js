@@ -1,19 +1,27 @@
 // 遊戲內指令解析器、自動補全與純邏輯執行引擎（不碰 DOM，由注入 ctx 運作）。
-import { chunkCoord } from './constants.js';
-import { BLOCKS } from './blocks.js';
+import { HEIGHT, chunkCoord } from './constants.js';
+import { BLOCKS, blockOf } from './blocks.js';
 import { ITEM_LIST, isValidEntryId } from './items.js';
 import { addItem } from './inventory.js';
 import { DIMENSION_IDS } from './dimensions.js';
 import { WEATHERS } from './weather.js';
-import { findNearestStructure, findNearestBossAltar, findNearestSettlement, findNearestDimensionLandmark } from './structures.js';
+import { findNearestStructure, findNearestBossAltar, findNearestSettlement, findNearestDimensionLandmark, getDimensionPoisInRange } from './structures.js';
 import { sampleColumn } from './worldgen.js';
 import { GAME_MODES } from './state.js';
 import { ANIMAL_TYPES, HOSTILE_TYPES } from './entities.js';
 import { BOSS_DEFS } from './bosses.js';
-import { ENCHANTMENTS, grantXp } from './enchanting.js';
+import { ENCHANTMENTS, grantXp, getCompatibleEnchants } from './enchanting.js';
 import { WORLD_EVENT_IDS } from './events.js';
 import { ACHIEVEMENT_DEFS } from './codex.js';
+import { FISH_SPECIES } from './fishing.js';
 import { t, localizedBlockName } from './i18n.js';
+
+const OVERWORLD_BIOME_IDS = Object.freeze([
+  'deep_ocean', 'ocean', 'beach', 'swamp', 'taiga', 'mountain', 'badlands',
+  'desert', 'savanna', 'jungle', 'cherry_grove', 'birch_forest', 'forest',
+  'plains', 'luminescent_mycelia', 'basalt_prism_coast', 'wind_spires',
+  'glass_salt_flats', 'sunken_ruins', 'crimson_bamboo', 'amber_canopy',
+]);
 
 const TIME_PRESETS = Object.freeze({
   dawn: 0.0,
@@ -50,6 +58,11 @@ const TIME_SUBS = Object.freeze(['set', 'add', 'query', ...Object.keys(TIME_PRES
 const LOCATE_CHOICES = Object.freeze([
   'structure', 'boss', 'settlement', 'star_observatory', 'moss_workshop',
   'wind_watchtower', 'sunken_astrolabe', 'underground_dungeon',
+  'aether_sanctuary', 'pyro_forge_sanctum', 'astral_nexus',
+  'aether_wind_ring', 'aether_pavilion', 'aether_skyfall',
+  'pyro_lava_arch', 'pyro_basalt_obelisk', 'pyro_ember_hearth',
+  'astral_crystal_ring', 'astral_void_gate', 'astral_lev_spire',
+  ...Object.keys(BOSS_DEFS),
 ]);
 
 export const COMMAND_DEFS = Object.freeze([
@@ -65,7 +78,7 @@ export const COMMAND_DEFS = Object.freeze([
   Object.freeze({ name: 'heal', aliases: [], usage: '/heal', desc: '恢復生命、飽食、氧氣與體溫', enDesc: 'Restore health, hunger, oxygen & temp' }),
   Object.freeze({ name: 'kill', aliases: [], usage: '/kill', desc: '立即倒下（生存）或返回重生點', enDesc: 'Trigger death in survival or return to spawn' }),
   Object.freeze({ name: 'seed', aliases: [], usage: '/seed', desc: '顯示目前世界種子碼', enDesc: 'Show current world seed' }),
-  Object.freeze({ name: 'locate', aliases: [], usage: '/locate <structure|boss|settlement>', desc: '尋找最近遺跡、聚落或首領祭壇', enDesc: 'Locate nearest structure, settlement, or boss altar' }),
+  Object.freeze({ name: 'locate', aliases: [], usage: '/locate <structure|boss|settlement|bossId>', desc: '尋找最近遺跡、聚落或首領祭壇', enDesc: 'Locate nearest structure, settlement, or boss altar' }),
   Object.freeze({ name: 'summon', aliases: [], usage: '/summon <type> [x y z]', desc: '召喚生物或首領', enDesc: 'Summon a creature or boss' }),
   Object.freeze({ name: 'kick', aliases: [], usage: '/kick <player> [reason]', desc: '（房主）將連線玩家移出房間', enDesc: '(Host) Kick a connected player' }),
   Object.freeze({ name: 'perm', aliases: [], usage: '/perm <player> <builder|visitor>', desc: '（房主）調整連線玩家建造權限', enDesc: '(Host) Set player permission (builder/visitor)' }),
@@ -117,7 +130,7 @@ function resolveEntryId(token) {
   }
   const low = str.toLowerCase();
   for (const b of BLOCKS) {
-    if (b.id > 0 && b.key.toLowerCase() === low) return b.id;
+    if (b.id > 0 && b.placeable && b.key.toLowerCase() === low) return b.id;
   }
   for (const it of ITEM_LIST) {
     if (it.key.toLowerCase() === low) return it.id;
@@ -193,7 +206,7 @@ export function getCommandSuggestions(prefix, context = null) {
   } else if (cmd === 'effect' && argIdx === 0) {
     pool = ['haste', 'swift', 'strength', 'regen', 'lotus', 'nightvision', 'feather', 'clear'];
   } else if (cmd === 'fill' && argIdx === 6) {
-    pool = BLOCKS.filter(b => b.id > 0 && b.placeable).map(b => b.key);
+    pool = ['air', ...BLOCKS.filter(b => b.id > 0 && b.placeable).map(b => b.key)];
   } else if (cmd === 'clear' && argIdx === 0) {
     pool = [...BLOCKS.filter(b => b.id > 0 && b.placeable).map(b => b.key), ...ITEM_LIST.map(it => it.key)];
   } else if (cmd === 'event' && argIdx === 0) {
@@ -224,6 +237,7 @@ export function executeCommand(raw, ctx = {}) {
 
   const fail = (message) => ({ ok: false, message });
   const ok = (message, extra = null) => (extra ? { ok: true, message, ...extra } : { ok: true, message });
+  const isMpClient = ctx.net?.isOnline && ctx.net?.role === 'client';
 
   if (cmd === 'help') {
     if (args[0]) {
@@ -259,6 +273,7 @@ export function executeCommand(raw, ctx = {}) {
       const targetPeer = ctx.net.findPeerByNameOrId?.(args[0]);
       if (!targetPeer) return fail(tr('cmdPeerNotFound', { player: args[0] }));
       const pDim = targetPeer.dim || 'overworld';
+      ctx.dismountAll?.();
       if (pDim !== world.activeDim && typeof ctx.travelToDimension === 'function') {
         ctx.travelToDimension(pDim, targetPeer.x, targetPeer.z, null, false, targetPeer.y);
       } else {
@@ -287,6 +302,7 @@ export function executeCommand(raw, ctx = {}) {
       return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('tp').usage }));
     }
     const ty = Math.max(-32, Math.min(256, tyRaw));
+    ctx.dismountAll?.();
 
     if (dim !== world.activeDim && typeof ctx.travelToDimension === 'function') {
       const beforeX = state.player.pos.x, beforeY = state.player.pos.y, beforeZ = state.player.pos.z;
@@ -312,6 +328,7 @@ export function executeCommand(raw, ctx = {}) {
       const ticks = Math.round((((state.worldTime % 1) + 1) % 1) * 24000);
       return ok(tr('cmdTimeQuery', { day: state.dayCount ?? 0, ticks, norm: state.worldTime.toFixed(2) }));
     }
+    if (isMpClient) return fail(tr('cmdHostOnly'));
     if (sub === 'add') {
       const val = Number(args[1]);
       if (!Number.isFinite(val)) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('time').usage }));
@@ -335,6 +352,7 @@ export function executeCommand(raw, ctx = {}) {
   }
 
   if (cmd === 'weather') {
+    if (isMpClient) return fail(tr('cmdHostOnly'));
     const mode = String(args[0] ?? '').toLowerCase();
     if (!WEATHER_CHOICES.includes(mode)) {
       return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('weather').usage }));
@@ -380,6 +398,7 @@ export function executeCommand(raw, ctx = {}) {
   }
 
   if (cmd === 'difficulty') {
+    if (isMpClient) return fail(tr('cmdHostOnly'));
     const val = String(args[0] ?? '').toLowerCase();
     if (!DIFFICULTY_CHOICES.includes(val)) {
       return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('difficulty').usage }));
@@ -446,6 +465,7 @@ export function executeCommand(raw, ctx = {}) {
       return ok(tr('cmdKilled'));
     }
     if (state.spawn && state.player) {
+      ctx.dismountAll?.();
       if (state.spawn.dim && world && state.spawn.dim !== world.activeDim && typeof ctx.travelToDimension === 'function') {
         ctx.travelToDimension(state.spawn.dim, state.spawn.x, state.spawn.z, null, false, state.spawn.y);
       } else {
@@ -466,12 +486,14 @@ export function executeCommand(raw, ctx = {}) {
   if (cmd === 'locate') {
     if (!state?.player || !world) return fail(tr('cmdNoWorld'));
     const kind = String(args[0] ?? 'structure').toLowerCase();
-    if (kind === 'boss') {
-      const dim = world.activeDim || 'overworld';
+    const dim = world.activeDim || 'overworld';
+    const bossFilter = BOSS_DEFS[kind] ? kind : (args[1] && BOSS_DEFS[args[1].toLowerCase()] ? args[1].toLowerCase() : null);
+    if (kind === 'boss' || bossFilter) {
       let nearest = null;
       if (world.blockEntities?.map) {
         for (const [k, ent] of world.blockEntities.map) {
-          if (ent?.type !== 'boss_altar') continue;
+          if (ent?.type !== 'boss_altar' || ent.defeated) continue;
+          if (bossFilter && ent.bossId !== bossFilter) continue;
           const [edim, coords] = k.split(':');
           if (edim !== dim) continue;
           const [bx, by, bz] = coords.split(',').map(Number);
@@ -480,20 +502,33 @@ export function executeCommand(raw, ctx = {}) {
         }
       }
       if (!nearest) {
-        nearest = findNearestBossAltar(state.player.pos.x, state.player.pos.z, dim, world.seed, sampleColumn);
+        nearest = findNearestBossAltar(state.player.pos.x, state.player.pos.z, dim, world.seed, dim === 'overworld' ? sampleColumn : null, bossFilter);
       }
       if (!nearest) return fail(tr('cmdLocateNone'));
       return ok(tr('cmdLocated', { name: nearest.bossId || 'Boss Altar', x: nearest.x, y: nearest.y, z: nearest.z, dist: nearest.dist }));
     }
     if (kind === 'settlement') {
-      const dim = world.activeDim || 'overworld';
       const settle = findNearestSettlement(state.player.pos.x, state.player.pos.z, dim, world.seed, dim === 'overworld' ? sampleColumn : null);
       if (!settle) return fail(tr('cmdLocateNone'));
       const sName = lang === 'en' ? settle.enName : settle.name;
       return ok(tr('cmdLocated', { name: sName, x: settle.ax, y: settle.ay + 1, z: settle.az, dist: settle.dist }));
     }
-    if (world.activeDim !== 'overworld') {
-      const foundDim = findNearestDimensionLandmark(state.player.pos.x, state.player.pos.z, world.activeDim, world.seed);
+    if (dim !== 'overworld') {
+      if (kind !== 'structure') {
+        const pois = getDimensionPoisInRange(state.player.pos.x, state.player.pos.z, 360, dim, world.seed)
+          .filter(p => p.kind === kind)
+          .sort((a, b) => a.dist - b.dist);
+        if (pois.length > 0) {
+          const p = pois[0];
+          return ok(tr('cmdLocated', { name: p.kind, x: p.x, y: p.y + 1, z: p.z, dist: p.dist }));
+        }
+        const settle = findNearestSettlement(state.player.pos.x, state.player.pos.z, dim, world.seed, null);
+        if (settle && settle.culture === kind) {
+          return ok(tr('cmdLocated', { name: settle.culture, x: settle.ax, y: settle.ay + 1, z: settle.az, dist: settle.dist }));
+        }
+        return fail(tr('cmdLocateNone'));
+      }
+      const foundDim = findNearestDimensionLandmark(state.player.pos.x, state.player.pos.z, dim, world.seed);
       if (!foundDim) return fail(tr('cmdLocateNone'));
       return ok(tr('cmdLocated', { name: foundDim.type, x: foundDim.x, y: foundDim.y, z: foundDim.z, dist: foundDim.dist }));
     }
@@ -504,6 +539,7 @@ export function executeCommand(raw, ctx = {}) {
   }
 
   if (cmd === 'summon') {
+    if (isMpClient) return fail(tr('cmdHostOnly'));
     const type = String(args[0] ?? '').toLowerCase();
     if (!type) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('summon').usage }));
     const px = state?.player?.pos?.x ?? 0;
@@ -516,7 +552,7 @@ export function executeCommand(raw, ctx = {}) {
       return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('summon').usage }));
     }
     if (BOSS_DEFS[type] && typeof ctx.bossManager?.spawnBoss === 'function') {
-      const b = ctx.bossManager.spawnBoss(type, { x: sx, y: sy, z: sz }, world?.activeDim || 'overworld');
+      const b = ctx.bossManager.spawnBoss(type, { x: sx, y: sy, z: sz }, world?.activeDim || 'overworld', { world });
       if (!b) return fail(tr('summonUnknown', { type }));
       return ok(tr('summonOk', { type: b.id, x: sx.toFixed(1), y: sy.toFixed(1), z: sz.toFixed(1) }));
     }
@@ -563,8 +599,16 @@ export function executeCommand(raw, ctx = {}) {
     const def = ENCHANTMENTS[enchId];
     if (!def) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('enchant').usage }));
     const slotIdx = Math.max(0, (state.selected || 1) - 1);
-    const slot = state.inventory?.[slotIdx];
+    let slot = state.inventory?.[slotIdx];
+    if ((!slot || !slot.id) && state.mode === 'creative' && Array.isArray(state.hotbar) && state.hotbar[slotIdx]) {
+      slot = { id: state.hotbar[slotIdx], count: 1 };
+      if (Array.isArray(state.inventory)) state.inventory[slotIdx] = slot;
+    }
     if (!slot || !slot.id) return fail(tr('cmdEnchantNoItem'));
+    const compat = getCompatibleEnchants(slot);
+    if (!compat.some(e => e.id === enchId)) {
+      return fail(tr('cmdEnchantNoItem'));
+    }
     const reqLvl = args[1] !== undefined ? Math.floor(Number(args[1])) : 1;
     const lvl = Math.max(1, Math.min(def.maxLevel, Number.isFinite(reqLvl) ? reqLvl : 1));
     slot.enchants = { ...(slot.enchants || {}), [enchId]: lvl };
@@ -623,6 +667,7 @@ export function executeCommand(raw, ctx = {}) {
 
   if (cmd === 'fill') {
     if (!state?.player || !world) return fail(tr('cmdNoWorld'));
+    if (isMpClient || ctx.net?.canModifyBlocks?.() === false) return fail(tr('cmdHostOnly'));
     if (args.length < 7) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('fill').usage }));
     const px = Math.floor(state.player.pos.x), py = Math.floor(state.player.pos.y), pz = Math.floor(state.player.pos.z);
     const x1 = Math.floor(resolveCoord(args[0], px));
@@ -632,20 +677,25 @@ export function executeCommand(raw, ctx = {}) {
     const y2 = Math.floor(resolveCoord(args[4], py));
     const z2 = Math.floor(resolveCoord(args[5], pz));
     const rawBlk = String(args[6] ?? '');
-    const blkId = rawBlk.toLowerCase() === 'air' || rawBlk === '0' ? 0 : resolveEntryId(rawBlk);
-    if (![x1, y1, z1, x2, y2, z2].every(Number.isFinite) || (rawBlk.toLowerCase() !== 'air' && rawBlk !== '0' && (!blkId || blkId >= 1000))) {
+    const isAir = rawBlk.toLowerCase() === 'air' || rawBlk === '0';
+    const blkId = isAir ? 0 : resolveEntryId(rawBlk);
+    if (![x1, y1, z1, x2, y2, z2].every(Number.isFinite) || (!isAir && (!blkId || blkId >= 1000 || !blockOf(blkId).placeable))) {
       return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('fill').usage }));
     }
+    const maxAllowedY = world.activeDim === 'pyroclasm' ? 126 : Math.min(190, HEIGHT - 2);
     const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
-    const minY = Math.max(1, Math.min(y1, y2)), maxY = Math.min(190, Math.max(y1, y2));
+    const minY = Math.max(1, Math.min(y1, y2)), maxY = Math.min(maxAllowedY, Math.max(y1, y2));
     const minZ = Math.min(z1, z2), maxZ = Math.max(z1, z2);
     const vol = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
     if (vol <= 0 || vol > 4096) return fail(tr('cmdFillLimit', { count: vol }));
+    const activeDim = world.activeDim || 'overworld';
     let changed = 0;
     for (let y = minY; y <= maxY; y++) {
       for (let z = minZ; z <= maxZ; z++) {
         for (let x = minX; x <= maxX; x++) {
+          const prev = world.get?.(x, y, z);
           if (world.set(x, y, z, blkId)) {
+            if (prev !== blkId) world.blockEntities?.delete?.(activeDim, x, y, z);
             ctx.onWorldBlockChanged?.(x, y, z, blkId);
             changed++;
           }
@@ -673,6 +723,7 @@ export function executeCommand(raw, ctx = {}) {
         state.inventory[i] = null;
       }
     }
+    state.quests?.syncInventoryCounts?.(state.inventory);
     ctx.renderHotbar?.();
     return ok(tr('cmdClearOk', { count: removed }));
   }
@@ -682,11 +733,12 @@ export function executeCommand(raw, ctx = {}) {
     if (!evSys) return fail(tr('cmdNoWorld'));
     const sub = String(args[0] ?? 'status').toLowerCase();
     if (sub === 'status') {
-      const info = evSys.getHudInfo?.();
+      const info = evSys.getHudInfo?.(world?.activeDim || 'overworld');
       if (!info) return ok(tr('cmdEventNone'));
       const nm = lang === 'en' ? info.enName : info.name;
       return ok(tr('cmdEventStatus', { name: nm, sec: info.remaining }));
     }
+    if (isMpClient) return fail(tr('cmdHostOnly'));
     if (sub === 'stop') {
       evSys.stop();
       ctx.hud?.updateEventBanner?.(null);
@@ -694,7 +746,7 @@ export function executeCommand(raw, ctx = {}) {
     }
     if (!WORLD_EVENT_IDS.includes(sub)) return fail(tr('cmdBadArgs', { usage: DEF_MAP.get('event').usage }));
     const def = evSys.trigger(sub, state?.player?.pos, world?.activeDim || 'overworld');
-    ctx.hud?.updateEventBanner?.(evSys.getHudInfo?.());
+    ctx.hud?.updateEventBanner?.(evSys.getHudInfo?.(world?.activeDim || 'overworld'));
     const nm = lang === 'en' ? def.enName : def.name;
     return ok(tr('cmdEventStarted', { name: nm }));
   }
@@ -731,6 +783,7 @@ export function executeCommand(raw, ctx = {}) {
   if (cmd === 'home') {
     if (!state?.player || !state.spawn) return fail(tr('cmdNoWorld'));
     const sDim = state.spawn.dim || 'overworld';
+    ctx.dismountAll?.();
     if (world && sDim !== world.activeDim && typeof ctx.travelToDimension === 'function') {
       ctx.travelToDimension(sDim, state.spawn.x, state.spawn.z, null, false, state.spawn.y);
     } else {
@@ -751,6 +804,12 @@ export function executeCommand(raw, ctx = {}) {
     if (sub === 'unlock_all') {
       for (const a of ACHIEVEMENT_DEFS) cx.unlocked.add(a.id);
       for (const b of BLOCKS) if (b.id > 0) cx.blocks.add(b.id);
+      for (const bio of OVERWORLD_BIOME_IDS) cx.biomes.add(bio);
+      for (const mt of ANIMAL_TYPES) cx.mobs.add(mt);
+      for (const mt of HOSTILE_TYPES) cx.mobs.add(mt);
+      for (const bid of Object.keys(BOSS_DEFS)) cx.bosses.add(bid);
+      for (const d of DIMENSION_IDS) cx.dimensions.add(d);
+      for (const sp of FISH_SPECIES) cx.fishSpecies.add(sp.id);
       return ok(tr('cmdCodexUnlocked', { n: cx.unlocked.size }));
     }
     const sum = cx.getSummary();

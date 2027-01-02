@@ -198,6 +198,7 @@ export class AudioEngine {
     const ctx = this.ctx, t = ctx.currentTime + delay;
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBuf;
+    src.loop = true;
     const filt = ctx.createBiquadFilter();
     filt.type = filterType;
     filt.frequency.setValueAtTime(f0, t);
@@ -595,11 +596,11 @@ export class AudioEngine {
       freqTarget = 460;
       baseWind *= 1.15;
       allowCrickets = false;
-    } else if (biome === 'snow' || biome === 'tundra' || biome === 'peaks' || biome === 'ice' || biome === 'wind_spires') {
+    } else if (biome === 'taiga' || biome === 'mountain' || biome === 'wind_spires') {
       freqTarget = 420;
       baseWind *= 1.25;
       allowCrickets = false;
-    } else if (biome === 'forest' || biome === 'cherry' || biome === 'birch' || biome === 'jungle' || biome === 'swamp' || biome === 'crimson_bamboo' || biome === 'amber_canopy') {
+    } else if (biome === 'forest' || biome === 'cherry_grove' || biome === 'birch_forest' || biome === 'jungle' || biome === 'swamp' || biome === 'crimson_bamboo' || biome === 'amber_canopy') {
       freqTarget = 300;
       baseWind *= 0.9;
     }

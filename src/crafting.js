@@ -319,7 +319,7 @@ const COMPILED_CUSTOM_RECIPES = CUSTOM_RECIPES.map((r) => {
   const spec = {
     id: r.id,
     category: r.category || 'building',
-    station: r.station || 'pocket',
+    station: r.station || undefined,
     out: [outId, r.qty || 1],
     anyLog: Boolean(r.anyLog),
     anyLeaf: Boolean(r.anyLeaf),
@@ -490,29 +490,34 @@ export function craftBatch(inv, recipe, times = 1) {
   return crafted;
 }
 
-function pickAvailableId(inv, wantId, recipe, usedMap) {
+function pickAvailableSlot(pool, wantId, recipe, usedCounts) {
   const grp = ingredientGroup(wantId, recipe);
-  if (!grp) {
-    const used = usedMap.get(wantId) || 0;
-    if (countItem(inv, wantId) < used + 1) return 0;
-    usedMap.set(wantId, used + 1);
-    return wantId;
-  }
-  const order = [wantId, ...grp.filter(g => g !== wantId)];
-  for (const gid of order) {
-    const used = usedMap.get(gid) || 0;
-    if (countItem(inv, gid) >= used + 1) {
-      usedMap.set(gid, used + 1);
-      return gid;
+  const candidates = grp ? [wantId, ...grp.filter(g => g !== wantId)] : [wantId];
+  for (const gid of candidates) {
+    for (let i = 0; i < pool.length; i++) {
+      const s = pool[i];
+      if (!s || s.id !== gid) continue;
+      const used = usedCounts[i] || 0;
+      const have = s.count || 1;
+      if (have > used) {
+        usedCounts[i] = used + 1;
+        const unit = { id: gid, count: 1 };
+        if (typeof s.dur === 'number') unit.dur = s.dur;
+        if (typeof s.maxDur === 'number') unit.maxDur = s.maxDur;
+        if (Array.isArray(s.affixes) && s.affixes.length > 0) unit.affixes = [...s.affixes];
+        if (s.enchants && typeof s.enchants === 'object' && Object.keys(s.enchants).length > 0) unit.enchants = { ...s.enchants };
+        return unit;
+      }
     }
   }
-  return 0;
+  return null;
 }
 
-export function autoFillGrid(inv, recipe, gridSize = 3) {
+export function autoFillGrid(inv, recipe, gridSize = 3, extraPool = null) {
   const grid = Array(gridSize * gridSize).fill(null);
   if (!recipe) return grid;
-  const usedMap = new Map();
+  const pool = Array.isArray(extraPool) ? [...inv, ...extraPool] : inv;
+  const usedCounts = Array(pool.length).fill(0);
   if (recipe.pattern) {
     const pat = (recipe.pattern.length <= gridSize && recipe.pattern[0].length <= gridSize)
       ? recipe.pattern
@@ -523,9 +528,9 @@ export function autoFillGrid(inv, recipe, gridSize = 3) {
       for (let c = 0; c < pw; c++) {
         const ch = pat[r][c];
         if (ch === ' ' || ch === '.') continue;
-        const chosen = pickAvailableId(inv, recipe.key[ch], recipe, usedMap);
+        const chosen = pickAvailableSlot(pool, recipe.key[ch], recipe, usedCounts);
         if (!chosen) return Array(gridSize * gridSize).fill(null);
-        grid[r * gridSize + c] = { id: chosen, count: 1 };
+        grid[r * gridSize + c] = chosen;
       }
     }
     return grid;
@@ -534,9 +539,9 @@ export function autoFillGrid(inv, recipe, gridSize = 3) {
   for (const [id, qty] of recipe.cost) {
     for (let q = 0; q < qty; q++) {
       if (idx >= grid.length) return Array(gridSize * gridSize).fill(null);
-      const chosen = pickAvailableId(inv, id, recipe, usedMap);
+      const chosen = pickAvailableSlot(pool, id, recipe, usedCounts);
       if (!chosen) return Array(gridSize * gridSize).fill(null);
-      grid[idx++] = { id: chosen, count: 1 };
+      grid[idx++] = chosen;
     }
   }
   return grid;

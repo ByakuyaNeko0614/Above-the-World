@@ -453,6 +453,18 @@ function drawBlockGlyph(ctx, atlasCanvas, entryId) {
     ], '#362312', 0.85);
     return;
   }
+  if (blk.key === 'PistonDoor') {
+    gradPoly(ctx, [[6, 3], [26, 3], [26, 29], [6, 29]], 6, 3, 26, 29, [
+      [0, '#5a6878'], [0.5, '#3b4552'], [1, '#232a34'],
+    ], '#141a22', 1.1);
+    ctx.fillStyle = '#7e8ea0';
+    ctx.fillRect(6, 7, 20, 3);
+    ctx.fillRect(6, 22, 20, 3);
+    gradPoly(ctx, [[12.8, 12.8], [19.2, 12.8], [19.2, 19.2], [12.8, 19.2]], 13, 13, 19, 19, [
+      [0, '#ffe480'], [1, '#c88c24'],
+    ], '#56380a', 0.85);
+    return;
+  }
   if (shape === 'door' || shape === 'trapdoor') {
     const isGate = blk.key === 'BeamGate';
     const x0 = isGate ? 6 : 7.5;
@@ -566,18 +578,6 @@ function drawBlockGlyph(ctx, atlasCanvas, entryId) {
     ctx.beginPath(); ctx.arc(16, 14, 4.5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
     ctx.fillStyle = '#c4fbff';
     ctx.beginPath(); ctx.arc(16, 15, 2.6, 0, Math.PI * 2); ctx.fill();
-    return;
-  }
-  if (blk.key === 'PistonDoor') {
-    gradPoly(ctx, [[6, 3], [26, 3], [26, 29], [6, 29]], 6, 3, 26, 29, [
-      [0, '#5a6878'], [0.5, '#3b4552'], [1, '#232a34'],
-    ], '#141a22', 1.1);
-    ctx.fillStyle = '#7e8ea0';
-    ctx.fillRect(6, 7, 20, 3);
-    ctx.fillRect(6, 22, 20, 3);
-    gradPoly(ctx, [[12.8, 12.8], [19.2, 12.8], [19.2, 19.2], [12.8, 19.2]], 13, 13, 19, 19, [
-      [0, '#ffe480'], [1, '#c88c24'],
-    ], '#56380a', 0.85);
     return;
   }
 
@@ -1174,6 +1174,14 @@ function drawItemGlyph(ctx, it) {
     return;
   }
 
+  if (k === 'EnchantedBook') {
+    radialGlow(ctx, 16, 16, 11, '#a868ff', 0.3);
+    gradPoly(ctx, [[7, 6], [24, 6], [26, 9], [26, 26], [9, 26], [7, 23]], 7, 6, 26, 26, [[0, '#9658e0'], [1, '#441e78']], '#1f0d3a', 1.0);
+    ctx.fillStyle = '#f2e8d2'; ctx.fillRect(10, 9, 13, 14);
+    ctx.fillStyle = '#7bf8ff'; ctx.fillRect(13, 13, 7, 2.2); ctx.fillRect(13, 17, 5, 2.2);
+    return;
+  }
+
   if (it.cat === 'scroll' || k.endsWith('GateKey')) {
     if (k.endsWith('GateKey')) {
       radialGlow(ctx, 14, 13, 10, c, 0.32);
@@ -1412,17 +1420,110 @@ function drawItemGlyph(ctx, it) {
     ctx.fillStyle = c; ctx.fillRect(14, 21, 4, 4);
     return;
   }
-  if (k === 'EnchantedBook') {
-    radialGlow(ctx, 16, 16, 11, '#a868ff', 0.3);
-    gradPoly(ctx, [[7, 6], [24, 6], [26, 9], [26, 26], [9, 26], [7, 23]], 7, 6, 26, 26, [[0, '#9658e0'], [1, '#441e78']], '#1f0d3a', 1.0);
-    ctx.fillStyle = '#f2e8d2'; ctx.fillRect(10, 9, 13, 14);
-    ctx.fillStyle = '#7bf8ff'; ctx.fillRect(13, 13, 7, 2.2); ctx.fillRect(13, 17, 5, 2.2);
-    return;
-  }
   if (k === 'LapisCrystal') {
     radialGlow(ctx, 16, 15, 10, '#4478ff', 0.34);
     gradPoly(ctx, [[16, 4], [25, 13], [21, 26], [11, 26], [7, 13]], 7, 4, 25, 26, [[0, '#a4c8ff'], [0.5, '#3b6ef6'], [1, '#1a3690']], '#122258', 1.0);
     ctx.fillStyle = 'rgba(220,238,255,0.65)'; ctx.fillRect(14, 10, 3.8, 6);
+    return;
+  }
+  if (k === 'GoldenBread') {
+    gradPoly(ctx, [[4.5, 18.5], [8, 10.5], [24, 10.5], [27.5, 18.5], [25, 24], [7, 24]], 5, 10, 27, 24, [
+      [0, '#ffe18b'], [0.55, '#dda24a'], [1, '#945e1e'],
+    ], '#4a2b0d', 1.05);
+    ctx.strokeStyle = '#ffefb8'; ctx.lineWidth = 1.6;
+    for (const sx of [11, 16, 21]) {
+      ctx.beginPath(); ctx.moveTo(sx - 2, 13.5); ctx.lineTo(sx + 1.8, 18.2); ctx.stroke();
+    }
+    return;
+  }
+  if (k === 'StarfruitCake') {
+    gradPoly(ctx, [[5.5, 14.5], [26.5, 14.5], [26.5, 25], [5.5, 25]], 5, 14, 27, 25, [
+      [0, '#e8a85a'], [0.55, '#c67d34'], [1, '#7a481a'],
+    ], '#42240c', 1.0);
+    gradPoly(ctx, [[5.5, 11.5], [26.5, 11.5], [26.5, 16.5], [22, 18.2], [18, 15.8], [14, 18.4], [10, 15.8], [5.5, 17.5]], 5, 11, 27, 19, [
+      [0, '#fffdf5'], [1, '#f2e8cc'],
+    ], '#7e6c4e', 0.9);
+    radialGlow(ctx, 16, 9, 6.5, '#ffe066', 0.45);
+    polyPath(ctx, [[16, 5], [17.7, 8.6], [21.6, 9.2], [18.8, 11.9], [19.4, 15.7], [16, 13.9], [12.6, 15.7], [13.2, 11.9], [10.4, 9.2], [14.3, 8.6]]);
+    ctx.fillStyle = '#ffd84d'; ctx.fill();
+    ctx.strokeStyle = '#8c5e12'; ctx.lineWidth = 0.7; ctx.stroke();
+    return;
+  }
+  if (k === 'Saddlebag') {
+    gradPoly(ctx, [[5.5, 10.5], [26.5, 10.5], [27.5, 24.5], [4.5, 24.5]], 5, 10, 27, 25, [
+      [0, '#d0965c'], [0.55, '#b0743c'], [1, '#6a401d'],
+    ], '#361e0a', 1.05);
+    gradPoly(ctx, [[5.5, 10.5], [26.5, 10.5], [24.5, 16.5], [7.5, 16.5]], 6, 10, 26, 17, [
+      [0, '#e0ac72'], [1, '#8c5627'],
+    ], '#361e0a', 0.9);
+    ctx.fillStyle = '#5c3416';
+    ctx.fillRect(10, 10.5, 2.6, 14);
+    ctx.fillRect(19.4, 10.5, 2.6, 14);
+    ctx.fillStyle = '#f2cc64';
+    ctx.fillRect(9.5, 15.5, 3.6, 3.2);
+    ctx.fillRect(18.9, 15.5, 3.6, 3.2);
+    return;
+  }
+  if (k === 'FreshMilk') {
+    gradPoly(ctx, [[12.5, 5], [19.5, 5], [19.5, 9.5], [24, 14], [24, 25.5], [8, 25.5], [8, 14], [12.5, 9.5]], 8, 5, 24, 26, [
+      [0, '#d8f0f6'], [0.35, '#ffffff'], [1, '#e0dfd4'],
+    ], '#4a646c', 1.05);
+    ctx.fillStyle = '#f7f7f0';
+    ctx.fillRect(9.5, 14.8, 13, 9.2);
+    ctx.fillStyle = '#c88c52';
+    ctx.fillRect(12, 3.8, 8, 3.2);
+    ctx.fillStyle = '#5a94c8';
+    ctx.fillRect(9.5, 17.5, 13, 3.4);
+    return;
+  }
+  if (k === 'Starfruit') {
+    radialGlow(ctx, 16, 16, 11, '#ffe46a', 0.4);
+    gradPoly(ctx, [[16, 3.8], [19.6, 11.4], [27.8, 12.6], [21.9, 18.4], [23.3, 26.6], [16, 22.7], [8.7, 26.6], [10.1, 18.4], [4.2, 12.6], [12.4, 11.4]], 4, 4, 28, 27, [
+      [0, '#fff4a4'], [0.55, '#f8d244'], [1, '#c28416'],
+    ], '#6e450a', 1.0);
+    ctx.fillStyle = 'rgba(255,255,235,0.58)';
+    polyPath(ctx, [[16, 6.8], [18.1, 12], [14.5, 15.2], [11.8, 12.8]]);
+    ctx.fill();
+    return;
+  }
+  if (k === 'SnowLotus') {
+    radialGlow(ctx, 16, 16, 11, '#a6dcff', 0.4);
+    for (const ang of [-1.05, -0.52, 0, 0.52, 1.05]) {
+      ctx.save();
+      ctx.translate(16, 23);
+      ctx.rotate(ang);
+      gradPoly(ctx, [[0, 0], [-4.2, -9], [0, -16], [4.2, -9]], -4, -16, 4, 0, [
+        [0, '#ffffff'], [0.65, '#bfe6ff'], [1, '#70b4e4'],
+      ], '#2b5d82', 0.85);
+      ctx.restore();
+    }
+    ctx.fillStyle = '#ffe994';
+    ctx.beginPath(); ctx.arc(16, 18, 2.7, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  if (k === 'FestivalLantern') {
+    radialGlow(ctx, 16, 14, 12, '#ffb84d', 0.46);
+    gradPoly(ctx, [[9, 6.5], [23, 6.5], [25.5, 16], [21.5, 24.5], [10.5, 24.5], [6.5, 16]], 6, 6, 26, 25, [
+      [0, '#ffe89c'], [0.45, '#ffab42'], [1, '#c84a1e'],
+    ], '#5c1f0c', 1.0);
+    ctx.fillStyle = '#fff8cf';
+    ctx.beginPath(); ctx.ellipse(16, 16.5, 3.8, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#6c2b12'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(10.5, 24.5); ctx.lineTo(21.5, 24.5); ctx.stroke();
+    ctx.fillStyle = '#ffd66b'; ctx.fillRect(15.2, 24.5, 1.6, 4);
+    return;
+  }
+  if (k === 'AnimalWhistle') {
+    gradPoly(ctx, [[5, 13.5], [18, 12], [27, 13.5], [27, 18.5], [18, 20], [5, 18.5]], 5, 12, 27, 20, [
+      [0, '#fff0b2'], [0.5, '#e0c068'], [1, '#8c6a24'],
+    ], '#46320c', 1.0);
+    ctx.fillStyle = '#3b2c10';
+    ctx.fillRect(18.2, 12, 4.2, 3.2);
+    ctx.fillStyle = '#e0c068';
+    ctx.beginPath(); ctx.arc(9.5, 16, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#8ef8e8'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(25, 10, 4.2, -1.1, 0.2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(25, 10, 7.2, -1.15, 0.25); ctx.stroke();
     return;
   }
   if (it.seedCrop || k === 'GoldenWheat' || k === 'GlowTeaLeaf' || k === 'FeedTroughMix') {

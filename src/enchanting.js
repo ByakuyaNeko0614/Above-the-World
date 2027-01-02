@@ -114,6 +114,7 @@ export function getCompatibleEnchants(slot) {
   const it = itemOf(slot.id);
   if (!it) return [];
   const isBook = it.key === 'EnchantedBook';
+  if (!isBook && (it.maxStack !== 1 || (!it.maxDurability && !it.armorSlot))) return [];
   const isWeapon = it.cat === 'weapon' && it.key !== 'RecurveBow';
   const isBow = it.key === 'RecurveBow';
   const isAxe = it.toolType === 'axe';

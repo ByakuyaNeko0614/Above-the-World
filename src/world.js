@@ -190,7 +190,11 @@ export class World {
     this.changes++;
     this.blockChanges++;
     this.dirty.add(k);
-    for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {
+    for (const [yes, dx, dz] of [
+      [lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1],
+      [lx === 0 && lz === 0, -1, -1], [lx === 0 && lz === 15, -1, 1],
+      [lx === 15 && lz === 0, 1, -1], [lx === 15 && lz === 15, 1, 1],
+    ]) {
       const n = key(cx + dx, cz + dz);
       if (yes && this.chunks.has(n)) this.dirty.add(n);
     }
@@ -319,7 +323,11 @@ export class World {
     c.changeRev = (c.changeRev || 0) + 1;
     c.blocks[i] = b;
     this.dirty.add(k);
-    for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {
+    for (const [yes, dx, dz] of [
+      [lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1],
+      [lx === 0 && lz === 0, -1, -1], [lx === 0 && lz === 15, -1, 1],
+      [lx === 15 && lz === 0, 1, -1], [lx === 15 && lz === 15, 1, 1],
+    ]) {
       const n = key(cx + dx, cz + dz);
       if (yes && this.chunks.has(n)) this.dirty.add(n);
     }
@@ -426,7 +434,11 @@ export class World {
       c.blocks[i] = b;
       c.changeRev = (c.changeRev || 0) + 1;
       bucket.dirty.add(k);
-      for (const [yes, dx, dz] of [[lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1]]) {
+      for (const [yes, dx, dz] of [
+        [lx === 0, -1, 0], [lx === 15, 1, 0], [lz === 0, 0, -1], [lz === 15, 0, 1],
+        [lx === 0 && lz === 0, -1, -1], [lx === 0 && lz === 15, -1, 1],
+        [lx === 15 && lz === 0, 1, -1], [lx === 15 && lz === 15, 1, 1],
+      ]) {
         const n = key(cx + dx, cz + dz);
         if (yes && bucket.chunks.has(n)) bucket.dirty.add(n);
       }

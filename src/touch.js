@@ -76,20 +76,61 @@ export function initTouch(handlers) {
   lookPad.addEventListener('pointercancel', endLook);
 
   const jumpBtn = document.getElementById('tJump');
+  let jumpId = null;
   if (jumpBtn) {
     jumpBtn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      jumpId = e.pointerId;
+      jumpBtn.setPointerCapture?.(e.pointerId);
       handlers.jumpDown?.();
       handlers.setKey('Space', true);
     });
-    jumpBtn.addEventListener('pointerup', () => handlers.setKey('Space', false));
-    jumpBtn.addEventListener('pointercancel', () => handlers.setKey('Space', false));
+    const endJump = (e) => {
+      if (e.pointerId !== jumpId) return;
+      jumpId = null;
+      handlers.setKey('Space', false);
+    };
+    jumpBtn.addEventListener('pointerup', endJump);
+    jumpBtn.addEventListener('pointercancel', endJump);
+  }
+
+  const crouchBtn = document.getElementById('tCrouch');
+  let crouchId = null;
+  if (crouchBtn) {
+    crouchBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      crouchId = e.pointerId;
+      crouchBtn.setPointerCapture?.(e.pointerId);
+      handlers.setKey('KeyC', true);
+      handlers.setKey('ControlLeft', true);
+    });
+    const endCrouch = (e) => {
+      if (e.pointerId !== crouchId) return;
+      crouchId = null;
+      handlers.setKey('KeyC', false);
+      handlers.setKey('ControlLeft', false);
+    };
+    crouchBtn.addEventListener('pointerup', endCrouch);
+    crouchBtn.addEventListener('pointercancel', endCrouch);
   }
 
   const brk = document.getElementById('tBreak');
-  brk?.addEventListener('pointerdown', (e) => { e.preventDefault(); handlers.breakStart(); });
-  brk?.addEventListener('pointerup', () => handlers.breakEnd());
-  brk?.addEventListener('pointercancel', () => handlers.breakEnd());
+  let breakId = null;
+  if (brk) {
+    brk.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      breakId = e.pointerId;
+      brk.setPointerCapture?.(e.pointerId);
+      handlers.breakStart();
+    });
+    const endBreak = (e) => {
+      if (e.pointerId !== breakId) return;
+      breakId = null;
+      handlers.breakEnd();
+    };
+    brk.addEventListener('pointerup', endBreak);
+    brk.addEventListener('pointercancel', endBreak);
+  }
 
   document.getElementById('tPlace')?.addEventListener('pointerdown', (e) => { e.preventDefault(); handlers.place(); });
   if (flyBtn) flyBtn.onclick = () => handlers.fly();

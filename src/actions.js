@@ -54,8 +54,74 @@ export function createActions(state, settings, systems, callbacks) {
     callbacks.autosave?.(false);
   }
 
+  function dismountAll() {
+    state.mountedMobId = null;
+    if (vehicles?.getPiloted?.()) vehicles.dismount?.(state.player, state.world);
+    else vehicles?.dismount?.();
+    if (rails?.getRidden?.()) rails.dismount?.(state.player, state.world);
+    else rails?.dismount?.();
+    state.pilotedVehicleId = null;
+    state.riddenCartId = null;
+  }
+
+  function grantScaledXp(baseAmount) {
+    const base = Math.max(0, Number(baseAmount) || 0);
+    if (base <= 0) return;
+    const activeFest = getActiveFestival(state.dayCount || 0, weather?.getSeason?.()?.id);
+    const evMult = worldEvents?.getModifiers?.(state.world?.activeDim)?.xpMult || 1;
+    const festMult = activeFest?.xpMult || 1;
+    grantXp(state, Math.max(1, Math.round(base * festMult * evMult)));
+  }
+
+  function placeAtSafeSpawn(spawnObj) {
+    const sx = spawnObj.x, sy = spawnObj.y, sz = spawnObj.z;
+    state.world.load(chunkCoord(sx), chunkCoord(sz));
+    const candidate = { x: sx, y: sy, z: sz };
+    if (!collides(state.world, candidate)) {
+      state.player.pos = candidate;
+      return;
+    }
+    // For beds in 2-block-tall rooms, try adjacent floor tiles before pushing upward onto the roof
+    const bx = Math.floor(sx), by = Math.floor(sy), bz = Math.floor(sz);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      const adj = { x: bx + dx + 0.5, y: by, z: bz + dz + 0.5 };
+      if (!collides(state.world, adj)) {
+        state.player.pos = adj;
+        return;
+      }
+    }
+    state.player.pos = candidate;
+    while (collides(state.world, state.player.pos) && state.player.pos.y < HEIGHT + 1) state.player.pos.y++;
+  }
+
+  function resetTransientStates() {
+    dismountAll();
+    fishing?.reset?.();
+    glider?.reset?.();
+    callbacks.onResetDimPhenomena?.();
+    state.activeStation = null;
+    state._throneCdUntil = 0;
+    state._orreryCdUntil = 0;
+    state._readArchives = null;
+    state.natureStaffHealAt = 0;
+    state.lastFestId = '';
+    state.shieldBlocking = false;
+    state.shieldUntil = 0;
+    state.rmbHeld = false;
+    state.physAcc = 0;
+    state.burnAcc = 0;
+    state.springAcc = 0;
+  }
+
   function triggerDeath(reason) {
     cancelSleep();
+    dismountAll();
+    fishing?.reset?.();
+    glider?.reset?.();
+    hud.closeInventory?.(false);
+    hud.closeJeiModal?.(false);
+    hud.closeMapModal?.(false);
+    hud.closeCodexModal?.(false);
     const cmdOv = $('cmdOverlay');
     if (cmdOv) cmdOv.hidden = true;
     bossManager?.onPlayerDeath?.(state.world);
@@ -65,6 +131,8 @@ export function createActions(state, settings, systems, callbacks) {
     state.playing = false;
     state.keys.clear();
     state.mouseHeld = false;
+    state.rmbHeld = false;
+    state.shieldBlocking = false;
     hud.resetMining();
     if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
     $('deathReason').textContent = tr('deathNote', { reason });
@@ -90,6 +158,15 @@ export function createActions(state, settings, systems, callbacks) {
     if (changed) hud?.renderVitals?.();
   }
 
+  function wearHeldShield() {
+    if (state.mode !== 'survival') return;
+    const slot = state.inventory?.[state.selected - 1];
+    if (slot && slot.id === 1085) {
+      state.inventory[state.selected - 1] = damageTool(slot, 1);
+      hud?.renderHotbar?.();
+    }
+  }
+
   function applyDamage(amount, reason, sourcePos = null, opts = null) {
     if (state.mode !== 'survival' || state.dead || amount <= 0) return;
     const isKillReason = reason === 'kill' || reason === '/kill command' || reason === tr('killCommand');
@@ -111,11 +188,14 @@ export function createActions(state, settings, systems, callbacks) {
         prj.vz = -prj.vz * 1.15;
         prj.kind = 'bolt';
         prj.age = 0;
+        wearHeldShield();
         audio.playBlock?.(true);
         hud.show(tr('shieldBlocked'));
-        return;
+        hud.renderVitals?.();
+        return { reflected: true };
       }
       if (res.blocked) {
+        wearHeldShield();
         audio.playBlock?.(false);
         hud.show(tr('shieldBlocked'));
       }
@@ -125,7 +205,7 @@ export function createActions(state, settings, systems, callbacks) {
           for (const [did, qty] of (thRes.drops || [])) entities.spawnDrop(did, qty, effOpts.attackerMob.x, effOpts.attackerMob.y + 0.5, effOpts.attackerMob.z);
           state.quests?.onKill?.(effOpts.attackerMob.type, 1);
           if (codex) grantCodexAchievements(codex.recordMob(effOpts.attackerMob.type, true));
-          grantXp(state, effOpts.attackerMob.hostile ? 5 : 2);
+          grantScaledXp(effOpts.attackerMob.hostile ? 5 : 2);
         }
       }
       if (res.event) mobSystem?.spawnDamageEvent?.(res.event);
@@ -228,7 +308,7 @@ export function createActions(state, settings, systems, callbacks) {
     if (res.bossId) {
       state.quests?.onKill?.(res.bossId, 1);
       if (codex) grantCodexAchievements(codex.recordBoss(res.bossId));
-      grantXp(state, 50);
+      grantScaledXp(50);
     }
     if (res.bossId === 'astral_weaver') {
       state.astralWings = true;
@@ -236,7 +316,7 @@ export function createActions(state, settings, systems, callbacks) {
       const my = Math.floor(res.altarPos.y);
       const mz = Math.floor(res.altarPos.z);
       if (state.world.get(mx, my, mz) === B.Air && state.world.set(mx, my, mz, B.StarMonument)) {
-        onWorldBlockChanged(mx, my, mz, B.StarMonument);
+        onWorldBlockChanged(mx, my, mz, B.StarMonument, false, B.Air, 0);
       }
       hud.show(tr('bossVictoryMonument'));
     } else {
@@ -423,7 +503,7 @@ export function createActions(state, settings, systems, callbacks) {
         }
         state.quests?.onKill?.(mob.type, 1);
         if (codex) grantCodexAchievements(codex.recordMob(mob.type, true));
-        grantXp(state, mob.hostile ? 5 : 2);
+        grantScaledXp(mob.hostile ? 5 : 2);
       }
       hitSomething = true;
     }
@@ -462,17 +542,17 @@ export function createActions(state, settings, systems, callbacks) {
     return true;
   }
 
-  function onWorldBlockChanged(wx, wy, wz, bVal, skipNet = false) {
+  function onWorldBlockChanged(wx, wy, wz, bVal, skipNet = false, prevB = undefined, prevMeta = undefined) {
     state.ready = false;
     updateLightAround(state.world, wx, wy, wz);
     workerPool.broadcast({ type: 'edit', dim: state.world.activeDim, x: wx, y: wy, z: wz, b: bVal });
     if (!skipNet) {
       const mVal = state.world.getMeta(wx, wy, wz);
-      systems.net?.sendLocalBlockOp?.(state.world.activeDim, wx, wy, wz, bVal, mVal);
+      systems.net?.sendLocalBlockOp?.(state.world.activeDim, wx, wy, wz, bVal, mVal, prevB, prevMeta);
     }
   }
 
-  function popUnsupportedTorches(bx, by, bz, allowDrop = true) {
+  function popUnsupportedTorches(bx, by, bz, allowDrop = true, skipNet = false) {
     const dim = state.world.activeDim;
     const offsets = [[0, 1, 0], [-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1]];
     for (const [dx, dy, dz] of offsets) {
@@ -482,7 +562,7 @@ export function createActions(state, settings, systems, callbacks) {
       if (!isTorchSupported(state.world, nx, ny, nz, tm)) {
         state.world.set(nx, ny, nz, B.Air);
         state.world.setMeta(nx, ny, nz, 0);
-        onWorldBlockChanged(nx, ny, nz, B.Air);
+        onWorldBlockChanged(nx, ny, nz, B.Air, skipNet, B.Torch, tm);
         workerPool.broadcast({ type: 'meta', dim, x: nx, y: ny, z: nz, v: 0 });
         if (allowDrop && state.mode === 'survival') {
           if (settings.directPickup) {
@@ -504,17 +584,20 @@ export function createActions(state, settings, systems, callbacks) {
     const bv = Number(op.b) || 0;
     const mv = Number(op.meta) & 0xff;
     if (dim !== state.world.activeDim) {
+      const prevOff = state.world.getInDim(dim, bx, by, bz);
+      if (prevOff !== bv) state.world.blockEntities?.delete?.(dim, bx, by, bz);
       state.world.setInDim(dim, bx, by, bz, bv);
       state.world.setMetaInDim(dim, bx, by, bz, mv);
       workerPool.broadcast({ type: 'edit', dim, x: bx, y: by, z: bz, b: bv });
       workerPool.broadcast({ type: 'meta', dim, x: bx, y: by, z: bz, v: mv });
       return true;
     }
+    const prevBlk = state.world.get(bx, by, bz);
     state.world.setOrRecord(bx, by, bz, bv);
     state.world.setMetaOrRecord(bx, by, bz, mv);
+    if (prevBlk !== bv) state.world.blockEntities?.delete?.(dim, bx, by, bz);
     if (bv === B.Air) {
-      state.world.blockEntities.delete(dim, bx, by, bz);
-      popUnsupportedTorches(bx, by, bz, false);
+      popUnsupportedTorches(bx, by, bz, false, true);
     }
     state.ready = false;
     updateLightAround(state.world, bx, by, bz);
@@ -526,12 +609,17 @@ export function createActions(state, settings, systems, callbacks) {
 
   function setGameMode(nextMode) {
     if (!GAME_MODES.includes(nextMode)) return state.mode;
+    const prevMode = state.mode;
     state.mode = nextMode;
     if (nextMode === 'spectator') {
+      dismountAll();
+      fishing?.reset?.();
       state.player.flying = true;
       state.player.gliding = false;
       state.player.crouching = false;
       state.mouseHeld = false;
+      state.rmbHeld = false;
+      state.shieldBlocking = false;
       hud.resetMining();
       glider.reset();
       state.dead = false;
@@ -539,6 +627,11 @@ export function createActions(state, settings, systems, callbacks) {
       if (dOv) dOv.hidden = true;
     } else if (nextMode === 'survival') {
       state.player.flying = false;
+      glider.reset();
+      state.player.gliding = false;
+    }
+    if (prevMode === 'spectator' && nextMode !== 'spectator' && state.world && state.player?.pos) {
+      while (collides(state.world, state.player.pos) && state.player.pos.y < HEIGHT + 1) state.player.pos.y++;
     }
     const modeSel = $('mode');
     if (modeSel) modeSel.value = nextMode;
@@ -549,6 +642,11 @@ export function createActions(state, settings, systems, callbacks) {
     hud.show(tr('modeChanged', { mode: tr(mKey) }));
     return nextMode;
   }
+
+  const VEIN_MINE_BLOCKS = new Set([
+    B.CoalOre, B.IronOre, B.GoldOre, B.DiamondOre, B.GlowCrystal,
+    B.AetheriumOre, B.PyriteOre, B.AstraliteOre, B.AmberBlock,
+  ]);
 
   function breakBlock(h) {
     if (state.mode === 'spectator') return false;
@@ -571,11 +669,12 @@ export function createActions(state, settings, systems, callbacks) {
     if (!harvested) hud.show(tr('tierTooLow', { name: bName(h.block) }));
 
     const targets = [{ x: h.x, y: h.y, z: h.z, b: h.block }];
-    if (state.mode === 'survival' && heldSlot?.affixes?.includes('vein_mine')) {
+    if (state.mode === 'survival' && heldSlot?.affixes?.includes('vein_mine') && VEIN_MINE_BLOCKS.has(h.block)) {
       const seen = new Set([`${h.x},${h.y},${h.z}`]);
       for (let i = 0; i < targets.length && targets.length < 8; i++) {
         const cur = targets[i];
         for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+          if (targets.length >= 8) break;
           const nx = cur.x + dx, ny = cur.y + dy, nz = cur.z + dz;
           const vk = `${nx},${ny},${nz}`;
           if (seen.has(vk)) continue;
@@ -587,6 +686,7 @@ export function createActions(state, settings, systems, callbacks) {
     }
 
     let anyBroke = false;
+    let brokeCount = 0;
     for (const tb of targets) {
       const fortuneLvl = getEnchantLevel(heldSlot, 'fortune');
       const activeFest = getActiveFestival(state.dayCount || 0, weather?.getSeason?.()?.id);
@@ -594,12 +694,14 @@ export function createActions(state, settings, systems, callbacks) {
         ? harvestCrop(state.world, tb.x, tb.y, tb.z, fortuneLvl, Boolean(activeFest?.harvestDouble))
         : null;
       const ent = state.world.blockEntities.get(activeDim, tb.x, tb.y, tb.z);
+      const prevMeta = state.world.getMeta(tb.x, tb.y, tb.z);
       if (!state.world.set(tb.x, tb.y, tb.z, B.Air)) {
         if (!anyBroke) hud.show(tr('editLimit'));
         break;
       }
       anyBroke = true;
-      onWorldBlockChanged(tb.x, tb.y, tb.z, B.Air);
+      brokeCount++;
+      onWorldBlockChanged(tb.x, tb.y, tb.z, B.Air, false, tb.b, prevMeta);
       if (ent) {
         const contained = [];
         if (ent.type === 'chest' && Array.isArray(ent.slots)) {
@@ -631,7 +733,7 @@ export function createActions(state, settings, systems, callbacks) {
           if (preHarvest) {
             dropsToGive = preHarvest.drops;
             if (preHarvest.mature) {
-              if (preHarvest.xp > 0) grantXp(state, Math.round(preHarvest.xp * (activeFest?.xpMult || 1)));
+              if (preHarvest.xp > 0) grantScaledXp(preHarvest.xp);
               if (codex) grantCodexAchievements(codex.recordCrop(tb.b));
             }
           }
@@ -644,7 +746,7 @@ export function createActions(state, settings, systems, callbacks) {
           dropsToGive.push([drop, qty]);
           if (tb.b === B.WildFlower && Math.random() < 0.45) dropsToGive.push([1120, 1]);
           else if ((tb.b === B.Leaves || tb.b === B.CherryLeaves) && Math.random() < 0.08) dropsToGive.push([1122, 1]);
-          if (isOre) grantXp(state, Math.round(2 * (activeFest?.xpMult || 1) * (worldEvents?.getModifiers?.().xpMult || 1)));
+          if (isOre) grantScaledXp(2);
         }
         for (const [dId, dQty] of dropsToGive) {
           if (settings.directPickup) {
@@ -667,7 +769,7 @@ export function createActions(state, settings, systems, callbacks) {
     particles.spawnBreak(h.x, h.y, h.z, h.block);
     minimap.reset();
     if (state.mode === 'survival') {
-      if (heldSlot) state.inventory[state.selected - 1] = damageTool(heldSlot, targets.length);
+      if (heldSlot) state.inventory[state.selected - 1] = damageTool(heldSlot, brokeCount);
       state.quests?.syncInventoryCounts?.(state.inventory);
       hud.renderHotbar();
     }
@@ -752,9 +854,7 @@ export function createActions(state, settings, systems, callbacks) {
     if (skipPad) {
       state.player.pos = { x: tx, y: 196, z: tz };
     } else if (Number.isFinite(targetY)) {
-      state.world.load(chunkCoord(tx), chunkCoord(tz));
-      state.player.pos = { x: tx, y: targetY, z: tz };
-      while (collides(state.world, state.player.pos) && state.player.pos.y < HEIGHT + 1) state.player.pos.y++;
+      placeAtSafeSpawn({ x: tx, y: targetY, z: tz });
       state.player.vy = 0;
     } else {
       const land = findSafeDimLanding(state.world, dest, tx, tz);
@@ -762,6 +862,7 @@ export function createActions(state, settings, systems, callbacks) {
       state.player.vy = 0;
     }
     state.player.fallStartY = state.player.pos.y;
+    fishing?.reset?.();
     particles.clear();
     wildlife.reset();
     falling.clear();
@@ -771,9 +872,6 @@ export function createActions(state, settings, systems, callbacks) {
     callbacks.onResetMobCache?.();
     callbacks.onResetDimPhenomena?.();
     bossManager?.onPlayerDeath?.(state.world);
-    for (const c of state.world.chunks.values()) {
-      mobSystem?.restoreForChunk?.(state.world, dest, c.cx, c.cz);
-    }
     glider.reset();
     resonance.clear();
     minimap.reset();
@@ -862,11 +960,249 @@ export function createActions(state, settings, systems, callbacks) {
     }
     if (preHit) {
       const hitInfo = blockOf(preHit.block);
-      if (hitInfo.station || hitInfo.shape === 'door' || hitInfo.shape === 'trapdoor' || preHit.block === B.Bed || preHit.block === B.Chest || preHit.block === B.Sign) {
+      if (hitInfo.station || hitInfo.interact || hitInfo.shape === 'door' || hitInfo.shape === 'trapdoor' || preHit.block === B.Bed || preHit.block === B.Chest || preHit.block === B.Sign) {
         return tr('hintUseBlock', { name: bName(preHit.block) });
       }
     }
     return '';
+  }
+
+  function isInteractiveBlockInfo(hitInfo) {
+    return Boolean(hitInfo && (hitInfo.station || hitInfo.interact || hitInfo.shape === 'door' || hitInfo.shape === 'trapdoor' || hitInfo.id === B.Bed || hitInfo.id === B.Chest || hitInfo.id === B.Sign));
+  }
+
+  function tryInteractHitBlock(hit) {
+    if (!hit) return false;
+    const hitInfo = blockOf(hit.block);
+    if (!isInteractiveBlockInfo(hitInfo)) return false;
+    if (hitInfo.station === 'beacon') {
+      const prevLen = state.waypoints.length;
+      state.waypoints = addWaypoint(state.waypoints, {
+        name: bName(B.WaypointBeacon),
+        x: hit.x + 0.5,
+        y: hit.y + 1,
+        z: hit.z + 0.5,
+        color: '#86fae8',
+        dim: state.world.activeDim,
+      });
+      minimap.reset();
+      if (state.waypoints.length > prevLen && codex) grantCodexAchievements(codex.recordWaypoint());
+      audio.playEnchant?.();
+      hud.show(tr('beaconPinnedNotice'));
+      return true;
+    }
+    if (hitInfo.station === 'monument') {
+      const epochSec = Date.now() / 1000;
+      const nowSec = performance.now() / 1000;
+      const res = interactStarMonument(state.world, hit.x, hit.y, hit.z, state.world.activeDim, epochSec, sampleColumn);
+      if (!res.ok) {
+        hud.show(tr('monumentCooldown', { s: res.waitSec }));
+        return true;
+      }
+      const b = res.blessing;
+      for (const [k, dur] of Object.entries(b.buffs || {})) {
+        if (k === 'nightVision') state.nightVisionUntil = Math.max(state.nightVisionUntil || 0, nowSec + dur);
+        else if (k === 'feather') state.featherFallUntil = Math.max(state.featherFallUntil || 0, nowSec + dur);
+        else if (state.buffs && `${k}Until` in state.buffs) {
+          state.buffs[`${k}Until`] = Math.max(state.buffs[`${k}Until`] || 0, nowSec + dur);
+        }
+      }
+      if (b.heal) state.health = Math.min(20, (state.health || 0) + b.heal);
+      if (b.coolTemp) state.temperature = 50;
+      if (res.xp) grantScaledXp(res.xp);
+      if (res.rewards?.length) {
+        for (const [rId, rQty] of res.rewards) {
+          if (state.mode === 'survival') {
+            const rem = addItem(state.inventory, rId, rQty);
+            if (rem > 0) entities.spawnDrop(rId, rem, hit.x + 0.5, hit.y + 1.2, hit.z + 0.5);
+          } else {
+            addItem(state.inventory, rId, rQty);
+          }
+        }
+      }
+      if (typeof particles?.spawnBurst === 'function') {
+        particles.spawnBurst(hit.x + 0.5, hit.y + 1.2, hit.z + 0.5, b.colors, 18, 'spiral');
+      }
+      audio.playMonumentChime?.(state.world.activeDim);
+      hud.renderVitals?.();
+      hud.renderHotbar?.();
+      const bTitle = settings.language === 'en' ? b.enName : b.name;
+      let hint = '';
+      if (res.pinHint) {
+        const hName = settings.language === 'en' ? (res.pinHint.enName || res.pinHint.name) : res.pinHint.name;
+        hint = settings.language === 'en'
+          ? ` · Nearest: ${hName} (${res.pinHint.x}, ${res.pinHint.z}, ${Math.round(res.pinHint.dist)}m)`
+          : ` · 最近地標：${hName} (${res.pinHint.x}, ${res.pinHint.z}, ${Math.round(res.pinHint.dist)}m)`;
+      }
+      hud.show(tr(res.firstDiscovery ? 'monumentFirstBlessed' : 'monumentBlessed', { name: bTitle, xp: res.xp, hint }));
+      return true;
+    }
+    if (hitInfo.station === 'timer_relay') {
+      if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
+      const oldMeta = state.world.getMeta(hit.x, hit.y, hit.z);
+      const nextDelayIdx = ((oldMeta & 3) + 1) & 3;
+      state.world.setMeta(hit.x, hit.y, hit.z, nextDelayIdx);
+      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: hit.x, y: hit.y, z: hit.z, v: nextDelayIdx });
+      systems.net?.sendLocalBlockOp?.(state.world.activeDim, hit.x, hit.y, hit.z, hit.block, nextDelayIdx, hit.block, oldMeta);
+      hud.show(tr('timerDelaySet', { s: [1, 2, 4, 8][nextDelayIdx] }));
+      audio.playPlace(B.GlowCrystal);
+      return true;
+    }
+    if (hitInfo.station === 'prism') {
+      if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
+      const oldMeta = state.world.getMeta(hit.x, hit.y, hit.z);
+      const nextMode = ((oldMeta & 3) + 1) & 3;
+      state.world.setMeta(hit.x, hit.y, hit.z, nextMode);
+      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: hit.x, y: hit.y, z: hit.z, v: nextMode });
+      systems.net?.sendLocalBlockOp?.(state.world.activeDim, hit.x, hit.y, hit.z, hit.block, nextMode, hit.block, oldMeta);
+      hud.show(['OR', 'AND', 'NOT', 'PULSE'][nextMode]);
+      audio.playPlace(B.GlowCrystal);
+      return true;
+    }
+    if (hitInfo.station === 'door' || hitInfo.station === 'trapdoor') {
+      if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
+      const m = state.world.getMeta(hit.x, hit.y, hit.z);
+      state.world.setMeta(hit.x, hit.y, hit.z, m ^ 4);
+      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: hit.x, y: hit.y, z: hit.z, v: m ^ 4 });
+      systems.net?.sendLocalBlockOp?.(state.world.activeDim, hit.x, hit.y, hit.z, hit.block, m ^ 4, hit.block, m);
+      state.ready = false;
+      audio.playPlace(hit.block);
+      return true;
+    }
+    if (hitInfo.station === 'bed') {
+      state.spawn = { x: hit.x + 0.5, y: hit.y + 0.6, z: hit.z + 0.5, dim: state.world.activeDim };
+      if (codex) grantCodexAchievements(codex.recordBedUse());
+      const dimCfg = getDimension(state.world.activeDim);
+      if (dimCfg.hasSun === false) {
+        hud.show(tr('bedNoDayCycle'));
+        return true;
+      }
+      const isNight = state.worldTime >= 0.48 || state.worldTime < 0.05;
+      if (isNight) {
+        state.sleeping = 1.25;
+        state.keys.clear();
+        state.mouseHeld = false;
+        hud.resetMining();
+        const so = $('sleepOverlay');
+        if (so) so.hidden = false;
+      } else {
+        hud.show(tr('bedSpawnOnly'));
+      }
+      hud.renderVitals();
+      return true;
+    }
+    if (hitInfo.station === 'boss_altar') {
+      const res = bossManager?.interactAltar?.(state.world, hit.x, hit.y, hit.z, state.world.activeDim, {
+        mode: state.mode,
+        worldDifficulty: state.worldDifficulty,
+        consumeEssence: () => consumeItems(state.inventory, [[1013, 1]]),
+      });
+      if (!res?.ok) {
+        if (res?.reason === 'need_essence') hud.show(tr('bossAltarNeedEssence'));
+        else if (res?.reason === 'busy') hud.show(tr('bossAltarBusy'));
+        else if (res?.reason === 'peaceful') hud.show(tr('worldDiffPeaceful'));
+        return true;
+      }
+      hud.renderHotbar();
+      audio.playBossRoar?.();
+      hud.show(tr('bossAwakened', { name: tr(`boss_${res.boss.id}`) }));
+      return true;
+    }
+    if (hitInfo.station === 'sign') {
+      const nearSettle = findNearestSettlement(hit.x, hit.z, state.world.activeDim, state.world.seed, sampleColumn);
+      if (nearSettle && nearSettle.noticeBoard.x === hit.x && nearSettle.noticeBoard.y === hit.y && nearSettle.noticeBoard.z === hit.z) {
+        hud.openQuestModal?.(nearSettle.culture);
+        return true;
+      }
+      hud.openInventory({ kind: 'sign', x: hit.x, y: hit.y, z: hit.z });
+      return true;
+    }
+    if (hitInfo.interact) {
+      const ik = hitInfo.interact.kind;
+      if (ik === 'toggle_gate') {
+        if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
+        const m = state.world.getMeta(hit.x, hit.y, hit.z);
+        const nm = m ^ 4;
+        state.world.setMeta(hit.x, hit.y, hit.z, nm);
+        workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: hit.x, y: hit.y, z: hit.z, v: nm });
+        systems.net?.sendLocalBlockOp?.(state.world.activeDim, hit.x, hit.y, hit.z, hit.block, nm, hit.block, m);
+        state.ready = false;
+        audio.playPlace(hit.block);
+        hud.show(tr((nm & 4) !== 0 ? 'gateToggledOpen' : 'gateToggledClosed'));
+        return true;
+      }
+      if (ik === 'toggle_light') {
+        if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
+        const m = state.world.getMeta(hit.x, hit.y, hit.z);
+        const nm = m ^ 8;
+        state.world.setMeta(hit.x, hit.y, hit.z, nm);
+        updateLightAround(state.world, hit.x, hit.y, hit.z);
+        workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: hit.x, y: hit.y, z: hit.z, v: nm });
+        systems.net?.sendLocalBlockOp?.(state.world.activeDim, hit.x, hit.y, hit.z, hit.block, nm, hit.block, m);
+        state.ready = false;
+        audio.playPlace(B.GlowCrystal);
+        hud.show(tr((nm & 8) !== 0 ? 'lightToggledOff' : 'lightToggledOn'));
+        return true;
+      }
+      if (ik === 'rest_throne') {
+        const nowSec = performance.now() / 1000;
+        const wait = Math.ceil((state._throneCdUntil || 0) - nowSec);
+        if (wait > 0) {
+          hud.show(tr('throneCooldown', { s: wait }));
+          return true;
+        }
+        state._throneCdUntil = nowSec + 60;
+        state.health = Math.min(20, (state.health || 0) + 4);
+        state.temperature = 50;
+        if (state.buffs) state.buffs.regenUntil = Math.max(state.buffs.regenUntil || 0, nowSec + 45);
+        particles?.spawnBurst?.(hit.x + 0.5, hit.y + 1.1, hit.z + 0.5, [[1.0, 0.85, 0.35], [0.92, 0.28, 0.34]], 14, 'spiral');
+        audio.playMonumentChime?.(state.world.activeDim);
+        hud.renderVitals?.();
+        hud.updateXpAndBuffs?.();
+        hud.show(tr('throneRested'));
+        return true;
+      }
+      if (ik === 'buff_aura') {
+        const nowSec = performance.now() / 1000;
+        const wait = Math.ceil((state._orreryCdUntil || 0) - nowSec);
+        if (wait > 0) {
+          hud.show(tr('orreryCooldown', { s: wait }));
+          return true;
+        }
+        state._orreryCdUntil = nowSec + 90;
+        state.nightVisionUntil = Math.max(state.nightVisionUntil || 0, nowSec + 90);
+        if (state.buffs) state.buffs.swiftUntil = Math.max(state.buffs.swiftUntil || 0, nowSec + 90);
+        particles?.spawnBurst?.(hit.x + 0.5, hit.y + 1.2, hit.z + 0.5, [[0.52, 0.92, 1.0], [1.0, 0.86, 0.42]], 16, 'spiral');
+        audio.playMonumentChime?.(state.world.activeDim);
+        hud.updateXpAndBuffs?.();
+        hud.show(tr('orreryBlessed'));
+        return true;
+      }
+      if (ik === 'lore_archive') {
+        const ARCHIVES = [
+          ['皇冠穹頂大要塞昔日守護主世界星象羅盤，十二位柱匠將鎏金注入大理石脈絡。', 'The Sovereign Crown Citadel once guarded the Overworld compass; twelve master masons inlaid gold into marble veins.'],
+          ['熾核鍛爐以黑曜鎏金磚封鎖熔漿，龍紋熾火盆的熱氣流足以托起滑翔者的星翼。', 'The Crucible Foundry sealed magma behind gilded obsidian; dragon braziers still lift gliders skyward.'],
+          ['星穹織界者曾於彩繪花窗下紡織維度裂隙，星儀共鳴座記錄了四大世界的運行軌道。', 'The Astral Weaver spun dimensional rifts beneath rose stained glass, charted by Astral Orrery Pedestals.'],
+          ['典藏書櫃散發古老附魔共鳴，置於附魔台周圍兩格內每座可提供雙倍書櫃加成。', 'These gilded archive shelves carry double enchanting resonance when placed near an Enchanting Table.'],
+        ];
+        const idx = Math.abs(Math.imul(hit.x, 73) ^ Math.imul(hit.y, 31) ^ Math.imul(hit.z, 97)) % ARCHIVES.length;
+        const coordKey = `${state.world.activeDim}:${hit.x},${hit.y},${hit.z}`;
+        if (!state._readArchives) state._readArchives = new Set();
+        if (!state._readArchives.has(coordKey)) {
+          state._readArchives.add(coordKey);
+          grantScaledXp(2);
+        }
+        const txt = settings.language === 'en' ? ARCHIVES[idx][1] : ARCHIVES[idx][0];
+        audio.playPlace(B.Planks);
+        hud.show(`${tr('loreReadPrefix')}${txt}`);
+        return true;
+      }
+    }
+    if (hitInfo.station) {
+      hud.openInventory({ kind: hitInfo.station, x: hit.x, y: hit.y, z: hit.z });
+      return true;
+    }
+    return false;
   }
 
   function placeBlock() {
@@ -890,6 +1226,9 @@ export function createActions(state, settings, systems, callbacks) {
       if ((state.natureStaffHealAt || 0) > nowSec) return false;
       state.natureStaffHealAt = nowSec + 2.5;
       entities.spawnProjectile('nature_bolt', state.player.eye(), state.player.direction(), 26);
+      const nPrj = entities.projectiles[entities.projectiles.length - 1];
+      if (nPrj && slot?.enchants) nPrj.enchants = { ...slot.enchants };
+      if (nPrj && slot?.affixes) nPrj.affixes = [...slot.affixes];
       state.health = Math.min(20, state.health + 3);
       if (state.mode === 'survival' && slot) {
         state.inventory[state.selected - 1] = damageTool(slot, 1);
@@ -910,32 +1249,12 @@ export function createActions(state, settings, systems, callbacks) {
         audio.playGrapple?.();
         return true;
       }
-      return false;
     }
 
-    if (heldItem && (heldItem.key === 'FlareOrb' || heldItem.key === 'ResonanceStaff' || heldItem.key === 'RecurveBow' || heldItem.key === 'FrostCrystalOrb')) {
-      const kind = heldItem.key === 'FlareOrb' ? 'flare'
-        : heldItem.key === 'ResonanceStaff' ? 'bolt'
-        : heldItem.key === 'FrostCrystalOrb' ? 'frost_orb'
-        : 'arrow';
-      if (state.mode === 'creative' || kind !== 'arrow' || consumeItems(state.inventory, [[1046, 1]])) {
-        entities.spawnProjectile(kind, state.player.eye(), state.player.direction(), kind === 'bolt' ? 28 : 20);
-        const prj = entities.projectiles[entities.projectiles.length - 1];
-        if (prj && kind === 'arrow' && slot?.enchants) prj.enchants = { ...slot.enchants };
-        if (state.mode === 'survival') {
-          if (kind === 'flare' || kind === 'frost_orb') {
-            removeItem(state.inventory, state.selected - 1, 1);
-            hud.renderHotbar();
-          } else if (slot && (kind === 'arrow' || kind === 'bolt')) {
-            state.inventory[state.selected - 1] = damageTool(slot, 1);
-            hud.renderHotbar();
-          }
-        }
-        if (kind === 'arrow') audio.playBowShoot?.();
-        else audio.playMagicCast?.(kind);
-        return true;
-      }
-    }
+    const aimEye = state.player.eye();
+    const aimDir = state.player.direction();
+    const preHit = ray(state.world, aimEye, aimDir);
+    const blockDist = preHit ? Math.hypot(preHit.x + 0.5 - aimEye.x, preHit.y + 0.5 - aimEye.y, preHit.z + 0.5 - aimEye.z) : Infinity;
 
     const aimedNpc = pickAimedNpcOrCompanion(4.6, 0.78);
     if (aimedNpc) {
@@ -944,7 +1263,7 @@ export function createActions(state, settings, systems, callbacks) {
       return true;
     }
 
-    const targetMob = mobSystem?.pickTargetMob?.(state.player.eye(), state.player.direction(), 4.2);
+    const targetMob = mobSystem?.pickTargetMob?.(aimEye, aimDir, 4.2);
     if (targetMob && !targetMob.dead && !targetMob.hostile) {
       if (heldId === 1083 && targetMob.type === 'camel') {
         if (mobSystem.equipSaddlebag(targetMob)) {
@@ -972,7 +1291,7 @@ export function createActions(state, settings, systems, callbacks) {
               entities.spawnDrop(dId, dQty, targetMob.x, targetMob.y + 0.6, targetMob.z);
             }
           }
-          if (rRes.xp) grantXp(state, rRes.xp);
+          if (rRes.xp) grantScaledXp(rRes.xp);
           audio.playEquip?.();
           hud.renderHotbar();
           hud.show(tr('ranchSuccess'));
@@ -983,15 +1302,19 @@ export function createActions(state, settings, systems, callbacks) {
           return true;
         }
       }
-      if (heldId > 0 && mobSystem.feedMob(targetMob, heldId)) {
-        if (state.mode === 'survival') {
-          removeItem(state.inventory, state.selected - 1, 1);
-          hud.renderHotbar();
+      if (heldId > 0) {
+        const wasTamed = Boolean(targetMob.tamed);
+        if (mobSystem.feedMob(targetMob, heldId)) {
+          if (state.mode === 'survival') {
+            removeItem(state.inventory, state.selected - 1, 1);
+            hud.renderHotbar();
+          }
+          const justTamed = !wasTamed && Boolean(targetMob.tamed);
+          if (justTamed && codex) grantCodexAchievements(codex.recordTame());
+          audio.playEat?.();
+          hud.show(justTamed ? tr('petTamed', { name: targetMob.type }) : tr('petFed', { name: targetMob.type }));
+          return true;
         }
-        if (targetMob.tamed && codex) grantCodexAchievements(codex.recordTame());
-        audio.playEat?.();
-        hud.show(targetMob.tamed ? tr('petTamed', { name: targetMob.type }) : tr('petFed', { name: targetMob.type }));
-        return true;
       }
       if (targetMob.tamed) {
         if (state.player.crouching && targetMob.type === 'camel' && targetMob.saddlebag) {
@@ -999,6 +1322,7 @@ export function createActions(state, settings, systems, callbacks) {
           return true;
         }
         if (targetMob.type === 'camel' || targetMob.type === 'skywing' || targetMob.type === 'magma_strider') {
+          dismountAll();
           state.mountedMobId = targetMob.id;
           state.player.pos.x = targetMob.x;
           state.player.pos.z = targetMob.z;
@@ -1010,11 +1334,6 @@ export function createActions(state, settings, systems, callbacks) {
       }
     }
 
-    const aimEye = state.player.eye();
-    const aimDir = state.player.direction();
-    const preHit = ray(state.world, aimEye, aimDir);
-    const blockDist = preHit ? Math.hypot(preHit.x + 0.5 - aimEye.x, preHit.y + 0.5 - aimEye.y, preHit.z + 0.5 - aimEye.z) : Infinity;
-
     if (rails && !rails.getRidden?.()) {
       const aimedCart = pickAimedCart(aimEye, aimDir, Math.min(4.2, blockDist + 0.4));
       if (aimedCart) {
@@ -1022,7 +1341,7 @@ export function createActions(state, settings, systems, callbacks) {
           hud.openInventory({ kind: 'minecart_cargo', cartId: aimedCart.id });
           return true;
         }
-        state.mountedMobId = null;
+        dismountAll();
         rails.board(aimedCart.id);
         state.riddenCartId = aimedCart.id;
         audio.playBoard?.();
@@ -1038,7 +1357,7 @@ export function createActions(state, settings, systems, callbacks) {
           hud.openInventory({ kind: 'vehicle_cargo', vehicleId: aimedVeh.id });
           return true;
         }
-        state.mountedMobId = null;
+        dismountAll();
         vehicles.board(aimedVeh.id);
         state.pilotedVehicleId = aimedVeh.id;
         audio.playBoard?.();
@@ -1051,6 +1370,37 @@ export function createActions(state, settings, systems, callbacks) {
       state.shieldUntil = performance.now() / 1000 + 0.65;
       audio.playBlock?.(false);
       return true;
+    }
+
+    // Prioritize interactive blocks (chests/kilns/doors/beds/stations/custom interact) before consuming food/scrolls/keys/rods/bows
+    if (!state.player.crouching && preHit) {
+      state.hit = preHit;
+      if (tryInteractHitBlock(preHit)) return true;
+    }
+
+    if (heldItem && (heldItem.key === 'FlareOrb' || heldItem.key === 'ResonanceStaff' || heldItem.key === 'RecurveBow' || heldItem.key === 'FrostCrystalOrb')) {
+      const kind = heldItem.key === 'FlareOrb' ? 'flare'
+        : heldItem.key === 'ResonanceStaff' ? 'bolt'
+        : heldItem.key === 'FrostCrystalOrb' ? 'frost_orb'
+        : 'arrow';
+      if (state.mode === 'creative' || kind !== 'arrow' || consumeItems(state.inventory, [[1046, 1]])) {
+        entities.spawnProjectile(kind, state.player.eye(), state.player.direction(), kind === 'bolt' ? 28 : 20);
+        const prj = entities.projectiles[entities.projectiles.length - 1];
+        if (prj && (kind === 'arrow' || kind === 'bolt') && slot?.enchants) prj.enchants = { ...slot.enchants };
+        if (prj && (kind === 'arrow' || kind === 'bolt') && slot?.affixes) prj.affixes = [...slot.affixes];
+        if (state.mode === 'survival') {
+          if (kind === 'flare' || kind === 'frost_orb') {
+            removeItem(state.inventory, state.selected - 1, 1);
+            hud.renderHotbar();
+          } else if (slot && (kind === 'arrow' || kind === 'bolt')) {
+            state.inventory[state.selected - 1] = damageTool(slot, 1);
+            hud.renderHotbar();
+          }
+        }
+        if (kind === 'arrow') audio.playBowShoot?.();
+        else audio.playMagicCast?.(kind);
+        return true;
+      }
     }
 
     if (heldItem && (heldItem.key === 'AetherGateKey' || heldItem.key === 'PyroGateKey' || heldItem.key === 'AstralGateKey')) {
@@ -1104,19 +1454,22 @@ export function createActions(state, settings, systems, callbacks) {
 
     if (heldItem && (heldItem.key === 'HomeRecallScroll' || heldItem.key === 'AstrolabeMapScroll')) {
       if (heldItem.key === 'HomeRecallScroll') {
+        dismountAll();
+        glider?.reset?.();
+        fishing?.reset?.();
         const spawnDim = state.spawn?.dim || 'overworld';
         if (state.world.activeDim !== spawnDim) {
           travelToDimension(spawnDim, state.spawn.x, state.spawn.z, null, false, state.spawn.y);
         } else {
-          state.world.load(chunkCoord(state.spawn.x), chunkCoord(state.spawn.z));
-          state.player.pos = { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z };
-          while (collides(state.world, state.player.pos) && state.player.pos.y < HEIGHT + 1) state.player.pos.y++;
+          placeAtSafeSpawn(state.spawn);
           state.player.vy = 0;
           state.player.fallStartY = null;
+          minimap.reset();
           workerPool.updateTargets();
         }
       } else {
-        const clue = computeAstrolabeClue(state.player.pos, state.world.seed, settings.language);
+        const clue = computeAstrolabeClue(state.player.pos, state.world.seed, settings.language, state.world.activeDim);
+        const prevLen = state.waypoints.length;
         state.waypoints = addWaypoint(state.waypoints, {
           name: clue.name,
           x: clue.x,
@@ -1126,7 +1479,7 @@ export function createActions(state, settings, systems, callbacks) {
           dim: state.world.activeDim,
         });
         minimap.reset();
-        if (codex) grantCodexAchievements(codex.recordWaypoint());
+        if (state.waypoints.length > prevLen && codex) grantCodexAchievements(codex.recordWaypoint());
         hud.show(tr('astrolabePinned', { name: clue.name, x: clue.x, z: clue.z }));
       }
       if (state.mode === 'survival') {
@@ -1187,11 +1540,12 @@ export function createActions(state, settings, systems, callbacks) {
       for (const rw of rewards) {
         const nm = settings.language === 'en' ? (itemOf(rw.id)?.enName || bName(rw.id)) : (itemOf(rw.id)?.name || bName(rw.id));
         labels.push(`${nm} ×${rw.qty}`);
+        const extraMeta = rw.enchants ? { enchants: rw.enchants } : undefined;
         if (state.mode === 'survival') {
-          const rem = addItem(state.inventory, rw.id, rw.qty);
-          if (rem > 0) entities.spawnDrop(rw.id, rem, state.player.pos.x, state.player.pos.y + 0.5, state.player.pos.z);
+          const rem = addItem(state.inventory, rw.id, rw.qty, extraMeta);
+          if (rem > 0) entities.spawnDrop(rw.id, rem, state.player.pos.x, state.player.pos.y + 0.5, state.player.pos.z, extraMeta);
         } else {
-          addItem(state.inventory, rw.id, rw.qty);
+          addItem(state.inventory, rw.id, rw.qty, extraMeta);
         }
       }
       if (state.mode === 'survival') removeItem(state.inventory, state.selected - 1, 1);
@@ -1224,9 +1578,12 @@ export function createActions(state, settings, systems, callbacks) {
     }
 
     if (heldItem && state.mode === 'survival' && (heldItem.food || heldItem.heal || heldItem.heatBuff || heldItem.coldBuff || heldItem.buff)) {
+      const pureFood = Boolean(heldItem.food) && !heldItem.heatBuff && !heldItem.coldBuff && !heldItem.buff;
+      if (pureFood && (state.hunger ?? 20) >= 20 && (state.health ?? 20) >= 20) {
+        return false;
+      }
       if (heldItem.food) {
         state.hunger = Math.min(20, (state.hunger ?? 20) + heldItem.food);
-        if (heldItem.food >= 4 && codex) grantCodexAchievements(codex.recordCook());
       }
       if (heldItem.heal) state.health = Math.min(20, state.health + heldItem.heal);
       if (heldItem.heatBuff) {
@@ -1241,7 +1598,6 @@ export function createActions(state, settings, systems, callbacks) {
         const nowSec = performance.now() / 1000;
         const dur = Number(heldItem.buffSec) || 120;
         state.buffs[`${heldItem.buff}Until`] = Math.max(state.buffs[`${heldItem.buff}Until`] || 0, nowSec + dur);
-        if (codex) grantCodexAchievements(codex.recordCook());
       }
       state.temperature = Math.max(0, Math.min(100, state.temperature ?? 50));
       removeItem(state.inventory, state.selected - 1, 1);
@@ -1257,9 +1613,12 @@ export function createActions(state, settings, systems, callbacks) {
     if (!state.hit) return tryAutoEquipGear(heldItem, slot);
 
     if (heldItem?.toolType === 'hoe') {
+      if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
+      const prevTillB = state.world.get(state.hit.x, state.hit.y, state.hit.z);
+      const prevTillMeta = state.world.getMeta(state.hit.x, state.hit.y, state.hit.z);
       if (tillGround(state.world, state.hit.x, state.hit.y, state.hit.z)) {
         const farmMeta = state.world.getMeta(state.hit.x, state.hit.y, state.hit.z);
-        onWorldBlockChanged(state.hit.x, state.hit.y, state.hit.z, B.Farmland);
+        onWorldBlockChanged(state.hit.x, state.hit.y, state.hit.z, B.Farmland, false, prevTillB, prevTillMeta);
         if (farmMeta !== 0) workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: farmMeta });
         if (state.mode === 'survival' && slot) {
           state.inventory[state.selected - 1] = damageTool(slot, 1);
@@ -1270,6 +1629,7 @@ export function createActions(state, settings, systems, callbacks) {
       }
     }
     if (heldItem?.toolType === 'watering') {
+      if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
       const watered = waterFarmlandArea(state.world, state.hit.x, state.hit.y, state.hit.z, 1);
       if (watered.length > 0) {
         for (const u of watered) {
@@ -1287,8 +1647,11 @@ export function createActions(state, settings, systems, callbacks) {
       }
     }
     if (heldItem?.seedCrop) {
+      if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
+      const prevPlantB = state.world.get(state.hit.prev.x, state.hit.prev.y, state.hit.prev.z);
+      const prevPlantMeta = state.world.getMeta(state.hit.prev.x, state.hit.prev.y, state.hit.prev.z);
       if (plantCrop(state.world, state.hit.prev.x, state.hit.prev.y, state.hit.prev.z, heldId)) {
-        onWorldBlockChanged(state.hit.prev.x, state.hit.prev.y, state.hit.prev.z, heldItem.seedCrop);
+        onWorldBlockChanged(state.hit.prev.x, state.hit.prev.y, state.hit.prev.z, heldItem.seedCrop, false, prevPlantB, prevPlantMeta);
         if (state.mode === 'survival') {
           removeItem(state.inventory, state.selected - 1, 1);
           hud.renderHotbar();
@@ -1297,231 +1660,6 @@ export function createActions(state, settings, systems, callbacks) {
         audio.playPlace(B.Grass);
         return true;
       }
-    }
-
-    const hitInfo = blockOf(state.hit.block);
-    if (hitInfo.station === 'beacon') {
-      state.waypoints = addWaypoint(state.waypoints, {
-        name: bName(B.WaypointBeacon),
-        x: state.hit.x + 0.5,
-        y: state.hit.y + 1,
-        z: state.hit.z + 0.5,
-        color: '#86fae8',
-        dim: state.world.activeDim,
-      });
-      minimap.reset();
-      if (codex) grantCodexAchievements(codex.recordWaypoint());
-      audio.playEnchant?.();
-      hud.show(tr('beaconPinnedNotice'));
-      return true;
-    }
-    if (hitInfo.station === 'monument') {
-      const nowSec = performance.now() / 1000;
-      const res = interactStarMonument(state.world, state.hit.x, state.hit.y, state.hit.z, state.world.activeDim, nowSec);
-      if (!res.ok) {
-        hud.show(tr('monumentCooldown', { s: res.waitSec }));
-        return true;
-      }
-      const b = res.blessing;
-      for (const [k, dur] of Object.entries(b.buffs || {})) {
-        if (k === 'nightVision') state.nightVisionUntil = Math.max(state.nightVisionUntil || 0, nowSec + dur);
-        else if (k === 'feather') state.featherFallUntil = Math.max(state.featherFallUntil || 0, nowSec + dur);
-        else if (state.buffs && `${k}Until` in state.buffs) {
-          state.buffs[`${k}Until`] = Math.max(state.buffs[`${k}Until`] || 0, nowSec + dur);
-        }
-      }
-      if (b.heal) state.health = Math.min(20, (state.health || 0) + b.heal);
-      if (b.coolTemp) state.temperature = 50;
-      if (res.xp) grantXp(state, res.xp);
-      if (res.rewards?.length) {
-        for (const [rId, rQty] of res.rewards) {
-          if (state.mode === 'survival') {
-            const rem = addItem(state.inventory, rId, rQty);
-            if (rem > 0) entities.spawnDrop(rId, rem, state.hit.x + 0.5, state.hit.y + 1.2, state.hit.z + 0.5);
-          } else {
-            addItem(state.inventory, rId, rQty);
-          }
-        }
-      }
-      if (typeof particles?.spawnBurst === 'function') {
-        particles.spawnBurst(state.hit.x + 0.5, state.hit.y + 1.2, state.hit.z + 0.5, b.colors, 18, 'spiral');
-      }
-      audio.playMonumentChime?.(state.world.activeDim);
-      hud.renderVitals?.();
-      hud.renderHotbar?.();
-      const bTitle = settings.language === 'en' ? b.enName : b.name;
-      let hint = '';
-      if (res.pinHint) {
-        const hName = settings.language === 'en' ? (res.pinHint.enName || res.pinHint.name) : res.pinHint.name;
-        hint = settings.language === 'en'
-          ? ` · Nearest: ${hName} (${res.pinHint.x}, ${res.pinHint.z}, ${Math.round(res.pinHint.dist)}m)`
-          : ` · 最近地標：${hName} (${res.pinHint.x}, ${res.pinHint.z}, ${Math.round(res.pinHint.dist)}m)`;
-      }
-      hud.show(tr(res.firstDiscovery ? 'monumentFirstBlessed' : 'monumentBlessed', { name: bTitle, xp: res.xp, hint }));
-      return true;
-    }
-    if (hitInfo.station === 'timer_relay') {
-      if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
-      const nextDelayIdx = ((state.world.getMeta(state.hit.x, state.hit.y, state.hit.z) & 3) + 1) & 3;
-      state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, nextDelayIdx);
-      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: nextDelayIdx });
-      systems.net?.sendLocalBlockOp?.(state.world.activeDim, state.hit.x, state.hit.y, state.hit.z, state.hit.block, nextDelayIdx);
-      hud.show(tr('timerDelaySet', { s: [1, 2, 4, 8][nextDelayIdx] }));
-      audio.playPlace(B.GlowCrystal);
-      return true;
-    }
-    if (hitInfo.station === 'prism') {
-      if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
-      const nextMode = ((state.world.getMeta(state.hit.x, state.hit.y, state.hit.z) & 3) + 1) & 3;
-      state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, nextMode);
-      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: nextMode });
-      systems.net?.sendLocalBlockOp?.(state.world.activeDim, state.hit.x, state.hit.y, state.hit.z, state.hit.block, nextMode);
-      hud.show(['OR', 'AND', 'NOT', 'PULSE'][nextMode]);
-      audio.playPlace(B.GlowCrystal);
-      return true;
-    }
-    if (hitInfo.station === 'door' || hitInfo.station === 'trapdoor') {
-      if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
-      const m = state.world.getMeta(state.hit.x, state.hit.y, state.hit.z);
-      state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, m ^ 4);
-      workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: m ^ 4 });
-      systems.net?.sendLocalBlockOp?.(state.world.activeDim, state.hit.x, state.hit.y, state.hit.z, state.hit.block, m ^ 4);
-      state.ready = false;
-      audio.playPlace(state.hit.block);
-      return true;
-    }
-    if (hitInfo.station === 'bed') {
-      state.spawn = { x: state.hit.x + 0.5, y: state.hit.y + 0.6, z: state.hit.z + 0.5, dim: state.world.activeDim };
-      if (codex) grantCodexAchievements(codex.recordBedUse());
-      const dimCfg = getDimension(state.world.activeDim);
-      if (dimCfg.hasSun === false) {
-        hud.show(tr('bedNoDayCycle'));
-        return true;
-      }
-      const isNight = state.worldTime >= 0.48 || state.worldTime < 0.05;
-      if (isNight) {
-        state.sleeping = 1.25;
-        state.keys.clear();
-        state.mouseHeld = false;
-        hud.resetMining();
-        const so = $('sleepOverlay');
-        if (so) so.hidden = false;
-      } else {
-        hud.show(tr('bedSpawnOnly'));
-      }
-      hud.renderVitals();
-      return true;
-    }
-    if (hitInfo.station === 'boss_altar') {
-      const res = bossManager?.interactAltar?.(state.world, state.hit.x, state.hit.y, state.hit.z, state.world.activeDim, {
-        mode: state.mode,
-        worldDifficulty: state.worldDifficulty,
-        consumeEssence: () => consumeItems(state.inventory, [[1013, 1]]),
-      });
-      if (!res?.ok) {
-        if (res?.reason === 'need_essence') hud.show(tr('bossAltarNeedEssence'));
-        else if (res?.reason === 'busy') hud.show(tr('bossAltarBusy'));
-        else if (res?.reason === 'peaceful') hud.show(tr('worldDiffPeaceful'));
-        return true;
-      }
-      hud.renderHotbar();
-      audio.playBossRoar?.();
-      hud.show(tr('bossAwakened', { name: tr(`boss_${res.boss.id}`) }));
-      return true;
-    }
-    if (hitInfo.station === 'sign') {
-      const nearSettle = findNearestSettlement(state.hit.x, state.hit.z, state.world.activeDim, state.world.seed, sampleColumn);
-      if (nearSettle && nearSettle.noticeBoard.x === state.hit.x && nearSettle.noticeBoard.y === state.hit.y && nearSettle.noticeBoard.z === state.hit.z) {
-        hud.openQuestModal?.(nearSettle.culture);
-        return true;
-      }
-      hud.openInventory({ kind: 'sign', x: state.hit.x, y: state.hit.y, z: state.hit.z });
-      return true;
-    }
-    if (hitInfo.interact) {
-      const ik = hitInfo.interact.kind;
-      if (ik === 'toggle_gate') {
-        if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
-        const m = state.world.getMeta(state.hit.x, state.hit.y, state.hit.z);
-        const nm = m ^ 4;
-        state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, nm);
-        workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: nm });
-        systems.net?.sendLocalBlockOp?.(state.world.activeDim, state.hit.x, state.hit.y, state.hit.z, state.hit.block, nm);
-        state.ready = false;
-        audio.playPlace(state.hit.block);
-        hud.show(tr((nm & 4) !== 0 ? 'gateToggledOpen' : 'gateToggledClosed'));
-        return true;
-      }
-      if (ik === 'toggle_light') {
-        if (systems.net?.canModifyBlocks?.() === false) { hud.show(tr('mpVisitorReadOnly')); return false; }
-        const m = state.world.getMeta(state.hit.x, state.hit.y, state.hit.z);
-        const nm = m ^ 8;
-        state.world.setMeta(state.hit.x, state.hit.y, state.hit.z, nm);
-        updateLightAround(state.world, state.hit.x, state.hit.y, state.hit.z);
-        workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: state.hit.x, y: state.hit.y, z: state.hit.z, v: nm });
-        systems.net?.sendLocalBlockOp?.(state.world.activeDim, state.hit.x, state.hit.y, state.hit.z, state.hit.block, nm);
-        state.ready = false;
-        audio.playPlace(B.GlowCrystal);
-        hud.show(tr((nm & 8) !== 0 ? 'lightToggledOff' : 'lightToggledOn'));
-        return true;
-      }
-      if (ik === 'rest_throne') {
-        const nowSec = performance.now() / 1000;
-        const wait = Math.ceil((state._throneCdUntil || 0) - nowSec);
-        if (wait > 0) {
-          hud.show(tr('throneCooldown', { s: wait }));
-          return true;
-        }
-        state._throneCdUntil = nowSec + 60;
-        state.health = Math.min(20, (state.health || 0) + 4);
-        state.temperature = 50;
-        if (state.buffs) state.buffs.regenUntil = Math.max(state.buffs.regenUntil || 0, nowSec + 45);
-        particles?.spawnBurst?.(state.hit.x + 0.5, state.hit.y + 1.1, state.hit.z + 0.5, [[1.0, 0.85, 0.35], [0.92, 0.28, 0.34]], 14, 'spiral');
-        audio.playMonumentChime?.(state.world.activeDim);
-        hud.renderVitals?.();
-        hud.updateXpAndBuffs?.();
-        hud.show(tr('throneRested'));
-        return true;
-      }
-      if (ik === 'buff_aura') {
-        const nowSec = performance.now() / 1000;
-        const wait = Math.ceil((state._orreryCdUntil || 0) - nowSec);
-        if (wait > 0) {
-          hud.show(tr('orreryCooldown', { s: wait }));
-          return true;
-        }
-        state._orreryCdUntil = nowSec + 90;
-        state.nightVisionUntil = Math.max(state.nightVisionUntil || 0, nowSec + 90);
-        if (state.buffs) state.buffs.swiftUntil = Math.max(state.buffs.swiftUntil || 0, nowSec + 90);
-        particles?.spawnBurst?.(state.hit.x + 0.5, state.hit.y + 1.2, state.hit.z + 0.5, [[0.52, 0.92, 1.0], [1.0, 0.86, 0.42]], 16, 'spiral');
-        audio.playMonumentChime?.(state.world.activeDim);
-        hud.updateXpAndBuffs?.();
-        hud.show(tr('orreryBlessed'));
-        return true;
-      }
-      if (ik === 'lore_archive') {
-        const ARCHIVES = [
-          ['皇冠穹頂大要塞昔日守護主世界星象羅盤，十二位柱匠將鎏金注入大理石脈絡。', 'The Sovereign Crown Citadel once guarded the Overworld compass; twelve master masons inlaid gold into marble veins.'],
-          ['熾核鍛爐以黑曜鎏金磚封鎖熔漿，龍紋熾火盆的熱氣流足以托起滑翔者的星翼。', 'The Crucible Foundry sealed magma behind gilded obsidian; dragon braziers still lift gliders skyward.'],
-          ['星穹織界者曾於彩繪花窗下紡織維度裂隙，星儀共鳴座記錄了四大世界的運行軌道。', 'The Astral Weaver spun dimensional rifts beneath rose stained glass, charted by Astral Orrery Pedestals.'],
-          ['典藏書櫃散發古老附魔共鳴，置於附魔台周圍兩格內每座可提供雙倍書櫃加成。', 'These gilded archive shelves carry double enchanting resonance when placed near an Enchanting Table.'],
-        ];
-        const idx = Math.abs(Math.imul(state.hit.x, 73) ^ Math.imul(state.hit.y, 31) ^ Math.imul(state.hit.z, 97)) % ARCHIVES.length;
-        const coordKey = `${state.world.activeDim}:${state.hit.x},${state.hit.y},${state.hit.z}`;
-        if (!state._readArchives) state._readArchives = new Set();
-        if (!state._readArchives.has(coordKey)) {
-          state._readArchives.add(coordKey);
-          grantXp(state, 2);
-        }
-        const txt = settings.language === 'en' ? ARCHIVES[idx][1] : ARCHIVES[idx][0];
-        audio.playPlace(B.Planks);
-        hud.show(`${tr('loreReadPrefix')}${txt}`);
-        return true;
-      }
-    }
-    if (hitInfo.station) {
-      hud.openInventory({ kind: hitInfo.station, x: state.hit.x, y: state.hit.y, z: state.hit.z });
-      return true;
     }
 
     const p = state.hit.prev;
@@ -1544,8 +1682,9 @@ export function createActions(state, settings, systems, callbacks) {
       }
       blkMeta = tm;
     } else if (blkShape === 'stairs' || blkShape === 'door' || (blkShape === 'custom' && blockOf(blkId).rotatable)) {
-      blkMeta = Math.floor(((-state.player.yaw * 2 / Math.PI) % 4 + 4) % 4) & 3;
-    } else if (blkShape === 'slab' && blkId !== B.Bed) {
+      const dir = Math.floor(((-state.player.yaw * 2 / Math.PI) + 0.5) % 4 + 4) & 3;
+      blkMeta = blkShape === 'stairs' ? [2, 1, 3, 0][dir] : dir;
+    } else if (blkId === B.WoodSlab || blkId === B.StoneSlab) {
       const topHalf = p.y < state.hit.y || (p.y === state.hit.y && state.player.pitch > 0.15);
       if (topHalf) blkMeta = 1;
     }
@@ -1572,6 +1711,7 @@ export function createActions(state, settings, systems, callbacks) {
       return false;
     }
 
+    const prevPlaceMeta = state.world.getMeta(p.x, p.y, p.z);
     const ok = state.world.set(p.x, p.y, p.z, blkId);
     if (!ok) {
       hud.show(tr('editLimit'));
@@ -1580,7 +1720,7 @@ export function createActions(state, settings, systems, callbacks) {
     if (blkMeta !== 0 || blkId === B.Torch) {
       state.world.setMeta(p.x, p.y, p.z, blkMeta);
     }
-    onWorldBlockChanged(p.x, p.y, p.z, blkId);
+    onWorldBlockChanged(p.x, p.y, p.z, blkId, false, b, prevPlaceMeta);
     if (blkMeta !== 0 || blkId === B.Torch) {
       workerPool.broadcast({ type: 'meta', dim: state.world.activeDim, x: p.x, y: p.y, z: p.z, v: blkMeta });
     }
@@ -1680,6 +1820,7 @@ export function createActions(state, settings, systems, callbacks) {
     state.astralWings = false;
     state.worldDifficulty = settings.worldDifficulty || 'normal';
     state.survivalDifficulty = settings.survivalDifficulty || 'classic';
+    resetTransientStates();
     particles.clear();
     wildlife.reset();
     falling.clear();
@@ -1690,7 +1831,6 @@ export function createActions(state, settings, systems, callbacks) {
     npcSystem?.clear?.();
     npcSystem?.restoreState?.(null, null);
     bossManager?.clearAll?.();
-    glider.reset();
     resonance.clear();
     vehicles?.clear?.();
     relics?.clear?.();
@@ -1727,11 +1867,10 @@ export function createActions(state, settings, systems, callbacks) {
     state.temperature = Math.max(0, Math.min(100, data.temperature ?? 50));
     state.attackCooldown = 0;
     state.attackCooldownMax = 0.4;
-    state.creativeStorage = Array(27).fill(null);
+    state.creativeStorage = Array.isArray(data.creativeStorage) ? data.creativeStorage.slice(0, 27) : Array(27).fill(null);
+    while (state.creativeStorage.length < 27) state.creativeStorage.push(null);
     state.buffs = { hasteUntil: 0, swiftUntil: 0, strengthUntil: 0, regenUntil: 0, lotusUntil: 0 };
     state.prismAegisUntil = 0;
-    state.pilotedVehicleId = null;
-    state.riddenCartId = null;
     state.enchantSeed = 1337;
     state.enchantSlot = null;
     state.anvilBase = null;
@@ -1751,8 +1890,6 @@ export function createActions(state, settings, systems, callbacks) {
     state.worldDifficulty = data.worldDifficulty || settings.worldDifficulty || 'normal';
     state.dodgeIframes = 0;
     state.dodgeCooldown = 0;
-    state.shieldUntil = 0;
-    state.mountedMobId = null;
     state.defeatedBosses = new Set(Array.isArray(data.defeatedBosses) ? data.defeatedBosses : []);
     state.astralWings = Boolean(data.astralWings);
     state.discoveredRecipes = new Set(Array.isArray(data.discoveredRecipes) ? data.discoveredRecipes : []);
@@ -1767,6 +1904,7 @@ export function createActions(state, settings, systems, callbacks) {
     state.waypoints = normalizeWaypoints(data.waypoints);
     state.xp = Math.max(0, Math.floor(Number(data.xp) || 0));
     state.xpLevel = Math.max(0, Math.floor(Number(data.xpLevel) || 0));
+    resetTransientStates();
     codex?.fromJSON?.(data.codex);
     vehicles?.fromJSON?.(data.vehicles);
     rails?.fromJSON?.(data.minecarts);
@@ -1785,10 +1923,6 @@ export function createActions(state, settings, systems, callbacks) {
     if (bossManager?.defeatedSet) {
       for (const db of state.defeatedBosses) bossManager.defeatedSet.add(db);
     }
-    for (const c of state.world.chunks.values()) {
-      mobSystem?.restoreForChunk?.(state.world, state.world.activeDim, c.cx, c.cz);
-    }
-    glider.reset();
     resonance.clear();
     weather.reset(state.world.seed, state.worldTime, state.dayCount);
     minimap.reset();
@@ -1820,12 +1954,7 @@ export function createActions(state, settings, systems, callbacks) {
     state.dead = false;
     state.dodgeIframes = 0;
     state.dodgeCooldown = 0;
-    state.shieldUntil = 0;
-    state.mountedMobId = null;
-    vehicles?.dismount?.();
-    rails?.dismount?.();
-    state.pilotedVehicleId = null;
-    state.riddenCartId = null;
+    resetTransientStates();
     relics?.clear?.();
     cancelSleep();
     state.modalMode = null;
@@ -1833,11 +1962,10 @@ export function createActions(state, settings, systems, callbacks) {
     wildlife.reset();
     falling.clear();
     fluid.clear();
-    entities.clear();
-    mobSystem?.clear?.();
-    callbacks.onResetMobCache?.();
+    // Flush pets/Camels & saddlebags before switching dimension or saving; keep living non-hostiles on same-dim respawn
+    flushChunkEntities();
+    entities.projectiles && (entities.projectiles.length = 0);
     bossManager?.onPlayerDeath?.(state.world);
-    glider.reset();
     resonance.clear();
     weather.reset(state.world.seed, state.worldTime, state.dayCount || 0);
     minimap.reset();
@@ -1845,10 +1973,13 @@ export function createActions(state, settings, systems, callbacks) {
     const spawnDim = state.spawn?.dim || 'overworld';
     if (spawnDim !== state.world.activeDim) {
       travelToDimension(spawnDim, state.spawn.x, state.spawn.z, tr('respawnBtn'), false, state.spawn.y);
+      // Re-populate mobs for spawn chunk before autosave writes chunkEntities
+      const spCx = chunkCoord(state.spawn.x), spCz = chunkCoord(state.spawn.z);
+      mobSystem?.restoreForChunk?.(state.world, spawnDim, spCx, spCz);
+    } else {
+      mobSystem?.clearHostiles?.();
     }
-    state.world.load(chunkCoord(state.spawn.x), chunkCoord(state.spawn.z));
-    state.player.pos = { x: state.spawn.x, y: state.spawn.y, z: state.spawn.z };
-    while (collides(state.world, state.player.pos) && state.player.pos.y < HEIGHT + 1) state.player.pos.y++;
+    placeAtSafeSpawn(state.spawn);
     state.player.vy = 0;
     state.player.fallStartY = null;
     workerPool.updateTargets();
@@ -1873,6 +2004,16 @@ export function createActions(state, settings, systems, callbacks) {
       itemId: explicitItemId,
       nowSec: performance.now() / 1000,
       onBossKilled: (bRes) => handleBossDefeated(bRes),
+      onBeforeTeleport: () => dismountAll(),
+      onMobKilled: (m, mRes) => {
+        for (const [dropId, qty] of (mRes?.drops || [])) {
+          entities.spawnDrop(dropId, qty, m.x, m.y + 0.5, m.z);
+        }
+        state.quests?.onKill?.(m.type, 1);
+        if (codex) grantCodexAchievements(codex.recordMob(m.type, true));
+        grantScaledXp(m.hostile ? 5 : 2);
+        audio.playKill?.();
+      },
     });
     if (!res.ok) {
       if (res.reason === 'cooldown') hud.show(tr('relicCooldownMsg', { s: res.waitSec }));
@@ -1935,6 +2076,8 @@ export function createActions(state, settings, systems, callbacks) {
     handleBossDefeated,
     dodgeRoll,
     dismountMob,
+    dismountAll,
+    grantScaledXp,
     flushChunkEntities,
     clearHostiles,
     travelToDimension,

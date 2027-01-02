@@ -628,6 +628,7 @@ export function serializeChunkMobs(mobsList, max = MAX_PERSISTED_MOBS_PER_CHUNK)
     .sort((a, b) => priority(b) - priority(a));
   return sorted.slice(0, max).map(m => ({
     id: m.id,
+    uid: m.uid || `m_${m.type}_${Math.round((Number(m.x) || 0) * 10)}_${Math.round((Number(m.z) || 0) * 10)}_${m.id}`,
     type: m.type,
     x: Number(m.x) || 0,
     y: Number(m.y) || 0,
@@ -650,6 +651,7 @@ export function restoreChunkMobs(mobSystem, records) {
   for (const rec of records.slice(0, MAX_PERSISTED_MOBS_PER_CHUNK)) {
     if (!rec || !MOB_DEFS[rec.type]) continue;
     const m = mobSystem.spawnMob(rec.type, { x: rec.x, y: rec.y, z: rec.z }, {
+      uid: rec.uid || null,
       yaw: rec.yaw,
       hp: rec.hp,
       tamed: rec.tamed,
@@ -687,8 +689,10 @@ export class MobSystem {
     if (!def) return null;
     const scale = opts.scale ?? (opts.baby ? 0.55 : def.scale);
     const maxHp = def.hp;
+    const id = this.#nextId++;
     const mob = {
-      id: this.#nextId++,
+      id,
+      uid: opts.uid || `mob_${Date.now().toString(36)}_${id}_${Math.floor(Math.random() * 1e5).toString(36)}`,
       type: def.id,
       rigId: def.rigId,
       hostile: def.hostile && !opts.tamed,
@@ -1252,8 +1256,14 @@ export class MobSystem {
     const bucket = world?.getDimensionBucket?.(dim);
     const list = bucket?.chunkEntities?.get(`${cx},${cz}`);
     if (!Array.isArray(list) || list.length === 0) return [];
-    const existingIds = new Set(this.mobs.map(m => `${m.type}:${Math.round(m.x * 4)}:${Math.round(m.z * 4)}`));
-    const filtered = list.filter(rec => !existingIds.has(`${rec.type}:${Math.round(rec.x * 4)}:${Math.round(rec.z * 4)}`));
+    const existingUids = new Set(this.mobs.map(m => m.uid).filter(Boolean));
+    const existingPos = new Set(this.mobs.map(m => `${m.type}:${Math.round(m.x * 4)}:${Math.round(m.z * 4)}`));
+    const filtered = list.filter(rec => {
+      if (!rec) return false;
+      if (rec.uid && existingUids.has(rec.uid)) return false;
+      if (!rec.uid && existingPos.has(`${rec.type}:${Math.round(rec.x * 4)}:${Math.round(rec.z * 4)}`)) return false;
+      return true;
+    });
     return restoreChunkMobs(this, filtered);
   }
 

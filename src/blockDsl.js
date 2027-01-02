@@ -127,15 +127,17 @@ export function validateBlockSpec(spec) {
   // Textures
   if (!spec.textures || typeof spec.textures !== 'object') {
     errors.push('textures object is required');
-  } else if (spec.textures.all) {
-    validateTextureSpec(spec.textures.all, 'textures.all', errors);
   } else {
-    if (!spec.textures.top) errors.push('textures.top is required (or use textures.all)');
-    else validateTextureSpec(spec.textures.top, 'textures.top', errors);
-    if (!spec.textures.side) errors.push('textures.side is required (or use textures.all)');
-    else validateTextureSpec(spec.textures.side, 'textures.side', errors);
-    if (!spec.textures.bottom) errors.push('textures.bottom is required (or use textures.all)');
-    else validateTextureSpec(spec.textures.bottom, 'textures.bottom', errors);
+    if (spec.textures.all) {
+      validateTextureSpec(spec.textures.all, 'textures.all', errors);
+    } else {
+      if (!spec.textures.top) errors.push('textures.top is required (or use textures.all)');
+      else validateTextureSpec(spec.textures.top, 'textures.top', errors);
+      if (!spec.textures.side) errors.push('textures.side is required (or use textures.all)');
+      else validateTextureSpec(spec.textures.side, 'textures.side', errors);
+      if (!spec.textures.bottom) errors.push('textures.bottom is required (or use textures.all)');
+      else validateTextureSpec(spec.textures.bottom, 'textures.bottom', errors);
+    }
     if (spec.textures.accent) validateTextureSpec(spec.textures.accent, 'textures.accent', errors);
   }
 
@@ -216,7 +218,7 @@ export function validateBlockSpec(spec) {
   return { ok: errors.length === 0, errors, warnings };
 }
 
-function applyBlend(st, r, g, b, w, ly) {
+function applyBlend(st, r, g, b, w, ly, emScale = 1) {
   if (w <= 0) return;
   const a = clamp01(w);
   st.r = lerp(st.r, r, a);
@@ -227,9 +229,9 @@ function applyBlend(st, r, g, b, w, ly) {
   if (ly.height !== undefined) st.height = lerp(st.height, ly.height, a);
   if (ly.spec !== undefined) st.spec = lerp(st.spec, ly.spec, a);
   if (ly.emit && isRgb(ly.emit)) {
-    st.er = Math.max(st.er, ly.emit[0] * a);
-    st.eg = Math.max(st.eg, ly.emit[1] * a);
-    st.eb = Math.max(st.eb, ly.emit[2] * a);
+    st.er = Math.max(st.er, ly.emit[0] * emScale * a);
+    st.eg = Math.max(st.eg, ly.emit[1] * emScale * a);
+    st.eb = Math.max(st.eb, ly.emit[2] * emScale * a);
   }
 }
 
@@ -256,7 +258,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
   const col = isRgb(ly.color) ? ly.color : [200, 200, 200];
 
   if (t === 'fill') {
-    applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+    applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     return;
   }
 
@@ -269,7 +271,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     else if (dir === 'diagonal') gt = (u + v) * 0.5;
     else if (dir === 'radial') gt = clamp01(Math.hypot(u - 0.5, v - 0.5) * 2);
     const w = ly.opacity ?? 1;
-    applyBlend(st, lerp(c0[0], c1[0], gt), lerp(c0[1], c1[1], gt), lerp(c0[2], c1[2], gt), w, ly);
+    applyBlend(st, lerp(c0[0], c1[0], gt), lerp(c0[1], c1[1], gt), lerp(c0[2], c1[2], gt), w, ly, emScale);
     return;
   }
 
@@ -311,6 +313,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const rows = ly.rows ?? 4;
     const cols = ly.cols ?? 2;
     const mortarW = ly.mortar ?? 0.06;
+    const mortarY = mortarW * (cols / rows) * 1.2;
     const mCol = isRgb(ly.mortarColor) ? ly.mortarColor : [188, 182, 170];
     const ry = v * rows;
     const rowIdx = Math.floor(ry);
@@ -319,7 +322,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const rx = u * cols + stagger;
     const colIdx = Math.floor(rx);
     const fx = rx - colIdx;
-    const inMortar = fx < mortarW || fx > 1 - mortarW || fy < mortarW * (cols / rows) * 1.2 || fy > 1 - mortarW * (cols / rows) * 1.2;
+    const inMortar = fx < mortarW || fx > 1 - mortarW || fy < mortarY || fy > 1 - mortarY;
     const bh = hash(colIdx, rowIdx, seed ^ 0x3b71);
     if (inMortar) {
       const mEmit = isRgb(ly.inlayEmit) ? [ly.inlayEmit[0] * emScale, ly.inlayEmit[1] * emScale, ly.inlayEmit[2] * emScale] : undefined;
@@ -336,7 +339,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     st.r += vary;
     st.g += vary * 0.95;
     st.b += vary * 0.9;
-    const edgeDist = Math.min(fx - mortarW, 1 - mortarW - fx, (fy - mortarW) * 1.0, (1 - mortarW - fy) * 1.0);
+    const edgeDist = Math.min(fx - mortarW, 1 - mortarW - fx, (fy - mortarY) * 1.0, (1 - mortarY - fy) * 1.0);
     const bevel = ly.bevel ?? 0.14;
     if (edgeDist < bevel) {
       const bt = 1 - edgeDist / bevel;
@@ -620,7 +623,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const w = ly.width ?? 0.08;
     const inset = ly.inset ?? 0;
     const dEdge = Math.min(u - inset, 1 - inset - u, v - inset, 1 - inset - v);
-    if (dEdge >= 0 && dEdge <= w) {
+    if (w > 0 && dEdge >= 0 && dEdge <= w) {
       const hi = isRgb(ly.highlight) ? ly.highlight : [col[0] + 28, col[1] + 26, col[2] + 18];
       const sh = isRgb(ly.shadow) ? ly.shadow : [col[0] * 0.58, col[1] * 0.58, col[2] * 0.58];
       const isLitSide = (u < 0.5 && v < 0.5) || dEdge < w * 0.35;
@@ -755,7 +758,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const w = ly.w ?? 0.6;
     const h = ly.h ?? 0.6;
     if (su >= x && su <= x + w && sv >= y && sv <= y + h) {
-      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     }
     return;
   }
@@ -767,7 +770,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const d = Math.hypot(su - cx, sv - cy);
     if (d <= r) {
       const edge = ly.soft ? 1 - smoothstep(r * (1 - ly.soft), r, d) : 1;
-      applyBlend(st, col[0], col[1], col[2], edge * (ly.opacity ?? 1), ly);
+      applyBlend(st, col[0], col[1], col[2], edge * (ly.opacity ?? 1), ly, emScale);
     }
     return;
   }
@@ -778,7 +781,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const r = ly.r ?? 0.3;
     const w = ly.width ?? 0.06;
     if (Math.abs(Math.hypot(su - cx, sv - cy) - r) <= w * 0.5) {
-      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     }
     return;
   }
@@ -788,7 +791,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const cy = ly.cy ?? 0.5;
     const r = ly.r ?? 0.25;
     if (Math.abs(su - cx) + Math.abs(sv - cy) <= r) {
-      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     }
     return;
   }
@@ -796,7 +799,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
   if (t === 'line') {
     const d = pointToSegmentDist(su, sv, ly.x1 ?? 0, ly.y1 ?? 0, ly.x2 ?? 1, ly.y2 ?? 1);
     if (d <= (ly.width ?? 0.05) * 0.5) {
-      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     }
     return;
   }
@@ -806,7 +809,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const ratio = ly.ratio ?? 0.5;
     const coord = ly.dir === 'vertical' ? su : (ly.dir === 'diagonal' ? (su + sv) * 0.5 : sv);
     if (((coord * count) % 1) < ratio) {
-      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     }
     return;
   }
@@ -814,7 +817,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
   if (t === 'checker') {
     const count = ly.count ?? 4;
     if (((Math.floor(su * count) + Math.floor(sv * count)) & 1) === 0) {
-      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     }
     return;
   }
@@ -822,14 +825,14 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
   if (t === 'pixelGrid') {
     const rows = ly.rows;
     const n = rows.length;
-    const px = Math.min(n - 1, Math.max(0, Math.floor(u * n)));
-    const py = Math.min(n - 1, Math.max(0, Math.floor(v * n)));
+    const px = Math.min(n - 1, Math.max(0, Math.floor(su * n)));
+    const py = Math.min(n - 1, Math.max(0, Math.floor(sv * n)));
     const ch = rows[py]?.[px];
     if (!ch || ch === '.' || ch === ' ') return;
     const ent = ly.palette[ch];
     if (!ent) return;
     if (isRgb(ent)) {
-      applyBlend(st, ent[0], ent[1], ent[2], ly.opacity ?? 1, ly);
+      applyBlend(st, ent[0], ent[1], ent[2], ly.opacity ?? 1, ly, emScale);
     } else if (ent && isRgb(ent.rgb)) {
       applyBlend(st, ent.rgb[0], ent.rgb[1], ent.rgb[2], ly.opacity ?? 1, {
         alpha: ent.alpha, height: ent.height, rough: ent.rough, spec: ent.spec,

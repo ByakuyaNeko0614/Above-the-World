@@ -211,7 +211,7 @@ export function ranchInteract(mob, heldItemId, nowSec = 0) {
   if (heldItemId === 1140) {
     mob._ranchCooldownUntil = nowSec + 45;
     let drops;
-    if (mob.type === 'crystal_fox') drops = [[1006, 2], [1013, 1]];
+    if (mob.type === 'fox') drops = [[1006, 2], [1013, 1]];
     else if (mob.type === 'skywing') drops = [[1010, 3], [1013, 1]];
     else drops = [[1128, 1], [1011, 1]];
     return { ok: true, consume: true, drops, xp: 3 };

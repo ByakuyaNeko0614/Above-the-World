@@ -4,7 +4,7 @@ import { BLOCKS, blockOf, blockTile } from './blocks.js';
 import { biomeAt, sampleColumn } from './worldgen.js';
 import { DIMENSION_IDS, getDimension, dimensionBiomeAt } from './dimensions.js';
 import { createIconFactory, createTooltipController } from './icons.js';
-import { ITEM_LIST, AFFIXES, itemOf, entryMaxStack } from './items.js';
+import { ITEM_LIST, AFFIXES, itemOf, entryMaxStack, isValidEntryId } from './items.js';
 import { addItem, removeItem, MAX_STACK, canStackMerge, applyDragDistribute, normalizeSlot } from './inventory.js';
 import { getCommandSuggestions } from './commands.js';
 import { RECIPE_CATEGORIES, matchGrid, canCraftRecipe, craftBatch, autoFillGrid, filterRecipes, ingredientGroup, countRecipeIngredient, canCraftAtStation } from './crafting.js';
@@ -72,8 +72,13 @@ export function createHud(state, settings, callbacks) {
   }
 
   function show(s) {
-    $('notice').textContent = s;
-    $('notice').classList.add('on');
+    const notice = $('notice');
+    if (!notice) return;
+    const openDlgs = document.querySelectorAll('dialog[open]');
+    const host = openDlgs.length ? openDlgs[openDlgs.length - 1] : document.body;
+    if (notice.parentElement !== host) host.appendChild(notice);
+    notice.textContent = s;
+    notice.classList.add('on');
     state.noticeUntil = performance.now() + 2400;
   }
 
@@ -210,6 +215,7 @@ export function createHud(state, settings, callbacks) {
   }
 
   function renderHotbar() {
+    tooltip.hide();
     const bar = $('hotbar');
     bar.innerHTML = '';
     for (let i = 1; i <= 9; i++) {
@@ -236,7 +242,7 @@ export function createHud(state, settings, callbacks) {
 
   function renderVitals() {
     if (state.mode !== 'survival') return;
-    const full = settings.survivalDifficulty === 'full';
+    const full = state.survivalDifficulty === 'full';
     const sub = state.oxygen < 9.95 || state.player.submerged(state.world);
     const oxBubbles = sub ? Math.max(0, Math.ceil(state.oxygen)) : -1;
     const sig = `${state.health}|${Math.round(state.hunger ?? 20)}|${Math.round(state.temperature ?? 50)}|${oxBubbles}|${full}|${settings.language}`;
@@ -688,7 +694,10 @@ export function createHud(state, settings, callbacks) {
           slotEls.set(`${group}:${idx}`, b);
         }
         if (slot) decorateSlot(b, slot, 24);
-        else b.textContent = label;
+        else {
+          bindTooltip(b, 0);
+          b.textContent = label;
+        }
         return b;
       };
       const inLbl = settings.language === 'en' ? 'Input' : '原料';
@@ -743,7 +752,11 @@ export function createHud(state, settings, callbacks) {
             renderInvModal();
             show(nm);
           } else {
-            show(res.error);
+            const errKey = res.error === 'cost' ? 'altarErrCost'
+              : res.error === 'full' ? 'altarErrFull'
+                : res.error === 'wrong_target' ? 'altarErrWrongTarget'
+                  : 'altarErrInvalid';
+            show(tr(errKey));
           }
         };
         list.append(b);
@@ -806,7 +819,11 @@ export function createHud(state, settings, callbacks) {
         clueBtn.className = 'primary';
         clueBtn.textContent = settings.language === 'en' ? `${tr('wpAddBtn')} (Scan Structure)` : `${tr('wpAddBtn')} (星象推算)`;
         clueBtn.onclick = () => {
-          const clue = computeAstrolabeClue(state.player.pos, state.world.seed, settings.language);
+          if (state.waypoints.length >= MAX_WAYPOINTS) {
+            show(tr('wpFull', { max: MAX_WAYPOINTS }));
+            return;
+          }
+          const clue = computeAstrolabeClue(state.player.pos, state.world.seed, settings.language, state.world.activeDim);
           state.waypoints = addWaypoint(state.waypoints, {
             name: clue.name,
             x: clue.x,
@@ -1000,7 +1017,11 @@ export function createHud(state, settings, callbacks) {
         if (!previewComb?.ok) return;
         if (state.mode !== 'creative') state.xpLevel = Math.max(0, (state.xpLevel || 0) - previewComb.levelCost);
         state.anvilBase = previewComb.result;
-        state.anvilSacrifice = null;
+        if (state.anvilSacrifice && (state.anvilSacrifice.count || 1) > 1) {
+          state.anvilSacrifice = { ...state.anvilSacrifice, count: state.anvilSacrifice.count - 1 };
+        } else {
+          state.anvilSacrifice = null;
+        }
         callbacks.onEnchantDone?.();
         renderHotbar();
         renderInvModal();
@@ -1102,6 +1123,33 @@ export function createHud(state, settings, callbacks) {
       if (rem > 0) callbacks.onOverflowDrop?.({ ...s, count: rem });
       state.craftGrid[i] = null;
     }
+  }
+
+  function applyAutoFillToGrid(r, gSize) {
+    const filled = autoFillGrid(state.inventory, r, gSize, state.craftGrid);
+    if (!filled.some(Boolean)) return false;
+    const takeOne = (id) => {
+      for (const arr of [state.craftGrid, state.inventory]) {
+        for (let k = 0; k < arr.length; k++) {
+          if (arr[k] && arr[k].id === id) {
+            const picked = { ...arr[k], count: 1 };
+            if (Array.isArray(arr[k].affixes)) picked.affixes = [...arr[k].affixes];
+            if (arr[k].enchants) picked.enchants = { ...arr[k].enchants };
+            arr[k].count--;
+            if (arr[k].count <= 0) arr[k] = null;
+            return picked;
+          }
+        }
+      }
+      return null;
+    };
+    const nextGrid = Array(state.craftGrid.length).fill(null);
+    for (let i = 0; i < gSize * gSize; i++) {
+      if (filled[i]) nextGrid[i] = takeOne(filled[i].id) || filled[i];
+    }
+    returnCraftGridToInv();
+    for (let i = 0; i < state.craftGrid.length; i++) state.craftGrid[i] = nextGrid[i];
+    return true;
   }
 
   function shiftTransferFromInv(i) {
@@ -1302,7 +1350,7 @@ export function createHud(state, settings, callbacks) {
         B.StarShroomCap, B.CrimsonBamboo, B.CrimsonLeaves, B.AmberLog, B.AmberBlock,
         B.AetherGrass, B.SkyBlossom,
       ]);
-      const isStationOrLight = (blk) => Boolean(blk.station) || Boolean(blk.interact) || Boolean(blk.emit) || (blk.id >= 59 && blk.id <= 65) || blk.id === B.GlowCrystal || blk.id === B.Torch || blk.id === B.Lantern || blk.id === B.Campfire || blk.id === B.StarMonument;
+      const isStationOrLight = (blk) => Boolean(blk.station) || Boolean(blk.interact && blk.shape !== 'custom') || Boolean(blk.emit && blk.shape !== 'custom') || (blk.id >= 59 && blk.id <= 65) || (blk.id >= 97 && blk.id <= 103) || blk.id === B.GlowCrystal || blk.id === B.Torch || blk.id === B.Lantern || blk.id === B.Campfire || blk.id === B.StarMonument;
 
       const populatePicker = () => {
         tooltip.hide();
@@ -1696,22 +1744,7 @@ export function createHud(state, settings, callbacks) {
             const canFill = canCraftRecipe(inventoryWithCraftGrid(), r);
             fillBtn.disabled = !canFill;
             fillBtn.onclick = () => {
-              returnCraftGridToInv();
-              const filled = autoFillGrid(state.inventory, r, gSize);
-              if (filled.some(Boolean)) {
-                for (let i = 0; i < gSize * gSize; i++) {
-                  state.craftGrid[i] = filled[i];
-                  if (filled[i]) {
-                    for (let k = 0; k < state.inventory.length; k++) {
-                      if (state.inventory[k] && state.inventory[k].id === filled[i].id) {
-                        state.inventory[k].count--;
-                        if (state.inventory[k].count <= 0) state.inventory[k] = null;
-                        break;
-                      }
-                    }
-                  }
-                }
-              }
+              applyAutoFillToGrid(r, gSize);
               renderHotbar();
               renderInvModal();
             };
@@ -1723,8 +1756,11 @@ export function createHud(state, settings, callbacks) {
             cb.disabled = !(can && stationOk);
             if (can && !stationOk) cb.title = tr('needStation', { station: stationLabelFor(r.station) });
             cb.onclick = () => {
-              if (craftBatch(state.inventory, r, cnt) > 0) {
+              const made = craftBatch(state.inventory, r, cnt);
+              if (made > 0) {
                 callbacks.onCraftSound?.();
+                callbacks.grantCodexAchievements?.(state.codex?.recordCraft?.(made));
+                if (r.station === 'cauldron') callbacks.grantCodexAchievements?.(state.codex?.recordCook?.());
                 state.quests?.syncInventoryCounts?.(state.inventory);
                 renderHotbar();
                 renderInvModal();
@@ -1756,6 +1792,7 @@ export function createHud(state, settings, callbacks) {
     state.playing = false;
     state.keys.clear();
     state.mouseHeld = false;
+    state.rmbHeld = false;
     resetMining();
     state.invSwapIdx = -1;
     state.heldCursor = null;
@@ -1919,6 +1956,7 @@ export function createHud(state, settings, callbacks) {
     if (group === 'kilnOut') {
       const k = activeStationKiln();
       if (!k?.output) return;
+      const prevCount = k.output.count;
       if (e.shiftKey) {
         const rem = addItem(state.inventory, k.output.id, k.output.count, k.output);
         if (rem === k.output.count) { show(tr('invFull')); return; }
@@ -1935,8 +1973,10 @@ export function createHud(state, settings, callbacks) {
           if (k.output.count <= 0) k.output = null;
         }
       }
+      const taken = prevCount - (k.output ? k.output.count : 0);
+      if (taken <= 0) return;
       state.world.blockEntities.set(state.world.activeDim, state.activeStation.x, state.activeStation.y, state.activeStation.z, k);
-      callbacks.grantCodexAchievements?.(state.codex?.recordSmelt?.(1));
+      callbacks.grantCodexAchievements?.(state.codex?.recordSmelt?.(taken));
       state.quests?.syncInventoryCounts?.(state.inventory);
       renderCursorItem(e.clientX, e.clientY);
       renderHotbar();
@@ -2122,15 +2162,42 @@ export function createHud(state, settings, callbacks) {
     renderCommandSuggestions();
   }
 
-  function appendCmdLog(text, isOk = true) {
+  function appendCmdLog(text, isOk = true, wpToPin = null) {
     const log = $('cmdLog');
     if (!log) return;
     const line = document.createElement('div');
     line.className = `cmd-entry ${isOk ? 'ok' : 'err'}`;
     line.textContent = text;
+    if (wpToPin && Number.isFinite(wpToPin.x) && Number.isFinite(wpToPin.z)) {
+      line.append(' ', makeSharedWpPinBtn(wpToPin));
+    }
     log.append(line);
     while (log.children.length > 40) log.firstChild.remove();
     log.scrollTop = log.scrollHeight;
+  }
+
+  function makeSharedWpPinBtn(wp) {
+    const pinBtn = document.createElement('button');
+    pinBtn.type = 'button';
+    pinBtn.className = 'mini';
+    pinBtn.textContent = tr('mpPinSharedWp');
+    pinBtn.onclick = () => {
+      if (state.waypoints.length >= MAX_WAYPOINTS) {
+        show(tr('wpFull', { max: MAX_WAYPOINTS }));
+        return;
+      }
+      state.waypoints = addWaypoint(state.waypoints, {
+        name: wp.name,
+        x: wp.x,
+        y: wp.y,
+        z: wp.z,
+        color: wp.color || '#86fae8',
+        dim: wp.dim || state.world.activeDim,
+      });
+      callbacks.resetMinimap?.();
+      show(tr('mpPinnedSharedWp', { name: wp.name }));
+    };
+    return pinBtn;
   }
 
   function appendChatMessage(pkt) {
@@ -2145,7 +2212,8 @@ export function createHud(state, settings, callbacks) {
           z: Math.round(pkt.wp.z),
         })
       : (pkt.text || '');
-    appendCmdLog(pkt.system ? textStr : `${nameStr}: ${textStr}`, true);
+    const wpObj = (pkt.wp && Number.isFinite(pkt.wp.x) && Number.isFinite(pkt.wp.z)) ? pkt.wp : null;
+    appendCmdLog(pkt.system ? textStr : `${nameStr}: ${textStr}`, true, wpObj);
     if (!feed) return;
     const row = document.createElement('div');
     row.className = 'chat-msg';
@@ -2160,24 +2228,8 @@ export function createHud(state, settings, callbacks) {
       body.append(strong, msgTxt);
     }
     row.append(body);
-    if (pkt.wp && Number.isFinite(pkt.wp.x) && Number.isFinite(pkt.wp.z)) {
-      const pinBtn = document.createElement('button');
-      pinBtn.type = 'button';
-      pinBtn.className = 'mini';
-      pinBtn.textContent = tr('mpPinSharedWp');
-      pinBtn.onclick = () => {
-        state.waypoints = addWaypoint(state.waypoints, {
-          name: pkt.wp.name,
-          x: pkt.wp.x,
-          y: pkt.wp.y,
-          z: pkt.wp.z,
-          color: pkt.wp.color || '#86fae8',
-          dim: pkt.wp.dim || state.world.activeDim,
-        });
-        callbacks.resetMinimap?.();
-        show(tr('mpPinnedSharedWp', { name: pkt.wp.name }));
-      };
-      row.append(pinBtn);
+    if (wpObj) {
+      row.append(makeSharedWpPinBtn(wpObj));
     }
     feed.append(row);
     while (feed.children.length > 6) feed.firstChild.remove();
@@ -2437,6 +2489,7 @@ export function createHud(state, settings, callbacks) {
     state.playing = false;
     state.keys.clear();
     state.mouseHeld = false;
+    state.rmbHeld = false;
     resetMining();
     $('wpName').value = '';
     renderWpModal();
@@ -2850,6 +2903,7 @@ export function createHud(state, settings, callbacks) {
     state.playing = false;
     state.keys.clear();
     state.mouseHeld = false;
+    state.rmbHeld = false;
     resetMining();
     state.quests?.syncInventoryCounts?.(state.inventory);
     renderQuestModal();
@@ -2876,6 +2930,7 @@ export function createHud(state, settings, callbacks) {
     const titleEl = $('npcTitle');
     const npcSys = callbacks.getNpcSystem?.();
     if (!body || !activeNpc || !npcSys) return;
+    tooltip.hide();
     body.innerHTML = '';
 
     const isEn = settings.language === 'en';
@@ -3086,6 +3141,7 @@ export function createHud(state, settings, callbacks) {
     state.playing = false;
     state.keys.clear();
     state.mouseHeld = false;
+    state.rmbHeld = false;
     resetMining();
     state.quests?.syncInventoryCounts?.(state.inventory);
     renderNpcModal();
@@ -3096,6 +3152,7 @@ export function createHud(state, settings, callbacks) {
   function closeNpcModal(resume = true) {
     activeNpc = null;
     state.modalMode = null;
+    tooltip.hide();
     if ($('npcDialog')?.open) $('npcDialog').close();
     if (resume && state.started && !state.dead) callbacks.enterPlay(true);
   }
@@ -3113,6 +3170,7 @@ export function createHud(state, settings, callbacks) {
     const npcSys = callbacks.getNpcSystem?.();
     const comp = npcSys?.companion;
     if (!body || !comp || !comp.recruited) return;
+    tooltip.hide();
     body.innerHTML = '';
 
     const isEn = settings.language === 'en';
@@ -3308,6 +3366,7 @@ export function createHud(state, settings, callbacks) {
     state.playing = false;
     state.keys.clear();
     state.mouseHeld = false;
+    state.rmbHeld = false;
     resetMining();
     renderCompanionModal();
     if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
@@ -3316,6 +3375,7 @@ export function createHud(state, settings, callbacks) {
 
   function closeCompanionModal(resume = true) {
     state.modalMode = null;
+    tooltip.hide();
     if ($('companionDialog')?.open) $('companionDialog').close();
     if (resume && state.started && !state.dead) callbacks.enterPlay(true);
   }
@@ -3380,7 +3440,8 @@ export function createHud(state, settings, callbacks) {
   function renderBigMap(force = false) {
     const dlg = $('mapDialog');
     if (!dlg?.open) return;
-    const zIdx = Math.max(0, Math.min(MAP_ZOOM_SPANS.length - 1, Number(state.bigMapZoomIdx) || 3));
+    const rawIdx = Number.isInteger(state.bigMapZoomIdx) ? state.bigMapZoomIdx : 3;
+    const zIdx = Math.max(0, Math.min(MAP_ZOOM_SPANS.length - 1, rawIdx));
     state.bigMapZoomIdx = zIdx;
     const span = MAP_ZOOM_SPANS[zIdx];
     const lbl = $('mapZoomLabel');
@@ -3390,12 +3451,14 @@ export function createHud(state, settings, callbacks) {
   }
 
   function mapZoomIn() {
-    state.bigMapZoomIdx = Math.max(0, (Number(state.bigMapZoomIdx) || 3) - 1);
+    const cur = Number.isInteger(state.bigMapZoomIdx) ? state.bigMapZoomIdx : 3;
+    state.bigMapZoomIdx = Math.max(0, cur - 1);
     renderBigMap(true);
   }
 
   function mapZoomOut() {
-    state.bigMapZoomIdx = Math.min(MAP_ZOOM_SPANS.length - 1, (Number(state.bigMapZoomIdx) || 3) + 1);
+    const cur = Number.isInteger(state.bigMapZoomIdx) ? state.bigMapZoomIdx : 3;
+    state.bigMapZoomIdx = Math.min(MAP_ZOOM_SPANS.length - 1, cur + 1);
     renderBigMap(true);
   }
 
@@ -3412,6 +3475,7 @@ export function createHud(state, settings, callbacks) {
     state.playing = false;
     state.keys.clear();
     state.mouseHeld = false;
+    state.rmbHeld = false;
     resetMining();
     state.bigMapPanX = 0;
     state.bigMapPanZ = 0;
@@ -3476,7 +3540,8 @@ export function createHud(state, settings, callbacks) {
     });
     bigMapEl.addEventListener('pointermove', (e) => {
       const rect = bigMapEl.getBoundingClientRect();
-      const span = MAP_ZOOM_SPANS[Math.max(0, Math.min(MAP_ZOOM_SPANS.length - 1, Number(state.bigMapZoomIdx) || 3))];
+      const rawIdx = Number.isInteger(state.bigMapZoomIdx) ? state.bigMapZoomIdx : 3;
+      const span = MAP_ZOOM_SPANS[Math.max(0, Math.min(MAP_ZOOM_SPANS.length - 1, rawIdx))];
       if (rect.width > 0 && rect.height > 0) {
         const cx = state.player.pos.x + (state.bigMapPanX || 0);
         const cz = state.player.pos.z + (state.bigMapPanZ || 0);
@@ -3822,6 +3887,7 @@ export function createHud(state, settings, callbacks) {
         meta.append(nm, hab, rec);
         card.append(meta);
         card.style.cursor = 'pointer';
+        bindTooltip(card, sp.itemId, null);
         card.onclick = () => openJeiModal(sp.itemId, 'all', true);
         grid.append(card);
       }
@@ -3856,6 +3922,7 @@ export function createHud(state, settings, callbacks) {
     state.playing = false;
     state.keys.clear();
     state.mouseHeld = false;
+    state.rmbHeld = false;
     resetMining();
     renderCodexModal();
     if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
@@ -3864,6 +3931,7 @@ export function createHud(state, settings, callbacks) {
 
   function closeCodexModal(resume = true) {
     state.modalMode = null;
+    tooltip.hide();
     if ($('codexDialog')?.open) $('codexDialog').close();
     if (resume && state.started && !state.dead) callbacks.enterPlay(true);
   }
@@ -4318,21 +4386,7 @@ export function createHud(state, settings, callbacks) {
       fillBtn.disabled = !can;
       fillBtn.onclick = () => {
         const gSize = stKind === 'artisan' ? 3 : 2;
-        returnCraftGridToInv();
-        const filled = autoFillGrid(state.inventory, r, gSize);
-        if (filled.some(Boolean)) {
-          for (let i = 0; i < gSize * gSize; i++) {
-            state.craftGrid[i] = filled[i];
-            if (filled[i]) {
-              for (let k = 0; k < state.inventory.length; k++) {
-                if (state.inventory[k] && state.inventory[k].id === filled[i].id) {
-                  state.inventory[k].count--;
-                  if (state.inventory[k].count <= 0) state.inventory[k] = null;
-                  break;
-                }
-              }
-            }
-          }
+        if (applyAutoFillToGrid(r, gSize)) {
           renderHotbar();
           renderInvModal();
           closeJeiModal(false);
@@ -4560,6 +4614,7 @@ export function createHud(state, settings, callbacks) {
       giveBtn.className = 'mini';
       giveBtn.textContent = tr('jeiGiveStackBtn');
       giveBtn.onclick = () => {
+        if (!isValidEntryId(id)) return;
         const count = entryMaxStack(id);
         const emptyBar = state.hotbar.findIndex(x => !x);
         if (emptyBar >= 0) {
@@ -4761,8 +4816,11 @@ export function createHud(state, settings, callbacks) {
             ? tr('jeiShowLessRecipes')
             : tr('jeiShowMoreRecipes', { n: guide.useRecipes.length - 12 });
           moreBtn.onclick = () => {
+            const cEl = $('jeiContent');
+            const prevTop = cEl ? cEl.scrollTop : 0;
             jeiShowAllUses = !jeiShowAllUses;
             renderJeiModal();
+            if (cEl) cEl.scrollTop = prevTop;
           };
           sec.append(moreBtn);
         }
@@ -4809,7 +4867,9 @@ export function createHud(state, settings, callbacks) {
         if (rel.crop) {
           const sub = document.createElement('div');
           sub.className = 'jei-sub';
-          sub.textContent = tr('jeiSubCrop', { season: rel.crop.season });
+          const sKey = { spring: 'seasonSpring', summer: 'seasonSummer', autumn: 'seasonAutumn', winter: 'seasonWinter' }[rel.crop.season];
+          const seasonLbl = sKey ? tr(sKey) : rel.crop.season;
+          sub.textContent = tr('jeiSubCrop', { season: seasonLbl });
           const strip = document.createElement('div');
           strip.className = 'jei-out-strip';
           strip.append(makeJeiChip(rel.crop.seedId), makeJeiChip(rel.crop.blockId), makeJeiChip(rel.crop.yieldId));
@@ -4917,6 +4977,7 @@ export function createHud(state, settings, callbacks) {
         state.playing = false;
         state.keys.clear();
         state.mouseHeld = false;
+        state.rmbHeld = false;
         resetMining();
         if (document.pointerLockElement === callbacks.canvas) document.exitPointerLock();
       }
@@ -5008,7 +5069,10 @@ export function createHud(state, settings, callbacks) {
       closeJeiModal(true);
     });
     $('jeiDialog').addEventListener('click', (e) => {
-      if (e.target.id === 'jeiDialog') closeJeiModal(true);
+      const dlg = $('jeiDialog');
+      const r = dlg.getBoundingClientRect();
+      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (!inside) closeJeiModal(true);
     });
   }
 

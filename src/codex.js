@@ -73,7 +73,7 @@ export const ACHIEVEMENT_DEFS = Object.freeze([
   Object.freeze({ id: 'first_plant',    cat: 'farming', stage: 1, icon: 'sprout',  target: 1,  name: '播下希望',     enName: 'First Sowing',       desc: '在耕地上播種 1 株季節作物',       enDesc: 'Plant 1 crop seed on Farmland',          hint: '先用木鋤右鍵翻土，再手持麥種／星果種右鍵播種。',     enHint: 'Till grass/dirt with a Hoe (RMB), then plant seeds on it.',      xpReward: 10 }),
   Object.freeze({ id: 'first_harvest',  cat: 'farming', stage: 1, icon: 'sprout',  target: 1,  name: '初嘗豐收',     enName: 'First Harvest',      desc: '收穫第一株成熟農作物',            enDesc: 'Harvest your first mature crop',         hint: '使用灌溉水壺加速生長，作物成熟後採收即可獲得果實！', enHint: 'Use a Watering Can to hydrate crops and speed up growth.',       xpReward: 10 }),
   Object.freeze({ id: 'first_cook',     cat: 'farming', stage: 1, icon: 'soup',    target: 1,  name: '星夜主廚',     enName: 'Campfire Chef',      desc: '烹調或釀造 1 道進階料理',         enDesc: 'Cook or brew an advanced dish/elixir',   hint: '在煉金鍋中煮湯、泡茶，或製作「星海豪華海鮮盤」！',     enHint: 'Brew elixirs, teas, or a Grand Seafood Platter at a Cauldron.',  xpReward: 12 }),
-  Object.freeze({ id: 'tamer_1',        cat: 'farming', stage: 2, icon: 'heart',   target: 1,  name: '牧野知音',     enName: 'Beast Friend',       desc: '成功馴服 1 隻動物夥伴',           enDesc: 'Tame a wild animal companion',           hint: '靠近溫馴動物右鍵餵食牧草飼料或野生花朵即可馴服。',   enHint: 'Right-click friendly wildlife with Pasture Feed Mix to tame.',   xpReward: 22 }),
+  Object.freeze({ id: 'tamer_1',        cat: 'farming', stage: 2, icon: 'heart',   target: 1,  name: '牧野知音',     enName: 'Beast Friend',       desc: '成功馴服 1 隻動物夥伴',           enDesc: 'Tame a wild animal companion',           hint: '依物種右鍵餵食仙人掌/纖維（駱駝）、雲穹星花/晶石（天羽/雲鹿）或煤炭/晶石（熔岩步者）即可馴服。', enHint: 'Feed Cactus/Fiber (Camel), Sky Blossom/Crystal (Skywing/Cloud Deer), or Coal/Crystal (Strider) to tame.', xpReward: 22 }),
   Object.freeze({ id: 'farm_master',    cat: 'farming', stage: 2, icon: 'wheat',   target: 12, name: '四季農師',     enName: 'Seasonal Farmer',    desc: '累計收穫 12 株成熟作物',          enDesc: 'Harvest 12 mature crops',                hint: '在「金穗豐收祭」當日採收還可享有雙倍作物產量！',     enHint: 'Harvest during Golden Harvest Fest for double crop yields!',     xpReward: 25 }),
   Object.freeze({ id: 'tamer_3',        cat: 'farming', stage: 3, icon: 'paw',     target: 3,  name: '牧場總管',     enName: 'Ranch Keeper',       desc: '累計馴服 3 隻動物夥伴',           enDesc: 'Tame 3 wild animal companions',          hint: '用「馴獸哨笛」隨時把所有馴服夥伴召回營地身邊！',     enHint: 'Use the Beast Whistle (RMB) to summon tamed companions.',        xpReward: 34 }),
   Object.freeze({ id: 'crop_all',       cat: 'farming', stage: 3, icon: 'lotus',   target: 4,  name: '四時佳禾',     enName: 'Four-Season Crops',  desc: '收穫全部 4 種季節農作物',         enDesc: 'Harvest all 4 seasonal crop types',      hint: '分別栽培金穗小麥、星光果、螢光茶與寒霜雪蓮。',       enHint: 'Grow Golden Wheat, Starfruit, Glow Tea, and Snow Lotus.',        xpReward: 40 }),
@@ -86,7 +86,7 @@ export const ACHIEVEMENT_DEFS = Object.freeze([
   Object.freeze({ id: 'hunter_25',      cat: 'combat',  stage: 3, icon: 'shield',  target: 25, name: '巡林衛士',     enName: 'Warden Hunter',      desc: '累計擊敗 25 隻生物',              enDesc: 'Defeat 25 creatures',                    hint: '挑戰首領前先備妥星鑽套裝與瞬補精華藥水。',           enHint: 'Gear up with Diamond Armor and Vitality Elixirs first.',         xpReward: 38 }),
   Object.freeze({ id: 'slayer_50',      cat: 'combat',  stage: 3, icon: 'shield',  target: 50, name: '破影戰士',     enName: 'Shadow Slayer',      desc: '累計擊敗 50 隻生物',              enDesc: 'Defeat 50 creatures',                    hint: '使用「星鋼長劍」與力量釀迅速清場夜間襲擊。',         enHint: 'Pair a Star-Steel Sword with Strength Brew for night waves.',    xpReward: 55 }),
   Object.freeze({ id: 'first_boss',     cat: 'combat',  stage: 3, icon: 'skull',   target: 1,  name: '首領討伐者',   enName: 'Boss Slayer',        desc: '擊敗任意 1 位世界首領',           enDesc: 'Defeat any World Boss',                  hint: '用星象儀桌定位鄰近遺跡，或深入林地與海淵尋找首領。',   enHint: 'Locate ruins with an Astrolabe Table to challenge a Boss.',      xpReward: 40 }),
-  Object.freeze({ id: 'boss_3',         cat: 'combat',  stage: 4, icon: 'crown',   target: 3,  name: '傳奇獵手',     enName: 'Mythic Hunter',      desc: '累計擊敗 3 位不同首領',           enDesc: 'Defeat 3 distinct World Bosses',         hint: '留意首領預警音效並以翻滾閃避（Shift）躲開致命招式！', enHint: 'Watch telegraphs and dodge roll carefully against Boss skills.', xpReward: 65 }),
+  Object.freeze({ id: 'boss_3',         cat: 'combat',  stage: 4, icon: 'crown',   target: 3,  name: '傳奇獵手',     enName: 'Mythic Hunter',      desc: '累計擊敗 3 位不同首領',           enDesc: 'Defeat 3 distinct World Bosses',         hint: '留意首領預警音效並以翻滾閃避（R）躲開致命招式！', enHint: 'Watch telegraphs and dodge roll (R) carefully against Boss skills.', xpReward: 65 }),
   Object.freeze({ id: 'boss_all',       cat: 'combat',  stage: 4, icon: 'trophy',  target: 7,  name: '七王終結者',   enName: 'Pantheon Vanquisher',desc: '擊敗全部 7 位世界首領',           enDesc: 'Defeat all 7 World Bosses',              hint: '跨足四大維度與試煉地城，收集七大傳奇首領遺物！',       enHint: 'Conquer all 4 dimensions and Trial Dungeons for 7 relics.',      xpReward: 120 }),
 
   // 8. 科技聚落 (8) — 含全部 6 項既有 ID + 2 項聚落鐵道進階
@@ -311,7 +311,15 @@ export class CodexSystem {
 
   recordBiome(biomeId) {
     if (!biomeId) return [];
-    this.biomes.add(String(biomeId));
+    const id = String(biomeId);
+    const overworldBiomes = [
+      'deep_ocean', 'ocean', 'beach', 'swamp', 'taiga', 'mountain', 'badlands',
+      'desert', 'savanna', 'jungle', 'cherry_grove', 'birch_forest', 'forest',
+      'plains', 'luminescent_mycelia', 'basalt_prism_coast', 'wind_spires',
+      'glass_salt_flats', 'sunken_ruins', 'crimson_bamboo', 'amber_canopy',
+    ];
+    if (!overworldBiomes.includes(id)) return [];
+    this.biomes.add(id);
     return this._checkAll();
   }
 
@@ -478,7 +486,7 @@ export class CodexSystem {
       blocks: this.blocks.size,
       blocksTotal: BLOCKS.length - 1,
       mobs: this.mobs.size,
-      mobsTotal: 23,
+      mobsTotal: 29,
       bosses: this.bosses.size,
       bossesTotal: Object.keys(BOSS_DEFS).length,
       dimensions: this.dimensions.size,

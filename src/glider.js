@@ -55,7 +55,10 @@ export class GliderGrappleController {
     player.move(world, 'z', hz * this.glideSpeed * dt);
 
     const thermal = this.hasThermalBelow(world, player.pos.x, player.pos.y, player.pos.z);
-    const targetVy = thermal ? 5.8 : Math.max(-2.6, Math.min(3.5, Math.sin(pitch) * this.glideSpeed * 0.45 - 1.35));
+    const lift = Math.sin(pitch) > 0
+      ? Math.sin(pitch) * Math.max(0, this.glideSpeed - 7.5) * 0.35
+      : Math.sin(pitch) * this.glideSpeed * 0.45;
+    const targetVy = thermal ? 5.8 : Math.max(-2.6, Math.min(3.5, lift - 1.35));
     player.vy += (targetVy - player.vy) * Math.min(1, dt * 4.5);
     if (!player.move(world, 'y', player.vy * dt)) {
       if (player.vy <= 0) player.grounded = true;

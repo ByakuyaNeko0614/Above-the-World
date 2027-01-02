@@ -1126,6 +1126,19 @@ export const CUSTOM_BLOCK_DEFS = Object.freeze([
       {
         "min": [
           0.18,
+          0.56,
+          0.18
+        ],
+        "max": [
+          0.82,
+          0.64,
+          0.82
+        ],
+        "faceTile": "side"
+      },
+      {
+        "min": [
+          0.18,
           0.58,
           0.18
         ],
@@ -1135,6 +1148,7 @@ export const CUSTOM_BLOCK_DEFS = Object.freeze([
           0.82
         ],
         "faceTile": "top",
+        "litOnly": true,
         "emit": [
           12,
           5,

@@ -112,6 +112,7 @@ export class RelicSystem {
             const dx = (m.x - pos.x) / Math.max(0.2, dist);
             const dz = (m.z - pos.z) / Math.max(0.2, dist);
             const res = mobSystem.damageMob(m, { damage: dmg }, { x: dx * knock, z: dz * knock });
+            if (res.killed) opts?.onMobKilled?.(m, res);
             if (stun > 0 && !res.killed) m.stunTimer = Math.max(m.stunTimer || 0, stun);
             hits++;
           }
@@ -139,13 +140,27 @@ export class RelicSystem {
     } else if (skill.id === 'forge_burst') {
       dealAoE(7.5, 22, 8.0, 0);
     } else if (skill.id === 'astral_blink') {
+      opts?.onBeforeTeleport?.();
       let tx = pos.x, ty = pos.y, tz = pos.z;
+      const maxH = world?.activeDim === 'pyroclasm' ? 125 : 190;
       for (let d = 1; d <= 14; d += 0.5) {
         const cx = pos.x + dir.x * d;
-        const cy = pos.y + Math.max(-2, Math.min(6, dir.y * d));
+        const cy = Math.max(1, Math.min(maxH, pos.y + Math.max(-2, Math.min(6, dir.y * d))));
         const cz = pos.z + dir.z * d;
-        if (world && isSolid(world.get(Math.floor(cx), Math.floor(cy), Math.floor(cz)))) break;
-        if (world && isSolid(world.get(Math.floor(cx), Math.floor(cy + 1), Math.floor(cz)))) break;
+        if (world) {
+          let blocked = false;
+          for (const ox of [-0.25, 0.25]) {
+            for (const oz of [-0.25, 0.25]) {
+              if (isSolid(world.get(Math.floor(cx + ox), Math.floor(cy), Math.floor(cz + oz)))
+                || isSolid(world.get(Math.floor(cx + ox), Math.floor(cy + 1), Math.floor(cz + oz)))) {
+                blocked = true;
+                break;
+              }
+            }
+            if (blocked) break;
+          }
+          if (blocked) break;
+        }
         tx = cx; ty = cy; tz = cz;
       }
       p.pos = { x: tx, y: ty, z: tz };

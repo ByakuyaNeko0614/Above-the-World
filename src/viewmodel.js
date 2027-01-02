@@ -1,5 +1,5 @@
 // 第一人稱 3D 手持裝備／空手手臂／挖掘揮擊動畫與 3D 地圖光柱信標（純邏輯，不碰 DOM）。
-import { HEIGHT } from './constants.js';
+import { HEIGHT, B } from './constants.js';
 import { blockTile } from './blocks.js';
 import { itemOf } from './items.js';
 import { hexToRgb01, DEFAULT_PLAYER_SKIN } from './skins.js';
@@ -199,7 +199,7 @@ export function buildFirstPersonViewmodel(eye, dir, yaw, pitch, opts = null) {
     const it = itemOf(heldId);
     const isShield = it?.key === 'HorizonShield';
     const isBow = it?.key === 'RecurveBow';
-    const isTorchLike = heldId === 55 || heldId === 56 || it?.key === 'StarlightLantern' || it?.key === 'FestivalLantern';
+    const isTorchLike = heldId === B.Torch || heldId === B.Lantern || it?.key === 'StarlightLantern' || it?.key === 'FestivalLantern';
     const isToolOrWeapon = Boolean(it && (it.cat === 'weapon' || it.cat === 'tool') && !isShield && !isBow && !it.vehicleKind && !it.cartKind);
 
     let px, py, pz, rx, ry, rz, itemScale, itemOffsetY;

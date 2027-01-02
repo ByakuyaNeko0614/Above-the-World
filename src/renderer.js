@@ -836,6 +836,7 @@ export class Renderer {
     const clean = SHADER_PRESETS.includes(preset) ? preset : 'low';
     this.preset = clean;
     const g = this.g;
+    if (g.isContextLost?.()) return;
     if (this.program) {
       g.deleteProgram(this.program);
       this.program = null;
@@ -888,6 +889,7 @@ export class Renderer {
   setAtlases(atlases) {
     if (!atlases) return;
     const g = this.g;
+    if (g.isContextLost?.()) return;
     this.tileSize = Number(atlases.tileSize) || 32;
     if (atlases.albedo) {
       g.activeTexture(g.TEXTURE0);
@@ -909,18 +911,23 @@ export class Renderer {
 
   restore(opts = null) {
     this.chunks.clear();
+    this.program = null;
+    this._shadowDirty = true;
+    this._shadowMeta = null;
     this.freeShadowResources();
     this.freePostResources();
     this.init(opts);
   }
 
   resize(w, h, r) {
+    if (this.g.isContextLost?.()) return;
     this.canvas.width = Math.max(1, Math.round(w * r));
     this.canvas.height = Math.max(1, Math.round(h * r));
     this.g.viewport(0, 0, this.canvas.width, this.canvas.height);
   }
 
   put(k, m) {
+    if (this.g.isContextLost?.()) return;
     this.remove(k);
     const [cx, cz] = k.split(',').map(Number);
     const ox = (m.cx ?? cx) * SIZE, oz = (m.cz ?? cz) * SIZE;
@@ -941,6 +948,7 @@ export class Renderer {
 
   draw(eye, d, h, r, fov = 70, time = 0.25, cloudSec = 0, fogMode = 'far', underwater = false, extraGeom = null, env = null) {
     const g = this.g;
+    if (g.isContextLost?.()) return { calls: 0, triangles: 0, bytes: 0, chunks: 0 };
     const tier = SHADER_PRESETS.indexOf(this.preset);
     const dimCfg = env?.dim ?? null;
     const hasSun = dimCfg ? dimCfg.hasSun !== false : true;
@@ -1366,6 +1374,25 @@ export class Renderer {
     const hasVmMesh = Boolean(vm && vm.positions && vm.colors && vm.positions.length >= 9);
     if (hasVmTex || hasVmMesh) {
       g.clear(g.DEPTH_BUFFER_BIT);
+      if (hasVmMesh) {
+        const vmPos = vm.positions instanceof Float32Array ? vm.positions : new Float32Array(vm.positions);
+        const vmCol = vm.colors instanceof Float32Array ? vm.colors : new Float32Array(vm.colors);
+        const vmVerts = Math.floor(Math.min(vmPos.length, vmCol.length) / 9) * 3;
+        if (vmVerts > 0) {
+          g.uniform3f(this.loc.origin, 0, 0, 0);
+          g.uniform1f(this.loc.posScale, 1);
+          g.uniform1i(this.loc.packUV, 0);
+          g.uniform1i(this.loc.mode, 10);
+          g.disable(g.CULL_FACE);
+          g.bindVertexArray(this.vmVao);
+          this._uploadDynBuf(g.ARRAY_BUFFER, this.vmPosBuf, vmPos);
+          this._uploadDynBuf(g.ARRAY_BUFFER, this.vmColBuf, vmCol);
+          g.drawArrays(g.TRIANGLES, 0, vmVerts);
+          g.enable(g.CULL_FACE);
+          calls++;
+          triangles += vmVerts / 3;
+        }
+      }
       if (hasVmTex) {
         const vt = vm.textured;
         const vtPos = vt.positions instanceof Float32Array ? vt.positions : new Float32Array(vt.positions);
@@ -1392,25 +1419,6 @@ export class Renderer {
         g.disable(g.BLEND);
         calls++;
         triangles += vtIdx.length / 3;
-      }
-      if (hasVmMesh) {
-        const vmPos = vm.positions instanceof Float32Array ? vm.positions : new Float32Array(vm.positions);
-        const vmCol = vm.colors instanceof Float32Array ? vm.colors : new Float32Array(vm.colors);
-        const vmVerts = Math.floor(Math.min(vmPos.length, vmCol.length) / 9) * 3;
-        if (vmVerts > 0) {
-          g.uniform3f(this.loc.origin, 0, 0, 0);
-          g.uniform1f(this.loc.posScale, 1);
-          g.uniform1i(this.loc.packUV, 0);
-          g.uniform1i(this.loc.mode, 5);
-          g.disable(g.CULL_FACE);
-          g.bindVertexArray(this.vmVao);
-          this._uploadDynBuf(g.ARRAY_BUFFER, this.vmPosBuf, vmPos);
-          this._uploadDynBuf(g.ARRAY_BUFFER, this.vmColBuf, vmCol);
-          g.drawArrays(g.TRIANGLES, 0, vmVerts);
-          g.enable(g.CULL_FACE);
-          calls++;
-          triangles += vmVerts / 3;
-        }
       }
     }
 
@@ -1442,8 +1450,9 @@ export class Renderer {
       const faceDot = d.x * sunDir.x + d.y * sunDir.y + d.z * sunDir.z;
       const sunScreenX = clipW > 0.001 ? (clipX / clipW) * 0.5 + 0.5 : 0.5;
       const sunScreenY = clipW > 0.001 ? (clipY / clipW) * 0.5 + 0.5 : 0.5;
+      const skyAtten = Math.min(1, Math.max(0, (playerSky - 2) / 10));
       const godStr = (underwater !== true && clipW > 0.001 && sunDir.y > -0.1 && faceDot > 0.15)
-        ? Math.min(1.0, faceDot * 0.9 * (daylight > 0.25 && daylight < 0.78 ? 1.15 : 0.65))
+        ? Math.min(1.0, faceDot * 0.9 * (daylight > 0.25 && daylight < 0.78 ? 1.15 : 0.65)) * skyAtten
         : 0;
       g.uniform2f(this.compLoc.sunScreen, sunScreenX, sunScreenY);
       g.uniform1f(this.compLoc.godRays, godStr);

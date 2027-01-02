@@ -209,7 +209,8 @@ export function entryName(id, lang = 'zh-Hant') {
   const it = itemOf(id);
   if (it) return lang === 'en' ? it.enName : it.name;
   const blk = blockOf(id);
-  return blk ? blk.name : '';
+  if (!blk) return '';
+  return lang === 'en' ? (blk.enName || blk.key || blk.name) : blk.name;
 }
 
 export function entryMaxStack(id) {
@@ -234,7 +235,7 @@ export function miningSpeed(blockId, heldSlot, hasteBuff = false) {
   const info = blockOf(blockId);
   const tool = heldSlot ? itemOf(heldSlot.id) : null;
   let mul = 1;
-  if (tool && tool.toolType && (tool.toolType === info.tool || info.tool === 'any')) {
+  if (tool && tool.toolType && (tool.toolType === info.tool || info.tool === 'any') && (tool.tier || 0) >= (info.minTier || 0)) {
     mul = tool.speed || 2.0;
   } else if (info.minTier >= 2) {
     mul = 0.25;
@@ -267,10 +268,23 @@ export function damageTool(slot, amount = 1, rng = Math.random) {
   return { ...slot, dur: next, maxDur: info.maxDurability };
 }
 
+const AFFIX_TARGET_CHECK = Object.freeze({
+  vein_mine: (info) => info.cat === 'tool' && Boolean(info.toolType),
+  haste: (info) => info.cat === 'tool' && Boolean(info.toolType),
+  sharpness: (info) => info.cat === 'weapon' || (info.cat === 'tool' && Boolean(info.toolType)),
+  aqua_lung: (info) => info.cat === 'armor' && Boolean(info.armorSlot),
+  frost_walker: (info) => info.cat === 'armor' && Boolean(info.armorSlot),
+  magnet: (info) => info.cat === 'armor' && Boolean(info.armorSlot),
+  feather_fall: (info) => info.cat === 'armor' && Boolean(info.armorSlot),
+});
+
 export function applyAffix(slot, affixId) {
   if (!slot || !AFFIXES[affixId]) return false;
   const info = itemOf(slot.id);
-  if (!info || (info.cat !== 'tool' && info.cat !== 'weapon' && info.cat !== 'armor')) return false;
+  if (!info || info.maxStack !== 1 || (!info.maxDurability && !info.armorSlot)) return false;
+  if (info.cat !== 'tool' && info.cat !== 'weapon' && info.cat !== 'armor') return false;
+  const checker = AFFIX_TARGET_CHECK[affixId];
+  if (checker && !checker(info)) return false;
   const list = Array.isArray(slot.affixes) ? [...slot.affixes] : [];
   if (list.includes(affixId) || list.length >= 3) return false;
   list.push(affixId);
@@ -422,7 +436,27 @@ export function describeEntry(entryId, slot = null, lang = 'zh-Hant', displayNam
   if (blk.emit) {
     stats.push(isEn ? `Light Emit: RGB(${blk.emit.join(',')})` : `光源亮度：RGB(${blk.emit.join(',')})`);
   }
-  if (blk.shape && blk.shape !== 'cube') {
+  if (blk.enchantPower > 0) {
+    stats.push(isEn ? `Enchant Power: +${blk.enchantPower}` : `附魔共鳴力：+${blk.enchantPower}`);
+  }
+  if (blk.thermal) {
+    stats.push(isEn ? 'Glider Thermal Updraft' : '滑翔翼上升熱氣流');
+  }
+  if (blk.heatSource) {
+    stats.push(isEn ? 'Heat Source (Warms Nearby)' : '熱源方塊（提供周圍保暖）');
+  }
+  if (blk.interact?.kind === 'toggle_light') {
+    stats.push(isEn ? 'Interact: RMB toggle light' : '互動：右鍵點燃／熄滅');
+  } else if (blk.interact?.kind === 'toggle_open') {
+    stats.push(isEn ? 'Interact: RMB open / close' : '互動：右鍵開啟／關閉');
+  } else if (blk.interact?.kind === 'sit') {
+    stats.push(isEn ? 'Interact: RMB rest' : '互動：右鍵歇息回復');
+  } else if (blk.interact?.kind === 'sound') {
+    stats.push(isEn ? 'Interact: RMB chime' : '互動：右鍵敲擊鳴響');
+  } else if (blk.interact?.kind === 'buff') {
+    stats.push(isEn ? 'Interact: RMB gain blessing' : '互動：右鍵祈福增益');
+  }
+  if (blk.shape && blk.shape !== 'cube' && blk.shape !== 'custom') {
     stats.push(isEn ? `Form: ${blk.shape}` : `造型構件：${blk.shape}`);
   }
   let category = labels.block;
@@ -432,14 +466,18 @@ export function describeEntry(entryId, slot = null, lang = 'zh-Hant', displayNam
 
   const special = BLOCK_SPECIAL_DESC[blk.key];
   let desc = special ? (isEn ? special[1] : special[0]) : '';
+  if (!desc && (isEn ? blk.enDesc : blk.desc)) {
+    desc = isEn ? blk.enDesc : blk.desc;
+  }
   if (!desc) {
     if (!blk.breakable) desc = isEn ? 'Indestructible terrain layer.' : '堅不可摧的世界邊界地層。';
     else if (blk.shape === 'stairs' || blk.shape === 'slab') desc = isEn ? 'Smooth architectural block; step up automatically without jumping.' : '流線建築構件；可行走時自動平順踏上，無須跳躍。';
     else if (blk.station === 'door' || blk.station === 'trapdoor') desc = isEn ? 'Right-click to toggle open or closed.' : '放置後對準右鍵即可切換開啟／關閉通行。';
+    else if (blk.interact?.kind === 'toggle_light') desc = isEn ? 'Right-click to ignite or extinguish this sculpted light fixture.' : '精緻造型光源方塊，右鍵可切換點燃／熄滅狀態。';
     else desc = isEn ? 'Place with right-click to build, or craft into stations & blocks.' : '右鍵放置構築建築或於工作站作為鍛造原料。';
   }
   return {
-    name: displayName || blk.name,
+    name: displayName || (isEn ? (blk.enName || blk.key || blk.name) : blk.name),
     category,
     tierLabel: blk.minTier > 0 ? (isEn ? `T${blk.minTier}+` : `${blk.minTier}階+`) : '',
     stats,

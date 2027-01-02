@@ -162,6 +162,17 @@ export function computeChunkLight(world, chunk) {
   const cNZ = world.chunks.get(key(cx, cz - 1)) || null;
   const cPZ = world.chunks.get(key(cx, cz + 1)) || null;
 
+  let importTopY = topY;
+  for (const nb of [cNX, cPX, cNZ, cPZ]) {
+    if (!nb || !nb.blocks) continue;
+    for (let i = nb.blocks.length - 1; i >= (importTopY + 1) * SIZE * SIZE; i--) {
+      if (nb.blocks[i] || (nb.light && (nb.light[i] & 0x0fff) !== 0)) {
+        importTopY = Math.min(HEIGHT - 1, Math.floor(i / (SIZE * SIZE)) + 1);
+        break;
+      }
+    }
+  }
+
   const importEdge = (nbChunk, nlx, ny, nlz, curPacked, curSky, opSelf) => {
     if (!nbChunk) return [curPacked, curSky, false];
     const ni = index(nlx, ny, nlz);
@@ -198,7 +209,7 @@ export function computeChunkLight(world, chunk) {
     return [curPacked, sky, false];
   };
 
-  for (let y = 0; y <= topY; y++) {
+  for (let y = 0; y <= importTopY; y++) {
     for (let z = 0; z < SIZE; z++) {
       for (let x = 0; x < SIZE; x++) {
         const i = index(x, y, z);
@@ -237,7 +248,7 @@ export function computeChunkLight(world, chunk) {
             (z > 0 && ((light[i - 16] >> 12) & 15) < sLim && OPACITY_LUT[blocks[i - 16]] < 15) ||
             (z < 15 && ((light[i + 16] >> 12) & 15) < sLim && OPACITY_LUT[blocks[i + 16]] < 15) ||
             (y > 0 && ((light[i - 256] >> 12) & 15) < sLim && OPACITY_LUT[blocks[i - 256]] < 15) ||
-            (y < topY && ((light[i + 256] >> 12) & 15) < sLim && OPACITY_LUT[blocks[i + 256]] < 15);
+            (y < importTopY && ((light[i + 256] >> 12) & 15) < sLim && OPACITY_LUT[blocks[i + 256]] < 15);
           if (needSpread) qBuf[skyTail++] = i;
         }
       }
@@ -307,6 +318,10 @@ function updateWorldChannel(world, wx, wy, wz, shift, mask, allowSky) {
       if (lx === 15) borderTouched.add(key(cx + 1, cz));
       if (lz === 0) borderTouched.add(key(cx, cz - 1));
       if (lz === 15) borderTouched.add(key(cx, cz + 1));
+      if (lx === 0 && lz === 0) borderTouched.add(key(cx - 1, cz - 1));
+      if (lx === 0 && lz === 15) borderTouched.add(key(cx - 1, cz + 1));
+      if (lx === 15 && lz === 0) borderTouched.add(key(cx + 1, cz - 1));
+      if (lx === 15 && lz === 15) borderTouched.add(key(cx + 1, cz + 1));
     }
   };
 
@@ -324,14 +339,13 @@ function updateWorldChannel(world, wx, wy, wz, shift, mask, allowSky) {
   };
 
   if (allowSky) {
-    // 沿修改行 (wx, wz) 向下更新垂直天光柱（僅 curSky === 15 且無阻擋時不衰減）
+    // 沿修改行 (wx, wz) 向下更新垂直天光柱（與 Pass 1 衰減規則一致）
     let curSky = wy + 1 >= HEIGHT ? 15 : getCh(wx, wy + 1, wz);
     for (let y = Math.min(HEIGHT - 1, wy); y >= minY; y--) {
       const b = world.get(wx, y, wz);
       const op = lightOpacity(b);
       if (op >= 15) curSky = 0;
-      else if (curSky === 15 && op === 0) curSky = 15;
-      else curSky = Math.max(0, curSky - Math.max(1, op));
+      else if (op > 0) curSky = Math.max(0, curSky - op);
       const old = getCh(wx, y, wz);
       if (curSky < old) {
         if (remTail + 2 < remQ.length) {

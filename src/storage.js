@@ -128,9 +128,28 @@ export function createWorldStorage() {
     storageOk = false;
   }
 
+  const DELETED_KEY = 'atw.deleted.v1';
   const memCache = new Map();
   const deletedIds = new Set();
   const localWrites = new Set();
+
+  function loadDeletedIds() {
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(DELETED_KEY) : null;
+      if (!raw) return;
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        for (const id of arr) if (typeof id === 'string' && id) deletedIds.add(id);
+      }
+    } catch { /* noop */ }
+  }
+  function saveDeletedIds() {
+    if (!storageOk) return;
+    try {
+      localStorage.setItem(DELETED_KEY, JSON.stringify([...deletedIds].slice(-200)));
+    } catch { /* noop */ }
+  }
+  loadDeletedIds();
 
   function parseIndexJson(raw) {
     try {
@@ -182,7 +201,7 @@ export function createWorldStorage() {
     }
     let changed = !atwRaw;
     for (const item of bthList) {
-      if (!item || !item.id) continue;
+      if (!item || !item.id || deletedIds.has(item.id)) continue;
       const prev = byId.get(item.id);
       if (!prev || (item.updated || 0) > (prev.updated || 0)) {
         byId.set(item.id, item);
@@ -213,9 +232,15 @@ export function createWorldStorage() {
   })();
 
   function readIndex() {
-    if (Array.isArray(memCache.get(WORLDS_KEY))) return [...memCache.get(WORLDS_KEY)];
     const raw = safeLsGet(WORLDS_KEY);
-    if (raw) return parseIndexJson(raw);
+    if (raw) {
+      const parsed = parseIndexJson(raw).filter(w => w?.id && !deletedIds.has(w.id));
+      memCache.set(WORLDS_KEY, parsed);
+      return [...parsed];
+    }
+    if (Array.isArray(memCache.get(WORLDS_KEY))) {
+      return memCache.get(WORLDS_KEY).filter(w => w?.id && !deletedIds.has(w.id));
+    }
     return [];
   }
 
@@ -226,6 +251,15 @@ export function createWorldStorage() {
     const lsOk = safeLsSet(WORLDS_KEY, json);
     idbPut(WORLDS_KEY, json);
     return lsOk || typeof indexedDB !== 'undefined';
+  }
+
+  async function writeIndexAsync(list) {
+    const clean = Array.isArray(list) ? list : [];
+    memCache.set(WORLDS_KEY, clean);
+    const json = JSON.stringify(clean);
+    const lsOk = safeLsSet(WORLDS_KEY, json);
+    const idbOk = await idbPut(WORLDS_KEY, json);
+    return lsOk || idbOk;
   }
 
   function getWorld(id) {
@@ -273,7 +307,7 @@ export function createWorldStorage() {
 
   function putWorld(id, json) {
     const k = worldKey(id);
-    deletedIds.delete(id);
+    if (deletedIds.delete(id)) saveDeletedIds();
     localWrites.add(id);
     memCache.set(k, json);
     const lsOk = safeLsSet(k, json);
@@ -287,14 +321,31 @@ export function createWorldStorage() {
     return lsOk || typeof indexedDB !== 'undefined';
   }
 
+  async function putWorldAsync(id, json) {
+    const k = worldKey(id);
+    if (deletedIds.delete(id)) saveDeletedIds();
+    localWrites.add(id);
+    memCache.set(k, json);
+    const lsOk = safeLsSet(k, json);
+    if (!lsOk) safeLsRemove(k);
+    const idbOk = (json.length > 131072 || !lsOk) ? await idbPut(k, json) : true;
+    return lsOk || idbOk;
+  }
+
   function deleteWorld(id) {
     const k = worldKey(id);
     deletedIds.add(id);
+    saveDeletedIds();
     localWrites.delete(id);
     memCache.delete(k);
     safeLsRemove(k);
     safeLsRemove(legacyWorldKey(id));
     idbDelete(k);
+    const legRaw = safeLsGet(LEGACY_WORLDS_KEY);
+    if (legRaw) {
+      const filtered = parseIndexJson(legRaw).filter(w => w?.id !== id);
+      safeLsSet(LEGACY_WORLDS_KEY, JSON.stringify(filtered));
+    }
     if (memCache.has(WORLDS_KEY)) {
       memCache.set(WORLDS_KEY, memCache.get(WORLDS_KEY).filter(w => w?.id !== id));
     }
@@ -400,5 +451,5 @@ export function createWorldStorage() {
     return count;
   }
 
-  return { storageOk, readIndex, writeIndex, getWorld, getWorldAsync, putWorld, deleteWorld, hydrateFromIdb };
+  return { storageOk, readIndex, writeIndex, writeIndexAsync, getWorld, getWorldAsync, putWorld, putWorldAsync, deleteWorld, hydrateFromIdb };
 }

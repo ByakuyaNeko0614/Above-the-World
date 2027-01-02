@@ -208,9 +208,22 @@ export function applyIncomingDamage(state, rawDmg, sourcePos = null, reason = 'm
       }
     }
     if (frontal) {
+      if (opts?.isProjectile) {
+        blocked = true;
+        reflected = true;
+        return {
+          damage: 0,
+          applied: 0,
+          blocked: true,
+          reflected: true,
+          dodged: false,
+          dead: false,
+          thornsDamage: 0,
+          event: null,
+        };
+      }
       dmg *= 0.30; // 星紋圓盾減免 70% 正面傷害
       blocked = true;
-      if (opts?.isProjectile) reflected = true;
     }
   }
 

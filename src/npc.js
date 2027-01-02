@@ -267,10 +267,18 @@ function stepHorizontalMove(world, entity, tx, tz, speed, dt) {
     if (feetPass && headPass) {
       entity.x = nx;
       entity.z = nz;
-      // 貼地微調
+      // 貼地微調與垂直落差重力落地
       const below = world.get(bx, by - 1, bz);
-      if (!isSolid(below) && by > 2 && isSolid(world.get(bx, by - 2, bz))) {
-        entity.y = by - 1;
+      if (!isSolid(below) && by > 2) {
+        let groundY = null;
+        for (let dy = 2; dy <= 5 && by - dy >= 1; dy++) {
+          if (isSolid(world.get(bx, by - dy, bz))) {
+            groundY = by - dy + 1;
+            break;
+          }
+        }
+        if (groundY !== null) entity.y = groundY;
+        else entity.y = Math.max(1, by - 1);
       }
       return true;
     }
@@ -449,12 +457,19 @@ export class NpcSystem {
       return { ok: false, reason: 'invalid_slot' };
     }
     if (itemSlot !== null && itemSlot !== undefined) {
-      const it = itemOf(itemSlot.id);
-      if (!it) return { ok: false, reason: 'invalid_item' };
-      if (slotName === 'weapon' && it.cat !== 'weapon') return { ok: false, reason: 'wrong_category' };
-      if (slotName === 'armor' && it.cat !== 'armor') return { ok: false, reason: 'wrong_category' };
-      if (slotName === 'lantern' && itemSlot.id !== 1113 && itemSlot.id !== B.Lantern && itemSlot.id !== B.Torch) {
-        return { ok: false, reason: 'wrong_category' };
+      if (slotName === 'lantern') {
+        if (itemSlot.id !== 1113 && itemSlot.id !== B.Lantern && itemSlot.id !== B.Torch) {
+          return { ok: false, reason: 'wrong_category' };
+        }
+      } else {
+        const it = itemOf(itemSlot.id);
+        if (!it) return { ok: false, reason: 'invalid_item' };
+        if (slotName === 'weapon' && (it.cat !== 'weapon' || it.maxStack !== 1 || !it.maxDurability)) {
+          return { ok: false, reason: 'wrong_category' };
+        }
+        if (slotName === 'armor' && (it.cat !== 'armor' || !it.armorSlot)) {
+          return { ok: false, reason: 'wrong_category' };
+        }
       }
     }
     const prev = this.companion.equipment[slotName] || null;
@@ -662,8 +677,18 @@ export class NpcSystem {
       if (comp.dim !== activeDim && playerPos && comp.stance !== 'stay') {
         comp.dim = activeDim;
         comp.x = playerPos.x + 1.8;
-        comp.y = playerPos.y;
         comp.z = playerPos.z + 1.8;
+        let ty = playerPos.y;
+        if (world && typeof world.get === 'function') {
+          const bx = Math.floor(comp.x), bz = Math.floor(comp.z), by0 = Math.floor(ty);
+          for (let dy = 0; dy <= 5 && by0 - dy >= 1; dy++) {
+            if (isSolid(world.get(bx, by0 - dy - 1, bz)) && !isSolid(world.get(bx, by0 - dy, bz))) {
+              ty = by0 - dy;
+              break;
+            }
+          }
+        }
+        comp.y = ty;
       }
       if (comp.dim !== activeDim) {
         comp.animState = 'idle';
@@ -719,8 +744,18 @@ export class NpcSystem {
         const distP = Math.hypot(playerPos.x - comp.x, playerPos.z - comp.z);
         if (distP > 28) {
           comp.x = playerPos.x + 1.6;
-          comp.y = playerPos.y;
           comp.z = playerPos.z + 1.6;
+          let ty = playerPos.y;
+          if (world && typeof world.get === 'function') {
+            const bx = Math.floor(comp.x), bz = Math.floor(comp.z), by0 = Math.floor(ty);
+            for (let dy = 0; dy <= 5 && by0 - dy >= 1; dy++) {
+              if (isSolid(world.get(bx, by0 - dy - 1, bz)) && !isSolid(world.get(bx, by0 - dy, bz))) {
+                ty = by0 - dy;
+                break;
+              }
+            }
+          }
+          comp.y = ty;
           comp.animState = 'idle';
         } else if (distP > targetDist) {
           const moved = stepHorizontalMove(world, comp, playerPos.x, playerPos.z, 4.4, safeDt);
@@ -785,7 +820,7 @@ export class NpcSystem {
       this.companion = null;
     }
 
-    if (npcStatesData && typeof npcStatesData === 'object') {
+    if (npcStatesData && typeof npcStatesData === 'object' && Array.isArray(npcStatesData.npcs) && npcStatesData.npcs.length > 0) {
       if (Number.isInteger(npcStatesData.lastMigratedDay)) {
         this.lastMigratedDay = npcStatesData.lastMigratedDay;
       }

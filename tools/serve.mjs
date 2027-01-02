@@ -12,18 +12,43 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
   '.svg': 'image/svg+xml',
+  '.wasm': 'application/wasm',
+  '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
 };
 
 const portArg = process.argv.indexOf('--port');
-const port = portArg >= 0 ? Number(process.argv[portArg + 1]) : 5173;
+const parsedPort = portArg >= 0 ? Number(process.argv[portArg + 1]) : 5173;
+if (!Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
+  console.error('無效的通訊埠：', process.argv[portArg + 1]);
+  process.exit(1);
+}
+const port = parsedPort;
 
 const server = createServer(async (req, res) => {
   const headers = { 'Cache-Control': 'no-store' };
   try {
     const url = new URL(req.url, 'http://localhost');
-    let path = decodeURIComponent(url.pathname);
+    let path;
+    try {
+      path = decodeURIComponent(url.pathname);
+    } catch {
+      res.writeHead(400, headers);
+      res.end('Bad request');
+      return;
+    }
     if (path === '/src/wiki.html') path = '/wiki.html';
+    if (path === '/src/block-editor.html') path = '/src/blockEditor.html';
+    if (path.split('/').some((seg) => seg.startsWith('.'))) {
+      res.writeHead(403, headers);
+      res.end('Forbidden');
+      return;
+    }
     let file = resolve(join(ROOT, path));
     if (file !== ROOT && !file.startsWith(ROOT + sep)) {
       res.writeHead(403, headers);
@@ -45,4 +70,4 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(port, () => console.log(`Above the World 開發伺服器：http://localhost:${port}/（打包版） | http://localhost:${port}/src/index.html（開發版）`));
+server.listen(port, '127.0.0.1', () => console.log(`Above the World 開發伺服器：http://127.0.0.1:${port}/（打包版） | http://127.0.0.1:${port}/src/index.html（開發版）`));

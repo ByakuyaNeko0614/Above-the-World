@@ -87,6 +87,27 @@ export function createMenu(state, settings, storage, callbacks) {
     const now = Date.now();
     const npcSer = state.npcs?.serializeState?.();
     const questJson = state.quests?.toJSON?.() ?? null;
+    // Clone inventory and fold transient modal slots in so autosave never loses or mutates live UI state.
+    const invCopy = Array.isArray(state.inventory)
+      ? state.inventory.map((s) => (s ? { ...s, ...(Array.isArray(s.affixes) ? { affixes: [...s.affixes] } : {}), ...(s.enchants ? { enchants: { ...s.enchants } } : {}) } : null))
+      : [];
+    const extras = [];
+    if (state.mode === 'survival' || state.activeStation) {
+      if (state.heldCursor) extras.push(state.heldCursor);
+      if (Array.isArray(state.craftGrid)) for (const s of state.craftGrid) if (s) extras.push(s);
+      for (const k of ['altarItem', 'enchantSlot', 'anvilBase', 'anvilSacrifice']) {
+        if (state[k]) extras.push(state[k]);
+      }
+    }
+    for (const ex of extras) {
+      let rem = ex.count || 1;
+      for (let i = 0; i < invCopy.length && rem > 0; i++) {
+        if (!invCopy[i]) {
+          invCopy[i] = { ...ex, count: rem, ...(Array.isArray(ex.affixes) ? { affixes: [...ex.affixes] } : {}), ...(ex.enchants ? { enchants: { ...ex.enchants } } : {}) };
+          rem = 0;
+        }
+      }
+    }
     const data = {
       id: state.currentWorldId,
       name: state.currentWorldName,
@@ -114,7 +135,8 @@ export function createMenu(state, settings, storage, callbacks) {
       dayCount: state.dayCount ?? 0,
       world: state.world,
       hotbar: [...state.hotbar],
-      inventory: state.inventory,
+      inventory: invCopy,
+      creativeStorage: Array.isArray(state.creativeStorage) ? state.creativeStorage.slice(0, 27) : Array(27).fill(null),
       equipment: state.equipment,
       discoveredRecipes: [...state.discoveredRecipes],
       defeatedBosses: [...(state.defeatedBosses || [])],
@@ -153,6 +175,7 @@ export function createMenu(state, settings, storage, callbacks) {
     state.playing = false;
     state.keys.clear();
     state.mouseHeld = false;
+    state.rmbHeld = false;
     callbacks.resetMining();
     const cmdOv = $('cmdOverlay');
     if (cmdOv) cmdOv.hidden = true;
@@ -184,13 +207,22 @@ export function createMenu(state, settings, storage, callbacks) {
     const data = res.data;
     if ((data.gen ?? 1) < 3 && !(await confirmModal(tr('oldGenConfirm')))) return;
 
+    const net = callbacks.getNet?.();
+    if (net?.isOnline) {
+      if (net.role === 'host') net.closeRoom?.();
+      else net.disconnect?.();
+    }
+
     callbacks.applyLoadedWorld(data);
 
-    const savedBar = Array.isArray(data.hotbar) && data.hotbar.length === 9 && data.hotbar.every(bid => bid === 0 || isValidEntryId(bid))
-      ? data.hotbar
-      : DEFAULT_HOTBAR;
+    const savedBar = Array.isArray(data.hotbar) && data.hotbar.length === 9
+      ? data.hotbar.map((bid, i) => (bid === 0 || isValidEntryId(bid) ? bid : (DEFAULT_HOTBAR[i] || 0)))
+      : [...DEFAULT_HOTBAR];
     state.hotbar.splice(0, 9, ...savedBar);
     state.inventory = normalizeInventory(data.inventory);
+    state.creativeStorage = Array.isArray(data.creativeStorage) && data.creativeStorage.length === 27
+      ? data.creativeStorage.map((s) => normalizeSlot(s))
+      : Array(27).fill(null);
     const eq = data.equipment && typeof data.equipment === 'object' ? data.equipment : {};
     for (const k of ['head', 'chest', 'legs', 'feet', 'acc1', 'acc2']) {
       state.equipment[k] = normalizeSlot(eq[k]);
@@ -200,6 +232,8 @@ export function createMenu(state, settings, storage, callbacks) {
     modeSelect.disabled = false;
     const wdSel = $('worldDifficulty');
     if (wdSel) wdSel.value = state.worldDifficulty || settings.worldDifficulty || 'normal';
+    const sdSel = $('survivalDifficulty');
+    if (sdSel) sdSel.value = state.survivalDifficulty === 'full' ? 'full' : 'classic';
     seed.value = data.seedText || String(data.seed);
     worldname.value = data.name;
     seed.disabled = true;
@@ -296,6 +330,11 @@ export function createMenu(state, settings, storage, callbacks) {
         storage.deleteWorld(item.id);
         storage.writeIndex(storage.readIndex().filter(w => w.id !== item.id));
         if (state.currentWorldId === item.id) {
+          const net = callbacks.getNet?.();
+          if (net?.isOnline) {
+            if (net.role === 'host') net.closeRoom?.();
+            else net.disconnect?.();
+          }
           state.started = false;
           state.currentWorldId = null;
           seed.disabled = false;
@@ -320,6 +359,15 @@ export function createMenu(state, settings, storage, callbacks) {
     document.documentElement.lang = settings.language;
     for (const el of document.querySelectorAll('[data-i18n]')) {
       el.textContent = tr(el.dataset.i18n);
+    }
+    for (const el of document.querySelectorAll('[data-i18n-aria]')) {
+      el.setAttribute('aria-label', tr(el.dataset.i18nAria));
+    }
+    for (const el of document.querySelectorAll('[data-i18n-title]')) {
+      el.setAttribute('title', tr(el.dataset.i18nTitle));
+    }
+    for (const el of document.querySelectorAll('[data-i18n-placeholder]')) {
+      el.setAttribute('placeholder', tr(el.dataset.i18nPlaceholder));
     }
     $('heroDesc').innerHTML = tr('heroDesc');
     worldname.placeholder = tr('worldNamePlaceholder');
@@ -404,44 +452,53 @@ export function createMenu(state, settings, storage, callbacks) {
       }
     };
 
+    const initNewWorld = ({ enter = true } = {}) => {
+      if (!seed.value.trim()) seed.value = generateRandomSeed();
+      if (state.world.seed !== seedOf(seed.value)) callbacks.resetWorld(seed.value);
+      state.mode = GAME_MODES.includes(modeSelect.value) ? modeSelect.value : 'creative';
+      const wdSel = $('worldDifficulty');
+      if (wdSel) {
+        const dv = wdSel.value === 'peaceful' || wdSel.value === 'hardcore' ? wdSel.value : 'normal';
+        state.worldDifficulty = dv;
+        settings.worldDifficulty = dv;
+        saveSettings(settings);
+      }
+      if (state.mode === 'spectator') state.player.flying = true;
+      const idx = storage.readIndex();
+      state.currentWorldId = `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      state.currentWorldName = worldname.value.trim() || tr('defaultWorldName', { n: idx.length + 1 });
+      state.currentSeedText = seed.value;
+      state.worldCreated = Date.now();
+      state.worldTime = 0.14;
+      state.health = 20;
+      state.oxygen = 10;
+      state.attackCooldown = 0;
+      state.attackCooldownMax = 0.4;
+      state.creativeStorage = Array(27).fill(null);
+      state.waypoints = [];
+      state.inventory = createInventory();
+      state.started = true;
+      callbacks.syncModeUI();
+      callbacks.renderHotbar();
+      writeCurrentWorld();
+      renderWorlds();
+      if (enter) callbacks.enterPlay();
+    };
+    state._initNewWorldForHost = () => initNewWorld({ enter: false });
+
     play.onclick = () => {
       callbacks.unlockAudio();
-      if (!state.started) {
-        if (!seed.value.trim()) seed.value = generateRandomSeed();
-        if (state.world.seed !== seedOf(seed.value)) callbacks.resetWorld(seed.value);
-        state.mode = GAME_MODES.includes(modeSelect.value) ? modeSelect.value : 'creative';
-        const wdSel = $('worldDifficulty');
-        if (wdSel) {
-          const dv = wdSel.value === 'peaceful' || wdSel.value === 'hardcore' ? wdSel.value : 'normal';
-          state.worldDifficulty = dv;
-          settings.worldDifficulty = dv;
-          saveSettings(settings);
-        }
-        if (state.mode === 'spectator') state.player.flying = true;
-        const idx = storage.readIndex();
-        state.currentWorldId = `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-        state.currentWorldName = worldname.value.trim() || tr('defaultWorldName', { n: idx.length + 1 });
-        state.currentSeedText = seed.value;
-        state.worldCreated = Date.now();
-        state.worldTime = 0.14;
-        state.health = 20;
-        state.oxygen = 10;
-        state.attackCooldown = 0;
-        state.attackCooldownMax = 0.4;
-        state.creativeStorage = Array(27).fill(null);
-        state.waypoints = [];
-        state.inventory = createInventory();
-        state.started = true;
-        callbacks.syncModeUI();
-        callbacks.renderHotbar();
-        writeCurrentWorld();
-        renderWorlds();
-      }
-      callbacks.enterPlay();
+      if (!state.started) initNewWorld({ enter: true });
+      else callbacks.enterPlay();
     };
 
     newworld.onclick = async () => {
       if (!(await confirmModal(tr('newWorldConfirm')))) return;
+      const net = callbacks.getNet?.();
+      if (net?.isOnline) {
+        if (net.role === 'host') net.closeRoom?.();
+        else net.disconnect?.();
+      }
       autosave(false);
       state.started = false;
       state.currentWorldId = null;
@@ -691,6 +748,13 @@ export function createMenu(state, settings, storage, callbacks) {
     if ($('mpCloseRoomBtn')) $('mpCloseRoomBtn').hidden = !(net && net.role === 'host');
     if ($('mpDisconnectBtn')) $('mpDisconnectBtn').hidden = !(net && net.role === 'client');
     if ($('mpSaveCopyBtn')) $('mpSaveCopyBtn').hidden = !(net && net.role === 'client');
+    if (!net || !net.isOnline) {
+      lastInviteId = '';
+      if ($('mpHostInviteBox')) $('mpHostInviteBox').hidden = true;
+      if ($('mpJoinAnswerBox')) $('mpJoinAnswerBox').hidden = true;
+      if ($('mpHostOfferOut')) $('mpHostOfferOut').value = '';
+      if ($('mpJoinAnswerOut')) $('mpJoinAnswerOut').value = '';
+    }
 
     const trackBBox = $('mpTrackBShare');
     if (trackBBox) {
@@ -763,17 +827,25 @@ export function createMenu(state, settings, storage, callbacks) {
     $('mpTabJoin').onclick = () => setTab('join');
     $('mpTabNet').onclick = () => setTab('net');
 
+    let profileDebounceTimer = null;
+    const notifyProfileDebounced = () => {
+      clearTimeout(profileDebounceTimer);
+      profileDebounceTimer = setTimeout(() => {
+        callbacks.onProfileChange?.(settings.playerName, settings.playerSkin);
+      }, 180);
+    };
+
     const updateSkinField = (patch) => {
       settings.playerSkin = normalizePlayerSkin({ ...settings.playerSkin, ...patch });
       saveSettings(settings);
       renderSkinPreviewCanvas(settings.playerSkin);
-      callbacks.onProfileChange?.(settings.playerName, settings.playerSkin);
+      notifyProfileDebounced();
     };
 
     $('mpNick').oninput = () => {
       settings.playerName = $('mpNick').value.trim().slice(0, 20);
       saveSettings(settings);
-      callbacks.onProfileChange?.(settings.playerName, settings.playerSkin);
+      notifyProfileDebounced();
     };
     $('mpHairStyle').onchange = () => updateSkinField({ hairStyle: $('mpHairStyle').value });
     $('mpCloakStyle').onchange = () => updateSkinField({ cloakStyle: $('mpCloakStyle').value });
@@ -805,7 +877,7 @@ export function createMenu(state, settings, storage, callbacks) {
 
     const ensureHostWorld = () => {
       if (!state.started) {
-        play.click();
+        state._initNewWorldForHost?.();
       }
     };
 
@@ -1094,6 +1166,7 @@ export function createMenu(state, settings, storage, callbacks) {
     };
     $('survivalDifficulty').onchange = () => {
       settings.survivalDifficulty = $('survivalDifficulty').value === 'full' ? 'full' : 'classic';
+      state.survivalDifficulty = settings.survivalDifficulty;
       saveSettings(settings);
       callbacks.syncModeUI();
     };

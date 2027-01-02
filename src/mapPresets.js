@@ -21,6 +21,7 @@ export const MAP_PRESETS = Object.freeze([
       mode: 'creative',
       time: 0.14,
       origin: [0, 88, 0],
+      spawn: { x: 0, y: 88, z: 33, yaw: 0, pitch: -0.05 },
       palette: {
         wall: 'AetherStone',
         trim: 'BasaltPillar',
@@ -180,6 +181,7 @@ export const MAP_PRESETS = Object.freeze([
       mode: 'creative',
       time: 0.65,
       origin: [0, 88, 0],
+      spawn: { x: 0, y: 89, z: 18, yaw: 0, pitch: -0.05 },
       palette: {
         stone: 'AstralStone',
         crystal: 'AstralCrystalBlock',
@@ -278,6 +280,7 @@ export const MAP_PRESETS = Object.freeze([
       mode: 'creative',
       time: 0.72,
       origin: [0, 68, 0],
+      spawn: { x: 0, y: 69, z: 20, yaw: 0, pitch: -0.04 },
       palette: {
         wall: 'BasaltHex',
         trim: 'AetherStone',
@@ -1494,18 +1497,19 @@ export function composeBlueprintFromPrompt(promptText, opts = {}) {
     });
     ops.push({ op: 'bridge', x1: 0, y1: 1, z1: radius + 4, x2: 0, y2: 1, z2: radius - 7, width: 4, archHeight: 2, deck: 'StoneSlab', arch: '$trim', rail: 'BasaltPillar', pierDepth: 4 });
   } else if (hasHotSpring || /池|湖|河|水|pond|lake|spring|pool/.test(lower)) {
+    const pondRx = Math.max(4, Math.round(radius * 0.34));
     ops.push({
       op: 'pond',
       x: 0,
       y: 0,
       z: Math.round(radius * 0.45),
-      rx: Math.max(4, Math.round(radius * 0.34)),
+      rx: pondRx,
       rz: Math.max(3, Math.round(radius * 0.22)),
       depth: 2,
       liquid: hasHotSpring ? 'HotSpring' : dim === 'pyroclasm' ? 'Lava' : 'Water',
       rim: '$trim',
     });
-    ops.push({ op: 'bridge', x1: -7, y1: 1, z1: Math.round(radius * 0.45), x2: 7, y2: 1, z2: Math.round(radius * 0.45), width: 3, archHeight: 2, deck: 'WoodSlab', arch: '$trim', rail: 'WoodFence', pierDepth: 2 });
+    ops.push({ op: 'bridge', x1: -(pondRx + 2), y1: 1, z1: Math.round(radius * 0.45), x2: pondRx + 2, y2: 1, z2: Math.round(radius * 0.45), width: 3, archHeight: 2, deck: 'WoodSlab', arch: '$trim', rail: 'WoodFence', pierDepth: 2 });
   }
 
   // 主體建築
@@ -1569,7 +1573,11 @@ export function composeBlueprintFromPrompt(promptText, opts = {}) {
   if (hasRail) {
     ops.push({ op: 'rail_line', points: [[-Math.round(radius * 0.75), 1, Math.round(radius * 0.55)], [Math.round(radius * 0.75), 1, Math.round(radius * 0.55)]], base: '$floor' });
   }
-  ops.push({ op: 'grove', x: 0, y: 1, z: 0, radius: Math.max(8, radius - 2), count: size === 'grand' ? 12 : size === 'compact' ? 5 : 8, species: treeSpecies, lanterns: true });
+  const groveOffX = Math.max(12, Math.round(radius * 0.74));
+  const groveOffZ = -Math.round(radius * 0.32);
+  const groveCount = size === 'grand' ? 5 : size === 'compact' ? 2 : 3;
+  ops.push({ op: 'grove', x: -groveOffX, y: 1, z: groveOffZ, radius: 5, count: groveCount, species: treeSpecies, lanterns: true });
+  ops.push({ op: 'grove', x: groveOffX, y: 1, z: groveOffZ, radius: 5, count: groveCount, species: treeSpecies, lanterns: true });
   ops.push({ op: 'scatter', x: 0, y: 1, z: 0, radius: Math.max(6, radius - 3), count: 24, block: dim === 'aetheris' ? 'SkyBlossom' : 'WildFlower' });
 
   const shortTitle = raw ? raw.slice(0, 26) : 'AI 靈感構築';

@@ -6,7 +6,7 @@ import { seedOf, hash, fbm2 } from './noise.js';
 import { SAVE_FORMAT, SAVE_VERSION, serialize, validate } from './save.js';
 import { BlockEntityStore } from './blockEntities.js';
 import { DIMENSIONS, getDimension } from './dimensions.js';
-import { CUSTOM_BLOCK_ALIASES } from './customBlockDefs.js';
+import { CUSTOM_BLOCK_ALIASES, CUSTOM_BLOCK_DEFS } from './customBlockDefs.js';
 
 export const BLUEPRINT_FORMAT = 'above-the-world-blueprint';
 export const BLUEPRINT_VERSION = 1;
@@ -331,11 +331,15 @@ export function extractJsonFromText(text) {
   }
 
   let lastErr = '無法解析 JSON';
+  const parsedObjs = [];
   for (const cand of candidates) {
     try {
       const parsed = JSON.parse(cand);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return { ok: true, data: parsed, error: null };
+        parsedObjs.push(parsed);
+        if (parsed.format === BLUEPRINT_FORMAT || Array.isArray(parsed.ops)) {
+          return { ok: true, data: parsed, error: null };
+        }
       }
     } catch (e) {
       lastErr = e.message;
@@ -344,12 +348,16 @@ export function extractJsonFromText(text) {
       const cleaned = stripJsonCommentsAndTrailingCommas(cand);
       const parsed = JSON.parse(cleaned);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return { ok: true, data: parsed, error: null };
+        parsedObjs.push(parsed);
+        if (parsed.format === BLUEPRINT_FORMAT || Array.isArray(parsed.ops)) {
+          return { ok: true, data: parsed, error: null };
+        }
       }
     } catch (e) {
       lastErr = e.message;
     }
   }
+  if (parsedObjs.length > 0) return { ok: true, data: parsedObjs[0], error: null };
   return { ok: false, data: null, error: `無法從文字中擷取有效 JSON 藍圖：${lastErr}` };
 }
 
@@ -464,9 +472,12 @@ export class VoxelCanvas {
 // meta 旋轉／鏡射工具（與 src/mesh.js 方向編碼一致）
 // stairs: 0=+X high, 1=-X high, 2=+Z high, 3=-Z high
 // door: 0=-Z edge, 1=+X edge, 2=+Z edge, 3=-X edge, bit 4 = opened
-function rotateDir90(shape, meta, steps) {
+// custom rotatable: 0=+Z (south), 1=-X (west), 2=-Z (north), 3=+X (east)
+function rotateDir90(infoOrShape, meta, steps) {
   const s = ((steps % 4) + 4) % 4;
   if (s === 0) return meta;
+  const info = typeof infoOrShape === 'string' ? { shape: infoOrShape } : (infoOrShape || {});
+  const shape = info.shape || 'cube';
   if (shape === 'stairs') {
     const map = [2, 3, 1, 0]; // (+X)->(+Z)->(-X)->(-Z)
     let d = meta & 3;
@@ -478,6 +489,9 @@ function rotateDir90(shape, meta, steps) {
     let d = meta & 3;
     for (let i = 0; i < s; i++) d = map[d];
     return (meta & ~3) | d;
+  }
+  if (shape === 'custom' && info.rotatable) {
+    return (meta & ~3) | (((meta & 3) + s) & 3);
   }
   if (shape === 'rail') {
     return (s & 1) ? (meta ^ 1) : meta;
@@ -494,7 +508,9 @@ function rotateDir90(shape, meta, steps) {
   return meta;
 }
 
-function mirrorMeta(shape, meta, mx, mz) {
+function mirrorMeta(infoOrShape, meta, mx, mz) {
+  const info = typeof infoOrShape === 'string' ? { shape: infoOrShape } : (infoOrShape || {});
+  const shape = info.shape || 'cube';
   let out = meta;
   if (shape === 'stairs') {
     let d = out & 3;
@@ -502,6 +518,11 @@ function mirrorMeta(shape, meta, mx, mz) {
     if (mz && (d === 2 || d === 3)) d ^= 1;
     out = (out & ~3) | d;
   } else if (shape === 'door') {
+    let d = out & 3;
+    if (mx && (d === 1 || d === 3)) d = d === 1 ? 3 : 1;
+    if (mz && (d === 0 || d === 2)) d = d === 0 ? 2 : 0;
+    out = (out & ~3) | d;
+  } else if (shape === 'custom' && info.rotatable) {
     let d = out & 3;
     if (mx && (d === 1 || d === 3)) d = d === 1 ? 3 : 1;
     if (mz && (d === 0 || d === 2)) d = d === 0 ? 2 : 0;
@@ -537,7 +558,7 @@ function composeMirrorTransform(base, axis, cx, cz) {
       const nz = mz ? 2 * cz - z : z;
       return base.mapPoint(nx, y, nz);
     },
-    mapMeta: (b, m) => base.mapMeta(b, mirrorMeta(blockOf(b).shape || 'cube', m, mx, mz)),
+    mapMeta: (b, m) => base.mapMeta(b, mirrorMeta(blockOf(b), m, mx, mz)),
   };
 }
 
@@ -567,7 +588,7 @@ function composeRotateTransform(base, steps, cx, cz) {
       else if (s === 3) { rx = dz; rz = -dx; }
       return base.mapPoint(cx + rx, y, cz + rz);
     },
-    mapMeta: (b, m) => base.mapMeta(b, rotateDir90(blockOf(b).shape || 'cube', m, s)),
+    mapMeta: (b, m) => base.mapMeta(b, rotateDir90(blockOf(b), m, s)),
   };
 }
 
@@ -584,7 +605,7 @@ function composeArbitraryRotateTransform(base, rad, cx, cz) {
       const dz = z - cz;
       return base.mapPoint(Math.round(cx + dx * cs - dz * sn), y, Math.round(cz + dx * sn + dz * cs));
     },
-    mapMeta: (b, m) => base.mapMeta(b, rotateDir90(blockOf(b).shape || 'cube', m, snapSteps)),
+    mapMeta: (b, m) => base.mapMeta(b, rotateDir90(blockOf(b), m, snapSteps)),
   };
 }
 
@@ -1417,10 +1438,10 @@ function buildDungeonRoom(ctx, tf, op) {
     }
   }
   if (op.gargoyles) {
-    ctx.put(tf, x0, y1 + 1, z0, gargB, 0);
-    ctx.put(tf, x1, y1 + 1, z0, gargB, 0);
-    ctx.put(tf, x0, y1 + 1, z1, gargB, 2);
-    ctx.put(tf, x1, y1 + 1, z1, gargB, 2);
+    ctx.put(tf, x0, y1 + 1, z0, gargB, 2);
+    ctx.put(tf, x1, y1 + 1, z0, gargB, 2);
+    ctx.put(tf, x0, y1 + 1, z1, gargB, 0);
+    ctx.put(tf, x1, y1 + 1, z1, gargB, 0);
   }
 
   // 選用凹陷液體池/熔岩溝
@@ -1525,9 +1546,8 @@ function buildGatehouse(ctx, tf, op) {
   const tapB = B.RoyalTapestry ?? trimB;
   const portcullis = op.portcullis !== false;
   const facing = String(op.facing || 'south').toLowerCase();
-  const rotSteps = facing === 'east' ? 1 : facing === 'north' ? 2 : facing === 'west' ? 3 : 0;
+  const rotSteps = facing === 'west' ? 1 : facing === 'north' ? 2 : facing === 'east' ? 3 : 0;
   const gtf = rotSteps === 0 ? tf : composeRotateTransform(tf, rotSteps, x, z);
-  const rm = (m) => (m + rotSteps) & 3;
 
   const hw = Math.floor(w / 2);
   const hd = Math.floor(d / 2);
@@ -1558,11 +1578,11 @@ function buildGatehouse(ctx, tf, op) {
   if (portcullis) {
     for (let ix = x - hgw; ix <= x + hgw; ix++) {
       for (let iy = gateH - 2; iy <= gateH - 1; iy++) {
-        if (iy >= 1) ctx.put(gtf, ix, y + iy, z + hd - 1, portcullisB, rm(0));
+        if (iy >= 1) ctx.put(gtf, ix, y + iy, z + hd - 1, portcullisB, 0);
       }
     }
-    ctx.put(gtf, x - hgw, y + gateH - 3 > 0 ? y + gateH - 3 : y + 1, z + hd - 1, portcullisB, rm(0));
-    ctx.put(gtf, x + hgw, y + gateH - 3 > 0 ? y + gateH - 3 : y + 1, z + hd - 1, portcullisB, rm(0));
+    ctx.put(gtf, x - hgw, y + Math.max(1, gateH - 3), z + hd - 1, portcullisB, 0);
+    ctx.put(gtf, x + hgw, y + Math.max(1, gateH - 3), z + hd - 1, portcullisB, 0);
   }
   // 門側龍紋熾火盆與織錦掛毯
   for (const sx of [-hgw - 2, hgw + 2]) {
@@ -1572,8 +1592,8 @@ function buildGatehouse(ctx, tf, op) {
     }
   }
   if (h >= 12) {
-    ctx.put(gtf, x - hgw - 1, y + gateH + 1, z + hd + 1, tapB, rm(0));
-    ctx.put(gtf, x + hgw + 1, y + gateH + 1, z + hd + 1, tapB, rm(0));
+    ctx.put(gtf, x - hgw - 1, y + gateH + 1, z + hd + 1, tapB, 0);
+    ctx.put(gtf, x + hgw + 1, y + gateH + 1, z + hd + 1, tapB, 0);
   }
   // 兩翼角樓塔尖與石雕獅鷲
   for (const sx of [-hw + 1, hw - 1]) {
@@ -1585,7 +1605,7 @@ function buildGatehouse(ctx, tf, op) {
       }
     }
     ctx.put(gtf, tx, y + h + 2, z, trimB);
-    ctx.put(gtf, tx, y + h + 3, z, gargB, rm(0));
+    ctx.put(gtf, tx, y + h + 3, z, gargB, 0);
   }
 }
 
@@ -1597,9 +1617,8 @@ function buildCathedralHall(ctx, tf, op) {
   const h = Math.max(12, Math.min(34, Math.round(num(op.h, 20))));
   const d = Math.max(21, Math.min(71, Math.round(num(op.d, 45))));
   const facing = String(op.facing || 'south').toLowerCase();
-  const rotSteps = facing === 'east' ? 1 : facing === 'north' ? 2 : facing === 'west' ? 3 : 0;
+  const rotSteps = facing === 'west' ? 1 : facing === 'north' ? 2 : facing === 'east' ? 3 : 0;
   const ctf = rotSteps === 0 ? tf : composeRotateTransform(tf, rotSteps, x, z);
-  const rm = (m) => (m + rotSteps) & 3;
   const wallB = ctx.blk(op.wall, B.GildedMarble ?? B.AetherStone);
   const trimB = ctx.blk(op.trim, B.CarvedRunestone ?? B.BasaltHex);
   const pillarB = ctx.blk(op.pillar, B.GildedPillar ?? B.BasaltPillar);
@@ -1681,7 +1700,7 @@ function buildCathedralHall(ctx, tf, op) {
       for (let iy = y; iy <= y + wallH + 1; iy++) ctx.put(ctf, bx1, iy, iz, trimB);
       for (let iy = y; iy <= y + Math.floor(wallH * 0.72); iy++) ctx.put(ctf, bx2, iy, iz, wallB);
       for (let iy = y; iy <= y + Math.floor(wallH * 0.42); iy++) ctx.put(ctf, bx3, iy, iz, trimB);
-      ctx.put(ctf, bx1, y + wallH + 2, iz, gargB, rm(sx < 0 ? 1 : 3));
+      ctx.put(ctf, bx1, y + wallH + 2, iz, gargB, sx < 0 ? 1 : 3);
       ctx.put(ctf, bx2, y + Math.floor(wallH * 0.72) + 1, iz, brazB);
     }
   }
@@ -1694,7 +1713,7 @@ function buildCathedralHall(ctx, tf, op) {
         ctx.put(ctf, px, iy, iz, pillarB);
       }
       ctx.put(ctf, px + (sx < 0 ? 1 : -1), y + 1, iz, brazB);
-      ctx.put(ctf, x + sx * (hw - 1), y + 5, iz, tapB, rm(sx < 0 ? 3 : 1));
+      ctx.put(ctf, x + sx * (hw - 1), y + 5, iz, tapB, sx < 0 ? 3 : 1);
       ctx.put(ctf, x + sx * (hw - 1), y + 1, iz + 2, shelfB);
     }
     ctx.put(ctf, x, y + h - 3, iz, chandB);
@@ -1714,7 +1733,7 @@ function buildCathedralHall(ctx, tf, op) {
     for (let iy = y; iy <= y + wallH + 8; iy++) {
       ctx.put(ctf, cx, iy, cz, trimB);
     }
-    ctx.put(ctf, cx, y + wallH + 9, cz, gargB, rm(cz === z0 ? 0 : 2));
+    ctx.put(ctf, cx, y + wallH + 9, cz, gargB, cz === z0 ? 2 : 0);
   }
 
   // 7. 門洞切口
@@ -1741,9 +1760,9 @@ function buildCathedralHall(ctx, tf, op) {
         if (Math.abs(ix - x) <= 3 && iz <= tz + 1) ctx.put(ctf, ix, y + 2, iz, floorB);
       }
     }
-    ctx.put(ctf, x, y + 3, tz - 1, throneB, rm(0));
-    ctx.put(ctf, x - 3, y + 3, tz, candB, rm(0));
-    ctx.put(ctf, x + 3, y + 3, tz, candB, rm(0));
+    ctx.put(ctf, x, y + 3, tz - 1, throneB, 0);
+    ctx.put(ctf, x - 3, y + 3, tz, candB, 0);
+    ctx.put(ctf, x + 3, y + 3, tz, candB, 0);
     ctx.put(ctf, x - 4, y + 2, tz + 2, orreryB);
     ctx.put(ctf, x + 4, y + 2, tz + 2, orreryB);
   }
@@ -1812,7 +1831,7 @@ function buildFortressKeep(ctx, tf, op) {
         }
       }
     }
-    ctx.put(tf, cx, topY + 9, cz, gargB, cz === z0 ? 0 : 2);
+    ctx.put(tf, cx, topY + 9, cz, gargB, cz === z0 ? 2 : 0);
   }
   // 中央頂尖鐘塔
   for (let iy = topY; iy <= topY + 14; iy++) {
@@ -1965,7 +1984,9 @@ function applyOp(ctx, tf, op, depth = 0) {
     const x = Math.round(Number(op.x) || 0);
     const y = Math.round(Number(op.y) || 0);
     const z = Math.round(Number(op.z) || 0);
-    const r = op.radius !== undefined ? Math.max(1, Math.min(72, Math.round(Number(op.radius)))) : null;
+    const r = (op.radius !== undefined && op.radius !== null && Number.isFinite(Number(op.radius)))
+      ? Math.max(1, Math.min(72, Math.round(Number(op.radius))))
+      : null;
     const hw = r ?? Math.max(1, Math.min(72, Math.round((Number(op.w) || 16) / 2)));
     const hd = r ?? Math.max(1, Math.min(72, Math.round((Number(op.d) || 16) / 2)));
     const fillDepth = Math.max(1, Math.min(20, Math.round(Number(op.depth) || 4)));
@@ -2034,7 +2055,7 @@ function applyOp(ctx, tf, op, depth = 0) {
     const h = Math.max(3, Math.min(36, Math.round(Number(op.height) || 10)));
     const topB = ctx.blk(op.top, B.Grass);
     const bodyB = ctx.blk(op.body, B.Stone);
-    const snowY = op.snowY !== undefined ? Math.round(Number(op.snowY)) : Infinity;
+    const snowY = (op.snowY !== undefined && op.snowY !== null && Number.isFinite(Number(op.snowY))) ? Math.round(Number(op.snowY)) : Infinity;
     for (let dx = -r; dx <= r; dx++) {
       for (let dz = -r; dz <= r; dz++) {
         const nd = Math.hypot(dx, dz) / r;
@@ -2295,8 +2316,9 @@ function applyOp(ctx, tf, op, depth = 0) {
     const dy = y2 - y1;
     const steps = Math.max(1, Math.abs(dy), Math.round(Math.hypot(dx, dz)));
     const horizX = Math.abs(dx) >= Math.abs(dz);
+    const dirSign = dy < 0 ? -1 : 1;
     const sMeta = blockOf(stairB).shape === 'stairs'
-      ? (horizX ? (dx >= 0 ? 0 : 1) : (dz >= 0 ? 2 : 3))
+      ? (horizX ? (dx * dirSign >= 0 ? 0 : 1) : (dz * dirSign >= 0 ? 2 : 3))
       : 0;
     const halfW = Math.floor(width / 2);
     for (let i = 0; i <= steps; i++) {
@@ -2441,10 +2463,11 @@ function findSafeSpawn(canvas, origin) {
   for (const [tx, tz] of candidates) {
     for (let y = Math.min(canvas.maxY - 2, oy + 12); y >= Math.max(2, oy - 12); y--) {
       const ground = canvas.get(tx, y, tz);
-      if (!ground || !isSolid(ground.b) || ground.b === B.Lava) continue;
+      if (!ground || !isSolid(ground.b) || blockOf(ground.b).render === 'liquid') continue;
       const a1 = canvas.get(tx, y + 1, tz);
       const a2 = canvas.get(tx, y + 2, tz);
-      if ((!a1 || !isSolid(a1.b)) && (!a2 || !isSolid(a2.b))) {
+      const clearCell = (c) => !c || (!isSolid(c.b) && blockOf(c.b).render !== 'liquid');
+      if (clearCell(a1) && clearCell(a2)) {
         const yaw = Math.atan2(-(ox - tx), -(oz - tz));
         return { x: tx + 0.5, y: y + 1, z: tz + 0.5, yaw: Number.isFinite(yaw) ? yaw : 0, pitch: -0.08 };
       }
@@ -2658,6 +2681,7 @@ export function buildAiSystemPrompt({ prompt = '', dim = 'overworld', style = ''
   const refineBlock = currentBlueprint
     ? `\nCURRENT BLUEPRINT TO REFINE (modify/expand it according to user instructions, keeping format valid):\n\`\`\`json\n${JSON.stringify(currentBlueprint, null, 2).slice(0, 14000)}\n\`\`\`\n`
     : '';
+  const customKeysLine = CUSTOM_BLOCK_DEFS.map((d) => d.key).join(', ');
   return `You are a master voxel architect for "Above the World".
 Output ONLY one valid JSON object matching format "${BLUEPRINT_FORMAT}" (version ${BLUEPRINT_VERSION}). Do NOT include commentary outside the JSON code block.
 
@@ -2680,9 +2704,7 @@ MyceliumGrass, StarShroomStem, StarShroomCap, CrimsonBamboo, WildFlower, SkyBlos
 AetherGrass, AetherStone, PyroStone, AstralStone, AstralCrystalBlock,
 Torch, Lantern, Campfire, Bed, Chest, Sign, ArtisanBench, Kiln, EnchantTable, AstrolabeTable,
 DimensionPortal, StarMonument, BossAltar, WaypointBeacon, Farmland, CropWheat, CropStarfruit, Rail, PoweredRail,
-GildedMarble, CarvedRunestone, ObsidianGildedBrick, MossyTempleBrick, MosaicFloor, StainedGlass,
-RunicArchTrim, GildedPillar, OrnateBookshelf, RoyalCrimsonCarpet, RoyalTapestry, IronPortcullis,
-GrandChandelier, DragonBrazier, Candelabra, RoyalThrone, StoneGargoyle, AstralOrreryPedestal
+${customKeysLine}
 
 HIGH-CRAFT DSL "ops" (coordinates relative to "origin", y=0 is ground deck):
 - Terrain:

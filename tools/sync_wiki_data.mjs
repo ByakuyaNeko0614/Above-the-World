@@ -35,7 +35,7 @@ export function buildWikiData() {
       e: localizedBlockName(b.id, 'en'),
       t: rgbHex(blockTile(b.id, 2)),
       s: rgbHex(blockTile(b.id, 0)),
-      bt: rgbHex(b.tiles?.bottom ?? blockTile(b.id, 4)),
+      bt: rgbHex(b.tiles?.bottom ?? blockTile(b.id, 3)),
       a: b.tiles?.accent !== undefined ? rgbHex(b.tiles.accent) : null,
       bx: Array.isArray(b.boxes) ? b.boxes.map(x => ({
         min: x.min,

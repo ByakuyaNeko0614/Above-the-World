@@ -675,6 +675,7 @@ export class BossManager {
         ]
       : null;
 
+    if (this.activeBoss && opts?.world) this.resetActiveBossAltar(opts.world);
     this.activeBoss = {
       id: def.id,
       name: def.name,
@@ -772,6 +773,12 @@ export class BossManager {
 
     let dmg = raw;
     const precomputed = Boolean(weaponCtx?.precomputed);
+    if (!precomputed && weaponCtx?.enchants) {
+      const powLvl = Number(weaponCtx.enchants.power) || 0;
+      if (projKind && powLvl > 0) dmg *= 1 + powLvl * 0.25;
+      const sharpLvl = Number(weaponCtx.enchants.sharpness) || 0;
+      if (!projKind && sharpLvl > 0) dmg += sharpLvl * 1.5;
+    }
 
     if (boss.id === 'sylvan_heartwarden' && boss.phase === 1) {
       if (toolType === 'axe') {
@@ -1183,6 +1190,7 @@ export class BossManager {
     if (!world?.blockEntities) return { ok: false, reason: 'not_altar' };
     const ent = world.blockEntities.get(dim, x, y, z);
     if (!ent || ent.type !== 'boss_altar') return { ok: false, reason: 'not_altar' };
+    if (!BOSS_DEFS[ent.bossId]) return { ok: false, reason: 'invalid_boss' };
     if (this.activeBoss) return { ok: false, reason: 'busy' };
     if (opts?.worldDifficulty === 'peaceful') return { ok: false, reason: 'peaceful' };
     if (opts?.mode === 'survival' && typeof opts?.consumeEssence === 'function') {

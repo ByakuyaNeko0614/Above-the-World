@@ -59,9 +59,14 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
   function broadcast(msg) {
     if (msg && (msg.type === 'edit' || msg.type === 'meta') && typeof msg.x === 'number' && typeof msg.z === 'number') {
       const cx = chunkCoord(msg.x), cz = chunkCoord(msg.z);
-      for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nk = key(cx + dx, cz + dz);
-        if (state.inFlight.has(nk) || pendingUploadKeys.has(nk)) inFlightDirty.add(nk);
+      const lx = msg.x - cx * 16, lz = msg.z - cz * 16;
+      const dxList = lx === 0 ? [-1, 0] : lx === 15 ? [0, 1] : [0];
+      const dzList = lz === 0 ? [-1, 0] : lz === 15 ? [0, 1] : [0];
+      for (const dx of dxList) {
+        for (const dz of dzList) {
+          const nk = key(cx + dx, cz + dz);
+          if (state.inFlight.has(nk) || pendingUploadKeys.has(nk)) inFlightDirty.add(nk);
+        }
       }
     }
     for (const slot of workerPool) slot.w.postMessage(msg);
@@ -82,11 +87,11 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
     slot.w.onmessage = (e) => {
       const m = e.data;
       if (!m || m.type !== 'built') return;
+      if (m.genId !== state.worldGenId || (m.dim && m.dim !== state.world.activeDim)) return;
       slot.busy = Math.max(0, slot.busy - 1);
       const k = key(m.cx, m.cz);
       state.inFlight.delete(k);
       inFlightWorker.delete(k);
-      if (m.genId !== state.worldGenId || (m.dim && m.dim !== state.world.activeDim)) return;
       if (!targetSet.has(k)) return;
       if (!pendingUploadKeys.has(k)) {
         pendingUploadKeys.add(k);
@@ -102,6 +107,12 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
           inFlightWorker.delete(ck);
           state.inFlight.delete(ck);
         }
+      }
+      if (workerPool.length === 0) {
+        pendingUploads.length = 0;
+        pendingUploadKeys.clear();
+        inFlightDirty.clear();
+        borderStale.clear();
       }
     };
   }
@@ -219,10 +230,11 @@ export function createWorkerPool(state, renderer, callbacks = {}) {
         pendingUploadKeys.delete(job.k);
         const m = job.m;
         if (m.genId !== state.worldGenId || (m.dim && m.dim !== state.world.activeDim)) continue;
-        state.world.putChunk(m.cx, m.cz, m.blocks, m.light ?? null, m.meta ?? null, m.chests ?? null);
+        const isStale = inFlightDirty.delete(job.k);
+        state.world.putChunk(m.cx, m.cz, m.blocks, isStale ? null : (m.light ?? null), m.meta ?? null, m.chests ?? null);
         renderer.put(job.k, { cx: m.cx, cz: m.cz, opaque: m.opaque, water: m.water });
         state.streamed.add(job.k);
-        if (inFlightDirty.delete(job.k)) state.world.dirty.add(job.k);
+        if (isStale) state.world.dirty.add(job.k);
         for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           const nk = key(m.cx + dx, m.cz + dz);
           if (borderStale.delete(nk) && state.world.chunks.has(nk)) {

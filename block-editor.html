@@ -136,6 +136,8 @@ button.gold:hover{filter:brightness(1.06)}
     <a class="top-link" href="editor.html" target="_blank" rel="noopener" data-zh="地圖工坊" data-en="Map Studio">地圖工坊</a>
     <a class="top-link" href="wiki.html" target="_blank" rel="noopener" data-zh="百科" data-en="Wiki">百科</a>
     <a class="top-link" href="index.html" target="_blank" rel="noopener" data-zh="遊戲首頁" data-en="Game">遊戲首頁</a>
+    <button type="button" id="importJsonBtn" class="mini" data-zh="匯入 JSON" data-en="Import JSON">匯入 JSON</button>
+    <input type="file" id="importJsonFile" accept=".json,application/json" hidden>
     <button type="button" id="copyPromptBtn" class="gold" data-zh="📋 複製 AI Agent 提示詞" data-en="📋 Copy AI Agent Prompt">📋 複製 AI Agent 提示詞</button>
   </div>
 </header>
@@ -213,6 +215,7 @@ button.gold:hover{filter:brightness(1.06)}
       <div class="json-head">
         <span class="field-label" style="margin:0" data-zh=".block.json 宣告式規格（即時驗證）" data-en=".block.json Spec (Live Validation)">.block.json 宣告式規格（即時驗證）</span>
         <div class="json-acts">
+          <button type="button" id="undoSpecBtn" class="mini" data-zh="復原" data-en="Undo" disabled>復原</button>
           <button type="button" id="copyJsonBtn" class="mini" data-zh="複製" data-en="Copy">複製</button>
           <button type="button" id="downloadJsonBtn" class="mini gold" data-zh="下載 JSON" data-en="Download">下載 JSON</button>
         </div>
@@ -1365,6 +1368,19 @@ const CUSTOM_BLOCK_DEFS = Object.freeze([
       {
         "min": [
           0.18,
+          0.56,
+          0.18
+        ],
+        "max": [
+          0.82,
+          0.64,
+          0.82
+        ],
+        "faceTile": "side"
+      },
+      {
+        "min": [
+          0.18,
           0.58,
           0.18
         ],
@@ -1374,6 +1390,7 @@ const CUSTOM_BLOCK_DEFS = Object.freeze([
           0.82
         ],
         "faceTile": "top",
+        "litOnly": true,
         "emit": [
           12,
           5,
@@ -3160,15 +3177,17 @@ function validateBlockSpec(spec) {
   // Textures
   if (!spec.textures || typeof spec.textures !== 'object') {
     errors.push('textures object is required');
-  } else if (spec.textures.all) {
-    validateTextureSpec(spec.textures.all, 'textures.all', errors);
   } else {
-    if (!spec.textures.top) errors.push('textures.top is required (or use textures.all)');
-    else validateTextureSpec(spec.textures.top, 'textures.top', errors);
-    if (!spec.textures.side) errors.push('textures.side is required (or use textures.all)');
-    else validateTextureSpec(spec.textures.side, 'textures.side', errors);
-    if (!spec.textures.bottom) errors.push('textures.bottom is required (or use textures.all)');
-    else validateTextureSpec(spec.textures.bottom, 'textures.bottom', errors);
+    if (spec.textures.all) {
+      validateTextureSpec(spec.textures.all, 'textures.all', errors);
+    } else {
+      if (!spec.textures.top) errors.push('textures.top is required (or use textures.all)');
+      else validateTextureSpec(spec.textures.top, 'textures.top', errors);
+      if (!spec.textures.side) errors.push('textures.side is required (or use textures.all)');
+      else validateTextureSpec(spec.textures.side, 'textures.side', errors);
+      if (!spec.textures.bottom) errors.push('textures.bottom is required (or use textures.all)');
+      else validateTextureSpec(spec.textures.bottom, 'textures.bottom', errors);
+    }
     if (spec.textures.accent) validateTextureSpec(spec.textures.accent, 'textures.accent', errors);
   }
 
@@ -3249,7 +3268,7 @@ function validateBlockSpec(spec) {
   return { ok: errors.length === 0, errors, warnings };
 }
 
-function applyBlend(st, r, g, b, w, ly) {
+function applyBlend(st, r, g, b, w, ly, emScale = 1) {
   if (w <= 0) return;
   const a = clamp01(w);
   st.r = lerp(st.r, r, a);
@@ -3260,9 +3279,9 @@ function applyBlend(st, r, g, b, w, ly) {
   if (ly.height !== undefined) st.height = lerp(st.height, ly.height, a);
   if (ly.spec !== undefined) st.spec = lerp(st.spec, ly.spec, a);
   if (ly.emit && isRgb(ly.emit)) {
-    st.er = Math.max(st.er, ly.emit[0] * a);
-    st.eg = Math.max(st.eg, ly.emit[1] * a);
-    st.eb = Math.max(st.eb, ly.emit[2] * a);
+    st.er = Math.max(st.er, ly.emit[0] * emScale * a);
+    st.eg = Math.max(st.eg, ly.emit[1] * emScale * a);
+    st.eb = Math.max(st.eb, ly.emit[2] * emScale * a);
   }
 }
 
@@ -3289,7 +3308,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
   const col = isRgb(ly.color) ? ly.color : [200, 200, 200];
 
   if (t === 'fill') {
-    applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+    applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     return;
   }
 
@@ -3302,7 +3321,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     else if (dir === 'diagonal') gt = (u + v) * 0.5;
     else if (dir === 'radial') gt = clamp01(Math.hypot(u - 0.5, v - 0.5) * 2);
     const w = ly.opacity ?? 1;
-    applyBlend(st, lerp(c0[0], c1[0], gt), lerp(c0[1], c1[1], gt), lerp(c0[2], c1[2], gt), w, ly);
+    applyBlend(st, lerp(c0[0], c1[0], gt), lerp(c0[1], c1[1], gt), lerp(c0[2], c1[2], gt), w, ly, emScale);
     return;
   }
 
@@ -3344,6 +3363,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const rows = ly.rows ?? 4;
     const cols = ly.cols ?? 2;
     const mortarW = ly.mortar ?? 0.06;
+    const mortarY = mortarW * (cols / rows) * 1.2;
     const mCol = isRgb(ly.mortarColor) ? ly.mortarColor : [188, 182, 170];
     const ry = v * rows;
     const rowIdx = Math.floor(ry);
@@ -3352,7 +3372,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const rx = u * cols + stagger;
     const colIdx = Math.floor(rx);
     const fx = rx - colIdx;
-    const inMortar = fx < mortarW || fx > 1 - mortarW || fy < mortarW * (cols / rows) * 1.2 || fy > 1 - mortarW * (cols / rows) * 1.2;
+    const inMortar = fx < mortarW || fx > 1 - mortarW || fy < mortarY || fy > 1 - mortarY;
     const bh = hash(colIdx, rowIdx, seed ^ 0x3b71);
     if (inMortar) {
       const mEmit = isRgb(ly.inlayEmit) ? [ly.inlayEmit[0] * emScale, ly.inlayEmit[1] * emScale, ly.inlayEmit[2] * emScale] : undefined;
@@ -3369,7 +3389,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     st.r += vary;
     st.g += vary * 0.95;
     st.b += vary * 0.9;
-    const edgeDist = Math.min(fx - mortarW, 1 - mortarW - fx, (fy - mortarW) * 1.0, (1 - mortarW - fy) * 1.0);
+    const edgeDist = Math.min(fx - mortarW, 1 - mortarW - fx, (fy - mortarY) * 1.0, (1 - mortarY - fy) * 1.0);
     const bevel = ly.bevel ?? 0.14;
     if (edgeDist < bevel) {
       const bt = 1 - edgeDist / bevel;
@@ -3653,7 +3673,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const w = ly.width ?? 0.08;
     const inset = ly.inset ?? 0;
     const dEdge = Math.min(u - inset, 1 - inset - u, v - inset, 1 - inset - v);
-    if (dEdge >= 0 && dEdge <= w) {
+    if (w > 0 && dEdge >= 0 && dEdge <= w) {
       const hi = isRgb(ly.highlight) ? ly.highlight : [col[0] + 28, col[1] + 26, col[2] + 18];
       const sh = isRgb(ly.shadow) ? ly.shadow : [col[0] * 0.58, col[1] * 0.58, col[2] * 0.58];
       const isLitSide = (u < 0.5 && v < 0.5) || dEdge < w * 0.35;
@@ -3788,7 +3808,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const w = ly.w ?? 0.6;
     const h = ly.h ?? 0.6;
     if (su >= x && su <= x + w && sv >= y && sv <= y + h) {
-      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     }
     return;
   }
@@ -3800,7 +3820,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const d = Math.hypot(su - cx, sv - cy);
     if (d <= r) {
       const edge = ly.soft ? 1 - smoothstep(r * (1 - ly.soft), r, d) : 1;
-      applyBlend(st, col[0], col[1], col[2], edge * (ly.opacity ?? 1), ly);
+      applyBlend(st, col[0], col[1], col[2], edge * (ly.opacity ?? 1), ly, emScale);
     }
     return;
   }
@@ -3811,7 +3831,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const r = ly.r ?? 0.3;
     const w = ly.width ?? 0.06;
     if (Math.abs(Math.hypot(su - cx, sv - cy) - r) <= w * 0.5) {
-      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     }
     return;
   }
@@ -3821,7 +3841,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const cy = ly.cy ?? 0.5;
     const r = ly.r ?? 0.25;
     if (Math.abs(su - cx) + Math.abs(sv - cy) <= r) {
-      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     }
     return;
   }
@@ -3829,7 +3849,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
   if (t === 'line') {
     const d = pointToSegmentDist(su, sv, ly.x1 ?? 0, ly.y1 ?? 0, ly.x2 ?? 1, ly.y2 ?? 1);
     if (d <= (ly.width ?? 0.05) * 0.5) {
-      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     }
     return;
   }
@@ -3839,7 +3859,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
     const ratio = ly.ratio ?? 0.5;
     const coord = ly.dir === 'vertical' ? su : (ly.dir === 'diagonal' ? (su + sv) * 0.5 : sv);
     if (((coord * count) % 1) < ratio) {
-      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     }
     return;
   }
@@ -3847,7 +3867,7 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
   if (t === 'checker') {
     const count = ly.count ?? 4;
     if (((Math.floor(su * count) + Math.floor(sv * count)) & 1) === 0) {
-      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly);
+      applyBlend(st, col[0], col[1], col[2], ly.opacity ?? 1, ly, emScale);
     }
     return;
   }
@@ -3855,14 +3875,14 @@ function applyLayer(st, ly, u, v, seed, grainScale, emScale, tileSize) {
   if (t === 'pixelGrid') {
     const rows = ly.rows;
     const n = rows.length;
-    const px = Math.min(n - 1, Math.max(0, Math.floor(u * n)));
-    const py = Math.min(n - 1, Math.max(0, Math.floor(v * n)));
+    const px = Math.min(n - 1, Math.max(0, Math.floor(su * n)));
+    const py = Math.min(n - 1, Math.max(0, Math.floor(sv * n)));
     const ch = rows[py]?.[px];
     if (!ch || ch === '.' || ch === ' ') return;
     const ent = ly.palette[ch];
     if (!ent) return;
     if (isRgb(ent)) {
-      applyBlend(st, ent[0], ent[1], ent[2], ly.opacity ?? 1, ly);
+      applyBlend(st, ent[0], ent[1], ent[2], ly.opacity ?? 1, ly, emScale);
     } else if (ent && isRgb(ent.rgb)) {
       applyBlend(st, ent.rgb[0], ent.rgb[1], ent.rgb[2], ly.opacity ?? 1, {
         alpha: ent.alpha, height: ent.height, rough: ent.rough, spec: ent.spec,
@@ -4016,6 +4036,13 @@ function specFromDef(def) {
   if (def.thermal) out.thermal = true;
   if (def.heatSource) out.heatSource = true;
   if (def.interact) out.interact = JSON.parse(JSON.stringify(def.interact));
+  if (Array.isArray(def.aliases) && def.aliases.length) out.aliases = [...def.aliases];
+  if (Array.isArray(def.synergies) && def.synergies.length) out.synergies = JSON.parse(JSON.stringify(def.synergies));
+  if (def.anyLog) out.anyLog = true;
+  if (def.anyLeaf) out.anyLeaf = true;
+  if (def.drop !== undefined && def.drop !== def.id) out.drop = def.drop;
+  if (def.breakable === false) out.breakable = false;
+  if (def.placeable === false) out.placeable = false;
   out.textures = textures;
   out.geometry = def.shape === 'custom' && Array.isArray(def.boxes)
     ? {
@@ -4044,6 +4071,12 @@ function fullSpecForDef(def) {
   });
   if (recs.length) spec.recipes = recs;
   return spec;
+}
+
+function escHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
 }
 
 function makeTemplateSpec(tpl) {
@@ -4205,6 +4238,7 @@ let yaw = 0.65;
 let pitch = 0.36;
 let dist = 2.65;
 let drag = null;
+const specUndoStack = [];
 
 function rasterizeFace(texSpec, seed) {
   const N = 32;
@@ -4261,9 +4295,7 @@ function drawChannelCanvas(canvas, faceData, channel) {
 const canvas3d = $('view3d');
 const gl = canvas3d.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
 let prog = null;
-let texHandle = null;
-let uMvp = null, uNight = null, uEye = null, uAlphaCut = null;
-let drawBatches = [];
+let uMvp = null, uNight = null, uEye = null, uAlphaCut = null, uLightOff = null;
 
 if (gl) {
   const vs = `#version 300 es
@@ -4288,6 +4320,7 @@ if (gl) {
   uniform float uNight;
   uniform vec3 uEye;
   uniform float uAlphaCut;
+  uniform float uLightOff;
   out vec4 outCol;
   void main() {
     float slotMinY = (vSlot * 32.0 + 0.5) / 128.0;
@@ -4295,7 +4328,7 @@ if (gl) {
     vec2 suv = vec2((0.5 + vUv.x * 31.0) / 32.0, (vSlot * 32.0 + 0.5 + vUv.y * 31.0) / 128.0);
     vec4 a = texture(uAlbedo, suv);
     if (a.a < uAlphaCut) discard;
-    vec3 em = texture(uEmissive, suv).rgb;
+    vec3 em = texture(uEmissive, suv).rgb * (1.0 - uLightOff);
     vec3 m = texture(uMat, suv).rgb;
     float epsX = 1.0 / 32.0;
     float epsY = 1.0 / 128.0;
@@ -4313,7 +4346,8 @@ if (gl) {
     float amb = mix(0.46, 0.14, uNight);
     float spec = pow(max(0.0, dot(bumpN, H)), mix(64.0, 12.0, m.r)) * m.b * mix(0.65, 0.25, uNight);
     vec3 light = vec3(amb + diff * mix(0.88, 0.30, uNight)) * mix(vec3(1.0), vec3(0.62, 0.76, 1.0), uNight);
-    vec3 col = a.rgb * vShade * light + vec3(spec) + em * mix(0.9, 1.35, uNight) + vEmit * 0.12;
+    vec3 emitTerm = vEmit * (1.0 - uLightOff);
+    vec3 col = a.rgb * vShade * light + vec3(spec) + em * mix(0.9, 1.35, uNight) + emitTerm * 0.12;
     outCol = vec4(col, a.a);
   }`;
   const compile = (type, src) => {
@@ -4331,6 +4365,7 @@ if (gl) {
   uNight = gl.getUniformLocation(prog, 'uNight');
   uEye = gl.getUniformLocation(prog, 'uEye');
   uAlphaCut = gl.getUniformLocation(prog, 'uAlphaCut');
+  uLightOff = gl.getUniformLocation(prog, 'uLightOff');
   gl.useProgram(prog);
   gl.uniform1i(gl.getUniformLocation(prog, 'uAlbedo'), 0);
   gl.uniform1i(gl.getUniformLocation(prog, 'uEmissive'), 1);
@@ -4360,6 +4395,19 @@ let vao = null;
 let vbo = null;
 let vtxCount = 0;
 
+function updateInteractBtn(spec) {
+  const interactBtn = $('interactBtn');
+  if (!interactBtn) return;
+  if (spec?.interact?.kind === 'toggle_gate' || spec?.interact?.kind === 'toggle_light') {
+    interactBtn.hidden = false;
+    interactBtn.textContent = spec.interact.kind === 'toggle_gate'
+      ? (toggledState ? (lang === 'en' ? 'Lower Gate' : '降下鐵柵') : (lang === 'en' ? 'Raise Gate' : '升起鐵柵'))
+      : (toggledState ? (lang === 'en' ? 'Light On' : '點亮燈火') : (lang === 'en' ? 'Light Off' : '熄滅燈火'));
+  } else {
+    interactBtn.hidden = true;
+  }
+}
+
 function rebuildPreviewFromSpec(spec) {
   const t = spec.textures || {};
   const topSpec = t.all || t.top || t.side;
@@ -4378,15 +4426,12 @@ function rebuildPreviewFromSpec(spec) {
   drawChannelCanvas($('texBottom'), cachedFaces.bottom, activeChannel);
   drawChannelCanvas($('texAccent'), cachedFaces.accent, activeChannel);
 
-  const interactBtn = $('interactBtn');
-  if (spec.interact?.kind === 'toggle_gate' || spec.interact?.kind === 'toggle_light') {
-    interactBtn.hidden = false;
-    interactBtn.textContent = spec.interact.kind === 'toggle_gate'
-      ? (toggledState ? (lang === 'en' ? 'Lower Gate' : '降下鐵柵') : (lang === 'en' ? 'Raise Gate' : '升起鐵柵'))
-      : (toggledState ? (lang === 'en' ? 'Light On' : '點亮燈火') : (lang === 'en' ? 'Light Off' : '熄滅燈火'));
-  } else {
-    interactBtn.hidden = true;
-  }
+  updateInteractBtn(spec);
+
+  const boxes = spec.geometry?.type === 'sculpted' && Array.isArray(spec.geometry.boxes)
+    ? spec.geometry.boxes
+    : [{ min: [0, 0, 0], max: [1, 1, 1] }];
+  $('blockMetaBadge').textContent = `${spec.key} · ${spec.geometry?.type === 'sculpted' ? `${boxes.length} boxes` : 'cube'} · ${spec.render}`;
 
   if (!gl || !prog) return;
   const aBytes = new Uint8Array(32 * 128 * 4);
@@ -4403,10 +4448,6 @@ function rebuildPreviewFromSpec(spec) {
   uploadAtlasTex(0, aBytes);
   uploadAtlasTex(1, eBytes);
   uploadAtlasTex(2, mBytes);
-
-  const boxes = spec.geometry?.type === 'sculpted' && Array.isArray(spec.geometry.boxes)
-    ? spec.geometry.boxes
-    : [{ min: [0, 0, 0], max: [1, 1, 1] }];
 
   const gateOpen = spec.interact?.kind === 'toggle_gate' && toggledState;
   const lightOff = spec.interact?.kind === 'toggle_light' && toggledState;
@@ -4450,7 +4491,6 @@ function rebuildPreviewFromSpec(spec) {
       gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, off);
     }
   }
-  $('blockMetaBadge').textContent = `${spec.key} · ${spec.geometry?.type === 'sculpted' ? `${boxes.length} boxes` : 'cube'} · ${spec.render}`;
 }
 
 function renderInfoCard(spec) {
@@ -4474,13 +4514,13 @@ function renderInfoCard(spec) {
     recHtml = `<div class="recipe-box"><strong>${lang === 'en' ? 'Crafting Recipe' : '合成配方'}</strong><br>` +
       spec.recipes.map((r) => {
         if (r.pattern && r.key) {
-          const mapStr = Object.entries(r.key).map(([k, v]) => `${k}=${v}`).join(', ');
-          return `${r.pattern.join(' / ')} (${mapStr}) → ×${r.qty || 1}`;
+          const mapStr = Object.entries(r.key).map(([k, v]) => `${escHtml(k)}=${escHtml(v)}`).join(', ');
+          return `${r.pattern.map(escHtml).join(' / ')} (${mapStr}) → ×${escHtml(r.qty || 1)}`;
         }
-        return `${(r.ingredients || []).map(([k, q]) => `${k}×${q}`).join(' + ')} → ×${r.qty || 1}`;
+        return `${(r.ingredients || []).map(([k, q]) => `${escHtml(k)}×${escHtml(q)}`).join(' + ')} → ×${escHtml(r.qty || 1)}`;
       }).join('<br>') + '</div>';
   }
-  card.innerHTML = `<h2>${title}</h2><p class="info-desc">${desc || ''}</p><div class="stat-tags">${tags.map((t) => `<span class="stat-tag">${t}</span>`).join('')}</div>${recHtml}`;
+  card.innerHTML = `<h2>${escHtml(title)}</h2><p class="info-desc">${escHtml(desc || '')}</p><div class="stat-tags">${tags.map((t) => `<span class="stat-tag">${escHtml(t)}</span>`).join('')}</div>${recHtml}`;
 }
 
 function swatchStyle(def) {
@@ -4499,13 +4539,23 @@ function renderList() {
     btn.type = 'button';
     btn.className = 'blk-item' + (def.id === selectedId ? ' active' : '');
     const geom = def.shape === 'custom' ? `${def.boxes.length} boxes` : 'cube';
-    btn.innerHTML = `<div class="blk-swatch" style="${swatchStyle(def)}"></div><div class="blk-meta"><div class="blk-name">${lang === 'en' ? def.enName : def.name}</div><div class="blk-sub">#${def.id} ${def.key} · ${geom}</div></div>`;
-    btn.onclick = () => selectSpec(fullSpecForDef(def), def.id);
+    btn.innerHTML = `<div class="blk-swatch" style="${swatchStyle(def)}"></div><div class="blk-meta"><div class="blk-name">${escHtml(lang === 'en' ? def.enName : def.name)}</div><div class="blk-sub">#${escHtml(def.id)} ${escHtml(def.key)} · ${escHtml(geom)}</div></div>`;
+    btn.onclick = () => selectSpec(fullSpecForDef(def), def.id, true);
     list.append(btn);
   }
 }
 
-function selectSpec(spec, id = null) {
+function syncUndoBtn() {
+  const b = $('undoSpecBtn');
+  if (b) b.disabled = specUndoStack.length === 0;
+}
+
+function selectSpec(spec, id = null, pushHistory = false) {
+  if (pushHistory && $('jsonEditor')?.value) {
+    specUndoStack.push($('jsonEditor').value);
+    if (specUndoStack.length > 30) specUndoStack.shift();
+  }
+  syncUndoBtn();
   selectedId = id;
   toggledState = false;
   currentSpec = spec;
@@ -4522,19 +4572,20 @@ function validateAndApply() {
   } catch (err) {
     box.className = 'validation err';
     box.textContent = `JSON Error: ${err.message}`;
-    return;
+    return false;
   }
   const v = validateBlockSpec(parsed);
   if (!v.ok) {
     box.className = 'validation err';
     box.textContent = v.errors.join('\n');
-    return;
+    return false;
   }
   box.className = 'validation ok';
   box.textContent = v.warnings.length ? `OK (warnings: ${v.warnings.join('; ')})` : (lang === 'en' ? 'Valid block spec — ready for blocks/*.block.json' : '規格驗證通過 — 可直接儲存至 blocks/*.block.json');
   currentSpec = parsed;
   renderInfoCard(parsed);
   rebuildPreviewFromSpec(parsed);
+  return true;
 }
 
 function toast(msg) {
@@ -4551,8 +4602,16 @@ function applyLang() {
   document.querySelectorAll('[data-zh]').forEach((el) => {
     el.textContent = lang === 'en' ? el.dataset.en : el.dataset.zh;
   });
+  const steps = $('agentSteps');
+  if (steps) {
+    steps.innerHTML = lang === 'en'
+      ? '<li>Click "Copy AI Agent Prompt" above and paste it to Antigravity / Codex / Claude Code</li><li>Have the Agent edit or add <code>blocks/*.block.json</code></li><li>Run <code>node tools/blockgen.mjs --build</code> to compile into the game, icons, wiki &amp; map studio</li>'
+      : '<li>點擊右上「複製 AI Agent 提示詞」貼給 Antigravity / Codex / Claude Code</li><li>讓 Agent 編輯或新增 <code>blocks/*.block.json</code></li><li>執行 <code>node tools/blockgen.mjs --build</code> 編譯進遊戲、圖示、百科與地圖工坊</li>';
+  }
   renderList();
   renderInfoCard(currentSpec);
+  updateInteractBtn(currentSpec);
+  validateAndApply();
 }
 
 // Wire UI
@@ -4578,7 +4637,7 @@ $('channelPills').onclick = (e) => {
 $('tplGrid').onclick = (e) => {
   const b = e.target.closest('button[data-tpl]');
   if (!b) return;
-  selectSpec(makeTemplateSpec(b.dataset.tpl), null);
+  selectSpec(makeTemplateSpec(b.dataset.tpl), null, true);
   toast(lang === 'en' ? 'Loaded starter template' : '已載入範本規格');
 };
 $('spinBtn').onclick = () => { autoSpin = !autoSpin; $('spinBtn').classList.toggle('active', autoSpin); };
@@ -4586,19 +4645,45 @@ $('nightBtn').onclick = () => { nightMode = !nightMode; $('nightBtn').classList.
 $('interactBtn').onclick = () => { toggledState = !toggledState; rebuildPreviewFromSpec(currentSpec); };
 $('resetCamBtn').onclick = () => { yaw = 0.65; pitch = 0.36; dist = 2.65; };
 $('jsonEditor').oninput = () => { clearTimeout(validateAndApply._t); validateAndApply._t = setTimeout(validateAndApply, 160); };
+$('undoSpecBtn')?.addEventListener('click', () => {
+  if (!specUndoStack.length) return;
+  $('jsonEditor').value = specUndoStack.pop();
+  syncUndoBtn();
+  validateAndApply();
+  toast(lang === 'en' ? 'Restored previous spec' : '已復原前一份規格');
+});
+$('importJsonBtn')?.addEventListener('click', () => $('importJsonFile')?.click());
+$('importJsonFile')?.addEventListener('change', async (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const text = await f.text();
+    const parsed = JSON.parse(text);
+    selectSpec(parsed, parsed.id ?? null, true);
+    toast(lang === 'en' ? `Imported ${f.name}` : `已匯入 ${f.name}`);
+  } catch (err) {
+    toast(lang === 'en' ? `Import failed: ${err.message}` : `匯入失敗：${err.message}`);
+  }
+});
 $('copyJsonBtn').onclick = async () => {
   await navigator.clipboard?.writeText($('jsonEditor').value).catch(() => {});
   toast(lang === 'en' ? 'Copied .block.json' : '已複製 JSON');
 };
 $('downloadJsonBtn').onclick = () => {
+  if (!validateAndApply()) {
+    toast(lang === 'en' ? 'Fix JSON validation errors before downloading' : '請先修正 JSON 驗證錯誤再下載');
+    return;
+  }
   const k = currentSpec.key || 'CustomBlock';
   const id = currentSpec.id ?? 'new';
   const blob = new Blob([$('jsonEditor').value], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = `${id}_${k}.block.json`;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 $('copyPromptBtn').onclick = async () => {
   const text = buildBlockAiPrompt(CUSTOM_BLOCK_DEFS.map((d) => d.key));
@@ -4614,6 +4699,7 @@ canvas3d.addEventListener('pointermove', (e) => {
   pitch = Math.max(-1.2, Math.min(1.2, drag.pitch + (e.clientY - drag.y) * 0.01));
 });
 canvas3d.addEventListener('pointerup', () => { drag = null; });
+canvas3d.addEventListener('pointercancel', () => { drag = null; });
 canvas3d.addEventListener('wheel', (e) => {
   e.preventDefault();
   dist = Math.max(1.4, Math.min(6.0, dist + e.deltaY * 0.002));
@@ -4625,23 +4711,27 @@ function frame() {
   const w = Math.max(1, Math.floor(canvas3d.clientWidth * dpr));
   const h = Math.max(1, Math.floor(canvas3d.clientHeight * dpr));
   if (canvas3d.width !== w || canvas3d.height !== h) { canvas3d.width = w; canvas3d.height = h; }
-  if (gl && prog && vao && vtxCount > 0) {
+  if (gl && prog) {
     gl.viewport(0, 0, w, h);
     if (nightMode) gl.clearColor(0.03, 0.05, 0.09, 1);
     else gl.clearColor(0.09, 0.14, 0.19, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const eye = [Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist + 0.1, Math.cos(yaw) * Math.cos(pitch) * dist];
-    const mvp = mat4Mul(mat4Persp(0.75, w / h, 0.1, 30), mat4LookAt(eye, [0, 0.0, 0]));
-    gl.useProgram(prog);
-    gl.uniformMatrix4fv(uMvp, false, mvp);
-    gl.uniform1f(uNight, nightMode ? 1.0 : 0.0);
-    if (uEye) gl.uniform3f(uEye, eye[0], eye[1], eye[2]);
-    if (uAlphaCut) gl.uniform1f(uAlphaCut, currentSpec?.render === 'cutout' ? 0.5 : 0.05);
-    const isTrans = currentSpec?.render === 'translucent';
-    gl.depthMask(!isTrans);
-    gl.bindVertexArray(vao);
-    gl.drawArrays(gl.TRIANGLES, 0, vtxCount);
-    if (isTrans) gl.depthMask(true);
+    if (vao && vtxCount > 0) {
+      const eye = [Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist + 0.1, Math.cos(yaw) * Math.cos(pitch) * dist];
+      const mvp = mat4Mul(mat4Persp(0.75, w / h, 0.1, 30), mat4LookAt(eye, [0, 0.0, 0]));
+      const lightOff = currentSpec?.interact?.kind === 'toggle_light' && toggledState ? 1.0 : 0.0;
+      gl.useProgram(prog);
+      gl.uniformMatrix4fv(uMvp, false, mvp);
+      gl.uniform1f(uNight, nightMode ? 1.0 : 0.0);
+      if (uEye) gl.uniform3f(uEye, eye[0], eye[1], eye[2]);
+      if (uAlphaCut) gl.uniform1f(uAlphaCut, currentSpec?.render === 'cutout' ? 0.5 : 0.05);
+      if (uLightOff) gl.uniform1f(uLightOff, lightOff);
+      const isTrans = currentSpec?.render === 'translucent';
+      gl.depthMask(!isTrans);
+      gl.bindVertexArray(vao);
+      gl.drawArrays(gl.TRIANGLES, 0, vtxCount);
+      if (isTrans) gl.depthMask(true);
+    }
   }
   requestAnimationFrame(frame);
 }

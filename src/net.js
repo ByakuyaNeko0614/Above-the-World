@@ -7,7 +7,7 @@ import { DEFAULT_TILES_RGB } from './pack.js';
 import { sampleAnimationPose, appendRigGeometry } from './models.js';
 import { collides, blockCollisionBox, collectPlayerBoxes, BODY, CROUCH_BODY } from './physics.js';
 import { DEFAULT_PLAYER_SKIN, normalizePlayerSkin, skinFromId, skinToRigPalette, skinToOverlayBoxes, skinSwatchColor, hexToRgb01 } from './skins.js';
-import { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } from './protocol.js';
+import { MSG, DEFAULT_AOI_RADIUS, normalizePlayerName, encodeMessage, decodeMessage, extractChunkDelta, chunkDeltaByteSize, applyChunkDelta, validateBlockOp, isInAOI, compressSDPCode, decompressSDPCode, packProfilePayload, unpackProfilePayload } from './protocol.js';
 import { normalizeWaypoints } from './waypoints.js';
 import { serialize } from './save.js';
 
@@ -154,12 +154,18 @@ class WebRtcPeerAdapter {
 
   _bindChannel(ch, name) {
     ch.binaryType = 'arraybuffer';
-    ch.onopen = () => {
-      if (name === 'ctrl' && !this.opened) {
+    const triggerOpen = () => {
+      if (name === 'ctrl' && !this.closed && !this.opened) {
         this.opened = true;
         this.onopen?.();
       }
     };
+    ch.onopen = triggerOpen;
+    if (ch.readyState === 'open') {
+      queueMicrotask(() => {
+        if (ch.readyState === 'open') triggerOpen();
+      });
+    }
     ch.onmessage = (e) => {
       this.onmessage?.(name, e.data);
     };
@@ -467,19 +473,24 @@ export class MultiplayerSession {
     const base = String(signalingUrl || this._signalingUrl || '').trim().replace(/\/+$/, '');
     if (!base) throw new Error('Signaling URL not configured');
     this.startHosting({ ...opts, signalingUrl: base });
-    const res = await fetch(`${base}/room`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ roomName: this.roomName, hostName: this.localName }),
-    });
-    if (!res.ok) throw new Error(`Signaling server error (${res.status})`);
-    const data = await res.json();
-    this.roomCode = String(data.code || '').toUpperCase();
-    this._hostToken = String(data.hostToken || '');
-    if (!this.roomCode) throw new Error('No room code returned');
-    this._startHostSignalingPoll(base);
-    this._handlers.onPeersChanged?.();
-    return this.roomCode;
+    try {
+      const res = await fetch(`${base}/room`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomName: this.roomName, hostName: this.localName }),
+      });
+      if (!res.ok) throw new Error(`Signaling server error (${res.status})`);
+      const data = await res.json();
+      this.roomCode = String(data.code || '').toUpperCase();
+      this._hostToken = String(data.hostToken || '');
+      if (!this.roomCode) throw new Error('No room code returned');
+      this._startHostSignalingPoll(base);
+      this._handlers.onPeersChanged?.();
+      return this.roomCode;
+    } catch (err) {
+      this.disconnect();
+      throw err;
+    }
   }
 
   _startHostSignalingPoll(base) {
@@ -498,6 +509,13 @@ export class MultiplayerSession {
           const guestKey = `trackb_${req.guestId}`;
           let adapter = null;
           try {
+            const prevAd = this._pendingOffers.get(guestKey);
+            if (prevAd) {
+              this._pendingOffers.delete(guestKey);
+              prevAd.onclose = null;
+              prevAd.onopen = null;
+              try { prevAd.close(); } catch { /* noop */ }
+            }
             adapter = new WebRtcPeerAdapter(this._iceServers);
             this._pendingOffers.set(guestKey, adapter);
             adapter.onopen = () => {
@@ -569,12 +587,17 @@ export class MultiplayerSession {
         body: JSON.stringify({ guestId, offer: offerCode }),
       });
       if (!postRes.ok) throw new Error(`Room ${code} not found (${postRes.status})`);
+      const joinData = await postRes.json().catch(() => ({}));
+      const guestToken = typeof joinData?.guestToken === 'string' ? joinData.guestToken : '';
+      const ansHdr = guestToken ? { 'X-Guest-Token': guestToken } : {};
 
       this._bindClientTransport(adapter);
       const start = Date.now();
-      while (this.role === 'client' && Date.now() - start < 15000) {
+      while (this.role === 'client' && this._clientTransport === adapter && Date.now() - start < 15000) {
         await new Promise(r => setTimeout(r, 900));
-        const ansRes = await fetch(`${base}/room/${encodeURIComponent(code)}/answer/${encodeURIComponent(guestId)}`);
+        if (this.role !== 'client' || this._clientTransport !== adapter) throw new Error('Join cancelled');
+        const ansRes = await fetch(`${base}/room/${encodeURIComponent(code)}/answer/${encodeURIComponent(guestId)}`, { headers: ansHdr });
+        if (ansRes.status === 404 || ansRes.status === 401) throw new Error(`Room ${code} unavailable (${ansRes.status})`);
         if (ansRes.status === 200) {
           const data = await ansRes.json();
           if (data?.answer) {
@@ -616,6 +639,16 @@ export class MultiplayerSession {
 
   attachPeerTransport(peerId, transport) {
     if (this.role !== 'host') return null;
+    if (this.peers.has(peerId)) {
+      const old = this.peers.get(peerId);
+      if (old?.transport) {
+        old.transport.onclose = null;
+        old.transport.onmessage = null;
+        try { old.transport.close(); } catch { /* noop */ }
+      }
+      this.peers.delete(peerId);
+      if (old) this.slotToPeerId.delete(old.slot);
+    }
     if (this.peers.size >= this.maxPlayers - 1) {
       this._sendCtrl(transport, { type: MSG.KICK, reason: 'Room is full' });
       transport.close();
@@ -673,10 +706,16 @@ export class MultiplayerSession {
     transport.onopen = () => {
       this._sendHello(transport);
     };
+    if (transport.opened) {
+      queueMicrotask(() => {
+        if (this._clientTransport === transport && this.role === 'client') this._sendHello(transport);
+      });
+    }
     transport.onmessage = (channel, raw) => this._onClientMessage(channel, raw);
     transport.onclose = () => {
       if (this.role === 'client') {
         this.disconnect('Connection closed');
+        this._handlers.onKicked?.('Connection closed');
       }
     };
   }
@@ -821,8 +860,7 @@ export class MultiplayerSession {
       }
       const prevDim = peer.dim;
       const nextDim = DIMENSION_IDS.includes(msg.dim) ? msg.dim : peer.dim;
-      let nextMode = VALID_MODES.includes(msg.mode) ? msg.mode : peer.mode;
-      if (peer.mode === 'spectator' && nextMode === 'creative') nextMode = 'spectator';
+      const nextMode = VALID_MODES.includes(msg.mode) ? msg.mode : peer.mode;
       peer.dim = nextDim;
       peer.x = nx;
       peer.y = ny;
@@ -883,7 +921,21 @@ export class MultiplayerSession {
         }
       }
       if (deltas.length > 0) {
-        this._sendCtrl(peer.transport, { type: MSG.CHUNK_DELTAS, deltas });
+        const MAX_BATCH_BYTES = 48 * 1024;
+        let batch = [], batchBytes = 0;
+        for (const d of deltas) {
+          const sz = chunkDeltaByteSize(d);
+          if (batch.length > 0 && batchBytes + sz > MAX_BATCH_BYTES) {
+            this._sendCtrl(peer.transport, { type: MSG.CHUNK_DELTAS, deltas: batch });
+            batch = [];
+            batchBytes = 0;
+          }
+          batch.push(d);
+          batchBytes += sz;
+        }
+        if (batch.length > 0) {
+          this._sendCtrl(peer.transport, { type: MSG.CHUNK_DELTAS, deltas: batch });
+        }
       }
       return;
     }
@@ -926,7 +978,7 @@ export class MultiplayerSession {
       const bcast = { type: MSG.BLOCK_OP, opId: msg.opId, fromId: peer.id, dim, x: msg.x, y: msg.y, z: msg.z, b: msg.b, meta };
       for (const other of this.peers.values()) {
         if (other.id === peer.id) continue;
-        if (isInAOI(other, { dim, x: msg.x, z: msg.z }, DEFAULT_AOI_RADIUS + 24)) {
+        if (isInAOI(other, { dim, x: msg.x, z: msg.z }, 160)) {
           this._sendCtrl(other.transport, bcast);
         }
       }
@@ -1135,15 +1187,20 @@ export class MultiplayerSession {
     }
 
     if (msg.type === MSG.BLOCK_REJECT) {
+      const pending = this._pendingOps.get(msg.opId);
       this._pendingOps.delete(msg.opId);
-      if (typeof msg.prevB === 'number' && Number.isInteger(msg.prevB)) {
+      const rbB = (typeof msg.prevB === 'number' && Number.isInteger(msg.prevB))
+        ? msg.prevB
+        : (typeof pending?.prevB === 'number' && Number.isInteger(pending.prevB) ? pending.prevB : null);
+      const rbMeta = typeof msg.prevMeta === 'number' ? msg.prevMeta : (pending?.prevMeta ?? 0);
+      if (rbB !== null) {
         this._applyAuthoritativeBlockOp({
-          dim: msg.dim,
-          x: msg.x,
-          y: msg.y,
-          z: msg.z,
-          b: msg.prevB,
-          meta: msg.prevMeta ?? 0,
+          dim: msg.dim ?? pending?.dim,
+          x: msg.x ?? pending?.x,
+          y: msg.y ?? pending?.y,
+          z: msg.z ?? pending?.z,
+          b: rbB,
+          meta: rbMeta,
         });
       }
       this._handlers.onBlockRejected?.(msg.reason || 'rejected');
@@ -1225,33 +1282,45 @@ export class MultiplayerSession {
       this._handlers.onRemoteBlockOp(op);
       return;
     }
+    const prev = this._world.getInDim(op.dim, op.x, op.y, op.z, -1);
     this._world.setInDim(op.dim, op.x, op.y, op.z, op.b);
     this._world.setMetaInDim(op.dim, op.x, op.y, op.z, op.meta || 0);
+    if (prev !== op.b && this._world.blockEntities?.delete) {
+      this._world.blockEntities.delete(op.dim, op.x, op.y, op.z);
+    }
   }
 
-  sendLocalBlockOp(dim, x, y, z, b, meta = 0) {
+  sendLocalBlockOp(dim, x, y, z, b, meta = 0, prevB = undefined, prevMeta = undefined) {
     if (!this.isOnline) return true;
     if (!this.canModifyBlocks()) return false;
     const opId = this._opSeq++;
+    const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z);
     const pkt = {
       type: MSG.BLOCK_OP,
       opId,
       dim,
-      x: Math.floor(x),
-      y: Math.floor(y),
-      z: Math.floor(z),
+      x: bx,
+      y: by,
+      z: bz,
       b: Number(b) || 0,
       meta: Number(meta) & 0xff,
     };
     if (this.role === 'host') {
       for (const peer of this.peers.values()) {
-        if (isInAOI(peer, { dim, x: pkt.x, z: pkt.z }, DEFAULT_AOI_RADIUS + 24)) {
+        if (isInAOI(peer, { dim, x: pkt.x, z: pkt.z }, 160)) {
           this._sendCtrl(peer.transport, pkt);
         }
       }
       return true;
     }
-    this._pendingOps.set(opId, pkt);
+    const localPrevB = typeof prevB === 'number' ? prevB : this._world?.getInDim?.(dim, bx, by, bz, undefined);
+    const localPrevMeta = typeof prevMeta === 'number' ? prevMeta : this._world?.getMetaInDim?.(dim, bx, by, bz);
+    const rec = { ...pkt };
+    if (typeof localPrevB === 'number' && localPrevB >= 0) {
+      rec.prevB = localPrevB;
+      rec.prevMeta = Number(localPrevMeta) || 0;
+    }
+    this._pendingOps.set(opId, rec);
     if (this._pendingOps.size > 128) {
       const oldest = this._pendingOps.keys().next().value;
       this._pendingOps.delete(oldest);
@@ -1326,6 +1395,10 @@ export class MultiplayerSession {
 
   onLocalDimensionChanged(dim) {
     if (!this.isOnline) return;
+    const keepPrefix = `${dim}:`;
+    for (const k of [...this._requestedChunks]) {
+      if (!k.startsWith(keepPrefix)) this._requestedChunks.delete(k);
+    }
     const st = this._handlers.getLocalState?.() || { x: 0, y: 70, z: 0, yaw: 0, pitch: 0 };
     this.sendLocalState({ ...st, dim }, Date.now(), true);
     if (this.role === 'client') {
@@ -1591,8 +1664,18 @@ export class MultiplayerSession {
   }
 
   closeRoom(reason = 'Host closed the room') {
+    const delayed = [];
     if (this.role === 'host') {
       this._broadcastCtrl({ type: MSG.ROOM_CLOSED, reason });
+      for (const p of this.peers.values()) {
+        if (p.transport) {
+          p.transport.onclose = null;
+          p.transport.onmessage = null;
+          delayed.push(p.transport);
+        }
+      }
+      this.peers.clear();
+      this.slotToPeerId.clear();
       if (this._signalingUrl && this.roomCode && typeof fetch === 'function') {
         try {
           fetch(`${this._signalingUrl}/room/${encodeURIComponent(this.roomCode)}`, {
@@ -1603,6 +1686,14 @@ export class MultiplayerSession {
       }
     }
     this.disconnect(reason);
+    if (delayed.length > 0) {
+      const tm = setTimeout(() => {
+        for (const t of delayed) {
+          try { t.close(); } catch { /* noop */ }
+        }
+      }, 60);
+      tm.unref?.();
+    }
   }
 
   disconnect(reason = '') {

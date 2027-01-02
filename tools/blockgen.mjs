@@ -156,9 +156,9 @@ function buildCustomBlockDefsCode(entries) {
         side: allocTile(s.textures.side, `${s.key}.side`),
         bottom: allocTile(s.textures.bottom, `${s.key}.bottom`),
       };
-      if (s.textures.accent) {
-        tiles.accent = allocTile(s.textures.accent, `${s.key}.accent`);
-      }
+    }
+    if (s.textures.accent) {
+      tiles.accent = allocTile(s.textures.accent, `${s.key}.accent`);
     }
 
     const isSculpted = s.geometry.type === 'sculpted';
@@ -379,8 +379,16 @@ if (args.includes('--new')) {
   }
   if (!existsSync(BLOCKS_DIR)) mkdirSync(BLOCKS_DIR, { recursive: true });
   const existing = loadBlockFiles();
+  if (existing.some((e) => e.spec.key?.toLowerCase() === keyName.toLowerCase())) {
+    console.error(`Duplicate block key: ${keyName}`);
+    process.exit(1);
+  }
   const maxId = existing.reduce((m, e) => Math.max(m, e.spec.id ?? CUSTOM_BLOCK_ID_MIN - 1), CUSTOM_BLOCK_ID_MIN - 1);
   const nextId = Math.max(CUSTOM_BLOCK_ID_MIN, maxId + 1);
+  if (nextId > 255) {
+    console.error(`Cannot create block: max custom block ID 255 reached (${nextId})`);
+    process.exit(1);
+  }
   const spec = makeStarterTemplate(keyName, template);
   spec.id = nextId;
   const outPath = join(BLOCKS_DIR, `${nextId}_${keyName}.block.json`);
@@ -430,8 +438,12 @@ if (args.includes('--list')) {
 
 if (args.includes('--preview')) {
   const keyArg = getArg('--preview');
+  if (!keyArg || keyArg.startsWith('--')) {
+    console.error('Usage: node tools/blockgen.mjs --preview <KeyOrId>');
+    process.exit(1);
+  }
   const entries = loadBlockFiles();
-  const hit = entries.find((e) => e.spec.key === keyArg || String(e.spec.id) === keyArg || e.file.includes(keyArg || ''));
+  const hit = entries.find((e) => e.spec.key === keyArg || String(e.spec.id) === keyArg || e.file.includes(keyArg));
   if (!hit) {
     console.error(`Block not found: ${keyArg}`);
     process.exit(1);

@@ -116,8 +116,9 @@ export class WorldEventSystem {
     return this.active;
   }
 
-  getHudInfo() {
+  getHudInfo(activeDim = null) {
     if (!this.active) return null;
+    if (activeDim && this.active.dim && this.active.dim !== activeDim) return null;
     const def = WORLD_EVENT_DEFS[this.active.id];
     if (!def) return null;
     return {
@@ -127,8 +128,8 @@ export class WorldEventSystem {
     };
   }
 
-  getModifiers() {
-    if (!this.active) {
+  getModifiers(activeDim = null) {
+    if (!this.active || (activeDim && this.active.dim && this.active.dim !== activeDim)) {
       return { xpMult: 1.0, enchantDiscount: 0, relicCdMult: 1.0, auroraBoost: 0, gliderLiftMult: 1.0 };
     }
     if (this.active.id === 'aurora_surge') {
@@ -149,18 +150,13 @@ export class WorldEventSystem {
   trigger(eventId, playerPos = null, dim = 'overworld', opts = null) {
     const def = WORLD_EVENT_DEFS[eventId];
     if (!def) return null;
-    const px = Number(playerPos?.x) || 0;
-    const py = Number(playerPos?.y) || 68;
-    const pz = Number(playerPos?.z) || 0;
     this.active = {
       id: def.id,
       dim: dim || def.dim || 'overworld',
       remaining: def.duration,
       dropTimer: 6,
       cacheSpawned: false,
-      cachePos: def.id === 'mirage_caravan'
-        ? { x: px + 11.5, y: py + 1.2, z: pz + 7.5 }
-        : null,
+      cachePos: null,
       meteors: [],
     };
     this.cooldown = 300;

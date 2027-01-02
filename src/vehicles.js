@@ -111,11 +111,28 @@ export class VehicleSystem {
     return v;
   }
 
-  dismount(player = null) {
+  dismount(player = null, world = null) {
     const v = this.getPiloted();
     this.pilotedId = null;
     if (v && player?.pos) {
-      player.pos.y = v.y + 0.55;
+      let tx = v.x, ty = v.y + 0.55, tz = v.z;
+      if (world && typeof world.get === 'function') {
+        const bx = Math.floor(tx), bz = Math.floor(tz);
+        if (isSolid(world.get(bx, Math.floor(ty + 1.15), bz))) {
+          const offsets = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+          for (const [ox, oz] of offsets) {
+            const nx = bx + ox, nz = bz + oz;
+            if (!isSolid(world.get(nx, Math.floor(ty), nz)) && !isSolid(world.get(nx, Math.floor(ty + 1.15), nz))) {
+              tx = nx + 0.5;
+              tz = nz + 0.5;
+              break;
+            }
+          }
+        }
+      }
+      player.pos.x = tx;
+      player.pos.y = ty;
+      player.pos.z = tz;
       player.vy = 0;
       player.fallStartY = player.pos.y;
     }
@@ -164,6 +181,16 @@ export class VehicleSystem {
         } else {
           v.vy = 0;
         }
+        if (v.y < -12) {
+          v.y = -12;
+          v.vy = 0;
+          if (isPiloted) {
+            this.pilotedId = null;
+            player.pos.y = v.y + 0.55;
+            player.vy = 0;
+            player.fallStartY = player.pos.y;
+          }
+        }
       }
 
       if (isPiloted && keys) {
@@ -204,11 +231,11 @@ export class VehicleSystem {
       else v.vx *= -0.25;
       if (!world || !isSolid(world.get(Math.floor(v.x), Math.floor(v.y + 0.5), Math.floor(nz)))) v.z = nz;
       else v.vz *= -0.25;
-      if (def.flying && (!world || !isSolid(world.get(Math.floor(v.x), Math.floor(ny + 0.2), Math.floor(v.z))))) {
+      if (def.flying && (!world || (!isSolid(world.get(Math.floor(v.x), Math.floor(ny + 0.2), Math.floor(v.z))) && !isSolid(world.get(Math.floor(v.x), Math.floor(ny + 2.2), Math.floor(v.z)))))) {
         v.y = Math.max(2, Math.min(HEIGHT - 4, ny));
       }
 
-      if (isPiloted) {
+      if (isPiloted && v.id === this.pilotedId) {
         player.pos.x = v.x;
         player.pos.y = v.y + (def.flying ? 0.55 : 0.42);
         player.pos.z = v.z;

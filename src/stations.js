@@ -3,7 +3,7 @@ import { B } from './constants.js';
 import { addItem, consumeItems, normalizeSlot } from './inventory.js';
 import { AFFIXES, applyAffix, entryMaxStack } from './items.js';
 import { CRAFTING_RECIPES, canCraftRecipe } from './crafting.js';
-import { findNearestStructure } from './structures.js';
+import { findNearestStructure, findNearestDimensionLandmark } from './structures.js';
 import { sampleColumn } from './worldgen.js';
 
 export const CHEST_SIZE = 27;
@@ -63,8 +63,8 @@ export const FUEL_BURN = Object.freeze({
 export function ensureKilnEntity(store, dim, x, y, z) {
   let e = store.get(dim, x, y, z);
   if (!e || e.type !== 'kiln') {
-    e = { type: 'kiln', input: null, fuel: null, output: null, burnLeft: 0, burnMax: 1, progress: 0 };
-    store.set(dim, x, y, z, e);
+    store.set(dim, x, y, z, { type: 'kiln', input: null, fuel: null, output: null, burnLeft: 0, burnMax: 1, progress: 0 });
+    e = store.get(dim, x, y, z);
   }
   return e;
 }
@@ -126,7 +126,7 @@ export function infuseToolWithAffix(inv, targetSlotIdx, affixId) {
   return { ok: true };
 }
 
-export const BREW_RECIPES = CRAFTING_RECIPES.filter(r => r.category === 'alchemy');
+export const BREW_RECIPES = CRAFTING_RECIPES.filter(r => r.station === 'cauldron');
 
 export function brewAlchemyRecipe(inv, recipeId) {
   const r = BREW_RECIPES.find(x => x.id === recipeId);
@@ -139,9 +139,10 @@ export function brewAlchemyRecipe(inv, recipeId) {
 export function ensureChestEntity(store, dim, x, y, z) {
   let e = store.get(dim, x, y, z);
   if (!e || e.type !== 'chest') {
-    e = { type: 'chest', slots: Array(CHEST_SIZE).fill(null) };
-    store.set(dim, x, y, z, e);
+    store.set(dim, x, y, z, { type: 'chest', slots: Array(CHEST_SIZE).fill(null) });
+    e = store.get(dim, x, y, z);
   }
+  if (!Array.isArray(e.slots)) e.slots = [];
   while (e.slots.length < CHEST_SIZE) e.slots.push(null);
   return e;
 }
@@ -186,7 +187,16 @@ export function getSignLines(store, dim, x, y, z) {
   return e && e.type === 'sign' && Array.isArray(e.lines) ? e.lines : ['', '', ''];
 }
 
-export function computeAstrolabeClue(playerPos, seed, lang = 'zh-Hant') {
+export function computeAstrolabeClue(playerPos, seed, lang = 'zh-Hant', activeDim = 'overworld') {
+  if (activeDim && activeDim !== 'overworld') {
+    const dFound = findNearestDimensionLandmark(playerPos.x, playerPos.z, activeDim, seed);
+    if (!dFound) {
+      const fx = Math.round(playerPos.x), fz = Math.round(playerPos.z);
+      return { x: fx, y: Math.max(1, Math.round(playerPos.y || 74)), z: fz, type: 'landmark', dist: 0, name: `(${fx}, ${fz})` };
+    }
+    const lbl = lang === 'en' ? (dFound.enName || dFound.type) : (dFound.name || dFound.type);
+    return { x: dFound.x, y: dFound.y, z: dFound.z, type: dFound.type, dist: dFound.dist, name: `${lbl} (${dFound.x}, ${dFound.z})` };
+  }
   const found = findNearestStructure(playerPos.x, playerPos.z, seed, sampleColumn);
   if (!found) {
     const fx = Math.round(playerPos.x), fz = Math.round(playerPos.z);

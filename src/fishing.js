@@ -1,7 +1,16 @@
 // 互動釣魚迷你遊戲與深海生態圖鑑純邏輯系統（支援四大維度、生態域、晝夜、溫泉、熔岩垂釣與 3D 浮標幾何；不碰 DOM）。
 import { B } from './constants.js';
 import { itemOf } from './items.js';
+import { ENCHANTMENTS } from './enchanting.js';
 import { biomeAt } from './worldgen.js';
+
+function rollBookEnchants(rng = Math.random) {
+  const keys = Object.keys(ENCHANTMENTS);
+  if (keys.length === 0) return undefined;
+  const pick = ENCHANTMENTS[keys[Math.floor(rng() * keys.length) % keys.length]];
+  const lvl = 1 + Math.floor(rng() * pick.maxLevel);
+  return { [pick.id]: lvl };
+}
 
 export const FISH_RARITIES = Object.freeze({
   common:   Object.freeze({ id: 'common',   name: '常見', enName: 'Common',   color: '#9ec4d8', xp: 6 }),
@@ -140,7 +149,7 @@ export function openSunkenAmphora(rng = Math.random) {
     rewards.push({ id: 1013, qty: 2 });
   } else {
     rewards.push({ id: 1114, qty: 2 });
-    rewards.push({ id: 1139, qty: 1 });
+    rewards.push({ id: 1139, qty: 1, enchants: rollBookEnchants(rng) });
   }
   return rewards;
 }
@@ -154,7 +163,8 @@ export function pickFishForContext({ dimId = 'overworld', biome = 'plains', flui
     if (f.timeOfDay === 'night' && !isNight) return false;
     return true;
   });
-  const candidates = pool.length > 0 ? pool : [FISH_SPECIES[0], FISH_SPECIES[1]];
+  if (pool.length === 0) return null;
+  const candidates = pool;
   const luckMult = 1 + rareBonus + (usedBait ? 0.55 : 0);
   const weights = candidates.map((f) => {
     if (f.rarity === 'mythic') return f.weight * luckMult * 1.15;
@@ -180,13 +190,15 @@ export function rollSunkenTreasure(rng = Math.random) {
     if (pick <= 0) { chosen = t; break; }
   }
   const qty = chosen.qty[0] + Math.floor(rng() * (chosen.qty[1] - chosen.qty[0] + 1));
-  return { itemId: chosen.itemId, qty, name: chosen.name, enName: chosen.enName };
+  const out = { itemId: chosen.itemId, qty, name: chosen.name, enName: chosen.enName };
+  if (chosen.itemId === 1139) out.enchants = rollBookEnchants(rng);
+  return out;
 }
 
 function classifyFluidBlock(b) {
-  if (b === B.Water || b === B.FlowingWater) return 'water';
+  if (b === B.Water) return 'water';
   if (b === B.HotSpring) return 'hot_spring';
-  if (b === B.Lava || b === B.FlowingLava) return 'lava';
+  if (b === B.Lava) return 'lava';
   return null;
 }
 
@@ -258,6 +270,7 @@ export class FishingSystem {
     }
     if (this.state === 'bite') {
       this._beginReeling(ctx, rng);
+      if (!this.reeling) return { type: 'escape', species: null };
       return { type: 'hook', species: this.reeling?.species || null };
     }
     return { type: 'none' };
@@ -276,6 +289,10 @@ export class FishingSystem {
       rareBonus,
       rng,
     });
+    if (!species) {
+      this.reset();
+      return;
+    }
     const power = Number(rodItem?.rodPower) || 1;
     const barSize = Math.min(0.42, 0.24 + (power - 1) * 0.08 + (this.usedBait ? 0.04 : 0));
     const treasureChance = 0.18 + (this.usedBait ? 0.16 : 0) + rareBonus * 0.5;

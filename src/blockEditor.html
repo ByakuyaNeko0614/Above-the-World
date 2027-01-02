@@ -21,6 +21,8 @@
     <a class="top-link" href="editor.html" target="_blank" rel="noopener" data-zh="地圖工坊" data-en="Map Studio">地圖工坊</a>
     <a class="top-link" href="wiki.html" target="_blank" rel="noopener" data-zh="百科" data-en="Wiki">百科</a>
     <a class="top-link" href="index.html" target="_blank" rel="noopener" data-zh="遊戲首頁" data-en="Game">遊戲首頁</a>
+    <button type="button" id="importJsonBtn" class="mini" data-zh="匯入 JSON" data-en="Import JSON">匯入 JSON</button>
+    <input type="file" id="importJsonFile" accept=".json,application/json" hidden>
     <button type="button" id="copyPromptBtn" class="gold" data-zh="📋 複製 AI Agent 提示詞" data-en="📋 Copy AI Agent Prompt">📋 複製 AI Agent 提示詞</button>
   </div>
 </header>
@@ -98,6 +100,7 @@
       <div class="json-head">
         <span class="field-label" style="margin:0" data-zh=".block.json 宣告式規格（即時驗證）" data-en=".block.json Spec (Live Validation)">.block.json 宣告式規格（即時驗證）</span>
         <div class="json-acts">
+          <button type="button" id="undoSpecBtn" class="mini" data-zh="復原" data-en="Undo" disabled>復原</button>
           <button type="button" id="copyJsonBtn" class="mini" data-zh="複製" data-en="Copy">複製</button>
           <button type="button" id="downloadJsonBtn" class="mini gold" data-zh="下載 JSON" data-en="Download">下載 JSON</button>
         </div>

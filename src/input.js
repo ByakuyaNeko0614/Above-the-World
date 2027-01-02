@@ -25,6 +25,10 @@ export function createInput(canvas, state, settings, callbacks) {
     breakStart() {
       if (!state.playing || state.mode === 'spectator') return;
       callbacks.unlockAudio();
+      if (state.fishing?.state === 'reeling') {
+        state.mouseHeld = true;
+        return;
+      }
       if (callbacks.attackMelee?.()) return;
       state.hit = ray(state.world, state.player.eye(), state.player.direction());
       if (state.mode === 'creative') {
@@ -94,15 +98,15 @@ export function createInput(canvas, state, settings, callbacks) {
 
   function enterPlay(fallbackPause = false) {
     if (touch.enabled) {
-      if ($('jeiDialog')?.open) $('jeiDialog').close();
-      if ($('invDialog').open) $('invDialog').close();
-      if ($('mapDialog')?.open) $('mapDialog').close();
-      if ($('codexDialog')?.open) $('codexDialog').close();
+      if ($('jeiDialog')?.open) callbacks.closeJeiModal?.(false);
+      if ($('invDialog').open) callbacks.closeInventory?.(false);
+      if ($('mapDialog')?.open) callbacks.closeMapModal?.(false);
+      if ($('codexDialog')?.open) callbacks.closeCodexModal?.(false);
       if ($('wpDialog').open) $('wpDialog').close();
       if ($('questDialog')?.open) $('questDialog').close();
-      if ($('npcDialog')?.open) $('npcDialog').close();
-      if ($('companionDialog')?.open) $('companionDialog').close();
-      if ($('mpDialog')?.open) $('mpDialog').close();
+      if ($('npcDialog')?.open) callbacks.closeNpcModal?.(false);
+      if ($('companionDialog')?.open) callbacks.closeCompanionModal?.(false);
+      if ($('mpDialog')?.open && !state.keepMpDialogOpen) $('mpDialog').close();
       if (!state.dead) $('deathOverlay').hidden = true;
       state.modalMode = null;
       state.playing = true;
@@ -270,9 +274,12 @@ export function createInput(canvas, state, settings, callbacks) {
         } else if ((e.code === 'Minus' || e.code === 'NumpadSubtract') && !typing) {
           e.preventDefault();
           callbacks.mapZoomOut?.();
-        } else if ((e.code === 'KeyC' || e.code === 'Home' || e.code === 'KeyZ') && !typing) {
+        } else if ((e.code === 'KeyC' || e.code === 'Home') && !typing) {
           e.preventDefault();
           callbacks.mapRecenter?.();
+        } else if (e.code === 'KeyZ' && !e.repeat && !typing) {
+          e.preventDefault();
+          callbacks.cycleCornerMap?.();
         }
         return;
       }
@@ -461,7 +468,10 @@ export function createInput(canvas, state, settings, callbacks) {
       if (/^Digit[1-9]$/.test(e.code)) callbacks.choose(Number(e.code.slice(-1)));
     });
 
-    document.addEventListener('keyup', e => state.keys.delete(e.code));
+    document.addEventListener('keyup', e => {
+      state.keys.delete(e.code);
+      if (e.code === 'ControlRight') state.keys.delete('ControlLeft');
+    });
 
     document.addEventListener('wheel', e => {
       if (state.playing) {

@@ -272,11 +272,31 @@ export class RailSystem {
     return c;
   }
 
-  dismount(player = null) {
+  dismount(player = null, world = null) {
     const c = this.getRidden();
     this.riddenId = null;
     if (c && player?.pos) {
-      player.pos.y = c.y + 0.45;
+      let tx = c.x, ty = c.y + 0.45, tz = c.z;
+      if (world && typeof world.get === 'function') {
+        const bx = Math.floor(tx), bz = Math.floor(tz);
+        if (isSolid(world.get(bx, Math.floor(ty + 1.15), bz))) {
+          const offsets = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+          let found = false;
+          for (const [ox, oz] of offsets) {
+            const nx = bx + ox, nz = bz + oz;
+            if (!isSolid(world.get(nx, Math.floor(ty), nz)) && !isSolid(world.get(nx, Math.floor(ty + 1.15), nz))) {
+              tx = nx + 0.5;
+              tz = nz + 0.5;
+              found = true;
+              break;
+            }
+          }
+          if (!found) ty = Math.max(c.y, Math.floor(ty) + 0.05);
+        }
+      }
+      player.pos.x = tx;
+      player.pos.y = ty;
+      player.pos.z = tz;
       player.vy = 0;
       player.fallStartY = player.pos.y;
     }
@@ -334,7 +354,8 @@ export class RailSystem {
         const aheadX = rail.x + cart.dirX;
         const aheadZ = rail.z + cart.dirZ;
         const aheadRail = findRailAt(world, aheadX, rail.y, aheadZ);
-        const solidAhead = isSolid(world.get(aheadX, rail.y, aheadZ)) && !aheadRail;
+        const solidAhead = (isSolid(world.get(aheadX, rail.y, aheadZ)) && !aheadRail)
+          || isSolid(world.get(aheadX, rail.y + 1, aheadZ));
 
         const moveDist = cart.speed * safeDt;
         const cx = rail.x + 0.5;

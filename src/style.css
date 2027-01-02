@@ -85,7 +85,7 @@ label small{font-size:12px;color:var(--atw-muted)}
   .menu-col-main{max-width:none;min-height:auto}
   .worlds-panel{grid-column:1;max-height:none}
   .worlds-list{max-height:260px}
-  .primary,.actions button,.lang-pill,.icon-only,select,.seedrow input,.field,.world-btns button{min-height:44px}
+  .primary,.actions button,.actions a.icon-btn,.lang-pill,.icon-only,select,.seedrow input,.field,.world-btns button{min-height:44px}
 }
 .glass{background:rgba(15,31,29,0.82);border:1px solid rgba(215,232,209,0.18);border-radius:9px;box-shadow:0 4px 16px rgba(8,18,16,0.28)}
 .top{position:fixed;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
@@ -202,20 +202,21 @@ kbd{display:inline-block;min-width:78px;background:#0d211c;border:1px solid rgba
 .death-box{width:min(360px,100%);background:rgba(31,22,22,0.92);border:1px solid rgba(255,154,154,0.28);padding:24px;border-radius:14px;text-align:center}
 .death-box h2{margin:0 0 8px;color:#ffb4a8}
 .death-box p{color:#d8c3c0;font-size:13px;margin:0 0 18px}
-@media(max-width:530px){.slot{width:34px;height:38px}.inv-grid{gap:3px}.inv-slot canvas{width:20px;height:20px}}
-#hud.hud-min .top,#hud.hud-min #stats,#hud.hud-min #compass,#hud.hud-min #mapWrap,#hud.hud-min #questTracker,#hud.hud-min #bottom,#hud.hud-min #target,#hud.hud-min #touchUi,#hud.hud-min #bossBar,#hud.hud-min #eventBanner,#hud.hud-min #festivalBadge,#hud.hud-min #relicSkillHud,#hud.hud-min #buffBar,#hud.hud-min #xpBar,#hud.hud-min #attackCharge,#hud.hud-min #mpHudBadge,#hud.hud-min #fishingHud{display:none!important}
+@media(max-width:530px){.inv-grid{gap:3px}.inv-slot canvas{width:20px;height:20px}}
+#hud.hud-min .top,#hud.hud-min #stats,#hud.hud-min #compass,#hud.hud-min #mapWrap,#hud.hud-min #questTracker,#hud.hud-min #bottom,#hud.hud-min #target,#hud.hud-min #touchUi,#hud.hud-min #bossBar,#hud.hud-min #eventBanner,#hud.hud-min #festivalBadge,#hud.hud-min #relicSkillHud,#hud.hud-min #buffBar,#hud.hud-min #xpBar,#hud.hud-min #attackCharge,#hud.hud-min #mpHudBadge,#hud.hud-min #fishingHud,#hud.hud-min #chatFeed,#hud.hud-min #nameplates,#hud.hud-min #mineRing{display:none!important}
+#hud:has(#touchUi:not([hidden])) .hints{display:none}
 #touchUi{position:fixed;inset:0;pointer-events:none;z-index:5;touch-action:none}
-#touchLook{position:fixed;right:0;top:70px;bottom:110px;left:45%;pointer-events:auto}
-#touchStick{position:fixed;left:22px;bottom:112px;width:116px;height:116px;border-radius:50%;background:rgba(21,43,39,0.55);border:2px solid rgba(215,232,209,0.3);pointer-events:auto;display:flex;align-items:center;justify-content:center}
+#touchLook{position:fixed;right:0;top:70px;bottom:148px;left:45%;pointer-events:auto}
+#touchStick{position:fixed;left:22px;bottom:150px;width:116px;height:116px;border-radius:50%;background:rgba(21,43,39,0.55);border:2px solid rgba(215,232,209,0.3);pointer-events:auto;display:flex;align-items:center;justify-content:center}
 #touchKnob{width:46px;height:46px;border-radius:50%;background:rgba(213,232,163,0.75);box-shadow:0 2px 8px rgba(0,0,0,0.4)}
-.touch-acts{position:fixed;right:18px;bottom:112px;display:grid;grid-template-columns:repeat(3,56px);gap:7px;pointer-events:auto}
+.touch-acts{position:fixed;right:18px;bottom:150px;display:grid;grid-template-columns:repeat(3,56px);gap:7px;pointer-events:auto}
 .tbtn{padding:11px 4px;font-size:12px;font-weight:600;background:rgba(21,43,39,0.78);border:1px solid rgba(215,232,209,0.34);border-radius:10px;user-select:none}
 .tbtn:active{background:rgba(110,134,91,0.68)}
 .prompt-dialog{width:min(380px,calc(100% - 24px))}
 .prompt-dialog h3{margin:0 0 8px;font-size:16px;color:#eef3e0}
 .prompt-dialog p{margin:0 0 12px;font-size:13px;color:#c9dec4}
 .prompt-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-#mapWrap{position:fixed;right:20px;top:74px;padding:7px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:auto;cursor:pointer;z-index:2;transition:transform .14s ease,border-color .14s ease}
+#mapWrap{position:fixed;right:20px;top:74px;padding:7px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:auto;cursor:pointer;z-index:8;transition:transform .14s ease,border-color .14s ease}
 #mapWrap:hover{border-color:rgba(134,250,232,0.55)}
 #mapWrap.map-large #minimap{width:224px;height:224px}
 #minimap{display:block;width:128px;height:128px;border-radius:5px;border:1px solid rgba(215,232,209,0.24);background:#10211f}
@@ -341,7 +342,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 .creative-org-acts{display:flex;align-items:center;gap:8px}
 .creative-trash{min-width:74px;height:42px;padding:0 10px;font-size:12px;border-radius:7px;background:#2a1719;border:1px dashed rgba(255,148,148,0.45);color:#ffb3a2}
 .creative-trash:hover{background:#3d1f23;border-color:#ff9e9e}
-.quest-tracker{position:fixed;right:20px;top:246px;width:210px;padding:8px 10px;z-index:2;font-size:12px;pointer-events:auto}
+.quest-tracker{position:fixed;right:20px;top:246px;width:210px;padding:8px 10px;z-index:8;font-size:12px;pointer-events:auto}
 #mapWrap.map-large ~ #questTracker{top:346px}
 .qt-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:600;color:var(--atw-primary);margin-bottom:4px}
 .qt-toggle{padding:2px 6px;font-size:11px;line-height:1}
@@ -410,7 +411,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
 .mp-danger{border-color:rgba(255,130,115,0.45);color:#ffb3a2;margin-top:8px}
 .mp-textarea{font-family:ui-monospace,monospace;font-size:12px;resize:vertical}
 .mp-net-note{font-size:12px;line-height:1.5;margin-top:10px}
-.event-banner{position:fixed;top:58px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:999px;font-size:12px;display:flex;align-items:center;gap:10px;z-index:5;pointer-events:none;border:1px solid rgba(255,210,107,0.52);background:rgba(15,28,28,0.88);color:var(--atw-text);white-space:nowrap}
+.event-banner{position:fixed;top:58px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;padding:7px 14px;border-radius:999px;font-size:12px;display:flex;align-items:center;gap:10px;z-index:5;pointer-events:none;border:1px solid rgba(255,210,107,0.52);background:rgba(15,28,28,0.88);color:var(--atw-text);white-space:nowrap}
 .event-banner-dot{width:8px;height:8px;border-radius:50%;flex:none}
 .event-banner-time{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--atw-crystal);font-weight:700}
 .wiki-link-btn{text-decoration:none;color:var(--atw-crystal);border:1px solid rgba(134,250,232,0.34);background:rgba(134,250,232,0.08);border-radius:9px;padding:9px 10px;font-size:13px;transition:background .16s ease,border-color .16s ease}

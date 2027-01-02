@@ -17,6 +17,8 @@ export class FluidSystem {
   clear() {
     this.queue.length = 0;
     this.queuedSet.clear();
+    this._qHead = 0;
+    this.accWater = 0;
     this.lavaTick = 0;
   }
 
@@ -152,7 +154,11 @@ export class FluidSystem {
   step(world, dt, callbacks = null) {
     this.accWater += Math.min(0.05, Math.max(0, dt || 0));
     const qHead0 = this._qHead || 0;
-    if (this.accWater < 0.2 || qHead0 >= this.queue.length) return 0;
+    if (qHead0 >= this.queue.length) {
+      this.accWater = Math.min(this.accWater, 0.2);
+      return 0;
+    }
+    if (this.accWater < 0.2) return 0;
     this.accWater -= 0.2;
     this.lavaTick = (this.lavaTick + 1) % 3;
     const allowLavaFlow = this.lavaTick === 0;

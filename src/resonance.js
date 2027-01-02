@@ -1,6 +1,7 @@
 // 原創共鳴晶能無線光束網路：風車/太陽/地熱採能、16 格點對點無線光束、邏輯稜鏡（OR/AND/NOT/PULSE）防迴圈求解與執行機械（純邏輯，不碰 DOM）。
 import { B, HEIGHT, SIZE } from './constants.js';
 import { isSolid } from './blocks.js';
+import { unpackSky } from './lighting.js';
 
 const NODE_BLOCKS = new Set([
   B.Windmill,
@@ -112,24 +113,31 @@ export class ResonanceNetwork {
           const minWindY = (weather === 'rain' || weather === 'storm' || weather === 'sandstorm') ? 48 : 60;
           source = ly >= minWindY && !isSolid(world.get(wx, Math.min(HEIGHT - 1, ly + 1), wz));
         } else if (b === B.SolarCrystal) {
-          source = daylight > 0.45 && weather !== 'storm' && weather !== 'rain';
+          const hasLightApi = typeof world.getLight === 'function';
+          const sky = hasLightApi
+            ? Math.max(
+                unpackSky(world.getLight(wx, Math.min(HEIGHT - 1, ly + 1), wz)),
+                unpackSky(world.getLight(wx, ly, wz)),
+              )
+            : 15;
+          source = daylight > 0.45 && weather !== 'storm' && weather !== 'rain' && sky >= 12;
         } else if (b === B.ResonancePillar) {
           for (const [dx, dy, dz] of [[1,0,0],[-1,0,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
             if (world.get(wx + dx, ly + dy, wz + dz) === B.Lava) { source = true; break; }
           }
         } else if (b === B.PressurePlate) {
           const px = wx + 0.5, pz = wz + 0.5;
-          if (playerPos && Math.hypot(playerPos.x - px, playerPos.z - pz) <= 0.85 && Math.abs(playerPos.y - ly) <= 1.2) {
+          if (playerPos && Math.hypot(playerPos.x - px, playerPos.z - pz) <= 0.85 && playerPos.y >= ly - 0.15 && playerPos.y <= ly + 0.55) {
             source = true;
           }
           if (!source) {
             for (const m of mobs) {
-              if (m && !m.dead && (!m.dim || m.dim === activeDim) && Math.hypot(m.x - px, m.z - pz) <= 0.85 && Math.abs(m.y - ly) <= 1.2) { source = true; break; }
+              if (m && !m.dead && (!m.dim || m.dim === activeDim) && Math.hypot(m.x - px, m.z - pz) <= 0.85 && m.y >= ly - 0.15 && m.y <= ly + 0.55) { source = true; break; }
             }
           }
           if (!source) {
             for (const ct of carts) {
-              if (ct && (!ct.dim || ct.dim === activeDim) && Math.hypot(ct.x - px, ct.z - pz) <= 0.95 && Math.abs(ct.y - ly) <= 1.2) { source = true; break; }
+              if (ct && (!ct.dim || ct.dim === activeDim) && Math.hypot(ct.x - px, ct.z - pz) <= 0.95 && ct.y >= ly - 0.15 && ct.y <= ly + 0.55) { source = true; break; }
             }
           }
         } else if (b === B.SoundSensor) {
@@ -231,7 +239,7 @@ export class ResonanceNetwork {
     return Boolean(this.nodes.get(nKey(x, y, z))?.powered);
   }
 
-  applyActuators(world, player, dt, onWarp = null, onMetaChanged = null) {
+  applyActuators(world, player, dt, onWarp = null, onMetaChanged = null, opts = null) {
     if (this.warpCooldown > 0) this.warpCooldown = Math.max(0, this.warpCooldown - dt);
     const px = Math.floor(player.pos.x), py = Math.floor(player.pos.y), pz = Math.floor(player.pos.z);
 
@@ -248,6 +256,8 @@ export class ResonanceNetwork {
       }
     }
 
+    if (opts?.skipPlayer) return;
+
     // 浮力升降台：站在上方 6 格內穩定抬升
     for (let dy = 0; dy <= 6; dy++) {
       if (world.get(px, py - dy, pz) === B.LevitationPad && this.isPowered(px, py - dy, pz)) {
@@ -258,19 +268,23 @@ export class ResonanceNetwork {
       }
     }
 
-    // 共鳴傳送陣：站立其上瞬移至最近另一個供能的傳送陣
-    if (this.warpCooldown <= 0 && world.get(px, py, pz) === B.WarpPad && this.isPowered(px, py, pz)) {
+    // 共鳴傳送陣：站立其上瞬移至最近另一個供能的傳送陣（支援腳下 py 或 py-1）
+    const padY = (world.get(px, py, pz) === B.WarpPad && this.isPowered(px, py, pz))
+      ? py
+      : (world.get(px, py - 1, pz) === B.WarpPad && this.isPowered(px, py - 1, pz) ? py - 1 : null);
+    if (this.warpCooldown <= 0 && padY !== null) {
       let best = null, bestDist = Infinity;
       for (const node of this.nodes.values()) {
         if (node.b !== B.WarpPad || !node.powered) continue;
-        if (node.x === px && node.y === py && node.z === pz) continue;
-        const d = Math.hypot(node.x - px, node.y - py, node.z - pz);
+        if (node.x === px && node.y === padY && node.z === pz) continue;
+        const d = Math.hypot(node.x - px, node.y - padY, node.z - pz);
         if (d < 64 && d < bestDist) {
           bestDist = d;
           best = node;
         }
       }
       if (best) {
+        opts?.onBeforeWarp?.(best);
         player.pos = { x: best.x + 0.5, y: best.y + 0.65, z: best.z + 0.5 };
         player.vy = 0;
         player.fallStartY = player.pos.y;

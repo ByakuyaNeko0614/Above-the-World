@@ -42,6 +42,7 @@ export class FallingBlockSystem {
       }
       const below = world.get(wx, y - 1, wz);
       if (this.canFallThrough(below)) {
+        if (this.entities.length >= this.maxEntities) break;
         if (world.set(wx, y, wz, B.Air)) {
           onBlockChanged?.(wx, y, wz, B.Air);
           this.spawnEntity(b, wx, y, wz);
@@ -79,6 +80,7 @@ export class FallingBlockSystem {
         this.tremors.splice(i, 1);
         const cur = world.get(tr.x, tr.y, tr.z);
         if (cur === tr.b && !isSolid(world.get(tr.x, tr.y - 1, tr.z))) {
+          if (this.entities.length >= this.maxEntities) continue;
           if (world.set(tr.x, tr.y, tr.z, B.Air)) {
             onLand?.(tr.x, tr.y, tr.z, B.Air);
             this.spawnEntity(cur, tr.x, tr.y, tr.z);

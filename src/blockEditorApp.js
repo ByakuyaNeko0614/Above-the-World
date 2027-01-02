@@ -49,6 +49,13 @@ function specFromDef(def) {
   if (def.thermal) out.thermal = true;
   if (def.heatSource) out.heatSource = true;
   if (def.interact) out.interact = JSON.parse(JSON.stringify(def.interact));
+  if (Array.isArray(def.aliases) && def.aliases.length) out.aliases = [...def.aliases];
+  if (Array.isArray(def.synergies) && def.synergies.length) out.synergies = JSON.parse(JSON.stringify(def.synergies));
+  if (def.anyLog) out.anyLog = true;
+  if (def.anyLeaf) out.anyLeaf = true;
+  if (def.drop !== undefined && def.drop !== def.id) out.drop = def.drop;
+  if (def.breakable === false) out.breakable = false;
+  if (def.placeable === false) out.placeable = false;
   out.textures = textures;
   out.geometry = def.shape === 'custom' && Array.isArray(def.boxes)
     ? {
@@ -77,6 +84,12 @@ function fullSpecForDef(def) {
   });
   if (recs.length) spec.recipes = recs;
   return spec;
+}
+
+function escHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
 }
 
 function makeTemplateSpec(tpl) {
@@ -238,6 +251,7 @@ let yaw = 0.65;
 let pitch = 0.36;
 let dist = 2.65;
 let drag = null;
+const specUndoStack = [];
 
 function rasterizeFace(texSpec, seed) {
   const N = 32;
@@ -294,9 +308,7 @@ function drawChannelCanvas(canvas, faceData, channel) {
 const canvas3d = $('view3d');
 const gl = canvas3d.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
 let prog = null;
-let texHandle = null;
-let uMvp = null, uNight = null, uEye = null, uAlphaCut = null;
-let drawBatches = [];
+let uMvp = null, uNight = null, uEye = null, uAlphaCut = null, uLightOff = null;
 
 if (gl) {
   const vs = `#version 300 es
@@ -321,6 +333,7 @@ if (gl) {
   uniform float uNight;
   uniform vec3 uEye;
   uniform float uAlphaCut;
+  uniform float uLightOff;
   out vec4 outCol;
   void main() {
     float slotMinY = (vSlot * 32.0 + 0.5) / 128.0;
@@ -328,7 +341,7 @@ if (gl) {
     vec2 suv = vec2((0.5 + vUv.x * 31.0) / 32.0, (vSlot * 32.0 + 0.5 + vUv.y * 31.0) / 128.0);
     vec4 a = texture(uAlbedo, suv);
     if (a.a < uAlphaCut) discard;
-    vec3 em = texture(uEmissive, suv).rgb;
+    vec3 em = texture(uEmissive, suv).rgb * (1.0 - uLightOff);
     vec3 m = texture(uMat, suv).rgb;
     float epsX = 1.0 / 32.0;
     float epsY = 1.0 / 128.0;
@@ -346,7 +359,8 @@ if (gl) {
     float amb = mix(0.46, 0.14, uNight);
     float spec = pow(max(0.0, dot(bumpN, H)), mix(64.0, 12.0, m.r)) * m.b * mix(0.65, 0.25, uNight);
     vec3 light = vec3(amb + diff * mix(0.88, 0.30, uNight)) * mix(vec3(1.0), vec3(0.62, 0.76, 1.0), uNight);
-    vec3 col = a.rgb * vShade * light + vec3(spec) + em * mix(0.9, 1.35, uNight) + vEmit * 0.12;
+    vec3 emitTerm = vEmit * (1.0 - uLightOff);
+    vec3 col = a.rgb * vShade * light + vec3(spec) + em * mix(0.9, 1.35, uNight) + emitTerm * 0.12;
     outCol = vec4(col, a.a);
   }`;
   const compile = (type, src) => {
@@ -364,6 +378,7 @@ if (gl) {
   uNight = gl.getUniformLocation(prog, 'uNight');
   uEye = gl.getUniformLocation(prog, 'uEye');
   uAlphaCut = gl.getUniformLocation(prog, 'uAlphaCut');
+  uLightOff = gl.getUniformLocation(prog, 'uLightOff');
   gl.useProgram(prog);
   gl.uniform1i(gl.getUniformLocation(prog, 'uAlbedo'), 0);
   gl.uniform1i(gl.getUniformLocation(prog, 'uEmissive'), 1);
@@ -393,6 +408,19 @@ let vao = null;
 let vbo = null;
 let vtxCount = 0;
 
+function updateInteractBtn(spec) {
+  const interactBtn = $('interactBtn');
+  if (!interactBtn) return;
+  if (spec?.interact?.kind === 'toggle_gate' || spec?.interact?.kind === 'toggle_light') {
+    interactBtn.hidden = false;
+    interactBtn.textContent = spec.interact.kind === 'toggle_gate'
+      ? (toggledState ? (lang === 'en' ? 'Lower Gate' : '降下鐵柵') : (lang === 'en' ? 'Raise Gate' : '升起鐵柵'))
+      : (toggledState ? (lang === 'en' ? 'Light On' : '點亮燈火') : (lang === 'en' ? 'Light Off' : '熄滅燈火'));
+  } else {
+    interactBtn.hidden = true;
+  }
+}
+
 function rebuildPreviewFromSpec(spec) {
   const t = spec.textures || {};
   const topSpec = t.all || t.top || t.side;
@@ -411,15 +439,12 @@ function rebuildPreviewFromSpec(spec) {
   drawChannelCanvas($('texBottom'), cachedFaces.bottom, activeChannel);
   drawChannelCanvas($('texAccent'), cachedFaces.accent, activeChannel);
 
-  const interactBtn = $('interactBtn');
-  if (spec.interact?.kind === 'toggle_gate' || spec.interact?.kind === 'toggle_light') {
-    interactBtn.hidden = false;
-    interactBtn.textContent = spec.interact.kind === 'toggle_gate'
-      ? (toggledState ? (lang === 'en' ? 'Lower Gate' : '降下鐵柵') : (lang === 'en' ? 'Raise Gate' : '升起鐵柵'))
-      : (toggledState ? (lang === 'en' ? 'Light On' : '點亮燈火') : (lang === 'en' ? 'Light Off' : '熄滅燈火'));
-  } else {
-    interactBtn.hidden = true;
-  }
+  updateInteractBtn(spec);
+
+  const boxes = spec.geometry?.type === 'sculpted' && Array.isArray(spec.geometry.boxes)
+    ? spec.geometry.boxes
+    : [{ min: [0, 0, 0], max: [1, 1, 1] }];
+  $('blockMetaBadge').textContent = `${spec.key} · ${spec.geometry?.type === 'sculpted' ? `${boxes.length} boxes` : 'cube'} · ${spec.render}`;
 
   if (!gl || !prog) return;
   const aBytes = new Uint8Array(32 * 128 * 4);
@@ -436,10 +461,6 @@ function rebuildPreviewFromSpec(spec) {
   uploadAtlasTex(0, aBytes);
   uploadAtlasTex(1, eBytes);
   uploadAtlasTex(2, mBytes);
-
-  const boxes = spec.geometry?.type === 'sculpted' && Array.isArray(spec.geometry.boxes)
-    ? spec.geometry.boxes
-    : [{ min: [0, 0, 0], max: [1, 1, 1] }];
 
   const gateOpen = spec.interact?.kind === 'toggle_gate' && toggledState;
   const lightOff = spec.interact?.kind === 'toggle_light' && toggledState;
@@ -483,7 +504,6 @@ function rebuildPreviewFromSpec(spec) {
       gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, off);
     }
   }
-  $('blockMetaBadge').textContent = `${spec.key} · ${spec.geometry?.type === 'sculpted' ? `${boxes.length} boxes` : 'cube'} · ${spec.render}`;
 }
 
 function renderInfoCard(spec) {
@@ -507,13 +527,13 @@ function renderInfoCard(spec) {
     recHtml = `<div class="recipe-box"><strong>${lang === 'en' ? 'Crafting Recipe' : '合成配方'}</strong><br>` +
       spec.recipes.map((r) => {
         if (r.pattern && r.key) {
-          const mapStr = Object.entries(r.key).map(([k, v]) => `${k}=${v}`).join(', ');
-          return `${r.pattern.join(' / ')} (${mapStr}) → ×${r.qty || 1}`;
+          const mapStr = Object.entries(r.key).map(([k, v]) => `${escHtml(k)}=${escHtml(v)}`).join(', ');
+          return `${r.pattern.map(escHtml).join(' / ')} (${mapStr}) → ×${escHtml(r.qty || 1)}`;
         }
-        return `${(r.ingredients || []).map(([k, q]) => `${k}×${q}`).join(' + ')} → ×${r.qty || 1}`;
+        return `${(r.ingredients || []).map(([k, q]) => `${escHtml(k)}×${escHtml(q)}`).join(' + ')} → ×${escHtml(r.qty || 1)}`;
       }).join('<br>') + '</div>';
   }
-  card.innerHTML = `<h2>${title}</h2><p class="info-desc">${desc || ''}</p><div class="stat-tags">${tags.map((t) => `<span class="stat-tag">${t}</span>`).join('')}</div>${recHtml}`;
+  card.innerHTML = `<h2>${escHtml(title)}</h2><p class="info-desc">${escHtml(desc || '')}</p><div class="stat-tags">${tags.map((t) => `<span class="stat-tag">${escHtml(t)}</span>`).join('')}</div>${recHtml}`;
 }
 
 function swatchStyle(def) {
@@ -532,13 +552,23 @@ function renderList() {
     btn.type = 'button';
     btn.className = 'blk-item' + (def.id === selectedId ? ' active' : '');
     const geom = def.shape === 'custom' ? `${def.boxes.length} boxes` : 'cube';
-    btn.innerHTML = `<div class="blk-swatch" style="${swatchStyle(def)}"></div><div class="blk-meta"><div class="blk-name">${lang === 'en' ? def.enName : def.name}</div><div class="blk-sub">#${def.id} ${def.key} · ${geom}</div></div>`;
-    btn.onclick = () => selectSpec(fullSpecForDef(def), def.id);
+    btn.innerHTML = `<div class="blk-swatch" style="${swatchStyle(def)}"></div><div class="blk-meta"><div class="blk-name">${escHtml(lang === 'en' ? def.enName : def.name)}</div><div class="blk-sub">#${escHtml(def.id)} ${escHtml(def.key)} · ${escHtml(geom)}</div></div>`;
+    btn.onclick = () => selectSpec(fullSpecForDef(def), def.id, true);
     list.append(btn);
   }
 }
 
-function selectSpec(spec, id = null) {
+function syncUndoBtn() {
+  const b = $('undoSpecBtn');
+  if (b) b.disabled = specUndoStack.length === 0;
+}
+
+function selectSpec(spec, id = null, pushHistory = false) {
+  if (pushHistory && $('jsonEditor')?.value) {
+    specUndoStack.push($('jsonEditor').value);
+    if (specUndoStack.length > 30) specUndoStack.shift();
+  }
+  syncUndoBtn();
   selectedId = id;
   toggledState = false;
   currentSpec = spec;
@@ -555,19 +585,20 @@ function validateAndApply() {
   } catch (err) {
     box.className = 'validation err';
     box.textContent = `JSON Error: ${err.message}`;
-    return;
+    return false;
   }
   const v = validateBlockSpec(parsed);
   if (!v.ok) {
     box.className = 'validation err';
     box.textContent = v.errors.join('\n');
-    return;
+    return false;
   }
   box.className = 'validation ok';
   box.textContent = v.warnings.length ? `OK (warnings: ${v.warnings.join('; ')})` : (lang === 'en' ? 'Valid block spec — ready for blocks/*.block.json' : '規格驗證通過 — 可直接儲存至 blocks/*.block.json');
   currentSpec = parsed;
   renderInfoCard(parsed);
   rebuildPreviewFromSpec(parsed);
+  return true;
 }
 
 function toast(msg) {
@@ -584,8 +615,16 @@ function applyLang() {
   document.querySelectorAll('[data-zh]').forEach((el) => {
     el.textContent = lang === 'en' ? el.dataset.en : el.dataset.zh;
   });
+  const steps = $('agentSteps');
+  if (steps) {
+    steps.innerHTML = lang === 'en'
+      ? '<li>Click "Copy AI Agent Prompt" above and paste it to Antigravity / Codex / Claude Code</li><li>Have the Agent edit or add <code>blocks/*.block.json</code></li><li>Run <code>node tools/blockgen.mjs --build</code> to compile into the game, icons, wiki &amp; map studio</li>'
+      : '<li>點擊右上「複製 AI Agent 提示詞」貼給 Antigravity / Codex / Claude Code</li><li>讓 Agent 編輯或新增 <code>blocks/*.block.json</code></li><li>執行 <code>node tools/blockgen.mjs --build</code> 編譯進遊戲、圖示、百科與地圖工坊</li>';
+  }
   renderList();
   renderInfoCard(currentSpec);
+  updateInteractBtn(currentSpec);
+  validateAndApply();
 }
 
 // Wire UI
@@ -611,7 +650,7 @@ $('channelPills').onclick = (e) => {
 $('tplGrid').onclick = (e) => {
   const b = e.target.closest('button[data-tpl]');
   if (!b) return;
-  selectSpec(makeTemplateSpec(b.dataset.tpl), null);
+  selectSpec(makeTemplateSpec(b.dataset.tpl), null, true);
   toast(lang === 'en' ? 'Loaded starter template' : '已載入範本規格');
 };
 $('spinBtn').onclick = () => { autoSpin = !autoSpin; $('spinBtn').classList.toggle('active', autoSpin); };
@@ -619,19 +658,45 @@ $('nightBtn').onclick = () => { nightMode = !nightMode; $('nightBtn').classList.
 $('interactBtn').onclick = () => { toggledState = !toggledState; rebuildPreviewFromSpec(currentSpec); };
 $('resetCamBtn').onclick = () => { yaw = 0.65; pitch = 0.36; dist = 2.65; };
 $('jsonEditor').oninput = () => { clearTimeout(validateAndApply._t); validateAndApply._t = setTimeout(validateAndApply, 160); };
+$('undoSpecBtn')?.addEventListener('click', () => {
+  if (!specUndoStack.length) return;
+  $('jsonEditor').value = specUndoStack.pop();
+  syncUndoBtn();
+  validateAndApply();
+  toast(lang === 'en' ? 'Restored previous spec' : '已復原前一份規格');
+});
+$('importJsonBtn')?.addEventListener('click', () => $('importJsonFile')?.click());
+$('importJsonFile')?.addEventListener('change', async (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const text = await f.text();
+    const parsed = JSON.parse(text);
+    selectSpec(parsed, parsed.id ?? null, true);
+    toast(lang === 'en' ? `Imported ${f.name}` : `已匯入 ${f.name}`);
+  } catch (err) {
+    toast(lang === 'en' ? `Import failed: ${err.message}` : `匯入失敗：${err.message}`);
+  }
+});
 $('copyJsonBtn').onclick = async () => {
   await navigator.clipboard?.writeText($('jsonEditor').value).catch(() => {});
   toast(lang === 'en' ? 'Copied .block.json' : '已複製 JSON');
 };
 $('downloadJsonBtn').onclick = () => {
+  if (!validateAndApply()) {
+    toast(lang === 'en' ? 'Fix JSON validation errors before downloading' : '請先修正 JSON 驗證錯誤再下載');
+    return;
+  }
   const k = currentSpec.key || 'CustomBlock';
   const id = currentSpec.id ?? 'new';
   const blob = new Blob([$('jsonEditor').value], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = `${id}_${k}.block.json`;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 $('copyPromptBtn').onclick = async () => {
   const text = buildBlockAiPrompt(CUSTOM_BLOCK_DEFS.map((d) => d.key));
@@ -647,6 +712,7 @@ canvas3d.addEventListener('pointermove', (e) => {
   pitch = Math.max(-1.2, Math.min(1.2, drag.pitch + (e.clientY - drag.y) * 0.01));
 });
 canvas3d.addEventListener('pointerup', () => { drag = null; });
+canvas3d.addEventListener('pointercancel', () => { drag = null; });
 canvas3d.addEventListener('wheel', (e) => {
   e.preventDefault();
   dist = Math.max(1.4, Math.min(6.0, dist + e.deltaY * 0.002));
@@ -658,23 +724,27 @@ function frame() {
   const w = Math.max(1, Math.floor(canvas3d.clientWidth * dpr));
   const h = Math.max(1, Math.floor(canvas3d.clientHeight * dpr));
   if (canvas3d.width !== w || canvas3d.height !== h) { canvas3d.width = w; canvas3d.height = h; }
-  if (gl && prog && vao && vtxCount > 0) {
+  if (gl && prog) {
     gl.viewport(0, 0, w, h);
     if (nightMode) gl.clearColor(0.03, 0.05, 0.09, 1);
     else gl.clearColor(0.09, 0.14, 0.19, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const eye = [Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist + 0.1, Math.cos(yaw) * Math.cos(pitch) * dist];
-    const mvp = mat4Mul(mat4Persp(0.75, w / h, 0.1, 30), mat4LookAt(eye, [0, 0.0, 0]));
-    gl.useProgram(prog);
-    gl.uniformMatrix4fv(uMvp, false, mvp);
-    gl.uniform1f(uNight, nightMode ? 1.0 : 0.0);
-    if (uEye) gl.uniform3f(uEye, eye[0], eye[1], eye[2]);
-    if (uAlphaCut) gl.uniform1f(uAlphaCut, currentSpec?.render === 'cutout' ? 0.5 : 0.05);
-    const isTrans = currentSpec?.render === 'translucent';
-    gl.depthMask(!isTrans);
-    gl.bindVertexArray(vao);
-    gl.drawArrays(gl.TRIANGLES, 0, vtxCount);
-    if (isTrans) gl.depthMask(true);
+    if (vao && vtxCount > 0) {
+      const eye = [Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist + 0.1, Math.cos(yaw) * Math.cos(pitch) * dist];
+      const mvp = mat4Mul(mat4Persp(0.75, w / h, 0.1, 30), mat4LookAt(eye, [0, 0.0, 0]));
+      const lightOff = currentSpec?.interact?.kind === 'toggle_light' && toggledState ? 1.0 : 0.0;
+      gl.useProgram(prog);
+      gl.uniformMatrix4fv(uMvp, false, mvp);
+      gl.uniform1f(uNight, nightMode ? 1.0 : 0.0);
+      if (uEye) gl.uniform3f(uEye, eye[0], eye[1], eye[2]);
+      if (uAlphaCut) gl.uniform1f(uAlphaCut, currentSpec?.render === 'cutout' ? 0.5 : 0.05);
+      if (uLightOff) gl.uniform1f(uLightOff, lightOff);
+      const isTrans = currentSpec?.render === 'translucent';
+      gl.depthMask(!isTrans);
+      gl.bindVertexArray(vao);
+      gl.drawArrays(gl.TRIANGLES, 0, vtxCount);
+      if (isTrans) gl.depthMask(true);
+    }
   }
   requestAnimationFrame(frame);
 }

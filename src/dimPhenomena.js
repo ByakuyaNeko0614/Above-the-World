@@ -66,13 +66,14 @@ export const MONUMENT_BLESSINGS = Object.freeze({
   }),
 });
 
-export function interactStarMonument(world, x, y, z, dimId = 'overworld', nowSec = 0) {
+export function interactStarMonument(world, x, y, z, dimId = 'overworld', nowSec = 0, sampleColFn = null) {
   const dim = MONUMENT_BLESSINGS[dimId] ? dimId : 'overworld';
   const blessing = MONUMENT_BLESSINGS[dim];
   const be = world?.blockEntities;
   const existing = be ? be.get(dim, x, y, z) : null;
   if (existing && existing.type === 'monument') {
-    const elapsed = nowSec - (Number.isFinite(existing.lastUsedSec) ? existing.lastUsedSec : -9999);
+    const lastUsed = Number.isFinite(existing.lastUsedSec) ? existing.lastUsedSec : -9999;
+    const elapsed = nowSec - lastUsed;
     if (elapsed >= 0 && elapsed < MONUMENT_COOLDOWN_SEC) {
       return { ok: false, reason: 'cooldown', waitSec: Math.ceil(MONUMENT_COOLDOWN_SEC - elapsed) };
     }
@@ -88,8 +89,8 @@ export function interactStarMonument(world, x, y, z, dimId = 'overworld', nowSec
   let pinHint = null;
   if (firstDiscovery && world) {
     const seed = world.seed ?? 0;
-    const bossHint = findNearestBossAltar(x, z, dim, seed, null);
-    const settleHint = dim !== 'overworld' ? findNearestSettlement(x, z, dim, seed, null) : null;
+    const bossHint = findNearestBossAltar(x, z, dim, seed, sampleColFn);
+    const settleHint = dim !== 'overworld' ? findNearestSettlement(x, z, dim, seed, sampleColFn) : null;
     if (bossHint && (!settleHint || bossHint.dist <= settleHint.dist)) {
       pinHint = { kind: 'boss', name: bossHint.bossId, x: bossHint.x, z: bossHint.z, dist: bossHint.dist };
     } else if (settleHint) {

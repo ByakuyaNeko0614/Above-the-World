@@ -274,7 +274,8 @@ export class Player {
     }
 
     if (this.flying) {
-      this.crouching = false;
+      if (noclip) this.crouching = false;
+      else if (this.crouching) this.crouching = collidesAt(w, this.pos.x, this.pos.y, this.pos.z, BODY, extraBoxes);
       const mult = Number.isFinite(envOpts?.flySpeedMult) && envOpts.flySpeedMult > 0 ? envOpts.flySpeedMult : 1;
       const baseSpeed = noclip
         ? (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 18 : 10) * mult
@@ -305,7 +306,7 @@ export class Player {
 
     const crouchPressed = keys.has('KeyC') || keys.has('ControlLeft');
     if (water) {
-      this.crouching = false;
+      if (this.crouching) this.crouching = collidesAt(w, this.pos.x, this.pos.y, this.pos.z, BODY, extraBoxes);
     } else if (crouchPressed) {
       this.crouching = true;
     } else if (this.crouching) {
@@ -505,7 +506,7 @@ export class Player {
         }
       }
       const stepH = maxBoxTop - oldY;
-      if (stepH > 0 && stepH <= 0.55) {
+      if (stepH > 0 && stepH <= 0.58) {
         const liftY = maxBoxTop + 1e-4;
         if (!collidesAt(w, nx, liftY, nz, bodyH, extraBoxes)) {
           this.pos.y = liftY;

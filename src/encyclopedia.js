@@ -246,6 +246,7 @@ export const SYNERGY_PAIRS = [
   [1162, 1163, '開啟沉沒古雙耳瓶有機率開出海神冠飾碎片', 'Cracking Ancient Amphorae can yield Crown Shards'],
   [1165, 1064, '由避水呼吸護符進階鍛造，額外附帶深海疾行加速', 'Upgraded from Aqua Talisman with +1 Depth Strider'],
   [1164, 1155, '以星紋鸚鵡螺與海馬烹製的頂級海鮮盛宴', 'Grand feast cooked with Star Nautilus and Seahorse'],
+  [1141, B.Lantern, '節慶燈籠可手持照明並懸掛裝飾據點，與晶石燈籠相映成輝', 'Festival lantern provides decorative warmth alongside Crystal Lanterns'],
   ...CUSTOM_SYNERGIES.map(([src, tgt, zh, en]) => [src, resolveSynergyTarget(tgt), zh, en]).filter(([, tgt]) => tgt > 0),
 ];
 
@@ -294,8 +295,9 @@ export function classifyEntry(id) {
     if (it.cat === 'food' || it.cat === 'alchemy') return 'farming';
     if (numId >= 1117 && numId <= 1135) return 'farming';
     if (numId === 1140 || numId === 1146) return 'farming';
-    if (numId === 1142 || numId === 1143 || numId === 1062 || numId === 1065) return 'tools';
+    if (numId === 1142 || numId === 1143 || numId === 1062 || numId === 1065 || numId === 1066) return 'tools';
     if (it.cat === 'tool') return 'tools';
+    if (RELIC_SKILLS[numId] || numId === 1090 || (numId >= 1092 && numId <= 1097)) return 'combat';
     if (it.cat === 'weapon' || it.cat === 'armor' || it.cat === 'acc' || it.cat === 'relic') return 'combat';
     return 'materials';
   }
@@ -380,13 +382,15 @@ export function buildRelationGraph() {
     }
   }
 
+  const seasonZhMap = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' };
   for (const cd of Object.values(CROP_DEFS)) {
     const info = { seedId: cd.seedId, blockId: cd.blockId, yieldId: cd.yieldId, season: cd.season };
     if (rels[cd.seedId]) rels[cd.seedId].crop = info;
     if (rels[cd.blockId]) rels[cd.blockId].crop = info;
     if (rels[cd.yieldId]) rels[cd.yieldId].crop = info;
     if (rels[B.Farmland]) {
-      rels[B.Farmland].links.push({ id: cd.blockId, why: `可於耕地上種植（${cd.season}最佳）`, enWhy: `Grows on Farmland (${cd.season} boost)` });
+      const sz = seasonZhMap[cd.season] || cd.season;
+      rels[B.Farmland].links.push({ id: cd.blockId, why: `可於耕地上種植（${sz}季最佳）`, enWhy: `Grows on Farmland (${cd.season} boost)` });
     }
   }
 
